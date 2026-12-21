@@ -85,8 +85,9 @@ async def test_touch_charms_and_memory_keeps_charm_while_disabling_next_turn(sti
         patch("check_resolution_attack.resolve_attack", side_effect=AssertionError("Touch rolled to hit")),
     ):
         packets = await still.drain()
+    result = next((p for p in packets if p.get("action") == "Serenity's Touch"), None)
+    assert result is not None, packets
     assert damage.call_args_list[0].args == ("2d6",)
-    result = next(p for p in packets if p.get("action") == "Serenity's Touch")
     assert (result["damage"], result["damage_type"], result["save_dc"], result["charmed"]) == (7, "psychic", 20, True)
     assert not [event for event in published_payloads(still.sd.room)[events_before:] if event["type"] == E.DICE_ROLL]
 

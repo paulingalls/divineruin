@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from action_contracts_still import STILL_ACTION_CONTRACT, STILL_ZONE_KINDS
 from encounter_family_content import CreatureRules
 
 if TYPE_CHECKING:
     from encounter_registry import EncounterFamily
 
-CREATURE_RULES = CreatureRules(all_effects_executed=True)
+CREATURE_RULES = CreatureRules(all_effects_executed=True, action_contract=STILL_ACTION_CONTRACT)
 
 
 def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: CreatureRules) -> EncounterFamily:
@@ -20,7 +21,6 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
     import still_illusions
     import still_patron_strikes
     import still_scene
-    from action_contracts_still import STILL_ZONE_KINDS
     from encounter_action_registry import DiscoveryInvestigation, EncounterActions, EncounterDiscovery, EncounterSearch
     from encounter_effect_registry import EncounterEffects
     from encounter_registry import EncounterFamily
@@ -45,6 +45,7 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
         ),
         turns=EncounterTurns(round_wrap=still_illusions.generate),
         actions=EncounterActions(
+            action_auto_hits=still_actions.action_auto_hits,
             actions_hidden=still_encounter.dormant,
             recharge_eligible=still_encounter.recharge_eligible,
             priority=10,

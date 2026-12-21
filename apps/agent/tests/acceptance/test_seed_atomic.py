@@ -7,10 +7,12 @@ import asyncpg
 import pytest
 from acceptance._seed_snapshot import default_mode as default_mode
 from acceptance._seed_snapshot import row_counts, rows
+from acceptance.still_action_exemplar import shipped_rejection
 from acceptance.test_creature_catalog import seed_content
 from pack_files import pack_file, scratch_pack
 
 from patron_passives import effective_hp
+from world_schema import row_errors
 
 
 @pytest.mark.parametrize(
@@ -18,6 +20,8 @@ from patron_passives import effective_hp
     [
         "creature",
         "creature_condition",
+        "seed_unregistered_rejection",
+        "check_unregistered_rejection",
         "npc_default_disposition",
         "unbound_pack_file",
         "prompt_world",
@@ -50,6 +54,18 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         rows[0]["level"] = "8"
         path.write_text(json.dumps(rows))
         expected = "hollow_shadeling: /level:"
+    elif kind in ("seed_unregistered_rejection", "check_unregistered_rejection"):
+        path = pack / "creatures.json"
+        creatures = json.loads(path.read_text())
+        creature = next(row for row in creatures if row["id"] == "hollow_shadeling")
+        creature["actives"] = [shipped_rejection()]
+        assert row_errors("creatures", creature) == []
+        path.write_text(json.dumps(creatures))
+        expected = "has unknown kind 'rejection'"
+        if kind == "check_unregistered_rejection":
+            assert importlib.import_module("content_check").main() == 1
+            assert expected in capsys.readouterr().out
+            return
     elif kind == "creature_condition":
         path = pack / "creatures.json"
         rows = json.loads(path.read_text())

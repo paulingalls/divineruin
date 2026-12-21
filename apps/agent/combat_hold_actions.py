@@ -114,7 +114,12 @@ def _attack_action(state, head: dict) -> dict | None:
     declaration = _held_declaration(head)
     actor = state.get_participant(head["actor_id"])
     action = _find_action(actor, declaration.action) if actor is not None else None
-    if action is None or action.get("auto_hit") or is_save_damage_action(action) or action_kind(action) != "attack":
+    if (
+        action is None
+        or encounter_action_registry.action_auto_hits(action)
+        or is_save_damage_action(action)
+        or action_kind(action) != "attack"
+    ):
         return None
     if head.get("opportunity_attack"):
         return action

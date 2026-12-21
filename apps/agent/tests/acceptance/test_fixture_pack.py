@@ -7,19 +7,22 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from acceptance.catalog_row_corruption import corrupt_row
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import _set_race
+from acceptance.still_action_exemplar import shipped_rejection
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
 from pack_files import pack_file
-from sample_fixtures import make_context
+from sample_fixtures import make_context, published_payloads
 
 import combat_agent
 import db
 import db_activity_queries
 import db_mutations
 import db_queries
+import event_types as E
 import prompt_world
 import scene_encounter_registry
 from activate_tools import activate
@@ -43,7 +46,7 @@ from pathlib import Path
 
 sys.path.insert(0, sys.argv[1])
 from creature_schema import validate_creature_stat_block
-from encounter_family_content import admit_family_content, parse_encounter_families
+from encounter_family_content import admit_family_content, parse_encounter_families, read_creature_rules
 
 content = Path(sys.argv[2]).parent
 
@@ -70,6 +73,23 @@ import creature_combat
 assert callable(creature_combat.translate_creature)
 loaded = sorted(name for name in sys.modules if name.startswith("still_"))
 assert not loaded, loaded
+assert "action_contracts_still" not in sys.modules, "action_contracts_still loaded"
+
+from world_schema import row_errors
+
+action = json.loads(sys.argv[3])
+row = next(row for row in rows if row["id"] == "hollow_shadeling")
+row["actives"] = [action]
+assert row_errors("creatures", row) == []
+facts = dict(loot_ids=loot_ids, regions_allowed=region_ids)
+[problem] = validate_creature_stat_block(row, **facts, family_rules=rules)
+assert "unknown kind 'rejection'" in problem, problem
+with_still = read_creature_rules({**mapping, "still": "still_registration"})
+problems = validate_creature_stat_block(row, **facts, family_rules=with_still)
+assert problems == [], problems
+row["actives"] = [{**action, "dc": 0}]
+problems = validate_creature_stat_block(row, **facts, family_rules=with_still)
+assert problems == ["actives[0].dc: invalid"], problems
 """
     child = await asyncio.create_subprocess_exec(
         sys.executable,
@@ -78,6 +98,7 @@ assert not loaded, loaded
         program,
         str(Path(__file__).resolve().parents[2]),
         str(pack_file("encounter_families.json")),
+        json.dumps(shipped_rejection()),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
     )
@@ -151,6 +172,25 @@ async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) 
         player = await db_queries.get_player(fight.players[0])
         assert player is not None and "lost_scout" not in player.get("flags", {})
         assert "lost_scout_registration" not in sys.modules
+    finally:
+        await fight.close()
+
+
+async def test_fixture_combat_refuses_unregistered_rejection(reset_db_pool: str) -> None:
+    fight = MawlingHarness()
+    try:
+        await fight.prepare((3,), companion=None, location="fixture_cave")
+        count = await fight.pool.fetchval("SELECT count(*) FROM combat_instances")
+        async with corrupt_row(reset_db_pool, "creatures", "hollow_shadeling", "/actives", [shipped_rejection()]):
+            refusal = await fight.command(
+                "enter_mode", {"mode": "combat", "encounter_id": "fixture_bell_encounter"}, error=True
+            )
+        assert "hollow_shadeling" in refusal and "unknown kind 'rejection'" in refusal
+        assert fight.sd.combat_state is None and not fight.sd.in_combat
+        assert await fight.pool.fetchval("SELECT count(*) FROM combat_instances") == count
+        assert all(
+            event["type"] not in (E.COMBAT_UI_UPDATE, E.COMBAT_STARTED) for event in published_payloads(fight.sd.room)
+        )
     finally:
         await fight.close()
 

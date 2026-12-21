@@ -1,13 +1,16 @@
 """Executable contracts for the Still's free and zone actions."""
 
 import re
+from typing import cast
+
+from action_contracts import ActionContract, invalid, positive_integer, validate_recharge
 
 STILL_ZONE_KINDS = ("rejection", "final_stillness")
 STILL_ACTION_KINDS = (*STILL_ZONE_KINDS, "illusion")
 STILL_FIELDS = ("auto_hit", "minimum_destroyed_anchors", "check_skill")
 
 
-def validate_still_action(action, path, kind, invalid, positive, validate_recharge):
+def validate_still_action(action: dict, path: str, kind: str) -> None:
     if "auto_hit" in action and (
         action["auto_hit"] is not True
         or kind != "attack"
@@ -18,10 +21,10 @@ def validate_still_action(action, path, kind, invalid, positive, validate_rechar
         or not re.fullmatch(r"[1-9][0-9]*d[1-9][0-9]*(?:[+-][0-9]+)?", action["damage"])
         or not isinstance(action.get("damage_type"), str)
         or not action["damage_type"]
-        or not positive(action.get("reach"))
+        or not positive_integer(action.get("reach"))
         or action.get("applies_condition") != "charmed"
         or action.get("save") != "WIS"
-        or not positive(action.get("dc"))
+        or not positive_integer(action.get("dc"))
         or any(key in action for key in ("resolution", "half_on_success", "duration", "advantage"))
     ):
         invalid(f"{path}.auto_hit")
@@ -38,15 +41,15 @@ def validate_still_action(action, path, kind, invalid, positive, validate_rechar
     allowed = {"kind", "name", "description", "narration_cue", "audio", "properties", "recharge", "dc", *fields[kind]}
     for key in action.keys() - allowed:
         invalid(f"{path}.{key}")
-    if not positive(action.get("dc")):
+    if not positive_integer(action.get("dc")):
         invalid(f"{path}.dc")
     if kind in STILL_ZONE_KINDS and action.get("save") != "WIS":
         invalid(f"{path}.save")
-    if kind == "rejection" and not positive(action.get("radius_ft")):
+    if kind == "rejection" and not positive_integer(action.get("radius_ft")):
         invalid(f"{path}.radius_ft")
     if kind == "final_stillness":
         threshold = action.get("minimum_destroyed_anchors")
-        if not positive(threshold) or threshold > 6:
+        if not positive_integer(threshold) or cast(int, threshold) > 6:
             invalid(f"{path}.minimum_destroyed_anchors")
         if not isinstance(action.get("duration_dice"), str) or not re.fullmatch(
             r"1d[1-9][0-9]*", action["duration_dice"]
@@ -56,6 +59,10 @@ def validate_still_action(action, path, kind, invalid, positive, validate_rechar
         invalid(f"{path}.check_skill")
     recharge = action.get("recharge")
     validate_recharge(recharge, f"{path}.recharge")
+    recharge = cast(dict, recharge)
     expected = {"rejection": "roll", "final_stillness": "encounter", "illusion": "round"}
     if recharge["kind"] != expected[kind] or (kind != "rejection" and recharge["uses"] != 1):
         invalid(f"{path}.recharge")
+
+
+STILL_ACTION_CONTRACT = ActionContract(STILL_ACTION_KINDS, STILL_FIELDS, validate_still_action)

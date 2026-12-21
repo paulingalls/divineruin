@@ -21,7 +21,7 @@ from combat_structures import blocked_reason, line_blocker
 from communication_voice_rules import DeliveryRefused
 from condition_catalog import SHIELD_OF_FAITH
 from condition_restrictions import cannot_act, no_reactions
-from encounter_actions import ACTION_KINDS
+from encounter_actions import action_kinds
 from encounter_registry import is_hollow_reaction_subject
 from session_data import CombatState
 
@@ -108,7 +108,7 @@ def _validate_for_window(
             raise ValueError("Malformed reaction window triggers")
         if any(trigger not in abilities.REACTION_WINDOWS for trigger in window["triggers"]):
             raise ValueError("Malformed reaction window trigger")
-        if window["action_kind"] not in ACTION_KINDS:
+        if window["action_kind"] not in action_kinds():
             raise ValueError("Malformed reaction window action_kind")
         if state.get_participant(window["actor_id"]) is None:
             raise ValueError("Reaction window actor is not a participant")

@@ -2,7 +2,14 @@
 
 from combat_recharge import available, initialize
 from condition_restrictions import cannot_act
-from encounter_action_registry import ability_kinds, actions_hidden, automatic_reactions, executable, unavailable_reason
+from encounter_action_registry import (
+    ability_kinds,
+    action_auto_hits,
+    actions_hidden,
+    automatic_reactions,
+    executable,
+    unavailable_reason,
+)
 from encounter_actions import action_kind
 
 
@@ -113,7 +120,7 @@ def begin_execution(state, actor, action, declaration, head=None):
     executed = dict(action)
     attack_roll = (
         action_kind(action) == "attack"
-        and not action.get("auto_hit")
+        and not action_auto_hits(action)
         and action.get("resolution") != "save"
         and not action.get("half_on_success")
         and (not action.get("applies_condition") or action.get("damage") not in (None, "", "0", 0))
