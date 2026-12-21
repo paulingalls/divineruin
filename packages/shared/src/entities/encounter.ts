@@ -1,5 +1,4 @@
-import type { Recharge, DurabilityRider, ChoirEffect, SummonConstructs } from "./action_contracts";
-import type { StillEffect } from "./action_contracts_still";
+import type { Recharge, DurabilityRider } from "./action_contracts";
 
 export { CONDITION_NAMES } from "../vocabulary";
 export type EncounterRole = string;
@@ -43,14 +42,6 @@ export interface EncounterAttackAction extends EncounterActionBase {
   recharge?: Recharge;
 }
 
-export interface EncounterCommandAction extends EncounterActionBase {
-  kind: "command";
-}
-
-export interface EncounterAccusationAction extends EncounterActionBase {
-  kind: "accusation";
-}
-
 export interface EncounterHealingAction extends EncounterActionBase {
   kind: "healing";
   reach: number;
@@ -66,14 +57,6 @@ export interface EncounterPrepareAttackAction extends EncounterActionBase {
     { applies_condition: string; duration: number } | import("./action_contracts").PreparedDamage;
   recharge?: Recharge;
 }
-
-export type EncounterAction =
-  | EncounterAttackAction
-  | EncounterCommandAction
-  | EncounterAccusationAction
-  | EncounterHealingAction
-  | EncounterPrepareAttackAction
-  | (EncounterActionBase & (ChoirEffect | StillEffect | SummonConstructs));
 
 // A Boss's unique signature ability (authored content, not generated). derive_role_stats attaches
 // it to the derived Boss; its in-combat firing is story-003.
