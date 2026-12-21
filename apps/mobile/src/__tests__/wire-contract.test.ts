@@ -47,7 +47,7 @@ test("fixture event types match the TS wire constants", () => {
   expect(EVENTS.wild_shape_combat.type).toBe(E.COMBAT_UI_UPDATE);
   expect(EVENTS.currency_gained.type).toBe(E.CURRENCY_GAINED);
   expect(EVENTS.currency_spent.type).toBe(E.CURRENCY_SPENT);
-  expect(Object.keys(EVENTS)).toHaveLength(41);
+  expect(Object.keys(EVENTS)).toHaveLength(42);
 });
 
 test("companion_cue fixture shows the assigned companion portrait", () => {

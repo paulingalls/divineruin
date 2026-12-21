@@ -11,7 +11,6 @@ import sys
 import threading
 import time
 from collections.abc import Awaitable, Callable
-from copy import deepcopy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -20,7 +19,6 @@ from urllib.parse import parse_qs, urlparse
 from livekit import rtc
 
 APP_ROOT = Path(__file__).resolve().parent
-SESSION_INIT_FIXTURE = json.loads((APP_ROOT / "tests/native_transport/session_init_fixture.json").read_text())
 SAMPLE_RATE = 48_000
 FRAME_SAMPLES = 480
 TONE_FRAMES = 200
@@ -39,6 +37,7 @@ from acceptance._livekit_client import (
     wait_for_audio_track,
     wait_for_peer,
 )
+from event_wire_fixture import compose_wire_events
 
 import event_types as E
 from game_events import publish_game_event
@@ -48,7 +47,8 @@ from native_transport.microphone import receive_marker
 
 
 def session_init_hydration(identity: str, **character: Any) -> dict:
-    payload = deepcopy(SESSION_INIT_FIXTURE)
+    payload = compose_wire_events()["native_transport_session_init"]
+    del payload["type"]
     payload["player_id"] = identity
     payload["character"].update(character, player_id=identity)
     return payload
