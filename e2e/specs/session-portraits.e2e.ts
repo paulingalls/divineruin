@@ -38,7 +38,7 @@ test("tagged companion transcript shows the assigned companion portrait", async 
   sessionPage,
 }) => {
   await sessionPage.injectSessionInit({
-    companion: { name: "Lira", voice_id: "COMPANION_LIRA" },
+    companion: { id: "companion_lira", name: "Lira", voice_id: "COMPANION_LIRA" },
     portraits: {
       companion: {
         primary: "/api/assets/images/companion_lira_primary",
@@ -68,7 +68,7 @@ test("tagged companion transcript shows the assigned companion portrait", async 
 
 test("Sable companion cue shows her portrait without a transcript tag", async ({ sessionPage }) => {
   await sessionPage.injectSessionInit({
-    companion: { name: "Sable", voice_id: "COMPANION_SABLE" },
+    companion: { id: "companion_sable", name: "Sable", voice_id: "COMPANION_SABLE" },
     portraits: {
       companion: {
         primary: "/api/assets/images/companion_sable_primary",

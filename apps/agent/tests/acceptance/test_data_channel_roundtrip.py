@@ -14,6 +14,7 @@ from acceptance._livekit_client import (
 
 import event_types as E
 from game_events import publish_game_event
+from native_transport_probe import session_init_hydration
 
 
 def test_livekit_server_reachable(livekit_server: dict[str, str]) -> None:
@@ -46,12 +47,13 @@ async def test_session_init_event_round_trips(
         wait_for_peer(subscriber, identity="acceptance-publisher", timeout=5.0),
     )
 
-    payload = {"session_id": "test-sess", "character_name": "Acceptance"}
+    payload = session_init_hydration("acceptance-subscriber", name="Acceptance")
     await publish_game_event(
         publisher,
         event_type=E.SESSION_INIT,
         payload=payload,
         event_bus=None,
+        destination_identities=["acceptance-subscriber"],
     )
 
     bytes_, identity = await asyncio.wait_for(queue.get(), timeout=5.0)

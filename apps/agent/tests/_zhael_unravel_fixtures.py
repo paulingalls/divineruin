@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from _zhael_fate_fixtures import defend, game_tools
+from acceptance.seeds import neutral_attributes
 from combat._round_checkpoint_helpers import Fight
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room
@@ -20,6 +21,8 @@ LOCATION = "greyvale_ruins_inner"
 
 
 async def patch_player(fight: Fight, pid: str, **fields) -> None:
+    if "attributes" in fields:
+        fields["attributes"] = neutral_attributes(**fields["attributes"])
     await fight.pool.execute("UPDATE players SET data = data || $2::jsonb WHERE player_id=$1", pid, json.dumps(fields))
 
 

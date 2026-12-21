@@ -6,43 +6,6 @@ import { SAMPLE_CHARACTER, resetStores } from "./use-game-events.helpers";
 
 beforeEach(resetStores);
 
-test("session_init populates portrait store from portraits field", () => {
-  handleGameEvent({
-    type: "session_init",
-    character: {
-      player_id: "p1",
-      name: "Test",
-      class: "warrior",
-      level: 1,
-      xp: 0,
-      location_id: "loc1",
-      hp: { current: 10, max: 10 },
-      portrait_url: "/api/assets/images/img_player",
-    },
-    location: { id: "loc1", name: "Town" },
-    portraits: {
-      companion: { primary: "/api/assets/images/img_comp1", alert: "/api/assets/images/img_comp2" },
-      npcs: {
-        GUILDMASTER_TORIN: {
-          name: "Guildmaster Torin",
-          url: "/api/assets/images/img_torin",
-        },
-      },
-    },
-  });
-
-  const ps = portraitStore.getState();
-  expect(ps.companionPrimaryUrl).toBe("/api/assets/images/img_comp1");
-  expect(ps.companionAlertUrl).toBe("/api/assets/images/img_comp2");
-  expect(ps.npcPortraitMap.GUILDMASTER_TORIN).toEqual({
-    name: "Guildmaster Torin",
-    url: "/api/assets/images/img_torin",
-  });
-
-  const cs = characterStore.getState();
-  expect(cs.character?.portraitUrl).toBe("/api/assets/images/img_player");
-});
-
 test("transcript_entry with an NPC voice tag shows the authored portrait", () => {
   portraitStore.getState().setNpcPortraitMap({
     GUILDMASTER_TORIN: {

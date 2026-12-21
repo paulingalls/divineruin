@@ -32,6 +32,11 @@ _DEFAULT_PLAYER = {
     "name": "Acceptance Tester",
     "speed": 30,
     "level": 2,
+    "xp": 0,
+    "gold": 0,
+    "equipment": {},
+    "backstory": "",
+    "inventory": [],
     "attributes": {
         "strength": 12,
         "dexterity": 16,
@@ -45,6 +50,14 @@ _DEFAULT_PLAYER = {
     "hp": {"current": 28, "max": 28},
     "ac": 15,
 }
+
+
+def neutral_attributes(**overrides: int) -> dict[str, int]:
+    return dict.fromkeys(_DEFAULT_PLAYER["attributes"], 10) | overrides
+
+
+def player_seed_data(class_: str, location_id: str, **overrides: object) -> dict:
+    return {**_DEFAULT_PLAYER, "class": class_, "location_id": location_id, **overrides}
 
 
 async def seed_player(
@@ -63,7 +76,7 @@ async def seed_player(
     from player_projections import stamp_player_projections
 
     async with write_transaction(conn) as tx:
-        data = {**_DEFAULT_PLAYER, "class": class_, "location_id": location_id}
+        data = player_seed_data(class_, location_id)
         await tx.execute(
             """
             INSERT INTO players (player_id, data) VALUES ($1, $2::jsonb)

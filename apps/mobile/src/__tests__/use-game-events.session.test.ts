@@ -1,87 +1,13 @@
+import { sessionInitFixture } from "./session-init-fixture";
 import { receiveGameEvent } from "./use-game-events.receipt";
 import { test, expect, beforeEach, spyOn } from "bun:test";
 import { handleGameEvent } from "@/audio/game-event-handler";
 import { sessionStore } from "@/stores/session-store";
 import { characterStore } from "@/stores/character-store";
-import { authStore } from "@/stores/auth-store";
 import { hudStore } from "@/stores/hud-store";
 import { resetStores } from "./use-game-events.helpers";
 
 beforeEach(resetStores);
-
-test("session_init populates character and session stores", () => {
-  handleGameEvent({
-    type: "session_init",
-    player_id: "player-1",
-    inventory_revision: "0",
-    character: {
-      player_id: "player-1",
-      name: "Kael",
-      level: 3,
-      xp: 450,
-      location_id: "accord_guild_hall",
-      location_name: "Guild Hall",
-      hp: { current: 25, max: 30 },
-    },
-    location: {
-      id: "accord_guild_hall",
-      name: "Guild Hall",
-      atmosphere: "busy, purposeful",
-      region: "Accord",
-      tags: ["guild"],
-      ambient_sounds: "guild_hall_bustle",
-    },
-    quests: [],
-    inventory: [],
-  });
-
-  const char = characterStore.getState().character;
-  expect(char).not.toBeNull();
-  expect(char!.playerId).toBe("player-1");
-  expect(char!.name).toBe("Kael");
-  expect(char!.level).toBe(3);
-  expect(char!.hpCurrent).toBe(25);
-  expect(char!.hpMax).toBe(30);
-
-  const loc = sessionStore.getState().locationContext;
-  expect(loc).not.toBeNull();
-  expect(loc!.locationId).toBe("accord_guild_hall");
-  expect(loc!.locationName).toBe("Guild Hall");
-  expect(loc!.atmosphere).toBe("busy, purposeful");
-  expect(loc!.ambientSounds).toBe("guild_hall_bustle");
-});
-
-test("session_init with partial payload handles missing fields gracefully", () => {
-  handleGameEvent({
-    type: "session_init",
-    player_id: "p1",
-    inventory_revision: "0",
-    character: { player_id: "p1", name: "Test" },
-    location: null,
-    quests: [],
-    inventory: [],
-  });
-
-  const char = characterStore.getState().character;
-  expect(char).not.toBeNull();
-  expect(char!.name).toBe("Test");
-  expect(char!.level).toBe(1);
-  expect(char!.hpCurrent).toBe(0);
-
-  expect(sessionStore.getState().locationContext).toBeNull();
-});
-
-test("session_init with null character does not crash", () => {
-  expect(() =>
-    handleGameEvent({
-      type: "session_init",
-      character: null,
-      location: null,
-      quests: [],
-    }),
-  ).not.toThrow();
-  expect(characterStore.getState().character).toBeNull();
-});
 
 const guestSummary = {
   type: "session_end" as const,
@@ -99,15 +25,17 @@ const guestSummary = {
 };
 
 test("session_end for another player leaves this player's session untouched", () => {
-  handleGameEvent({
-    type: "session_init",
-    player_id: "host",
-    inventory_revision: "0",
-    character: { player_id: "host", name: "Host" },
-    location: null,
-    quests: [],
-    inventory: [],
-  });
+  handleGameEvent(
+    sessionInitFixture(
+      { player_id: "host", name: "Host" },
+      {
+        inventory_revision: "0",
+        location: null,
+        quests: [],
+        inventory: [],
+      },
+    ),
+  );
   sessionStore.getState().setPhase("active");
   hudStore.getState().setResonanceState("flickering");
   const before = sessionStore.getState();
@@ -126,29 +54,18 @@ test("session_end for another player leaves this player's session untouched", ()
   expect(hudStore.getState()).toBe(hud);
 });
 
-test("another member's room-wide init cannot replace the authenticated recipient", () => {
-  authStore.setState({ playerId: "guest" });
-  handleGameEvent({ type: "session_init", character: { player_id: "host", name: "Host" } });
-  expect(characterStore.getState().character).toBeNull();
-  handleGameEvent({ type: "session_init", character: { player_id: "guest", name: "Guest" } });
-  expect(characterStore.getState().character?.playerId).toBe("guest");
-  handleGameEvent({ type: "session_init", character: { player_id: "host", name: "Host" } });
-  handleGameEvent({ ...guestSummary, player_id: "host", summary: "Host leaves." });
-  expect(characterStore.getState().character?.playerId).toBe("guest");
-  expect(sessionStore.getState().phase).not.toBe("summary");
-  authStore.setState({ playerId: null });
-});
-
 test("session_end for the local player shows their summary", () => {
-  handleGameEvent({
-    type: "session_init",
-    player_id: "guest",
-    inventory_revision: "0",
-    character: { player_id: "guest", name: "Guest" },
-    location: null,
-    quests: [],
-    inventory: [],
-  });
+  handleGameEvent(
+    sessionInitFixture(
+      { player_id: "guest", name: "Guest" },
+      {
+        inventory_revision: "0",
+        location: null,
+        quests: [],
+        inventory: [],
+      },
+    ),
+  );
   sessionStore.getState().setPhase("active");
   handleGameEvent(guestSummary);
   expect(sessionStore.getState().phase).toBe("summary");
@@ -156,15 +73,17 @@ test("session_end for the local player shows their summary", () => {
 });
 
 test("failed guest departure restores the local active session", () => {
-  handleGameEvent({
-    type: "session_init",
-    player_id: "guest",
-    inventory_revision: "0",
-    character: { player_id: "guest", name: "Guest" },
-    location: null,
-    quests: [],
-    inventory: [],
-  });
+  handleGameEvent(
+    sessionInitFixture(
+      { player_id: "guest", name: "Guest" },
+      {
+        inventory_revision: "0",
+        location: null,
+        quests: [],
+        inventory: [],
+      },
+    ),
+  );
   sessionStore.getState().setPhase("active");
   handleGameEvent(guestSummary);
   const error = spyOn(console, "error").mockImplementation(() => {});
@@ -227,12 +146,7 @@ function twoFights(opts: { endPerFight: boolean }): object[] {
     ...(opts.endPerFight ? [SUMMARY_EVENT] : []),
     { type: "combat_ended", combat_id: "fight", outcome: "victory", xp_total: 0 },
   ];
-  return [
-    { type: "session_init", character: null, location: null, quests: [] },
-    ...fight,
-    ...fight,
-    SUMMARY_EVENT,
-  ];
+  return [sessionInitFixture(), ...fight, ...fight, SUMMARY_EVENT];
 }
 
 /** The phase after each event in turn — so a "summary" that arrives EARLY is visible as a

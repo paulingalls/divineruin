@@ -11,6 +11,7 @@ import event_types as E
 from activity_tools import _begin_activity_impl
 from creation_tools import finalize_character
 from mode_tools import _enter_mode_impl
+from native_transport_probe import session_init_hydration
 from onboarding_tools import advance_onboarding_beat
 from session_data import CompanionState, CreationState
 
@@ -205,11 +206,13 @@ async def run_creation(ctx, failure=None):
         if failure == "companion":
             raise RuntimeError("companion failed")
 
-    async def payload(_player_id: str, *, world_time: str):
+    async def payload(player_id: str, *, world_time: str):
         log.append("payload")
         if failure == "payload":
             raise RuntimeError("payload failed")
-        return {"character": {"name": "Aric"}}
+        snapshot = session_init_hydration(player_id, name="Aric")
+        snapshot["world_state"]["time"] = world_time
+        return snapshot
 
     original_publish = ctx.userdata.room.local_participant.publish_data
 
