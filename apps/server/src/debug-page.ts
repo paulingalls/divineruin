@@ -1,4 +1,5 @@
 import { MUSIC_STATES } from "@divineruin/shared";
+import wire from "../../../packages/shared/fixtures/event_wire.json";
 
 export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
 <html lang="en">
@@ -101,6 +102,7 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
   <label>Room</label>
   <select id="rooms"><option value="">Loading…</option></select>
   <button class="btn" onclick="refreshRooms()">Refresh</button>
+  <label>Player ID <input id="player-id" type="text"></label>
   <span id="status" class="status"></span>
 </div>
 
@@ -123,7 +125,7 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
 <div class="section" id="sec-session">
   <h2>Session Lifecycle</h2>
   <div class="grid">
-    <button class="btn" onclick="send({type:'session_init',character:{name:'Kael',race:'Human',class:'Warden',level:3,xp:450,hp:{current:24,max:30},attributes:{strength:14,dexterity:12,constitution:13,intelligence:10,wisdom:15,charisma:8},ac:16,proficiencies:['athletics','perception','survival'],equipment:{main_hand:{name:'Iron Longsword',damage:'1d8+2'},armor:{name:'Chain Mail',ac:16},shield:null},gold:47,divine_favor:{patron:'Solwyn',level:12,max:100}},location:{id:'accord_market_square',name:'Market Square',atmosphere:'Bustling stalls and the smell of fresh bread.',region:'Accord of Tides',tags:['urban','market','busy'],ambient_sounds:'market_bustle',exits:{north:{destination:'accord_guild_hall'},south:{destination:'accord_dockside'},east:{destination:'accord_temple_row'}}},world_state:{time:'day',day:14,season:'spring'},portraits:{companion:{primary:'/api/assets/images/placeholder',alert:'/api/assets/images/placeholder'},npcs:{INNKEEPER_MAREN:{name:'Maren',url:'/api/assets/images/placeholder'},GUILDMASTER_TORIN:{name:'Guildmaster Torin',url:'/api/assets/images/placeholder'},SCHOLAR_EMRIS:{name:'Emris of the Diaspora',url:'/api/assets/images/placeholder'},GRIMJAW_BLACKSMITH:{name:'Grimjaw',url:'/api/assets/images/placeholder'}}},quests:[{quest_id:'q_greyvale_anomaly',quest_name:'The Greyvale Anomaly',type:'main',current_stage:1,stages:[{id:'s0',name:'Discovery',objective:'Investigate the strange lights near the old mill.'},{id:'s1',name:'The Source',objective:'Find the source of corruption in the mill basement.'},{id:'s2',name:'Confrontation',objective:'Defeat or seal the Hollow rift.'}]}],map_progress:[{location_id:'accord_market_square',connections:['accord_guild_hall','accord_dockside','accord_temple_row']},{location_id:'accord_hearthstone_tavern',connections:['accord_dockside','accord_market_square']}]})">Session Init (Full)</button>
+    <button class="btn" onclick="sendSessionInit()">Session Init (Full)</button>
     <button class="btn" onclick="send({type:'session_end',summary:'You defended the market from a goblin raid and discovered a lead on the Hollow rift beneath the old mill. Maren the Innkeeper offered shelter and information.',key_events:['Defended the market','Found a clue at the mill'],decisions:['Accepted Maren’s shelter'],locations_visited:['Market square','Old mill'],xp_earned:175,items_found:['Hollow-Touched Compass','Healing Potion'],quest_progress:['The Greyvale Anomaly: advanced to The Source'],duration:2700,next_hooks:['The mill basement awaits','Maren mentioned a missing merchant'],story_moments:[{moment_key:'goblin_raid_defense',description:'You held the market square against a goblin raid, rallying the merchants to safety.',image_url:'/api/assets/images/placeholder'},{moment_key:'hollow_compass_discovery',description:'In the wreckage, you found a compass whose needle points toward corruption.',image_url:'/api/assets/images/placeholder'},{moment_key:'maren_alliance',description:'Maren the Innkeeper offered shelter and shared what she knows of the missing merchant.',image_url:null}]})">Session End (Summary)</button>
   </div>
 </div>
@@ -230,7 +232,7 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
 <div class="section" id="sec-portraits">
   <h2>Portraits</h2>
   <div class="grid">
-    <button class="btn" onclick="send({type:'session_init',portraits:{companion:{primary:'/api/assets/images/placeholder',alert:'/api/assets/images/placeholder'},npcs:{INNKEEPER_MAREN:{name:'Maren',url:'/api/assets/images/placeholder'},GUILDMASTER_TORIN:{name:'Guildmaster Torin',url:'/api/assets/images/placeholder'},SCHOLAR_EMRIS:{name:'Emris of the Diaspora',url:'/api/assets/images/placeholder'},GRIMJAW_BLACKSMITH:{name:'Grimjaw',url:'/api/assets/images/placeholder'},ELDER_YANNA:{name:'Elder Yanna',url:'/api/assets/images/placeholder'}}}})">Setup NPC Portrait Map</button>
+    <button class="btn" onclick="sendSessionInit({portraits:{companion:{primary:'/api/assets/images/placeholder',alert:'/api/assets/images/placeholder'},npcs:{INNKEEPER_MAREN:{name:'Maren',url:'/api/assets/images/placeholder'},GUILDMASTER_TORIN:{name:'Guildmaster Torin',url:'/api/assets/images/placeholder'},SCHOLAR_EMRIS:{name:'Emris of the Diaspora',url:'/api/assets/images/placeholder'},GRIMJAW_BLACKSMITH:{name:'Grimjaw',url:'/api/assets/images/placeholder'},ELDER_YANNA:{name:'Elder Yanna',url:'/api/assets/images/placeholder'}}}})">Setup NPC Portrait Map</button>
     <button class="btn" onclick="send({type:'player_portrait_ready',url:'/api/assets/images/placeholder'})">Player Portrait Ready</button>
     <button class="btn" onclick="send({type:'transcript_entry',speaker:'npc',player_id:null,character:'INNKEEPER_MAREN',emotion:'warm',text:'Your usual table is free, traveler.',timestamp:Date.now()/1000})">NPC Transcript (Maren)</button>
     <button class="btn" onclick="send({type:'transcript_entry',speaker:'npc',player_id:null,character:'GUILDMASTER_TORIN',emotion:'serious',text:'We need to move before nightfall.',timestamp:Date.now()/1000})">NPC Transcript (Torin)</button>
@@ -251,7 +253,6 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
 
 <div class="section" id="sec-divine">
   <h2>Divine &amp; Corruption</h2>
-  <label>Player ID <input id="corruption-player" type="text"></label>
   <div class="grid">
     <button class="btn" onclick="send({type:'divine_favor_changed',amount:10,patron_id:'solwyn',new_level:22,max:100})">Divine Favor +10 (Solwyn)</button>
     <button class="btn" onclick="send({type:'divine_favor_changed',amount:25,patron_id:'kaelthos',new_level:50,max:100})">Divine Favor +25 (Kaelthos)</button>
@@ -321,6 +322,7 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
 <div id="log"></div>
 
 <script>
+const sessionInitBase = ${JSON.stringify(wire.events.temp_hp_session_clear)};
 const roomSel = document.getElementById('rooms');
 const statusEl = document.getElementById('status');
 const logEl = document.getElementById('log');
@@ -376,7 +378,7 @@ function sendSoundscapeOverride(soundscape) {
 let previousCorruption = 0;
 
 function sendCorruption(level) {
-  const playerId = document.getElementById('corruption-player').value.trim();
+  const playerId = document.getElementById('player-id').value.trim();
   if (!playerId) { setStatus('Enter the player ID for corruption events', false); return; }
   send({type:'hollow_corruption_changed',player_id:playerId,location_id:lastLocation.id,previous:previousCorruption,level:level});
   previousCorruption = level;
@@ -403,6 +405,20 @@ async function refreshRooms() {
   } catch (e) {
     setStatus('Fetch failed', false);
   }
+}
+
+function sendSessionInit(overrides = {}) {
+  const playerId = document.getElementById('player-id').value.trim();
+  if (!playerId) {
+    setStatus('Enter a Player ID for session init', false);
+    return;
+  }
+  return send({
+    ...sessionInitBase,
+    ...overrides,
+    player_id: playerId,
+    character: { ...sessionInitBase.character, player_id: playerId },
+  });
 }
 
 async function send(event) {

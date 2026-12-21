@@ -1,3 +1,4 @@
+import wire from "../../packages/shared/fixtures/event_wire.json" with { type: "json" };
 import { test, expect } from "../fixtures/session.js";
 
 test.describe("Session panel interactions", () => {
@@ -43,6 +44,11 @@ test.describe("Session panel interactions", () => {
 
     // Verify panel is open — the tab bar shows CHARACTER
     await expect(sessionPage.page.getByText("CHARACTER", { exact: true })).toBeVisible();
+
+    const gold = sessionPage.page.getByText("GOLD", { exact: true }).locator("..");
+    await expect(
+      gold.getByText(String(wire.events.temp_hp_session_clear.character.gold), { exact: true }),
+    ).toBeVisible();
 
     // Close via store (GestureDetector intercepts the ✕ click on web)
     await sessionPage.closePanel();
