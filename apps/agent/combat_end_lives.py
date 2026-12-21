@@ -15,8 +15,8 @@ async def settle_lives(
     conn,
     *,
     primary_regenerated: bool,
-) -> tuple[dict | None, dict[str, tuple[int, int]]]:
-    """Settle lives and return the primary's death context plus the HP changes for the HUD."""
+) -> tuple[dict | None, list[dict], dict[str, tuple[int, int]]]:
+    """Settle lives and return the primary context, all player revivals, and HUD HP changes."""
 
     # A destroyed Hollowed echo is already dead and must return through Mortaen on ANY outcome;
     # scoping this to victory/defeat would strand an echo on a fled or deescalated end.
@@ -27,6 +27,7 @@ async def settle_lives(
         return p.type == "player" and p.is_fallen and not is_terminally_down(p)
 
     death_context: dict | None = None
+    death_contexts: list[dict] = []
     settled_hp: dict[str, tuple[int, int]] = {}
     # On defeat and fled nobody is left to drag the merely-fallen clear (M15 decision 498f0df12b14).
     dead_lives = [
@@ -43,6 +44,7 @@ async def settle_lives(
         )
         for participant, context in zip(dead_lives, contexts, strict=True):
             # Only players and destroyed echoes (player ids) reach here; a settled echo is a revived player again.
+            death_contexts.append({"player_id": participant.id, **context})
             maximum = context["revive_hp"]
             settled_hp[participant.id] = (maximum, maximum)
             if participant.id == primary_id:
@@ -57,6 +59,7 @@ async def settle_lives(
         death_context = await resurrection.resurrect_on_defeat(
             {**primary_row, "player_id": primary_id}, combat_cleared=combat_cleared, conn=conn
         )
+        death_contexts.append({"player_id": primary_id, **death_context})
         maximum = death_context["revive_hp"]
         settled_hp[primary_id] = (maximum, maximum)
 
@@ -69,4 +72,4 @@ async def settle_lives(
                 await mutations.update_player_hp(p.id, 1, conn=conn)
                 settled_hp[p.id] = (1, p.hp_max)
 
-    return death_context, settled_hp
+    return death_context, death_contexts, settled_hp

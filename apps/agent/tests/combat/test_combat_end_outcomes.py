@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from unittest.mock import AsyncMock, MagicMock
 
 from _combat_end_fixtures import combat_end_mutations, combat_end_queries
@@ -7,7 +8,7 @@ from combat._helpers import _call, _ctx_at_resolution, _fake_db_mod, _resolve_de
 from inventory_snapshot_fixture import snapshot_query
 
 import db_mutations_conditions
-from combat_end import _end_combat_db, _end_combat_impl
+from combat_end import _end_combat_db, _end_combat_finish, _end_combat_impl
 from combat_events import EventSink
 from session_data import CombatParticipant, CombatState, SessionData
 
@@ -18,12 +19,24 @@ from ._end_multiplayer_helpers import (
     _two_pc_session,
 )
 
+_PRIMARY_REVIVAL = {
+    "anchor": "anchor_x",
+    "revive_hp": 10,
+    "death_count": 1,
+    "tier": "gentle",
+    "attribute": None,
+    "attribute_delta": 0,
+    "maxhp_override_delta": 0,
+    "hollow_killed": False,
+    "hollowed_cleared": False,
+}
+
 
 async def _run_outcome(session, cs, outcome, monkeypatch, *, resurrect_return=None):
     import resurrection
 
     party = AsyncMock(return_value=resurrect_return if resurrect_return is not None else [])
-    on_def = AsyncMock(return_value={"anchor": "anchor_x", "revive_hp": 10})
+    on_def = AsyncMock(return_value=_PRIMARY_REVIVAL)
     monkeypatch.setattr(resurrection, "resurrect_party_on_defeat", party)
     monkeypatch.setattr(resurrection, "resurrect_on_defeat", on_def)
     db_mutations_conditions.read_player_conditions = AsyncMock(return_value=[])  # type: ignore[assignment]
@@ -49,6 +62,16 @@ async def _run_outcome(session, cs, outcome, monkeypatch, *, resurrect_return=No
         rng=FakeRng(),
     )
     return end_data, mutations, party, on_def
+
+
+def _finish_outcome(session, cs, outcome, end_data, monkeypatch):
+    import gameplay_agent
+
+    factory = MagicMock()
+    monkeypatch.setattr(gameplay_agent, "create_gameplay_agent", factory)
+    _, payload = _end_combat_finish(session, cs, outcome, end_data)
+    summary = factory.call_args.kwargs["chat_ctx"].messages()[0].text_content
+    return json.loads(payload), summary
 
 
 async def test_multi_swing_held_action_drains_and_flee_succeeds(caplog, stub_weapon_catalog):
@@ -104,31 +127,54 @@ async def test_fled_abandons_fallen_ally_to_mortaen(monkeypatch):
     )
     # One down ally (Bren) is collected into the death path, so resurrect_party_on_defeat receives one
     # row and must return one context (strict-zip'd against rows in _end_combat_db).
-    _end, mutations, party, _on_def = await _run_outcome(
+    end_data, mutations, party, _on_def = await _run_outcome(
         session, cs, "fled", monkeypatch, resurrect_return=[{"anchor": "anchor_x", "revive_hp": 10}]
     )
     hp_calls = [(c.args[0], c.args[1]) for c in mutations.update_player_hp.await_args_list]
+    assert end_data["death_context"] is None
     assert ("p2", 1) not in hp_calls  # not stabilized to 1 HP on a flee (fleeing is not winning)
     party.assert_awaited_once()  # the abandoned downed ally dies -> Mortaen, never stranded at 0 HP
 
 
 async def test_defeat_with_standing_primary_still_resurrects_it(monkeypatch):
-    session = _two_pc_session()  # primary p1
+    session = _two_pc_session()
     cs = CombatState(
         combat_id="c1",
         participants=[
-            _player_participant("p1", "Kael", []),  # primary STANDING
+            _player_participant("p1", "Kael", []),
+            CombatParticipant(
+                id="p2",
+                name="Bren",
+                type="player",
+                initiative=12,
+                hp_current=0,
+                hp_max=20,
+                ac=14,
+                is_fallen=True,
+                is_dead=True,
+            ),
             CombatParticipant(id="g1", name="Goblin", type="enemy", initiative=8, hp_current=5, hp_max=7, ac=13),
         ],
-        initiative_order=["p1", "g1"],
+        initiative_order=["p1", "p2", "g1"],
         round_number=2,
         current_turn_index=0,
         location_id="loc1",
     )
-    end_data, _mutations, party, on_def = await _run_outcome(session, cs, "defeat", monkeypatch)
-    party.assert_not_awaited()  # no down/dead participant collected
-    on_def.assert_awaited_once()  # the standing primary is resurrected via the defeat fallback
-    assert end_data["death_context"] is not None
+    guest_revival = {**_PRIMARY_REVIVAL, "anchor": "guest_anchor", "revive_hp": 20}
+    end_data, _mutations, party, on_def = await _run_outcome(
+        session, cs, "defeat", monkeypatch, resurrect_return=[guest_revival]
+    )
+    party.assert_awaited_once()
+    on_def.assert_awaited_once()
+    assert end_data["death_context"] == _PRIMARY_REVIVAL
+
+    response, summary = _finish_outcome(session, cs, "defeat", end_data, monkeypatch)
+    guest, primary = response["death_contexts"]
+    assert guest == {"player_id": "p2", **guest_revival}
+    assert primary == {"player_id": "p1", **_PRIMARY_REVIVAL}
+    assert "Bren (p2) died. Mortaen returned them at guest_anchor" in summary
+    assert "Kael (p1) died. Mortaen returned them at anchor_x" in summary
+    assert session.location_id == "anchor_x"
 
 
 async def test_destroyed_echo_primary_resurrected_even_on_fled(monkeypatch):
@@ -155,10 +201,34 @@ async def test_destroyed_echo_primary_resurrected_even_on_fled(monkeypatch):
         location_id="loc1",
     )
     end_data, _mutations, party, _on_def = await _run_outcome(
-        session, cs, "fled", monkeypatch, resurrect_return=[{"anchor": "anchor_x", "revive_hp": 10}]
+        session, cs, "fled", monkeypatch, resurrect_return=[_PRIMARY_REVIVAL]
     )
     party.assert_awaited_once()  # the destroyed echo-primary returns via Mortaen even on a flee
-    assert end_data["death_context"] is not None
+    assert end_data["death_context"] == _PRIMARY_REVIVAL
+
+    response, summary = _finish_outcome(session, cs, "fled", end_data, monkeypatch)
+    assert response["death_contexts"] == [{"player_id": "p1", **_PRIMARY_REVIVAL}]
+    assert "Kael (p1) died. Mortaen returned them at anchor_x" in summary
+
+
+async def test_flee_without_deaths_leaves_summary_unchanged(monkeypatch):
+    session = _two_pc_session()
+    location_before = session.location_id
+    cs = CombatState(
+        combat_id="c1",
+        participants=[_player_participant("p1", "Kael", []), _player_participant("p2", "Bren", [])],
+        initiative_order=["p1", "p2"],
+        round_number=2,
+        current_turn_index=0,
+        location_id=location_before,
+    )
+    end_data, _mutations, _party, _on_def = await _run_outcome(session, cs, "fled", monkeypatch)
+    response, summary = _finish_outcome(session, cs, "fled", end_data, monkeypatch)
+
+    assert response["death_contexts"] == []
+    assert end_data["death_context"] is None
+    assert session.location_id == location_before
+    assert summary == "Combat resolved: fled."
 
 
 async def test_manual_victory_empty_seat_order_does_not_crash(monkeypatch):
