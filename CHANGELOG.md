@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.124.4
+
+Worktree sweep cleans up orphaned Proof stacks in registered checkouts and preserves stacks whose Proof runs are still active.
+
+Release steps: none.
+
 ## 0.124.3
 
 Worktree sweeps remove proof stacks left by stale checkouts and report any Docker resources that survive cleanup. Proof stack stop attempts both containers and keeps its state file when removal fails so cleanup can be retried.
