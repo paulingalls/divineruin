@@ -71,8 +71,9 @@ assets/images/img_*.png
 # Vim
 *.un~
 
-# Claude Code
-.claude/
+# Claude Code (settings.json carries the shared hooks)
+.claude/*
+!.claude/settings.json
 .agents/
 skills-lock.json
 
