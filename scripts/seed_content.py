@@ -348,7 +348,7 @@ async def main() -> None:
             from seed_catalogs import validate_runtime_catalogs
 
             try:
-                await validate_runtime_catalogs(conn, PK_COLUMN)
+                await validate_runtime_catalogs(conn, set(TABLE_MAP.values()) - MUTABLE_SEED_TABLES, PK_COLUMN)
             except ContentSchemaError as error:
                 print(f"Validation FAILED: {error}")
                 sys.exit(1)

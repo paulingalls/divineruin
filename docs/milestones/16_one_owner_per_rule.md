@@ -61,7 +61,7 @@ The engine uses one schema per pack file. The checker applies every binding in `
 - [x] Locations and the exit grammar. `schema/location.schema.json` serves the seed checker, the agent’s cached and cold reads, and Ajv at server startup. Python owns exit evaluation and reference checks.
 - [x] Items. The item schema serves server startup and Python database and inventory reads. Python owns weapon token membership and heal and protective effect policy.
 - [x] Sound catalogs. The checker, agent preflight and mobile Ajv test use the combat and action sound schemas. Python owns catalog collisions. Metro resolves each sound through its bundled asset map.
-- [ ] Seeding: scripts/seed_catalogs.ts ↔ scripts/seed_catalogs.py, which each run their side's full parser set. 10/12/9. Sprint escalating-guidance added the quest `global_hints` shape rule (keyed by stage id, three non-blank lines) to both validators, plus a tuple type in packages/shared/src/entities/quest.ts. Its only runtime reader is A/guidance_ladder.py.
+- [ ] Seeding. `TABLE_MAP` in scripts/seed_content.py owns catalog snapshot membership, with mutable tables excluded. `PYTHON_CATALOGS` dispatches Python parsers, and scripts/seed_catalogs.ts selects the tables its startup parsers read from the snapshot. The quest `global_hints` shape (keyed by stage id, three non-blank lines) is still checked by both validators and declared as a tuple in packages/shared/src/entities/quest.ts. Its only runtime reader is A/guidance_ladder.py.
 - [x] Activity templates. Shared schemas admit training programs and errand templates for the checker, server startup and Python readers. Python checks program references.
 
 ### Milestone 16.3 — Shared enums and kind lists (7)

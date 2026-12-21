@@ -101,11 +101,14 @@ async def test_success_names_target_and_closes_connection(monkeypatch, capsys):
     async def validate(_connection, _snapshot):
         return []
 
+    async def validate_runtime_catalogs(_connection, _tables, _pk_columns):
+        return None
+
     monkeypatch.setattr(seed_content.asyncpg, "connect", connect)
     monkeypatch.setattr(seed_content, "seed", seed)
     monkeypatch.setattr(seed_content, "seed_map_progress", seed_map_progress)
     monkeypatch.setattr(seed_content, "validate", validate)
-    monkeypatch.setattr(seed_catalogs, "validate_runtime_catalogs", seed_map_progress)
+    monkeypatch.setattr(seed_catalogs, "validate_runtime_catalogs", validate_runtime_catalogs)
 
     await seed_content.main()
 
