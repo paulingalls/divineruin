@@ -1,5 +1,6 @@
 import copy
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -39,31 +40,39 @@ def test_shared_creature_corpus():
         assert validate_creature_stat_block(case["block"]) == case["expected"], case["name"]
 
 
-def test_structured_shared_public_contract_corpus():
-    import json
-    from pathlib import Path
+CONTRACT_CORPUS = json.loads(CORPUS.read_text())
 
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        case
+        for group in ("valid", "invalid")
+        for case in CONTRACT_CORPUS[group]
+        if case["name"].startswith(("structured_save_", "choir_", "still_"))
+    ],
+    ids=lambda case: case["name"],
+)
+def test_structured_shared_public_contract_corpus(case):
     from combat_init_validation import validate_enemy_action_shapes
     from encounter_actions import validate_encounter_actions
 
-    root = Path(__file__).resolve().parents[3] / "packages/shared/fixtures"
-    corpus = json.loads((root / "creature_blocks.json").read_text())
-    for polarity in ("valid", "invalid"):
-        cases = [c for c in corpus[polarity] if c["name"].startswith(("structured_save_", "choir_", "still_"))]
-        for case in cases:
-            enemy = {
-                "id": "fixture",
-                "action_pool": [*case["block"]["attacks"], *case["block"]["actives"], *case["block"]["reactions"]],
-            }
-            if polarity == "valid":
-                assert validate_creature_stat_block(case["block"]) == []
-                validate_enemy_action_shapes([enemy])
-                validate_encounter_actions([enemy])
-            else:
-                assert validate_creature_stat_block(case["block"]) == case["expected"]
-                for validate in (validate_enemy_action_shapes, validate_encounter_actions):
-                    with pytest.raises(ValueError):
-                        validate([enemy])
+    block = case["block"]
+    enemy = {"id": "fixture", "action_pool": [*block["attacks"], *block["actives"], *block["reactions"]]}
+    overrides = {
+        "structured_save_bad_dc": "fixture.dc: invalid",
+        "choir_bad_4_to_hit": "fixture.to_hit: invalid",
+    }
+    for validate in (validate_enemy_action_shapes, validate_encounter_actions):
+        if "expected" not in case:
+            validate([enemy])
+        else:
+            expected = overrides.get(case["name"]) or re.sub(
+                r"(attacks|actives|reactions)\[\d+\]", "fixture", case["expected"][0]
+            )
+            with pytest.raises(ValueError) as error:
+                validate([enemy])
+            assert str(error.value) == expected
 
 
 def test_creature_references_admit_an_alternate_pack():
