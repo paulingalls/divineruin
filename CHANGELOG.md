@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.124.6
+
+Acoustic run markers use a priming tone so an attenuated microphone onset leaves the marker decodable.
+
+Release steps: none.
+
 ## 0.124.5
 
 Claude Code sessions in this repo now refuse a detached long run (shell `&`, `nohup`, `disown`) and require the tracked background flag for xp story, free and sprint commands, git push, and the super, free-acceptance and e2e scripts.
