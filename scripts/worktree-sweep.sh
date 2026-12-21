@@ -95,11 +95,13 @@ def process_started(run_pid):
 
 def container_created(record):
     try:
-        stamp = dt.datetime.fromisoformat(record["created"].replace("Z", "+00:00"))
+        # Docker writes up to nine fraction digits; Python before 3.11 parses only three or six.
+        whole_second = re.sub(r"\.[0-9]+", "", record["created"])
+        stamp = dt.datetime.fromisoformat(whole_second.replace("Z", "+00:00"))
         if stamp.tzinfo is None:
             raise ValueError("missing timezone")
-        return stamp.replace(microsecond=0).timestamp()
-    except (AttributeError, KeyError, ValueError) as error:
+        return stamp.timestamp()
+    except (KeyError, TypeError, ValueError) as error:
         raise ValueError("invalid container creation time") from error
 
 
