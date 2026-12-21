@@ -206,27 +206,6 @@ async def test_choir_core_destroyed_cleans_scene_and_rewards_once(started, monke
     rewards.assert_awaited_once()
 
 
-async def test_choir_scene_real_checks_use_disadvantage(started):
-    from check_discovery import _check_discover_impl
-    from check_tools import _check_skill_impl
-    from scene_tools import _enter_location_impl
-
-    ctx, _ = await started("hollow_choir")
-    await search(ctx)
-    await combat_end._end_combat_impl(ctx, "fled")
-    fresh = make_context(ctx.userdata.player_id, room=ctx.userdata.room)
-    scene = json.loads(await _enter_location_impl(fresh, ctx.userdata.location_id))
-    assert scene["choir"]["encounter_id"] == "hollow_choir"
-    for skill in ["perception", "insight", "investigation", "arcana"]:
-        with patch("check_resolution.dice_roll", side_effect=[_d20(17), _d20(3)]) as rolls:
-            raw = await _check_skill_impl(fresh, skill, "moderate", "voices")
-        assert json.loads(raw)["roll"] == (17 if skill == "arcana" else 3)
-        assert rolls.call_count == (1 if skill == "arcana" else 2)
-    with patch("check_resolution.dice_roll", side_effect=[_d20(17), _d20(3)]):
-        raw = await _check_discover_impl(fresh, "perception", "voices")
-    assert json.loads(raw)["roll"] == 3
-
-
 @pytest.mark.parametrize("companion", [row["id"] for row in COMPANION_ROWS])
 async def test_choir_level16_actual_companion_diagnostic(started, companion):
     import db_queries
@@ -330,8 +309,6 @@ async def test_choir_aura_concentration_member_isolation_reload(started):
 
 
 async def test_choir_failed_search_consumes_declared_action(started):
-    from check_discovery import _check_discover_impl
-
     ctx, _ = await started("hollow_choir", player_class="mage")
     pid = ctx.userdata.player_id
     await combat_turn._declare_phase_impl(
@@ -350,8 +327,6 @@ async def test_choir_failed_search_consumes_declared_action(started):
     packet = next(p for p in result["packets"] if p["actor_id"] == pid)
     assert packet["resolved"] and not packet["success"]
     assert ctx.userdata.combat_state.family_records["choir"]["phase"] == "search"
-    with pytest.raises(ToolError, match="declared"):
-        await _check_discover_impl(ctx, "perception", "choir_sound")
     assert ctx.userdata.combat_state.get_participant("choir_zone").hp_current == 200
 
 

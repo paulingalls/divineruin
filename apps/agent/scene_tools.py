@@ -7,13 +7,11 @@ import logging
 from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
 
-import architect_scene
-import choir_scene
 import db_content_queries
 import db_queries
 import db_relationship_queries
+import encounter_registry
 import scene_encounter_registry
-import still_scene
 from db_errors import db_tool
 from npc_presence import project_refused_companion, reinvitation_facts
 from session_data import SessionData
@@ -107,14 +105,12 @@ async def _build_scene_context(
     player_info = _player_summary(player) if player else None
 
     return {
-        "architect": await architect_scene.facts(session, queries=queries, location_id=location_id, location=location),
-        "choir": await choir_scene.facts(
+        **await encounter_registry.location_facts(
             session, queries=queries, content=content, location_id=location_id, location=location
         ),
         "scene_encounters": await scene_encounter_registry.scene_facts(
             session, location_id, queries=queries, content=content
         ),
-        "still": await still_scene.facts(session, queries=queries, location_id=location_id, location=location),
         "location": _location_for_narration(location),
         "npcs": npcs,
         "companion_reinvitation": reinvitation_facts(npcs_raw, speaker_id),

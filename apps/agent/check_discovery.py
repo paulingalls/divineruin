@@ -20,8 +20,6 @@ from livekit.agents.voice import RunContext
 
 import check_resolution
 import check_skill
-import choir_encounter
-import choir_scene
 import condition_voice_rules
 import db
 import db_content_queries
@@ -30,9 +28,9 @@ import db_mutations_conditions
 import db_queries
 import db_quest_queries
 import db_relationship_queries
+import encounter_check_registry
 import rules_engine
 import scene_encounter_registry
-import still_encounter
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
 from check_discovery_roll import publish_roll, roll_response
 from condition_consume import consume_beneficial_conditions, serialize_combat_check
@@ -46,7 +44,6 @@ from quest_completion import finish_quest
 from quest_progress import advance_on_item_discovered, discovery_quest_ids, lock_discovery_rows
 from session_data import SessionData
 from skill_fate import SkillScope, StaleSkillOperation, prepare_skill_offer
-from still_illusions import ID_PREFIX, investigate
 from tool_support import _cap_str
 
 logger = logging.getLogger("divineruin.tools")
@@ -97,27 +94,21 @@ async def _check_discover_impl(
     _cap_str(target, 128, "target")
     session: SessionData = context.userdata
     skill_lower = skill.lower()
-    if session.combat_state is not None and choir_encounter.read_record(session.combat_state) is not None:
-        source = choir_encounter.owner(session.combat_state)
-        assert source is not None
-        if target in {choir_encounter.SEARCH_TARGET, source.id, f"{source.id}_core"}:
-            raise ToolError("Choir discovery requires a declared Interact search action.")
-    state = session.combat_state
-    if (record := still_encounter.read_record(state)) is not None:
-        if target.startswith(ID_PREFIX):
-            return await investigate(
-                session,
-                skill_lower,
-                target,
-                synergy_context=synergy_context,
-                queries=queries,
-                mutations=mutations,
-                conditions_mutations=conditions_mutations,
-                db_mod=db_mod,
-                publish_roll=publish_roll,
-            )
-        if target in {still_encounter.SEARCH_TARGET, record["owner_id"], *record["anchor_ids"]}:
-            raise ToolError("Still discovery requires a declared Interact search action.")
+    receipt = await encounter_check_registry.discover(
+        session,
+        skill_lower,
+        target,
+        synergy_context=synergy_context,
+        queries=queries,
+        mutations=mutations,
+        conditions_mutations=conditions_mutations,
+        db_mod=db_mod,
+        publish_roll=publish_roll,
+    )
+    if isinstance(receipt, encounter_check_registry.DiscoveryRefusal):
+        raise ToolError(receipt.reason)
+    if receipt is not None:
+        return receipt
     if skill_lower not in VALID_SKILLS:
         raise ToolError(f"Unknown skill: '{skill}'. Valid: {sorted(VALID_SKILLS)}")
 
@@ -130,7 +121,7 @@ async def _check_discover_impl(
     if player is None:
         raise ToolError(f"Player '{player_id}' not found.")
     validated_player_conditions(player, player_id)
-    player = await choir_scene.check_data(session, player, queries=queries)
+    player = await encounter_check_registry.check_data(session, player, queries=queries)
 
     target_norm = target.strip().lower()
     discovery = await scene_encounter_registry.discover(
@@ -209,7 +200,7 @@ async def reroll_discovery(context, player, pending, *, conn):
         if player.get("flags", {}).get(f"{element_id}.discovered"):
             raise ToolError("That discovery has already been revealed; Lorekeeper's Insight cannot reroll it.")
     validated_player_conditions(player, session.acting_player_id)
-    player = await choir_scene.check_data(session, player, queries=db_queries)
+    player = await encounter_check_registry.check_data(session, player, queries=db_queries)
     return await _resolve_discovery(
         context,
         player,

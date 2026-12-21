@@ -14,12 +14,16 @@ if TYPE_CHECKING:
     from combat_participant import CombatParticipant
     from combat_state import CombatState
     from encounter_action_registry import EncounterActions
+    from encounter_check_registry import CheckData
     from encounter_effect_registry import EncounterEffects
     from encounter_family_content import CreatureRules
+    from encounter_state_registry import EncounterMaintenance, PersistedCondition
     from encounter_turn_registry import EncounterTurns
+    from session_data import SessionData
 
 Facts = dict | None
 Receipt = dict[str, Facts]
+DepartureGuard = Callable[[dict[str, dict], str], None]
 SnapshotValidator = Callable[["CombatState"], None]
 EndStage = Literal["before_settlement", "after_settlement"]
 StartStage = Literal["before_scene", "after_scene"]
@@ -43,8 +47,29 @@ class SceneFacts(Protocol):
     def __call__(self, state: CombatState, *, queries, conn) -> Awaitable[Facts]: ...
 
 
+class LocationFacts(Protocol):
+    def __call__(
+        self, session: SessionData, *, queries, content, location_id: str, location: dict
+    ) -> Awaitable[Facts]: ...
+
+
 class Arrival(Protocol):
     def __call__(self, session, *, queries, location_id: str, location: dict) -> Awaitable[Receipt]: ...
+
+
+class Entry(Protocol):
+    def __call__(
+        self,
+        session,
+        previous_location_id: str,
+        destination_id: str,
+        destination_location: dict,
+        member_ids: tuple[str, ...],
+        *,
+        queries,
+        mutations,
+        conn,
+    ) -> Awaitable[None]: ...
 
 
 @dataclass(frozen=True)
@@ -76,7 +101,11 @@ class EncounterFamily:
     validate_record: Callable[[dict, dict | None], None] | None = None
     facts: Callable[[CombatState], Facts] | None = None
     scene_facts: SceneFacts | None = None
+    location_facts: LocationFacts | None = None
+    check_data: CheckData | None = None
     arrival: Arrival | None = None
+    departure_guard: DepartureGuard | None = None
+    entry: Entry | None = None
     settlement_facts: Callable[[CombatState, list[dict]], Facts] | None = None
     settlement_cue_required: bool = False
     declare_facts: bool = False
@@ -85,6 +114,9 @@ class EncounterFamily:
     tidewalker_area_kinds: tuple[str, ...] = ()
     legendary_resistance: bool = False
     hollow_reaction_subject: bool = False
+    persisted_conditions: tuple[PersistedCondition, ...] = ()
+    resurrection_flag_prefixes: tuple[str, ...] = ()
+    maintenance: EncounterMaintenance | None = None
 
 
 _families: dict[str, EncounterFamily] | None = None
@@ -138,6 +170,47 @@ def _installed() -> dict[str, EncounterFamily]:
 
 def installed_families() -> list[EncounterFamily]:
     return list(_installed().values())
+
+
+async def location_facts(session: SessionData, *, queries, content, location_id: str, location: dict) -> Receipt:
+    return {
+        family.key: await family.location_facts(
+            session, queries=queries, content=content, location_id=location_id, location=location
+        )
+        for family in _installed().values()
+        if family.location_facts is not None
+    }
+
+
+def require_departure(players: dict[str, dict], destination_id: str) -> None:
+    for family in _installed().values():
+        if family.departure_guard is not None:
+            family.departure_guard(players, destination_id)
+
+
+async def enter(
+    session,
+    previous_location_id: str,
+    destination_id: str,
+    destination_location: dict,
+    member_ids: tuple[str, ...],
+    *,
+    queries,
+    mutations,
+    conn,
+) -> None:
+    for family in _installed().values():
+        if family.entry is not None:
+            await family.entry(
+                session,
+                previous_location_id,
+                destination_id,
+                destination_location,
+                member_ids,
+                queries=queries,
+                mutations=mutations,
+                conn=conn,
+            )
 
 
 def family_creature_rules() -> dict[str, CreatureRules]:

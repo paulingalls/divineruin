@@ -8,11 +8,11 @@ from livekit.agents.llm import ToolError
 import combat_spell_heal
 import db_mutations_conditions
 import hollowed_progression
-import still_charm
 from combat_participant import CombatParticipant
 from combat_state import CombatState
 from conditions import remove_condition
 from declarations import Declaration, resolve_declaration
+from encounter_state_registry import clear_condition, persisted_conditions
 from session_data import SessionData
 
 GREATER_RESTORATION = "divine_greater_restoration"
@@ -88,8 +88,7 @@ class Cleanse:
                 self.participant.attributes["wisdom"] = wisdom
         else:
             await db_mutations_conditions.save_player_conditions(pid, remove_condition(durable, removed), conn=conn)
-            if removed == "charmed":
-                await still_charm.clear([pid], row["location_id"], conn=conn)
+            await clear_condition(removed, pid, row["location_id"], conn=conn)
 
         if self.participant is not None:
             self.participant.conditions = remove_condition(self.participant.conditions, removed)
@@ -110,8 +109,7 @@ def _prepare(pid: str, row: dict, participant: CombatParticipant | None, choice:
     active = {c["type"] for c in row.get("conditions") or []}
     if participant is not None:
         active.update(c["type"] for c in participant.conditions)
-    if still_charm.read(row, pid, row["location_id"]) is not None:
-        active.add("charmed")
+    active.update(persisted_conditions(row, pid, row["location_id"]))
     return Cleanse(pid, row, participant, _select(active, choice))
 
 

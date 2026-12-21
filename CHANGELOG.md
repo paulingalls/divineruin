@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.124.0
+
+Each encounter family now reaches the game engine only through its own registration. Travel, Nythera's gateway, charm cleansing, resurrection, discovery, skill checks, scene narration, the cathedral save bonus and the patron strikes all ask the registered families. None of them imports Architect, Choir or Still code any more. A game pack that doesn't register the Still no longer loads any Still code, including its action rules. Play in the shipped pack is unchanged: refusals, narration facts and creature diagnostics stay the same. The land-time import check now refuses any engine import of a family module.
+
+Release steps: none.
+
 ## 0.123.1
 
 Creature, enemy-action and encounter rules now have one owner: the agent's Python admission. The shared TypeScript package's copies of those validators had no production caller, so they're deleted, along with its copies of the damage-type, action-kind, Still-kind, resistance-tag and encounter-role lists. Each rule those copies checked now has a Python test that refuses the same input with the owner's exact diagnostic. The remaining TypeScript types use plain strings where they used to restate a list. No content, wire or gameplay change.

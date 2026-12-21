@@ -1,12 +1,17 @@
 """Seed and runtime admission for the encounter family selector."""
 
+from __future__ import annotations
+
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from importlib import import_module
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from condition_catalog import CONDITION_CATALOG
 from world_schema import ContentSchemaError, validate_world_row
+
+if TYPE_CHECKING:
+    from action_contracts import ActionContract
 
 CREATURE_ACTION_GROUPS = ("attacks", "actives", "passives", "reactions")
 
@@ -22,6 +27,7 @@ class CreatureRules:
     hollow_metadata_executed: bool = False
     durationless_conditions: tuple[tuple[str, str], ...] = ()
     legendary_bindings: tuple[tuple[str, str], ...] = ()
+    action_contract: ActionContract | None = None
 
 
 def read_creature_rules(mapping: Mapping[str, str]) -> dict[str, CreatureRules]:

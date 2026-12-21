@@ -1,8 +1,10 @@
 from copy import deepcopy
+from dataclasses import replace
 from unittest.mock import patch
 
 import pytest
 from _zhael_fate_fixtures import attack, defend
+from acceptance._encounter_registry_helpers import replace_family
 from acceptance.seeds import seed_known_spells
 from acceptance.test_architect_entomb import favor, spell, strike
 from acceptance.test_architect_entomb import fight as fight
@@ -17,9 +19,10 @@ import combat_spatial
 import combat_structures
 import db_mutations
 from combat_participant import CombatParticipant
-from conditions import apply_condition
+from conditions import apply_condition, has_condition
 from db_mutations_concentration import update_player_concentration
 from dice import scripted_rolls
+from encounter_registry import installed_families
 
 pytestmark = pytest.mark.pack_acceptance
 
@@ -149,6 +152,24 @@ async def test_cathedral_defense_ends_on_first_exit(fight, rolls):
     with rolls({20: [9]}):
         await fight.drain()
     assert (await fight.reload()).get_participant(owner).conditions[0]["type"] == "frightened"
+
+
+async def test_cathedral_wrap_save_uses_registered_modifier(fight, rolls, monkeypatch):
+    owner = await cast_cathedral(fight)
+    state = await fight.reload()
+    architect = state.get_participant(owner)
+    architect.attributes["wisdom"] = 10
+    architect.saving_throw_proficiencies = []
+    architect.conditions = apply_condition([], "frightened", duration=3)
+    await fight.persist()
+
+    effects = next(family.effects for family in installed_families() if family.key == "architect")
+    assert effects is not None
+    replace_family(monkeypatch, "architect", effects=replace(effects, save_modifier=lambda state, participant_id: 0))
+    await fight.command("declare_phase", {"declarations": [defend(fight.players[0])]})
+    with rolls({20: [9]}):
+        await fight.drain()
+    assert has_condition((await fight.reload()).get_participant(owner).conditions, "frightened")
 
 
 @pytest.mark.parametrize("route", ["floor", "wrap", "spell", "ability"])

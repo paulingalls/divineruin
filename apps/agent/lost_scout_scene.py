@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING, Literal, TypedDict, cast
 
 from livekit.agents.llm import ToolError
 
-import still_charm
 from catalog_parse import parse_str
 from game_events import publish_hidden_revealed
+from player_rows import lock_players
 from scene_encounter_registry import DiscoveryResult
 from tool_preconditions import require_npc_present
 from world_schema import validate_world_row
@@ -161,7 +161,7 @@ async def depart(
 ) -> None:
     if previous_location_id != INNER or destination_id == previous_location_id:
         return
-    players = await still_charm.lock_players(member_ids, queries=queries, conn=conn)
+    players = await lock_players(member_ids, queries=queries, conn=conn)
     primary_id = session.primary_player_id
     record = read(players[primary_id])
     if (

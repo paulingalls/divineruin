@@ -43,11 +43,11 @@ def test_command_carrier_inventory():
 
 
 def test_an_unknown_kind_is_refused_at_the_load_boundary():
-    from encounter_actions import ACTION_KINDS, validate_encounter_actions
+    from encounter_actions import action_kinds, validate_encounter_actions
 
     with pytest.raises(ValueError) as error:
         validate_encounter_actions([{"id": "e1", "action_pool": [{"name": "Decree", "kind": "decree"}]}])
-    assert str(error.value) == f"action 'Decree' has unknown kind 'decree'; expected one of {ACTION_KINDS}"
+    assert str(error.value) == f"action 'Decree' has unknown kind 'decree'; expected one of {action_kinds()}"
 
 
 @pytest.mark.parametrize("field", ["damage", "damage_type", "applies_condition"])

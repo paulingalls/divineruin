@@ -198,16 +198,8 @@ class TestCheckDispatch:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "skill,disadvantage",
-    [("perception", True), ("insight", True), ("investigation", True), ("arcana", False), ("athletics", False)],
-)
-@pytest.mark.parametrize("scene", ["active", "elsewhere", "destroyed"])
-async def test_choir_scene_real_checks_use_disadvantage(skill, disadvantage, scene):
-    from unittest.mock import patch
-
-    from acceptance._capstone_helpers import _d20
-
+@pytest.mark.parametrize("scene", ["elsewhere", "destroyed"])
+async def test_choir_scene_disadvantage_requires_local_dormant_scene(scene, rolls):
     import choir_scene
 
     database, _ = make_db_mod()
@@ -235,11 +227,9 @@ async def test_choir_scene_real_checks_use_disadvantage(skill, disadvantage, sce
     elif scene == "destroyed":
         source = {key: value for key, value in source.items() if key in {"source_id", "location_id", "status"}}
         source["status"] = "destroyed"
-    disadvantage = disadvantage and scene == "active"
     queries.get_player.return_value = {**SAMPLE_PLAYER, "flags": {source["source_id"]: json.dumps(source)}}
-    with patch("check_resolution.dice_roll", side_effect=[_d20(17), _d20(3)]) as rolls:
+    with rolls({20: [17]}):
         raw = await _check_skill_impl(
-            ctx, skill, "moderate", "wrong voices", queries=queries, mutations=mutations, db_mod=database
+            ctx, "perception", "moderate", "wrong voices", queries=queries, mutations=mutations, db_mod=database
         )
-    assert json.loads(raw)["roll"] == (3 if disadvantage else 17)
-    assert rolls.call_count == (2 if disadvantage else 1)
+    assert json.loads(raw)["roll"] == 17

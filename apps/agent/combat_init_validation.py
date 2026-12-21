@@ -1,12 +1,12 @@
 import check_resolution_save
 import combat_grapple
 import conditions
-from action_contracts import validate_action_extensions
+from action_contracts import ActionContract, validate_action_extensions
 from creature_tiers import TIER_LEVEL_RANGES
 from social_resolution import RESISTANCE_TAGS
 
 
-def validate_enemy_action_shapes(enemies: list[dict]) -> None:
+def validate_enemy_action_shapes(enemies: list[dict], *, contracts: tuple[ActionContract, ...] | None = None) -> None:
     """Fail loud when an enemy condition or save-damage action cannot resolve."""
     for enemy in enemies:
         names = [a["name"].casefold() for a in enemy.get("action_pool", [])]
@@ -14,7 +14,7 @@ def validate_enemy_action_shapes(enemies: list[dict]) -> None:
             raise ValueError(f"enemy {enemy.get('id')!r}: duplicate action names")
         for action in enemy.get("action_pool", []):
             label = f"enemy {enemy.get('id')!r} action {action.get('name')!r}"
-            validate_action_extensions(action, enemy.get("id", "action"))
+            validate_action_extensions(action, enemy.get("id", "action"), contracts=contracts)
             combat_grapple.validate_grapple_action(action, label)
             cond = action.get("applies_condition")
             half_on_success = action.get("half_on_success") is True
