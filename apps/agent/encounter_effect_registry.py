@@ -42,9 +42,22 @@ class Containment:
     escape_dc: int
 
 
+class VerdictRefusal(Protocol):
+    def __call__(self, state: CombatState, target_id: str, *, hidden: set[str], protected: set[str]) -> str | None: ...
+
+
+class WrathExclusions(Protocol):
+    def __call__(
+        self, state: CombatState, candidates: list[CombatParticipant], *, hidden: set[str], protected: set[str]
+    ) -> tuple[set[str], list[str]]: ...
+
+
 @dataclass(frozen=True)
 class EncounterEffects:
     ac_bonus: Callable[[CombatState, str], int] | None = None
+    save_modifier: Callable[[CombatState, str], int] | None = None
+    verdict_refusal: VerdictRefusal | None = None
+    wrath_exclusions: WrathExclusions | None = None
     guard_target: Callable[[CombatState, str], None] | None = None
     guard_damage: Callable[[CombatState, CombatParticipant, CombatParticipant, DamageResult], DamageResult] | None = (
         None
@@ -163,6 +176,16 @@ def ac_bonus(state: CombatState | None, participant_id: str) -> int:
     )
 
 
+def save_modifier(state: CombatState | None, participant_id: str) -> int:
+    if state is None:
+        return 0
+    return sum(
+        effects.save_modifier(state, participant_id)
+        for effects in effect_registrations()
+        if effects.save_modifier is not None
+    )
+
+
 def preserves_charm(state: CombatState | None, attacker_id: str) -> bool:
     return state is not None and any(
         effects.preserves_charm is not None and effects.preserves_charm(state, attacker_id)
@@ -219,6 +242,28 @@ def hidden_ids(state: CombatState) -> set[str]:
         if effects.hidden_ids is not None:
             ids.update(effects.hidden_ids(state))
     return ids
+
+
+def verdict_refusal(state: CombatState, target_id: str) -> str | None:
+    hidden, protected = hidden_ids(state), protected_ids(state)
+    for effects in effect_registrations():
+        if effects.verdict_refusal is not None:
+            reason = effects.verdict_refusal(state, target_id, hidden=hidden, protected=protected)
+            if reason is not None:
+                return reason
+    return None
+
+
+def wrath_exclusions(state: CombatState, candidates: list[CombatParticipant]) -> tuple[set[str], list[str]]:
+    hidden, protected = hidden_ids(state), protected_ids(state)
+    excluded: set[str] = set()
+    spared: list[str] = []
+    for effects in effect_registrations():
+        if effects.wrath_exclusions is not None:
+            ids, cues = effects.wrath_exclusions(state, candidates, hidden=hidden, protected=protected)
+            excluded.update(ids)
+            spared.extend(cues)
+    return excluded, spared
 
 
 def turn_refusal(state: CombatState, target: CombatParticipant) -> str | None:

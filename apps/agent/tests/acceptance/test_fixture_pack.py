@@ -210,6 +210,7 @@ async def test_fixture_exploration_loads_no_scout_roles(reset_db_pool: str, roll
         scene = await walk.command("enter_location", {"location_id": "fixture_quay"})
         assert_no_scout_modules()
         assert scene["location"]["id"] == "fixture_quay" and scene["scene_encounters"] == {}
+        assert "still" not in scene
 
         arrival = await walk.command("move_player", {"destination_id": "fixture_path"})
         assert_no_scout_modules()

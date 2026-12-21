@@ -121,7 +121,7 @@ async def end(session, state, outcome, *, mutations, queries, conn):
         )
 
 
-async def facts(session, *, queries, location_id, location):
+async def facts(session, *, queries, location_id: str, location: dict, content=None) -> dict | None:
     if session.combat_state is not None and session.combat_state.location_id == location_id:
         details = still_encounter.facts(session.combat_state)
         if details is not None:

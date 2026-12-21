@@ -52,8 +52,10 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
         spatial_zone_kinds=("cathedral",),
         tidewalker_area_kinds=(architect_encounter.DOMAIN_KIND,),
         legendary_resistance=True,
+        location_facts=architect_scene.facts,
         effects=EncounterEffects(
             ac_bonus=architect_encounter.cathedral_bonus,
+            save_modifier=architect_encounter.cathedral_bonus,
             containment=Containment(
                 links=architect_entomb.chambers,
                 validate_links=architect_entomb.validate_links,

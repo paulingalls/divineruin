@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
@@ -7,12 +8,14 @@ from _thyra_wrath_fixtures import GIFT, OTHER_GIFTS, add_foe, checkpoint, declar
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import game_tools
+from acceptance._encounter_registry_helpers import replace_family
 from sample_fixtures import published_payloads
 from voice_condition_fixtures import participant
 
 import db_mutations
 import event_types as E
 from conditions import apply_condition
+from encounter_registry import installed_families
 from exploration_agent import ExplorationAgent
 from patron_combat_edges import JUDGMENT, WORTHY_FOE
 from patron_favor import _EXALTED_PERCENT
@@ -216,14 +219,29 @@ async def test_wrath_ends_combat_before_any_declaration(world):
         assert [e["outcome"] for e in published_payloads(session.room) if e["type"] == E.COMBAT_ENDED] == ["victory"]
 
 
-@pytest.mark.parametrize("encounter", ["hollow_still", "hollow_choir"])
-async def test_encounter_protection(world, encounter):
+@pytest.mark.parametrize(
+    "encounter, registered_wording",
+    [("hollow_still", False), ("hollow_choir", False), ("hollow_choir", True)],
+)
+async def test_encounter_protection(world, monkeypatch, encounter, registered_wording):
     async with fight(world, encounter=encounter) as call:
         state = world.ctx.userdata.combat_state
         still = state.family_records.get("still")
         protected = still or state.family_records["choir"]
         owner = participant(state, protected["owner_id"])
         reason = "protected by the Still's anchors" if still else "protected until its core is exposed"
+        if registered_wording:
+            effects = next(family.effects for family in installed_families() if family.key == "choir")
+            assert effects is not None and effects.wrath_exclusions is not None
+            original = effects.wrath_exclusions
+            reason = "shielded by the registered core"
+            cue = f"{owner.name} is {reason}."
+
+            def registered_exclusions(state, candidates, **protection):
+                excluded, cues = original(state, candidates, **protection)
+                return excluded, [cue for _ in cues]
+
+            replace_family(monkeypatch, "choir", effects=replace(effects, wrath_exclusions=registered_exclusions))
         await refuse(world, call, reason)
         foe = fighter("marauder")
         add_foe(state, foe)
