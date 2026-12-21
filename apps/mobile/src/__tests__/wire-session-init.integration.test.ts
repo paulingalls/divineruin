@@ -184,6 +184,7 @@ test("a named companion without assets clears both URLs and keeps its identity",
   packet.character.portrait_url = portraitUrl;
   replay(JSON.stringify(packet));
   expectPortraits(packet);
+  expect(characterStore.getState().character?.portraitUrl).toBe(portraitUrl);
   packet.portraits.companion = null;
   packet.character.portrait_url = null;
   replay(JSON.stringify(packet));
