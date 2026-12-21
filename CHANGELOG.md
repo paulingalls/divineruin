@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.124.3
+
+Worktree sweeps remove proof stacks left by stale checkouts and report any Docker resources that survive cleanup. Proof stack stop attempts both containers and keeps its state file when removal fails so cleanup can be retried.
+
+Release steps: none.
+
 ## 0.124.2
 
 The native gestures test now opens Market Square for the signed-in player. Session-limit test timeouts now show the pending shutdown stage and the state of each closing speech handle.
