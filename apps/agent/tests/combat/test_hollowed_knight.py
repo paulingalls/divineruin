@@ -1,6 +1,5 @@
 """Knight catalog mechanics at validation and combat boundaries."""
 
-import copy
 import json
 
 import pytest
@@ -33,19 +32,38 @@ def test_knight_authored_mechanics():
 
 
 @pytest.mark.parametrize(
-    "field,value",
+    "field,value,diagnostic",
     [
-        ("resist_nonmagical_physical", "yes"),
-        ("unholy_fortitude", {"save": "CON", "dc": 0, "increment": 5, "narration_cue": "rise"}),
-        ("unholy_fortitude", {"save": "bad", "dc": 10, "increment": 5, "narration_cue": "rise"}),
-        ("unholy_fortitude", {"save": "CON", "dc": 10, "increment": 0, "narration_cue": "rise"}),
-        ("unholy_fortitude", {"dc": 10, "increment": 5, "narration_cue": "rise"}),
+        ("resist_nonmagical_physical", "yes", "resist_nonmagical_physical: expected boolean"),
+        ("unholy_fortitude", "x", "unholy_fortitude: expected object"),
     ],
 )
-def test_knight_contract_rejects_malformed(field, value):
-    row = copy.deepcopy(knight())
+def test_knight_contract_rejects_malformed(field, value, diagnostic):
+    row = knight()
     row[field] = value
-    assert any(field in error for error in validate_creature_stat_block(row))
+    assert validate_creature_stat_block(row) == [diagnostic]
+
+
+@pytest.mark.parametrize(
+    "field,value,diagnostic",
+    [
+        ("dc", 0, "unholy_fortitude.dc: invalid"),
+        ("save", "bad", "unholy_fortitude.save: invalid"),
+        ("increment", 0, "unholy_fortitude.increment: invalid"),
+        ("narration_cue", " ", "unholy_fortitude.narration_cue: invalid"),
+        ("extra", 1, "unholy_fortitude.extra: unknown"),
+    ],
+)
+def test_knight_contract_rejects_malformed_fortitude(field, value, diagnostic):
+    row = knight()
+    row["unholy_fortitude"][field] = value
+    assert validate_creature_stat_block(row) == [diagnostic]
+
+
+def test_knight_contract_requires_fortitude_save():
+    row = knight()
+    del row["unholy_fortitude"]["save"]
+    assert validate_creature_stat_block(row) == ["unholy_fortitude.save: invalid"]
 
 
 @pytest.mark.parametrize("seed,ac,critical", [(0, 10, False), (2, 50, False), (5, 10, True)])
