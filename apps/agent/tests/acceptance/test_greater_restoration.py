@@ -10,9 +10,7 @@ from sample_fixtures import published_payloads
 import combat_spatial
 import combat_structures
 import db
-import db_mutations
 import db_mutations_conditions
-import still_charm
 from attribute_increases import recompute_pools
 
 LOCATION = "fixture_inn"
@@ -132,14 +130,11 @@ async def test_removes_one_selected_condition(walk, active, choice, combat, remo
     target = await walk.add_player()
     await seed(walk, target, *active)
     if combat:
-        await grant_still_charm(walk, target)
-        flags = (await walk.read(target))["flags"]
         state = await walk.fight()
         state.get_participant(target).conditions = [*active, OTHER]
         await declare(walk, target, choice)
         packet = await resolve(walk)
         assert (await walk.checkpoint()).get_participant(target).conditions == [*survivors, OTHER]
-        assert (await walk.read(target))["flags"] == flags
     else:
         selector = {"condition": choice} if choice else {}
         packet = await walk.command("activate", {"id": SPELL, "target_id": target, **selector})
@@ -148,32 +143,6 @@ async def test_removes_one_selected_condition(walk, active, choice, combat, remo
     assert after["attributes"]["wisdom"] == 10
     assert await walk.focus() == 23
     assert_receipt(packet, target, removed, 0)
-
-
-async def grant_still_charm(walk, *players):
-    async with walk.pool.acquire() as conn, conn.transaction():
-        for pid in players:
-            await still_charm.grant(
-                pid,
-                await walk.read(pid, conn=conn),
-                LOCATION,
-                still_charm.PARADISE_TRAP,
-                mutations=db_mutations,
-                conn=conn,
-            )
-
-
-async def test_still_charm_and_dwell_flags_are_cleared_for_the_recipient(walk):
-    target = await walk.add_player()
-    await grant_still_charm(walk, walk.player, target)
-    before = await walk.row()
-    packet = await walk.command("activate", {"id": SPELL, "target_id": target})
-    assert_receipt(packet, target, "charmed", 0)
-    after = await walk.read(target)
-    assert still_charm.key(LOCATION) not in after["flags"]
-    assert still_charm.dwell_key(LOCATION) not in after["flags"]
-    still_charm.require_departure({target: after}, "elsewhere")
-    assert (await walk.row())["flags"] == before["flags"]
 
 
 @pytest.mark.parametrize(

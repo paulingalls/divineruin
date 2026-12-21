@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from encounter_action_registry import EncounterActions
     from encounter_effect_registry import EncounterEffects
     from encounter_family_content import CreatureRules
+    from encounter_state_registry import EncounterMaintenance, PersistedCondition
     from encounter_turn_registry import EncounterTurns
 
 Facts = dict | None
@@ -103,6 +104,9 @@ class EncounterFamily:
     tidewalker_area_kinds: tuple[str, ...] = ()
     legendary_resistance: bool = False
     hollow_reaction_subject: bool = False
+    persisted_conditions: tuple[PersistedCondition, ...] = ()
+    resurrection_flag_prefixes: tuple[str, ...] = ()
+    maintenance: EncounterMaintenance | None = None
 
 
 _families: dict[str, EncounterFamily] | None = None

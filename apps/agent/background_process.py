@@ -13,9 +13,9 @@ import db_content_queries
 import db_queries
 import db_quest_queries
 import db_training
+import encounter_state_registry as encounter_state
 import event_types as E
 import scene_encounter_registry as scenes
-import still_dwell
 from alignment_heartbeat import TRANSIENT_IO_ERRORS, AlignmentHeartbeat
 from bg_event_handlers import handle_events
 from bg_speech import GuidanceCue, PendingSpeech, SpeechPriority
@@ -33,7 +33,6 @@ from scene_beat_hints import companion_idle, scene_beat_hint
 from session_limits import LimitClock
 from speaker_context import build_speaker_context
 from speech_delivery import deliver_speech
-from still_dwell import TIMER_FALLBACK_SECS
 from task_logging import log_task_failure
 from warm_prompts import build_full_prompt, build_warm_layer
 
@@ -69,7 +68,7 @@ class BackgroundProcess:
         self._last_static_key: tuple[str, str, str | None] | None = None
         self._cached_static: str = ""
         self._last_target: BaseGameAgent | None = None
-        self._dwell_generations: dict[str, int | None] = {}
+        self._encounter_generations: dict[str, int | None] = {}
         self._warm_lock = asyncio.Lock()
         self._alignment = AlignmentHeartbeat(session_data)
         self._hallucinations = HallucinationSelections()
@@ -98,7 +97,7 @@ class BackgroundProcess:
     def pause(self) -> None:
         self._guidance.pause()
         self._drop_queued_guidance()
-        self._dwell_generations.clear()
+        self._encounter_generations.clear()
 
     def resume(self) -> None:
         self._guidance.resume()
@@ -144,24 +143,24 @@ class BackgroundProcess:
 
     async def _run(self) -> None:
         if not self.paused:
-            await self._advance_still(checkpoint_only=True)
+            await self._advance_encounters(checkpoint_only=True)
         await self._rebuild_warm_layer()
         logger.info("Background process started")
 
         clock = self._guidance.clock
-        maintenance = clock.now() + TIMER_FALLBACK_SECS
+        maintenance = clock.now() + encounter_state.maintenance_interval()
         while not self._stop:
             event, maintenance_due = await self._guidance.wait(maintenance)
             events = ([] if event is None else [event]) + self._sd.event_bus.drain()
             maintain = bool(events) or maintenance_due
 
             if maintain:
-                drained = False
+                encounter_changed = False
                 if not self.paused:
-                    drained = await self._advance_still(
+                    encounter_changed = await self._advance_encounters(
                         checkpoint_only=any(e.event_type == E.COMBAT_ENDED for e in events)
                     )
-                await self._process_events(events, timed_out=maintenance_due, dwell_changed=drained)
+                await self._process_events(events, timed_out=maintenance_due, encounter_changed=encounter_changed)
                 if not self.paused:
                     await self._alignment.maybe_tick()
 
@@ -174,7 +173,7 @@ class BackgroundProcess:
                 await self._deliver_speech()
 
             if maintain:
-                maintenance = clock.now() + TIMER_FALLBACK_SECS
+                maintenance = clock.now() + encounter_state.maintenance_interval()
 
     def _queue_guidance(self) -> None:
         if self._speech_queue:
@@ -183,7 +182,7 @@ class BackgroundProcess:
             cue, instructions = request
             self._queue_speech(SpeechPriority.ROUTINE, instructions, silence_generated=True, guidance=cue)
 
-    async def _advance_still(self, *, checkpoint_only: bool = False) -> bool:
+    async def _advance_encounters(self, *, checkpoint_only: bool = False) -> bool:
         owner = self._sd.multiplayer_owner
         generations = {
             pid: owner.lifecycle.current_generation(pid) if owner is not None else None
@@ -192,23 +191,23 @@ class BackgroundProcess:
         reset = {
             pid
             for pid, current in generations.items()
-            if checkpoint_only or pid not in self._dwell_generations or self._dwell_generations[pid] != current
+            if checkpoint_only or pid not in self._encounter_generations or self._encounter_generations[pid] != current
         }
-        self._dwell_generations = generations
+        self._encounter_generations = generations
         try:
-            facts = await still_dwell.advance(self._sd, time.time, checkpoint_only=reset)
+            facts = await encounter_state.advance(self._sd, time.time, checkpoint_only=reset)
         except TRANSIENT_IO_ERRORS:
-            logger.error("Still dwell advance failed", exc_info=True)
+            logger.error("Encounter maintenance failed", exc_info=True)
             return False
         if facts:
             self._queue_speech(SpeechPriority.CRITICAL, f"Tell the party what happened. {facts}")
         return bool(facts)
 
-    async def _process_events(self, events: list, timed_out: bool, *, dwell_changed: bool = False) -> None:
+    async def _process_events(self, events: list, timed_out: bool, *, encounter_changed: bool = False) -> None:
         needs_rebuild = self._handle_events(events)
         if any(event.event_type == E.COMBAT_ENDED for event in events):
             self._guidance.restart_wait()
-        if needs_rebuild or timed_out or dwell_changed:
+        if needs_rebuild or timed_out or encounter_changed:
             await self._rebuild_warm_layer()
 
     def _handle_events(self, events: list) -> bool:

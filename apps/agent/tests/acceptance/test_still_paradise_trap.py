@@ -17,10 +17,12 @@ import db
 import db_activity_queries
 import db_content_queries
 import db_mutations
+import db_mutations_conditions
 import db_queries
 import encounter_registry
 import event_types as E
 import still_scene
+from activate_tools import activate
 from caster_state import ConcentrationState, ResonanceTrack
 from check_resolution import D20Roll
 from fate_tool_boundary import wrap_tool
@@ -90,7 +92,7 @@ async def exploration(walk):
     await walk.session.start(
         Agent(
             instructions="Execute the command.",
-            tools=[wrap_tool(tool) for tool in (enter_mode, query_info, enter_location, move_player, travel)],
+            tools=[wrap_tool(tool) for tool in (enter_mode, query_info, enter_location, move_player, travel, activate)],
         )
     )
 
@@ -294,3 +296,58 @@ async def test_combat_projects_the_stored_charm(paradise, return_verb, rolls) ->
         result = await command(walk, return_verb, zone)
     assert result["arrived" if return_verb == "travel" else "moved"]
     assert result["still"] is None
+
+
+@pytest.mark.parametrize(
+    "combat, removed",
+    [(False, "charmed"), (True, "charmed"), (True, "petrified")],
+    ids=["exploration-charm", "combat-charm", "combat-petrified"],
+)
+async def test_restoration_cleanses_registered_zone_conditions(paradise, rolls, combat, removed) -> None:
+    walk, _, zone = paradise
+    host, guest = walk.players
+    with rolls({20: 16}):
+        assert (await command(walk, "move_player", zone))["moved"]
+    restoration = "divine_greater_restoration"
+    await seed_known_spells(walk.pool, host, (restoration,))
+    host_row = await player_row(host)
+    host_row.update({"class": "cleric", "level": 20, "focus": {"current": 30, "max": 30}})
+    await walk.pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", host, json.dumps(host_row))
+    await db_mutations.set_player_flag(guest, "unrelated", True)
+    if removed == "petrified":
+        await db_mutations_conditions.save_player_conditions(
+            guest, [{"type": "petrified", "stacks": 1, "duration": None}]
+        )
+    before = await player_row(guest)
+    charm_keys = {f"still_charm:{zone}", f"still_dwell:{zone}"}
+    assert charm_keys <= before["flags"].keys()
+    await exploration(walk)
+    if combat:
+        await enter(walk)
+    host_flags = (await player_row(host))["flags"]
+    assert charm_keys <= host_flags.keys()
+    if combat:
+        await declare(
+            walk,
+            kind="ability",
+            action=restoration,
+            targets=[guest],
+            argument_type="petrified" if removed == "petrified" else "",
+        )
+        with rolls({20: 20}):
+            packets = await walk.drain()
+        receipt = next(packet["cast"] for packet in packets if packet.get("action") == restoration)
+    else:
+        receipt = await walk.command("activate", {"id": restoration, "target_id": guest})
+    assert receipt["condition_removed"] == removed and receipt["target_id"] == guest
+    assert f"removes {removed.capitalize()} from Iona" in receipt["narration_cue"]
+    after = await player_row(guest)
+    kept_charm = removed == "petrified"
+    assert after["flags"] == {
+        key: value for key, value in before["flags"].items() if kept_charm or key not in charm_keys
+    }
+    assert (await player_row(host))["flags"] == host_flags
+    if not combat:
+        await enter(walk)
+    active = (await walk.reload()).get_participant(guest).conditions
+    assert {condition["type"] for condition in active} == ({"charmed"} if kept_charm else set())

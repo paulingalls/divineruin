@@ -15,6 +15,7 @@ CREATURE_RULES = CreatureRules(all_effects_executed=True)
 def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: CreatureRules) -> EncounterFamily:
     import still_actions
     import still_charm
+    import still_dwell
     import still_encounter
     import still_illusions
     import still_scene
@@ -22,12 +23,14 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
     from encounter_action_registry import EncounterActions, EncounterSearch
     from encounter_effect_registry import EncounterEffects
     from encounter_registry import EncounterFamily
+    from encounter_state_registry import MAINTENANCE_INTERVAL, EncounterMaintenance, PersistedCondition
     from encounter_turn_registry import EncounterTurns
 
     return EncounterFamily(
         creature_rules=creature_rules,
         key=still_encounter.KEY,
         effects=EncounterEffects(
+            target_alias=still_encounter.owner_alias,
             guard_target=still_encounter.guard_target,
             record_attack=still_encounter.record_attack,
             preserves_charm=still_encounter.is_owner,
@@ -68,6 +71,9 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
         end_stage="before_settlement",
         facts=still_encounter.facts,
         arrival=still_scene.arrival,
+        persisted_conditions=(PersistedCondition("charmed", still_charm.read, still_charm.clear),),
+        resurrection_flag_prefixes=(still_charm.CHARM_PREFIX, still_charm.DWELL_PREFIX),
+        maintenance=EncounterMaintenance(still_dwell.advance, MAINTENANCE_INTERVAL),
         departure_guard=still_charm.require_departure,
         entry=still_scene.enter_location,
         settlement_facts=still_encounter.settlement_facts,
