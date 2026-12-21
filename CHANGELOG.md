@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.123.0
+
+Session entry and reconnection now send a declared character snapshot. The agent and mobile HUD validate session hydration against the same schema. Native test sessions now hydrate both character and inventory for the connected player.
+
+Deploy the agent before releasing the mobile build with strict session-init validation.
+
+Release steps: none.
+
+Mobile now hydrates the character sheet, quests, map and portraits from the validated session payload. Wire replay checks the mobile stores against what Python publishes.
+
+Release steps: none.
+
+The session-start hydration is now covered by one schema, closing the last open game event. The agent sends a declared character snapshot instead of the raw stored player row. It refuses a snapshot that is missing a stored field, where it used to fill in 0/0 HP, "Adventurer" and stats of 10. Mobile reads the validated snapshot directly, with no fallback defaults. The player record's equipment shape now lives only in the player schema.
+
+A player row missing a field the player schema requires (name, class, level, xp, location_id, hp, attributes, ac, proficiencies, saving_throw_proficiencies, equipment or gold) can no longer start a session. Current creation writes all of them. Rows from much older builds might not.
+
+Release steps: before deploying the agent, run this query against production: `SELECT player_id FROM players WHERE data ? 'location_id' AND NOT (data ?& array['name','class','level','xp','hp','attributes','ac','proficiencies','saving_throw_proficiencies','equipment','gold'])`. It must return no rows. Repair any it returns. Then deploy the agent before the mobile build.
+
 ## 0.122.2
 
 When Mortaen returns someone after combat, the DM learns who died, where they returned, and what the revival cost. This includes guests who return to their own anchor while the primary player stays at the combat site.
