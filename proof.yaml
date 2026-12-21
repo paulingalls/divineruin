@@ -21,7 +21,7 @@
         "games/divineruin/content/scene_encounters.json",
         "games/divineruin/content/gods.json",
         "games/divineruin/content/racial_resonance_bonuses.json",
-        "games/divineruin/content/encounter_families.json",
+        "games/*/content/encounter_families.json",
         "games/divineruin/content/encounter_templates.json"
       ],
       "keyed": [
@@ -33,7 +33,7 @@
         "games/divineruin/content/scene_encounters.json",
         "games/divineruin/content/gods.json",
         "games/divineruin/content/racial_resonance_bonuses.json",
-        "games/divineruin/content/encounter_families.json",
+        "games/*/content/encounter_families.json",
         "games/divineruin/content/encounter_templates.json"
       ]
     },
@@ -206,7 +206,7 @@
       "apps/agent/unbound_autonomy.py",
       "apps/agent/aethos_clock.py",
       "apps/agent/action_contracts.py",
-      "apps/agent/action_contracts_still.py",
+      "apps/agent/still_action_contracts.py",
       "apps/agent/architect_legendary_bindings.py",
       "apps/agent/archetypes.py",
       "apps/agent/veil_ward.py",

@@ -1,4 +1,4 @@
-"""Reject content imports from generic combat and creature modules outside the approved sites."""
+"""Keep encounter families out of the engine and enforce generic content import boundaries."""
 
 import ast
 import json
@@ -79,7 +79,11 @@ def dynamic_module(node: ast.Call) -> str | None:
 
 
 def import_sites(
-    path: str, node: ast.AST, modules: set[str], scope: tuple[str, ...] = ()
+    path: str,
+    node: ast.AST,
+    modules: set[str] | None = None,
+    *,
+    scope: tuple[str, ...] = (),
 ) -> Iterator[tuple[Site, int]]:
     if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
         scope = (*scope, node.name)
@@ -89,22 +93,22 @@ def import_sites(
             module = node.module if isinstance(node, ast.ImportFrom) else alias.name
             assert module is not None
             top = module.split(".")[0]
-            if top in modules:
-                name = alias.name if form == "from" else None
-                binding = alias.asname or name or top
+            name = alias.name if form == "from" else None
+            binding = alias.asname or name or top
+            if modules is None or top in modules:
                 yield (
                     (path, ".".join(scope) or "<module>", form, module, name, binding),
                     node.lineno,
                 )
     elif isinstance(node, ast.Call) and (module := dynamic_module(node)) is not None:
         top = module.split(".")[0]
-        if top in modules:
+        if modules is None or top in modules:
             yield (
                 (path, ".".join(scope) or "<module>", "dynamic", module, None, top),
                 node.lineno,
             )
     for child in ast.iter_child_nodes(node):
-        yield from import_sites(path, child, modules, scope)
+        yield from import_sites(path, child, modules, scope=scope)
 
 
 def read_inventory() -> Counter[Site]:
@@ -126,26 +130,59 @@ def read_inventory() -> Counter[Site]:
 
 def main() -> int:
     allowed = read_inventory()
-    paths = sorted(AGENT.glob("combat_*.py"))
-    creatures = sorted(AGENT.glob("creature_*.py"))
+    combat = set(AGENT.glob("combat_*.py"))
+    creatures = set(AGENT.glob("creature_*.py"))
     modules = content_modules()
-    if not paths or not creatures or not modules:
+    if not combat or not creatures or not modules:
         raise ValueError("Encounter import guard requires combat sources, creature sources and content modules")
-    paths.extend(creatures)
-    paths.append(AGENT / "reaction_windows.py")
+    generic_sources = combat | creatures | {AGENT / "reaction_windows.py"}
+    manifests = sorted((ROOT / "games").glob("*/content/encounter_families.json"))
+    if not manifests:
+        raise ValueError("Encounter import guard requires encounter family manifests")
+    family_prefixes = tuple(
+        f"{key}_" for manifest in manifests for key in json.loads(manifest.read_text(encoding="utf-8"))
+    )
+
+    def is_family(module: str) -> bool:
+        return module.startswith(family_prefixes)
+
+    family_modules = {path.stem for path in AGENT.glob("*.py") if is_family(path.stem)}
     observed: Counter[Site] = Counter()
     failed = False
-    for path in paths:
+    for path in sorted(set(AGENT.glob("*.py")) | generic_sources):
+        generic_source = path in generic_sources
+        family_source = is_family(path.stem)
+        if family_source and not generic_source:
+            continue
         relative = path.relative_to(ROOT).as_posix()
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=relative)
-        for site, lineno in import_sites(relative, tree, modules):
+
+        family_import_lines: set[int] = set()
+        for site, lineno in import_sites(relative, tree):
+            _, scope, form, module, name, binding = site
+            target = module.split(".")[0]
+            description = f"in {scope}: {form} {module} {name or ''} binds {binding}"
+            if not family_source and is_family(target):
+                family_import_lines.add(lineno)
+                print(f"{relative}:{lineno}: family import {description}")
+                failed = True
+                continue
+            if not generic_source or target not in modules:
+                continue
             observed[site] += 1
             if observed[site] > allowed[site]:
-                _, scope, form, module, name, binding = site
-                print(
-                    f"{relative}:{lineno}: unlisted content import in {scope}: {form} {module} {name or ''} binds {binding}"
-                )
+                print(f"{relative}:{lineno}: unlisted content import {description}")
                 failed = True
+        if not family_source:
+            for node in ast.walk(tree):
+                module = constant_string(node)
+                if (
+                    module is not None
+                    and module.split(".")[0] in family_modules
+                    and node.lineno not in family_import_lines
+                ):
+                    print(f"{relative}:{node.lineno}: family import name {module!r}")
+                    failed = True
     for site, count in sorted((allowed - observed).items()):
         print(f"{INVENTORY.name}: remove {count} stale occurrence(s) of {site}")
         failed = True

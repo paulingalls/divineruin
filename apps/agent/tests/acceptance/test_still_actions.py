@@ -19,6 +19,7 @@ import db_queries
 import event_types as E
 import spells
 from check_resolution import D20Roll
+from check_skill_modifier import skill_modifier
 from session_data import CompanionState
 
 pytestmark = pytest.mark.pack_acceptance
@@ -84,8 +85,9 @@ async def test_touch_charms_and_memory_keeps_charm_while_disabling_next_turn(sti
         patch("check_resolution_attack.resolve_attack", side_effect=AssertionError("Touch rolled to hit")),
     ):
         packets = await still.drain()
+    result = next((p for p in packets if p.get("action") == "Serenity's Touch"), None)
+    assert result is not None, packets
     assert damage.call_args_list[0].args == ("2d6",)
-    result = next(p for p in packets if p.get("action") == "Serenity's Touch")
     assert (result["damage"], result["damage_type"], result["save_dc"], result["charmed"]) == (7, "psychic", 20, True)
     assert not [event for event in published_payloads(still.sd.room)[events_before:] if event["type"] == E.DICE_ROLL]
 
@@ -173,7 +175,7 @@ async def test_final_stillness_threshold_and_single_use(still, duration, face):
     await assert_charm_survives_flee(still, None if success else "final_stillness", None)
 
 
-async def test_illusion_investigation_updates_only_after_commit(still, monkeypatch):
+async def test_illusion_investigation_updates_only_after_commit(still, monkeypatch, rolls):
     await still.pool.execute(
         "UPDATE players SET data=jsonb_set(data,'{attributes,intelligence}','18') WHERE player_id=$1",
         still.players[0],
@@ -183,15 +185,18 @@ async def test_illusion_investigation_updates_only_after_commit(still, monkeypat
     assert (illusion["target_id"], illusion["round"], illusion["dc"]) == (still.players[0], state.round_number, 22)
     payload = {"roll": illusion["check"]}
 
-    def total(target_total):
-        def roll(spec, _rng=None):
-            face = target_total - spec.modifier
-            assert 1 < face < 20
-            return spec.evaluate(face)
-
-        return roll
-
-    with patch.object(D20Roll, "roll", total(21)):
+    player = await db_queries.get_player(still.players[0])
+    assert player is not None
+    modifier = skill_modifier(
+        player,
+        "investigation",
+        ally_present=still.sd.allies_present_for(still.players[0]),
+        in_combat=True,
+        discovery=True,
+    ).value
+    passing_face = illusion["dc"] - modifier
+    assert 2 < passing_face < 20
+    with rolls({20: passing_face - 1}):
         failed = await still.command("check", payload)
     assert (failed["total"], failed["dc"], failed["seen_through"]) == (21, 22, False)
 
@@ -204,7 +209,7 @@ async def test_illusion_investigation_updates_only_after_commit(still, monkeypat
         await save(combat_id, data, conn=conn)
         raise RuntimeError("injected illusion commit failure")
 
-    with patch.object(D20Roll, "roll", total(22)):
+    with rolls({20: passing_face}):
         with monkeypatch.context() as fault:
             fault.setattr(db_mutations, "save_combat_state", fail_after_write)
             await still.command("check", payload, error=True)

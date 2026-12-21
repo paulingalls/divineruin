@@ -12,12 +12,12 @@ import condition_voice_rules
 import conditions
 import encounter_facts
 import still_charm
-from action_contracts_still import STILL_ZONE_KINDS
 from combat_participant import CombatParticipant
 from combat_recharge import action_key
 from combat_recharge import initialize as initialize_action_ledger
 from declarations import DeclarationType
 from encounter_registry import family_record, family_template_ids, is_family_owner
+from still_action_contracts import STILL_ZONE_KINDS
 
 if TYPE_CHECKING:
     from combat_state import CombatState

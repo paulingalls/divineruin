@@ -218,6 +218,8 @@ async def test_short_disconnect_and_restart_resume_from_checkpoint(paradise, clo
         clock.now += 60
         walk.dwell_generations[guest] = 2
         await tick()
+        checkpoint = still_charm.read_clock(await player_row(guest), guest, zone)
+        assert checkpoint is not None and checkpoint["elapsed"] == HOUR - 2
         assert not rolls
         await advance(clock, tick, 1)
     clock.now += 30
@@ -237,7 +239,7 @@ async def test_stalled_wakeup_counts_no_dwell(paradise, clock, save_faces):
         await advance(clock, tick, HOUR - 1)
         before = still_charm.read_clock(await player_row(guest), guest, zone)
         assert before is not None
-        clock.now += still_dwell.MAX_COUNTED_GAP_SECS + 1
+        clock.now += 91
         await tick()
         after = still_charm.read_clock(await player_row(guest), guest, zone)
         assert after == {**before, "checkpoint_at": clock.now}
@@ -253,6 +255,8 @@ async def test_daily_drain_concurrent_and_restarted(paradise, clock, save_faces,
     _, rolls = save_faces
     async with background(walk) as tick:
         await advance(clock, tick, DAY - 1)
+        checkpoint = still_charm.read_clock(await player_row(guest), guest, zone)
+        assert checkpoint is not None and checkpoint["elapsed"] == DAY - 1
         assert len(rolls) == 23 and not losses
         await enter(walk)
         await advance(clock, tick, HOUR)
@@ -327,7 +331,9 @@ async def test_interrupted_drain_rolls_back_before_retry(paradise, clock, save_f
 
 
 @pytest.mark.parametrize(("index", "score"), [(0, 4), (1, 3)])
-async def test_absorption_death_uses_resurrection_once(paradise, clock, save_faces, losses, index, score):
+async def test_absorption_death_uses_resurrection_once(
+    paradise, clock, save_faces, losses, index, score, speech_transport
+):
     walk, origin, zone = paradise
     pid = walk.players[index]
     guest = walk.players[1]
@@ -353,6 +359,10 @@ async def test_absorption_death_uses_resurrection_once(paradise, clock, save_fac
             assert row["attributes"]["strength"] == score - 4
             assert row["death_history"]["count"] == 1
             assert row["location_id"] != zone and row["hp"]["current"] == row["hp"]["max"]
+            assert any(
+                f"Mortaen returned them at {row['location_id']} with {row['hp']['current']} HP" in call.args[1]
+                for call in speech_transport.call_args_list
+            )
             assert row["flags"]["unrelated"] is True
             assert row["conditions"] == [{"type": "charmed", "source": "unrelated", "stacks": 1}]
             assert not any(flag.startswith(("still_charm:", "still_dwell:")) for flag in row["flags"])
@@ -390,6 +400,7 @@ async def test_combat_resurrection_clears_the_guest_charm(paradise, clock):
     await walk.command("end_combat", {"outcome": "fled"})
     row = await player_row(guest)
     assert row["death_history"]["count"] == 1 and row["location_id"] != zone
+    assert row["hp"]["current"] == row["hp"]["max"]
     assert await charm(guest, zone) is None and f"still_dwell:{zone}" not in row["flags"]
 
 

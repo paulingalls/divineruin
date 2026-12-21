@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterable, Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -42,9 +42,20 @@ class Containment:
     escape_dc: int
 
 
+class VerdictRefusal(Protocol):
+    def __call__(self, state: CombatState, target_id: str) -> str | None: ...
+
+
+class WrathExclusions(Protocol):
+    def __call__(self, state: CombatState, candidates: list[CombatParticipant]) -> tuple[set[str], list[str]]: ...
+
+
 @dataclass(frozen=True)
 class EncounterEffects:
     ac_bonus: Callable[[CombatState, str], int] | None = None
+    save_modifier: Callable[[CombatState, str], int] | None = None
+    verdict_refusal: VerdictRefusal | None = None
+    wrath_exclusions: WrathExclusions | None = None
     guard_target: Callable[[CombatState, str], None] | None = None
     guard_damage: Callable[[CombatState, CombatParticipant, CombatParticipant, DamageResult], DamageResult] | None = (
         None
@@ -59,6 +70,18 @@ class EncounterEffects:
     hidden_ids: Callable[[CombatState], set[str]] | None = None
     turn_refusal: Callable[[CombatState, CombatParticipant], str | None] | None = None
     containment: Containment | None = None
+    target_alias: Callable[[CombatState, str], str] | None = None
+
+
+def targets_with_aliases(state: CombatState, target_ids: Iterable[str]) -> set[str]:
+    targets = set(target_ids)
+    aliases = {
+        alias(state, target_id)
+        for effects in effect_registrations()
+        if (alias := effects.target_alias) is not None
+        for target_id in targets
+    }
+    return targets | aliases
 
 
 def _containments() -> Iterator[Containment]:
@@ -151,6 +174,16 @@ def ac_bonus(state: CombatState | None, participant_id: str) -> int:
     )
 
 
+def save_modifier(state: CombatState | None, participant_id: str) -> int:
+    if state is None:
+        return 0
+    return sum(
+        effects.save_modifier(state, participant_id)
+        for effects in effect_registrations()
+        if effects.save_modifier is not None
+    )
+
+
 def preserves_charm(state: CombatState | None, attacker_id: str) -> bool:
     return state is not None and any(
         effects.preserves_charm is not None and effects.preserves_charm(state, attacker_id)
@@ -207,6 +240,26 @@ def hidden_ids(state: CombatState) -> set[str]:
         if effects.hidden_ids is not None:
             ids.update(effects.hidden_ids(state))
     return ids
+
+
+def verdict_refusal(state: CombatState, target_id: str) -> str | None:
+    for effects in effect_registrations():
+        if effects.verdict_refusal is not None:
+            reason = effects.verdict_refusal(state, target_id)
+            if reason is not None:
+                return reason
+    return None
+
+
+def wrath_exclusions(state: CombatState, candidates: list[CombatParticipant]) -> tuple[set[str], list[str]]:
+    excluded: set[str] = set()
+    spared: list[str] = []
+    for effects in effect_registrations():
+        if effects.wrath_exclusions is not None:
+            ids, cues = effects.wrath_exclusions(state, candidates)
+            excluded.update(ids)
+            spared.extend(cues)
+    return excluded, spared
 
 
 def turn_refusal(state: CombatState, target: CombatParticipant) -> str | None:

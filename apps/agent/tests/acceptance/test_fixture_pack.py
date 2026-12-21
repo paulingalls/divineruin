@@ -7,19 +7,22 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from acceptance.catalog_row_corruption import corrupt_row
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import _set_race
+from acceptance.still_action_exemplar import shipped_rejection
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
 from pack_files import pack_file
-from sample_fixtures import make_context
+from sample_fixtures import make_context, published_payloads
 
 import combat_agent
 import db
 import db_activity_queries
 import db_mutations
 import db_queries
+import event_types as E
 import prompt_world
 import scene_encounter_registry
 from activate_tools import activate
@@ -43,7 +46,7 @@ from pathlib import Path
 
 sys.path.insert(0, sys.argv[1])
 from creature_schema import validate_creature_stat_block
-from encounter_family_content import admit_family_content, parse_encounter_families
+from encounter_family_content import admit_family_content, parse_encounter_families, read_creature_rules
 
 content = Path(sys.argv[2]).parent
 
@@ -70,6 +73,22 @@ import creature_combat
 assert callable(creature_combat.translate_creature)
 loaded = sorted(name for name in sys.modules if name.startswith("still_"))
 assert not loaded, loaded
+
+from world_schema import row_errors
+
+action = json.loads(sys.argv[3])
+row = next(row for row in rows if row["id"] == "hollow_shadeling")
+row["actives"] = [action]
+assert row_errors("creatures", row) == []
+facts = dict(loot_ids=loot_ids, regions_allowed=region_ids)
+[problem] = validate_creature_stat_block(row, **facts, family_rules=rules)
+assert "unknown kind 'rejection'" in problem, problem
+with_still = read_creature_rules({**mapping, "still": "still_registration"})
+problems = validate_creature_stat_block(row, **facts, family_rules=with_still)
+assert problems == [], problems
+row["actives"] = [{**action, "dc": 0}]
+problems = validate_creature_stat_block(row, **facts, family_rules=with_still)
+assert problems == ["actives[0].dc: invalid"], problems
 """
     child = await asyncio.create_subprocess_exec(
         sys.executable,
@@ -78,11 +97,86 @@ assert not loaded, loaded
         program,
         str(Path(__file__).resolve().parents[2]),
         str(pack_file("encounter_families.json")),
+        json.dumps(shipped_rejection()),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
     )
     output, _ = await child.communicate()
     assert child.returncode == 0, output.decode()
+
+
+async def test_fixture_agent_startup_loads_only_registered_families(reset_db_pool: str) -> None:
+    startup_program = """
+import ast
+import asyncio
+import importlib
+import json
+import os
+import sys
+from pathlib import Path
+
+source = Path(sys.argv[1])
+fixture = source.parents[1] / "games/fixture"
+assert Path(os.environ["GAME_PACK_DIR"]).resolve() == fixture
+sys.path.insert(0, str(source))
+
+import agent
+import db
+from encounter_registry import installed_families
+from production_preflight import load_catalogs
+from world_regions import region_ids
+
+async def check_startup():
+    try:
+        await load_catalogs("agent")
+
+        # The room entrypoint and tool bodies defer imports until a session uses them.
+        entrypoint = ast.parse(Path(agent.__file__).read_text())
+        imports = {
+            alias.name.split(".")[0]
+            for node in ast.walk(entrypoint) if isinstance(node, ast.Import)
+            for alias in node.names
+        } | {
+            node.module.split(".")[0]
+            for node in ast.walk(entrypoint)
+            if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module
+        }
+        for name in sorted(imports):
+            if (source / f"{name}.py").is_file():
+                importlib.import_module(name)
+        tool_agents = [importlib.import_module(path.stem) for path in sorted(source.glob("*_agent.py"))]
+        for collection in (
+            "EXPLORATION_TOOLS", "COMBAT_AGENT_TOOLS", "DISPATCH_TOOLS",
+            "ONBOARDING_TOOLS", "BLACKSMITH_TOOLS", "MERCHANT_TOOLS", "CREATION_TOOLS",
+        ):
+            assert any(getattr(module, collection, ()) for module in tool_agents), collection
+
+        registered = {family.key for family in installed_families()}
+        manifest = json.loads((fixture / "content/encounter_families.json").read_text())
+        assert registered == manifest.keys(), registered
+        assert {"architect", "choir"} <= registered, registered
+        assert {"architect_registration", "choir_registration"} <= sys.modules.keys()
+        assert "fixture_isle" in region_ids() and "greyvale" not in region_ids()
+
+        loaded = sorted(name for name in sys.modules if name.startswith("still_"))
+        assert not loaded, loaded
+    finally:
+        await db.close_all()
+
+asyncio.run(check_startup())
+"""
+    child = await asyncio.create_subprocess_exec(
+        sys.executable,
+        "-I",
+        "-c",
+        startup_program,
+        str(Path(__file__).resolve().parents[2]),
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
+    )
+    output, _ = await child.communicate()
+    if child.returncode != 0:
+        pytest.fail(output.decode().replace(reset_db_pool, "<database URL>"), pytrace=False)
 
 
 async def test_selected_pack_reaches_runtime_catalogs(fixture_pack: object) -> None:
@@ -155,6 +249,25 @@ async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) 
         await fight.close()
 
 
+async def test_fixture_combat_refuses_unregistered_rejection(reset_db_pool: str) -> None:
+    fight = MawlingHarness()
+    try:
+        await fight.prepare((3,), companion=None, location="fixture_cave")
+        count = await fight.pool.fetchval("SELECT count(*) FROM combat_instances")
+        async with corrupt_row(reset_db_pool, "creatures", "hollow_shadeling", "/actives", [shipped_rejection()]):
+            refusal = await fight.command(
+                "enter_mode", {"mode": "combat", "encounter_id": "fixture_bell_encounter"}, error=True
+            )
+        assert "hollow_shadeling" in refusal and "unknown kind 'rejection'" in refusal
+        assert fight.sd.combat_state is None and not fight.sd.in_combat
+        assert await fight.pool.fetchval("SELECT count(*) FROM combat_instances") == count
+        assert all(
+            event["type"] not in (E.COMBAT_UI_UPDATE, E.COMBAT_STARTED) for event in published_payloads(fight.sd.room)
+        )
+    finally:
+        await fight.close()
+
+
 async def test_unregistered_inner_fire_leaves_fixture_combat_loadable(reset_db_pool: str) -> None:
     fight = MawlingHarness()
     try:
@@ -210,6 +323,7 @@ async def test_fixture_exploration_loads_no_scout_roles(reset_db_pool: str, roll
         scene = await walk.command("enter_location", {"location_id": "fixture_quay"})
         assert_no_scout_modules()
         assert scene["location"]["id"] == "fixture_quay" and scene["scene_encounters"] == {}
+        assert "still" not in scene
 
         arrival = await walk.command("move_player", {"destination_id": "fixture_path"})
         assert_no_scout_modules()

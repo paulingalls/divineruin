@@ -21,6 +21,7 @@ from acceptance.test_still_actions import reveal_and_wake
 from acceptance.test_still_anchors import enter, search_round
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_vanish import walk as walk
+from acceptance.veythar_walk import CALL, GIFT, favor
 from sample_fixtures import make_mock_room, published_payloads
 from weapon_fixtures import DAGGER
 
@@ -170,6 +171,82 @@ async def test_choir_search(started) -> None:
             result = await call("resolve_phase")
         packets.append(next(p for p in result["packets"] if p.get("action") == "choir_search_arcana"))
     assert_bonus(packets, "arcana")
+
+
+@pytest.fixture
+async def dormant_choir(started):
+    ctx, _ = await started("hollow_choir")
+    session = ctx.userdata
+    call = game_tools(session, agent=CombatAgent())
+    with session._bind_authenticated_actor(session.player_id, 1, lambda *_: None):
+        await call("end_combat", outcome="fled")
+        yield session, game_tools(session, *EXPLORATION_TOOLS)
+
+
+async def test_dormant_choir_skill_checks(dormant_choir, rolls):
+    session, call = dormant_choir
+    for skill, faces in (
+        ("perception", [17, 3]),
+        ("insight", [17, 3]),
+        ("investigation", [17, 3]),
+        ("arcana", [17]),
+        ("athletics", [17]),
+    ):
+        before = len(published_payloads(session.room))
+        with rolls({20: faces}):
+            result = await call(
+                "check",
+                roll={
+                    "kind": "skill",
+                    "skill": skill,
+                    "difficulty": "moderate",
+                    "context_description": "Listen to the wrong voices",
+                    "synergy_context": "none",
+                    "hearing_only": False,
+                },
+            )
+            assert result["roll"] == faces[-1], skill
+        packet = dice_packet(session, "skill_check", after=before)
+        assert (packet["roll"], packet["total"]) == (result["roll"], result["total"])
+
+
+async def test_dormant_choir_discovery_and_lorekeeper_retry(dormant_choir, rolls):
+    session, call = dormant_choir
+    await mark_roller(session.player_id, divine_favor=favor("veythar"))
+    before = len(published_payloads(session.room))
+    with rolls({20: [17, 1]}):
+        initial = await call(
+            "check",
+            roll={
+                "kind": "discover",
+                "skill": "investigation",
+                "target": "voices",
+                "synergy_context": "none",
+                "hearing_only": False,
+            },
+        )
+        assert initial["roll"] == 1
+    assert initial["outcome"] == "not_found"
+    assert CALL in initial["reroll_offer"]
+    packet = dice_packet(session, "skill_check", after=before)
+    assert (packet["roll"], packet["total"]) == (initial["roll"], initial["total"])
+
+    player = await db_queries.get_player(session.player_id)
+    assert player is not None
+    gift = player["patron_gifts"][GIFT]
+    assert not gift["spent"]
+    assert (gift["pending"]["target"], gift["pending"]["dc"]) == (initial["target"], initial["dc"])
+
+    before = len(published_payloads(session.room))
+    with rolls({20: [17, 3]}):
+        retry = await call("activate", id=GIFT)
+        assert retry["roll"] == 3
+    assert (retry["target"], retry["dc"]) == (initial["target"], initial["dc"])
+    packet = dice_packet(session, "skill_check", after=before)
+    assert (packet["roll"], packet["total"]) == (retry["roll"], retry["total"])
+    player = await db_queries.get_player(session.player_id)
+    assert player is not None
+    assert player["patron_gifts"][GIFT] == {"spent": True, "pending": None}
 
 
 async def test_still_search() -> None:

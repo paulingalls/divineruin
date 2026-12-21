@@ -5,16 +5,18 @@ from collections.abc import Callable, Collection, Mapping
 from typing import cast
 
 from action_contracts import (
-    EXECUTABLE_KINDS,
-    KIND_REQUIRED_FIELDS,
     REACTION_KINDS,
+    ActionContract,
+    executable_kinds,
+    family_action_contracts,
+    kind_required_fields,
     validate_action_extensions,
     validate_recharge,
 )
 from combat_damage_affinity import validate_traits
 from combat_init_validation import validate_enemy_action_shapes, validate_enemy_resistance_tags
 from creature_turn_traits import validate_turn_traits
-from encounter_actions import validate_encounter_actions
+from encounter_actions import action_kind, action_kinds, validate_encounter_actions
 from encounter_family_content import CreatureRules
 from terrain import TerrainType
 from world_schema import row_errors, schema_enum
@@ -38,13 +40,20 @@ def validate_creature_stat_block(
         return problems
     row = cast(dict, creature)
     rules = family_rules.get(row.get("encounter_family", ""), _NO_FAMILY_RULES)
-    return _legality(row, loot_ids, regions_allowed, rules)
+    return _legality(row, loot_ids, regions_allowed, rules, family_action_contracts(family_rules))
 
 
 def _legality(
-    creature: dict, loot_ids: Collection[str], regions_allowed: Collection[str], rules: CreatureRules
+    creature: dict,
+    loot_ids: Collection[str],
+    regions_allowed: Collection[str],
+    rules: CreatureRules,
+    contracts: tuple[ActionContract, ...],
 ) -> list[str]:
     problems: list[str] = []
+    executable = executable_kinds(contracts)
+    known_kinds = action_kinds(contracts)
+    required_fields = kind_required_fields(contracts)
 
     def combat_entry(action: dict, path: str) -> None:
         enemies = [{"id": path, "action_pool": [action]}]
@@ -57,8 +66,8 @@ def _legality(
                 raise ValueError(f"{path}.damage: invalid")
             if isinstance(action.get("recharge"), dict):
                 validate_recharge(action["recharge"], f"{path}.recharge")
-            validate_enemy_action_shapes(enemies)
-            validate_encounter_actions(enemies)
+            validate_enemy_action_shapes(enemies, contracts=contracts)
+            validate_encounter_actions(enemies, contracts=contracts)
         except ValueError as exc:
             problems.append(str(exc))
 
@@ -87,20 +96,26 @@ def _legality(
                 problems.append(f"{path}.turn_start_damage: invalid automatic damage")
             kind = ability.get("kind")
             recharge = ability.get("recharge")
+            if group == "actives" and "kind" in ability and kind not in known_kinds:
+                try:
+                    action_kind(ability, contracts=contracts)
+                except ValueError as exc:
+                    problems.append(str(exc))
+                continue
             if (group != "actives" and kind not in REACTION_KINDS) or (
-                kind not in EXECUTABLE_KINDS and not (kind in ("command", "accusation") and isinstance(recharge, dict))
+                kind not in executable and not (kind in ("command", "accusation") and isinstance(recharge, dict))
             ):
                 if "recharge" not in ability:
                     problems.append(f"{path}.recharge: required")
                 elif recharge is not None and not isinstance(recharge, str):
                     problems.append(f"{path}.recharge: expected string")
-            if "kind" not in ability and any(k in ability for k in KIND_REQUIRED_FIELDS):
+            if "kind" not in ability and any(k in ability for k in required_fields):
                 problems.append(f"{path}.kind: required")
             if group == "reactions" and "kind" in ability:
                 try:
                     if kind not in REACTION_KINDS:
                         raise ValueError(f"{path}.kind: invalid")
-                    validate_action_extensions(ability, path)
+                    validate_action_extensions(ability, path, contracts=contracts)
                 except ValueError as exc:
                     problems.append(str(exc))
             if group == "actives" and kind is not None and len(problems) == before:
