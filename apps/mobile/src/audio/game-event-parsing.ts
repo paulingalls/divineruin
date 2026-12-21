@@ -2,6 +2,7 @@ import validate, {
   eventSchemaSources,
   schemaSource,
   type GameEvent,
+  type SessionInit,
 } from "@divineruin/shared/wire/game_event";
 import type { ErrorObject } from "ajv";
 import { wireIssue } from "./wire-diagnostic";
@@ -31,17 +32,12 @@ export function parseInventoryItems(rawItems: InventorySnapshot["inventory"]): I
   }));
 }
 
-export function extractExitConnections(exits: Record<string, unknown>): string[] {
-  const connections: string[] = [];
-  for (const exitData of Object.values(exits)) {
-    if (typeof exitData === "string") {
-      if (exitData) connections.push(exitData);
-    } else if (exitData && typeof exitData === "object") {
-      const dest = (exitData as Record<string, unknown>).destination;
-      if (typeof dest === "string" && dest) connections.push(dest);
-    }
-  }
-  return connections;
+export function extractExitConnections(
+  exits: NonNullable<SessionInit["location"]>["exits"],
+): string[] {
+  return Object.values(exits)
+    .map((exit) => exit.destination)
+    .filter(Boolean);
 }
 
 /** Maximum payload size for data channel messages (1 MB). */

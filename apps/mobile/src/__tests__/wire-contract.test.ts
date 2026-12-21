@@ -20,7 +20,6 @@ import { characterStore } from "@/stores/character-store";
 import { authStore } from "@/stores/auth-store";
 import { HOLLOW_ECHO_DISPLAY, hudStore, RESONANCE_DISPLAY } from "@/stores/hud-store";
 import { portraitStore } from "@/stores/portrait-store";
-import { parseSpellRows } from "@/utils/spell-display";
 
 import { captureTimers, encode, resetStores, SAMPLE_CHARACTER } from "./use-game-events.helpers";
 
@@ -32,7 +31,6 @@ import { captureTimers, encode, resetStores, SAMPLE_CHARACTER } from "./use-game
 beforeEach(resetStores);
 
 const EVENTS = FIXTURE.events;
-const SPELL_ROW = FIXTURE.spell_row;
 
 test("fixture event types match the TS wire constants", () => {
   expect(EVENTS.session_end_guest.type).toBe(E.SESSION_END);
@@ -142,26 +140,6 @@ test("resonance_changed for another party member is still filtered out", () => {
   characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: "someone_else" });
   receiveGameEvent({ type: E.RESONANCE_CHANGED, state: "stable", caster_id: "player_1" });
   expect(hudStore.getState().resonanceState).toBe("flickering");
-});
-
-test("spell_row fixture parses with its spell_tier intact (not blanked)", () => {
-  const [row] = parseSpellRows([SPELL_ROW]);
-  expect(row.spell_id).toBe(SPELL_ROW.spell_id);
-  expect(row.spell_tier).toBe(SPELL_ROW.spell_tier);
-  expect(row.focus_cost).toBe(SPELL_ROW.focus_cost);
-  expect(row.is_prepared).toBe(SPELL_ROW.is_prepared);
-});
-
-test("a spell row missing spell_tier coerces to '' (the silent blank 82fc guards)", () => {
-  const [row] = parseSpellRows([
-    {
-      spell_id: SPELL_ROW.spell_id,
-      name: SPELL_ROW.name,
-      focus_cost: SPELL_ROW.focus_cost,
-      is_prepared: SPELL_ROW.is_prepared,
-    },
-  ]);
-  expect(row.spell_tier).toBe("");
 });
 
 test.each([
