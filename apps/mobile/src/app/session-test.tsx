@@ -1,3 +1,4 @@
+import eventWire from "../../../../packages/shared/fixtures/event_wire.json";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ConnectionState } from "livekit-client";
 import { SwipeUpTrigger } from "@/session/swipe-up-trigger";
@@ -90,7 +91,9 @@ export default function SessionTestScreen() {
   useEffect(() => {
     if (gestureFixture) {
       handleGameEvent({
+        ...eventWire.events.temp_hp_session_clear,
         type: "session_init",
+        location: null,
         map_progress: [{ location_id: "accord_market_square", connections: [] }],
         map_locations: [
           {

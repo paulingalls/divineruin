@@ -11,11 +11,14 @@ from _training_cycle_fixtures import DUE, choose_training, reach_midpoint, start
 from _unbound_path_fixtures import MilestoneWalk
 
 import db_training
+import event_types as E
 from _gods_content import engine_implementations, load_gods
 from async_worker_training import advance_training_cycles
 from conditions import apply_condition
+from db_session_queries import get_session_init_payload
 from dialogue_parser import Segment
 from exploration_agent import ExplorationAgent
+from game_events import publish_game_event
 
 # Requires the shipped veythar_arcane_revelation row.
 pytestmark = pytest.mark.pack_acceptance
@@ -221,6 +224,22 @@ async def test_session_init_projects_only_the_arcana_grant(
         assert character["proficiencies"] == expected_proficiencies
         tier = character.get("skill_tiers", {}).get("arcana", "trained" if "arcana" in proficiencies else None)
         assert tier == (stored_tier or "trained")
+
+
+async def test_arcana_grant_does_not_mask_missing_proficiencies(dev_db_pool: asyncpg.Pool) -> None:
+    async with MilestoneWalk(dev_db_pool) as walk:
+        await _setup(walk)
+        await dev_db_pool.execute("UPDATE players SET data = data - 'proficiencies' WHERE player_id = $1", walk.player)
+        payload = await get_session_init_payload(walk.player, world_time="morning")
+        room = cast(MagicMock, walk.sd.room)
+        with pytest.raises(
+            ValueError, match=r"session.schema.json.*/character/proficiencies: required property is missing"
+        ):
+            await publish_game_event(
+                room, E.SESSION_INIT, payload, walk.sd.event_bus, destination_identities=[walk.player]
+            )
+        assert walk.sd.event_bus.drain() == []
+        room.local_participant.publish_data.assert_not_called()
 
 
 def test_arcane_revelation_catalog() -> None:

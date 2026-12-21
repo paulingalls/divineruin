@@ -54,10 +54,8 @@ async def publish_game_event(
     packet = admit_game_event(event_type, payload)
     if event_type == E.PATRON_ABILITIES_UPDATED and destination_identities != [payload["player_id"]]:
         raise ValueError("Patron snapshot must target its player")
-    if event_type == E.SESSION_INIT:
-        player_id = (payload.get("character") or {}).get("player_id")
-        if player_id and destination_identities != [player_id]:
-            raise ValueError("Session initialization must target its player")
+    if event_type == E.SESSION_INIT and destination_identities != [payload["character"]["player_id"]]:
+        raise ValueError("Session initialization must target its player")
     if event_type == E.DIVINE_FAVOR_CHANGED:
         from patron_ability_events import publish_patron_abilities
 

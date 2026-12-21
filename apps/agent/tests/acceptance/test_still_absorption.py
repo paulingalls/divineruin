@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from acceptance.seeds import neutral_attributes
 from acceptance.test_still_actions import reveal_and_wake
 from acceptance.test_still_anchors import declare, destroy, enter, search_round, strike
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
@@ -166,10 +167,12 @@ async def charm(pid, zone):
 
 
 async def set_attributes(walk, pid, **attributes):
+    # Keep unspecified scores below the strengths in the absorption death cases.
+    scores = dict.fromkeys(neutral_attributes(), 2) | attributes
     await walk.pool.execute(
         "UPDATE players SET data=jsonb_set(data, '{attributes}', $2::jsonb) WHERE player_id=$1",
         pid,
-        json.dumps(attributes),
+        json.dumps(scores),
     )
 
 
@@ -247,6 +250,7 @@ async def test_daily_drain_concurrent_and_restarted(paradise, clock, save_faces,
     walk, _, zone = paradise
     guest = walk.players[1]
     await set_attributes(walk, guest, strength=14, dexterity=13, wisdom=10)
+    before = (await player_row(guest))["attributes"]
     await arrive(walk, "move_player", zone)
     _, rolls = save_faces
     async with background(walk) as tick:
@@ -276,7 +280,7 @@ async def test_daily_drain_concurrent_and_restarted(paradise, clock, save_faces,
                 await asyncio.gather(tick(), simultaneous())
             assert len(connections) == 2
         assert len(rolls) == 24 and losses == [4]
-        assert (await player_row(guest))["attributes"] == {"strength": 10, "dexterity": 13, "wisdom": 10}
+        assert (await player_row(guest))["attributes"] == before | {"strength": 10}
         assert sum("Iona loses 4 strength" in call.args[1] for call in speech_transport.call_args_list) == 1
 
     clock.now += DAY
@@ -291,7 +295,7 @@ async def test_daily_drain_concurrent_and_restarted(paradise, clock, save_faces,
         assert len(rolls) == 25
         await advance(clock, restarted, DAY - HOUR)
     assert len(rolls) == 48 and losses == [4, 1]
-    assert (await player_row(guest))["attributes"] == {"strength": 10, "dexterity": 12, "wisdom": 10}
+    assert (await player_row(guest))["attributes"] == before | {"strength": 10, "dexterity": 12}
     assert "Iona loses 1 dexterity" in speech_transport.call_args.args[1]
 
 

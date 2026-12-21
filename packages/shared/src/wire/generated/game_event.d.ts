@@ -92,6 +92,10 @@ export type DiceRoll = import("./events_combat").EventsCombat["diceRoll"] & {
   type: "dice_roll";
   [k: string]: unknown;
 };
+export type SessionInit = import("./events_session").EventsSession["sessionInit"] & {
+  type: "session_init";
+  [k: string]: unknown;
+};
 export type SessionEnd = {
   player_id?: string;
   cancelled?: boolean;
@@ -227,8 +231,3 @@ export type PatronAbilitiesUpdated = import("./patron_snapshot").PatronSnapshot 
   type: "patron_abilities_updated";
   [k: string]: unknown;
 };
-
-export interface SessionInit {
-  type: "session_init";
-  [k: string]: unknown;
-}

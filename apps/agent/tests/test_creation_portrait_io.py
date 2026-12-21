@@ -9,6 +9,7 @@ import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from creation_tools import finalize_character
+from native_transport_probe import session_init_hydration
 from session_data import CreationState, SessionData
 
 
@@ -18,7 +19,7 @@ async def test_finalize_opens_no_http_client_for_the_portrait():
     )
     ctx = MagicMock()
     ctx.userdata = SessionData(player_id="test_portrait_io", location_id="", room=None, creation_state=cs)
-    payload = {"character": {"name": "Aric"}, "location": None, "quests": [], "inventory": []}
+    payload = session_init_hydration(ctx.userdata.player_id, name="Aric")
     with (
         patch(
             "creation_tools.db_mutations.create_player",

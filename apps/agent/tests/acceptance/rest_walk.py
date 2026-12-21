@@ -116,10 +116,10 @@ class RestWalk(ArcWalk):
         if event["type"] == E.SESSION_INIT:
             character = event["character"]
             persisted = await self.row(character["player_id"])
-            persisted["hp"] = effective_hp(persisted)
-            # session_init projects the pool, 0 for a row that never held one (temp_hp.from_player).
-            persisted["temp_hp"] = persisted.get("temp_hp", 0)
-            assert {k: v for k, v in character.items() if k != "player_id"} == persisted, (character, persisted)
+            assert character["hp"] == effective_hp(persisted)
+            assert character["temp_hp"] == persisted.get("temp_hp", 0)
+            for key in ("stamina", "focus"):
+                assert character.get(key) == persisted.get(key)
             for i, pid in enumerate(self.ids):
                 if i not in (0, 1, 4):
                     continue

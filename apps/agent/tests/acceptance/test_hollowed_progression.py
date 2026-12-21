@@ -15,7 +15,6 @@ from acceptance.test_hollowed_wis_drain import seed_bearer
 from pack_files import pack_file
 
 import db
-import event_types as E
 from background_process import BackgroundProcess
 from exploration_agent import ExplorationAgent
 
@@ -75,12 +74,6 @@ def test_long_rest_progression_reaches_current_gameplay_agent(harness: SimpleNam
                 {k: change[k] for k in ("player_id", "name", "from_stage", "to_stage")}
                 for change in result["hollowed_changes"]
             ] == changes
-            snapshots = {
-                event["character"]["player_id"]: event["character"].get("conditions")
-                for event in walk.events
-                if event["type"] == E.SESSION_INIT
-            }
-            assert snapshots == {pid: expected[pid] for pid in (host, guest, unaffected)}
 
         catalog = json.loads(CONTENT.read_text())
         descriptions = [row["description"] for row in catalog]

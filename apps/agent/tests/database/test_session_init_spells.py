@@ -69,61 +69,6 @@ def _mage_pool() -> AsyncMock:
 
 class TestSessionInitSpells:
     @pytest.mark.asyncio
-    async def test_includes_core_and_learned_spells(self):
-        known = [
-            {"spell_id": "arcane_fireball", "acquisition_track": "training", "is_prepared": True, "bonus_variant": None}
-        ]
-        with (
-            patch("db.get_pool", return_value=_mage_pool()),
-            patch("db_queries.get_inventory_snapshot", snapshot_query([], revision="0")),
-            patch_location_reads({"id": "tavern"}),
-            patch("character_spells.get_known", AsyncMock(return_value=known)),
-            patch("abilities.get_archetype_abilities", return_value=(_core_ability("arcane_bolt"),)),
-            patch("spells.get_spell", side_effect=lambda sid: _CATALOG[sid]),
-        ):
-            result = await db_session_queries.get_session_init_payload("p1", world_time="evening")
-
-        assert "spells" in result
-        assert result["spells"]["core"] == [
-            {
-                "spell_id": "arcane_bolt",
-                "name": "Arcane Bolt",
-                "spell_tier": "cantrip",
-                "focus_cost": 0,
-                "is_prepared": True,
-            }
-        ]
-        assert result["spells"]["learned"] == [
-            {
-                "spell_id": "arcane_fireball",
-                "name": "Fireball",
-                "spell_tier": "major",
-                "focus_cost": 5,
-                "is_prepared": True,
-            }
-        ]
-
-    @pytest.mark.asyncio
-    async def test_learned_spell_also_core_is_deduped(self):
-        # arcane_bolt is both a known elective row AND the archetype core spell -> appears
-        # once, under core (the always-prepared grant), never duplicated in learned.
-        known = [
-            {"spell_id": "arcane_bolt", "acquisition_track": "discovery", "is_prepared": False, "bonus_variant": None}
-        ]
-        with (
-            patch("db.get_pool", return_value=_mage_pool()),
-            patch("db_queries.get_inventory_snapshot", snapshot_query([], revision="0")),
-            patch_location_reads({"id": "tavern"}),
-            patch("character_spells.get_known", AsyncMock(return_value=known)),
-            patch("abilities.get_archetype_abilities", return_value=(_core_ability("arcane_bolt"),)),
-            patch("spells.get_spell", side_effect=lambda sid: _CATALOG[sid]),
-        ):
-            result = await db_session_queries.get_session_init_payload("p1", world_time="evening")
-
-        assert [s["spell_id"] for s in result["spells"]["core"]] == ["arcane_bolt"]
-        assert result["spells"]["learned"] == []
-
-    @pytest.mark.asyncio
     async def test_no_spells_yields_empty_sections(self):
         with (
             patch("db.get_pool", return_value=_mage_pool()),

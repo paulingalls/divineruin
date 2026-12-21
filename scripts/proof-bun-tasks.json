@@ -477,9 +477,6 @@
         "imports-of": "apps/mobile/src/__tests__/wire-contract.test.ts"
       },
       {
-        "imports-of": "apps/mobile/src/audio/game-event-session-init.test.ts"
-      },
-      {
         "imports-of": "apps/mobile/src/components/activity-launcher-strings.test.ts"
       },
       {
@@ -814,6 +811,25 @@
       "apps/server/package.json",
       "apps/server/tsconfig.json",
       "apps/server/bunfig.toml"
+    ],
+    "needs": ["bun-stack"]
+  },
+  "mobile-wire-session-init": {
+    "run": "uv sync --project apps/agent --frozen && ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 bun test --cwd apps/mobile src/__tests__/wire-session-init.integration.test.ts",
+    "sets": ["land", "bun"],
+    "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "inputs": [
+      "$mobile-wire-db",
+      "apps/agent/tests/native_transport/session_init_fixture.json",
+      {
+        "imports-of": "apps/agent/choir_capstone_probe.py",
+        "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
+      },
+      { "imports-of": "apps/mobile/src/__tests__/wire-session-init.integration.test.ts" },
+      {
+        "imports-of": "apps/agent/tests/wire_session_init_packets.py",
+        "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
+      }
     ],
     "needs": ["bun-stack"]
   },

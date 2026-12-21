@@ -1,8 +1,6 @@
-import type { ItemAcquired } from "@divineruin/shared/wire/game_event";
+import type { ItemAcquired, SessionInit } from "@divineruin/shared/wire/game_event";
 import type { PatronSnapshot } from "@divineruin/shared/wire/patron_snapshot";
 import { createStore } from "zustand/vanilla";
-
-import type { SpellRow } from "@/utils/spell-display";
 
 export type PanelTab = "character" | "inventory" | "quests" | "map";
 
@@ -20,14 +18,10 @@ export interface CharacterDetail {
   ac: number;
   proficiencies: string[];
   savingThrowProficiencies: string[];
-  equipment: {
-    main_hand: Record<string, unknown> | null;
-    armor: Record<string, unknown> | null;
-    shield: Record<string, unknown> | null;
-  };
+  equipment: SessionInit["character"]["equipment"];
   gold: number;
   divineFavor: PatronSnapshot["divine_favor"];
-  spells?: { core: SpellRow[]; learned: SpellRow[] };
+  spells?: SessionInit["spells"];
 }
 
 export type ItemRarity = ItemAcquired["rarity"];
@@ -60,7 +54,6 @@ export interface QuestStage {
 export interface QuestView {
   questId: string;
   questName: string;
-  type: string;
   currentStage: number;
   stages: QuestStage[];
   hints: string[];
