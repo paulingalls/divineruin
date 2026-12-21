@@ -24,7 +24,7 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
     from encounter_action_registry import DiscoveryInvestigation, EncounterActions, EncounterDiscovery, EncounterSearch
     from encounter_effect_registry import EncounterEffects
     from encounter_registry import EncounterFamily
-    from encounter_state_registry import MAINTENANCE_INTERVAL, EncounterMaintenance, PersistedCondition
+    from encounter_state_registry import EncounterMaintenance, PersistedCondition
     from encounter_turn_registry import EncounterTurns
 
     return EncounterFamily(
@@ -83,7 +83,7 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
         arrival=still_scene.arrival,
         persisted_conditions=(PersistedCondition("charmed", still_charm.read, still_charm.clear),),
         resurrection_flag_prefixes=(still_charm.CHARM_PREFIX, still_charm.DWELL_PREFIX),
-        maintenance=EncounterMaintenance(still_dwell.advance, MAINTENANCE_INTERVAL),
+        maintenance=EncounterMaintenance(still_dwell.advance, still_dwell.TIMER_FALLBACK_SECS),
         departure_guard=still_charm.require_departure,
         entry=still_scene.enter_location,
         settlement_facts=still_encounter.settlement_facts,

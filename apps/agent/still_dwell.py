@@ -15,10 +15,10 @@ import resurrection
 import still_charm
 from attribute_increase_events import publish_snapshots
 from combat_events import isolated_publish
-from encounter_state_registry import MAINTENANCE_INTERVAL
 from session_data import SessionData
 
-MAX_COUNTED_GAP_SECS = 3 * MAINTENANCE_INTERVAL
+TIMER_FALLBACK_SECS = 30.0
+MAX_COUNTED_GAP_SECS = 3 * TIMER_FALLBACK_SECS
 REAL_SECONDS_PER_ZONE_HOUR = 120.0
 HOURS_PER_ZONE_DAY = 24
 PARADISE_TRAP_DC = 18

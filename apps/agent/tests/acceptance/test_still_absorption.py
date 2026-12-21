@@ -239,7 +239,7 @@ async def test_stalled_wakeup_counts_no_dwell(paradise, clock, save_faces):
         await advance(clock, tick, HOUR - 1)
         before = still_charm.read_clock(await player_row(guest), guest, zone)
         assert before is not None
-        clock.now += still_dwell.MAX_COUNTED_GAP_SECS + 1
+        clock.now += 91
         await tick()
         after = still_charm.read_clock(await player_row(guest), guest, zone)
         assert after == {**before, "checkpoint_at": clock.now}
