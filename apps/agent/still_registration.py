@@ -18,6 +18,7 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
     import still_dwell
     import still_encounter
     import still_illusions
+    import still_patron_strikes
     import still_scene
     from action_contracts_still import STILL_ZONE_KINDS
     from encounter_action_registry import DiscoveryInvestigation, EncounterActions, EncounterDiscovery, EncounterSearch
@@ -29,7 +30,10 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
     return EncounterFamily(
         creature_rules=creature_rules,
         key=still_encounter.KEY,
+        location_facts=still_scene.facts,
         effects=EncounterEffects(
+            verdict_refusal=still_patron_strikes.verdict_refusal,
+            wrath_exclusions=still_patron_strikes.wrath_exclusions,
             target_alias=still_encounter.owner_alias,
             guard_target=still_encounter.guard_target,
             record_attack=still_encounter.record_attack,

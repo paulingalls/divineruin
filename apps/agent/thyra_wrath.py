@@ -6,10 +6,9 @@ from asyncpg import Connection
 from livekit.agents.llm import ToolError
 
 import ability_registry
-import choir_encounter
 import combat_damage
 import dice
-import still_encounter
+import encounter_effect_registry
 from combat_damage_results import AutomaticDamageResult
 from combat_events import EventSink
 from combat_participant import CombatParticipant
@@ -25,27 +24,9 @@ def _standing_outside_registered_structures(participant: CombatParticipant) -> b
 
 
 def _recipients(state: CombatState) -> tuple[list[CombatParticipant], list[str]]:
-    hidden = still_encounter.hidden_ids(state)
-    still = still_encounter.protected_ids(state)
-    choir = choir_encounter.read_record(state)
-    targets = []
-    spared = []
-    hidden_count = 0
-    for foe in state.participants:
-        if foe.is_ally or not _standing_outside_registered_structures(foe):
-            continue
-        if foe.id in still:
-            if foe.id in hidden:
-                hidden_count += 1
-            else:
-                spared.append(f"{foe.name} is protected by the Still's anchors.")
-        elif choir is not None and foe.id == choir["owner_id"] and choir["phase"] != "exposed":
-            spared.append(f"{foe.name} is protected until its core is exposed.")
-        else:
-            targets.append(foe)
-    if hidden_count:
-        spared.append(f"The Still shelters {hidden_count} unrevealed anchor{'' if hidden_count == 1 else 's'}.")
-    return targets, spared
+    candidates = [foe for foe in state.participants if not foe.is_ally and _standing_outside_registered_structures(foe)]
+    excluded, spared = encounter_effect_registry.wrath_exclusions(state, candidates)
+    return [foe for foe in candidates if foe.id not in excluded], spared
 
 
 async def wildmothers_wrath(

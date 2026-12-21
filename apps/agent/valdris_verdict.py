@@ -5,12 +5,11 @@ from copy import deepcopy
 from asyncpg import Connection
 from livekit.agents.llm import ToolError
 
-import choir_encounter
 import combat_damage
 import db_queries
 import dice
+import encounter_effect_registry
 import encounter_facts
-import still_encounter
 from combat_condition_landing import _land_condition_on_one
 from combat_damage_results import AutomaticDamageResult
 from combat_events import EventSink
@@ -24,13 +23,9 @@ NAME = "The Scale's Verdict"
 
 
 def _judged_foe(state: CombatState, target_id: str) -> CombatParticipant:
-    if target_id in still_encounter.hidden_ids(state):
-        raise ToolError("An unrevealed Still anchor cannot be judged.")
-    if target_id in still_encounter.protected_ids(state):
-        raise ToolError("This foe is protected by the Still's anchors.")
-    choir = choir_encounter.read_record(state)
-    if choir is not None and target_id == choir["owner_id"] and choir["phase"] != "exposed":
-        raise ToolError("The Choir is protected until its core is exposed.")
+    reason = encounter_effect_registry.verdict_refusal(state, target_id)
+    if reason is not None:
+        raise ToolError(reason)
     foe = state.get_participant(target_id)
     if foe is None or foe.is_ally or foe.is_structure or not foe.is_standing:
         raise ToolError(f"{NAME} requires a living hostile creature in this fight.")

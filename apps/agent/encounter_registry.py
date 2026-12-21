@@ -50,6 +50,12 @@ class SceneFacts(Protocol):
     def __call__(self, state: CombatState, *, queries, conn) -> Awaitable[Facts]: ...
 
 
+class LocationFacts(Protocol):
+    def __call__(
+        self, session: SessionData, *, queries, content, location_id: str, location: dict
+    ) -> Awaitable[Facts]: ...
+
+
 class Arrival(Protocol):
     def __call__(self, session, *, queries, location_id: str, location: dict) -> Awaitable[Receipt]: ...
 
@@ -98,6 +104,7 @@ class EncounterFamily:
     validate_record: Callable[[dict, dict | None], None] | None = None
     facts: Callable[[CombatState], Facts] | None = None
     scene_facts: SceneFacts | None = None
+    location_facts: LocationFacts | None = None
     check_data: CheckData | None = None
     arrival: Arrival | None = None
     departure_guard: DepartureGuard | None = None
@@ -166,6 +173,16 @@ def _installed() -> dict[str, EncounterFamily]:
 
 def installed_families() -> list[EncounterFamily]:
     return list(_installed().values())
+
+
+async def location_facts(session: SessionData, *, queries, content, location_id: str, location: dict) -> Receipt:
+    return {
+        family.key: await family.location_facts(
+            session, queries=queries, content=content, location_id=location_id, location=location
+        )
+        for family in _installed().values()
+        if family.location_facts is not None
+    }
 
 
 def require_departure(players: dict[str, dict], destination_id: str) -> None:

@@ -1,3 +1,4 @@
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -21,6 +22,7 @@ from _valdris_verdict_fixtures import (
 )
 from _zhael_fate_fixtures import defend
 from acceptance._capstone_helpers import _d20
+from acceptance._encounter_registry_helpers import replace_family
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
 from voice_condition_fixtures import participant
@@ -33,6 +35,7 @@ import encounter_facts
 import event_types as E
 from combat_structures import add_wall
 from conditions import apply_condition, has_condition
+from encounter_registry import installed_families
 from patron_favor import _EXALTED_PERCENT
 from patron_zero_hp import DAWNS_EMBRACE, DEATH_WARD
 from roll_interventions import FateOffer
@@ -348,18 +351,30 @@ async def test_live_fate_offer_refuses_verdict(world) -> None:
 
 
 @pytest.mark.parametrize(
-    "encounter, target_kind, reason",
+    "encounter, target_kind, reason, registered_wording",
     [
-        ("hollow_still", "owner", "protected by the Still's anchors"),
-        ("hollow_still", "anchor", "unrevealed Still anchor"),
-        ("hollow_choir", "owner", "protected until its core is exposed"),
+        ("hollow_still", "owner", "protected by the Still's anchors", False),
+        ("hollow_still", "owner", "The registered anchors prevent judgment.", True),
+        ("hollow_still", "anchor", "unrevealed Still anchor", False),
+        ("hollow_choir", "owner", "protected until its core is exposed", False),
     ],
 )
-async def test_encounter_protections_refuse_verdict(world, encounter, target_kind, reason) -> None:
+async def test_encounter_protections_refuse_verdict(
+    world, monkeypatch, encounter, target_kind, reason, registered_wording
+) -> None:
     async with fight(world, encounter=encounter) as call:
         state = active(world)
         record = state.family_records.get("still") or state.family_records["choir"]
         target = record["owner_id"] if target_kind == "owner" else record["anchor_ids"][0]
+        if registered_wording:
+            effects = next(family.effects for family in installed_families() if family.key == "still")
+            assert effects is not None and effects.verdict_refusal is not None
+            original = effects.verdict_refusal
+
+            def registered_refusal(state, target_id, **protection):
+                return reason if original(state, target_id, **protection) is not None else None
+
+            replace_family(monkeypatch, "still", effects=replace(effects, verdict_refusal=registered_refusal))
         await refuse(world, call, reason, target_id=target)
 
 

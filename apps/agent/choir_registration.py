@@ -23,6 +23,7 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
     import choir_actions
     import choir_effects
     import choir_encounter
+    import choir_patron_strikes
     import choir_reaction
     import choir_scene
     from encounter_action_registry import EncounterActions, EncounterDiscovery, EncounterSearch
@@ -35,7 +36,10 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
         creature_rules=creature_rules,
         key=choir_encounter.KEY,
         spatial_zone_kinds=("silence",),
+        location_facts=choir_scene.facts,
         effects=EncounterEffects(
+            verdict_refusal=choir_patron_strikes.verdict_refusal,
+            wrath_exclusions=choir_patron_strikes.wrath_exclusions,
             guard_damage=choir_encounter.guard_damage,
             destroyed=choir_scene.after_destruction,
             turn_refusal=choir_encounter.turn_refusal,
