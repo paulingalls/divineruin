@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterable, Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -59,6 +59,18 @@ class EncounterEffects:
     hidden_ids: Callable[[CombatState], set[str]] | None = None
     turn_refusal: Callable[[CombatState, CombatParticipant], str | None] | None = None
     containment: Containment | None = None
+    target_alias: Callable[[CombatState, str], str] | None = None
+
+
+def targets_with_aliases(state: CombatState, target_ids: Iterable[str]) -> set[str]:
+    targets = set(target_ids)
+    aliases = {
+        alias(state, target_id)
+        for effects in effect_registrations()
+        if (alias := effects.target_alias) is not None
+        for target_id in targets
+    }
+    return targets | aliases
 
 
 def _containments() -> Iterator[Containment]:
