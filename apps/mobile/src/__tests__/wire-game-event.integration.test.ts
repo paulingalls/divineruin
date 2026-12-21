@@ -2,6 +2,7 @@ import { beforeEach, expect, jest, spyOn, test } from "bun:test";
 import { Participant, ParticipantKind } from "livekit-client";
 import { handleGameEventMessage } from "@/audio/game-event-handler";
 import * as E from "@/audio/event-types";
+import { composeWireEvents } from "../../../../packages/shared/fixtures/event-wire";
 import schema from "../../../../schema/wire/game_event.schema.json";
 import { authStore } from "@/stores/auth-store";
 import { characterStore } from "@/stores/character-store";
@@ -30,6 +31,7 @@ const capture = Bun.spawnSync(
 if (capture.exitCode !== 0) throw new Error(capture.stderr.toString());
 const results = JSON.parse(capture.stdout.toString()) as {
   packets: string[];
+  session_packets: Record<string, string>;
   cancellation: string;
   reveal: unknown;
   refusals: { error: string; bus: number; room: number }[];
@@ -99,6 +101,17 @@ const send = (packet: string) =>
   handleGameEventMessage({ from: agent, payload: encoder.encode(packet) });
 const packetType = (packet: string) => (JSON.parse(packet) as { type: string }).type;
 
+test("Python publishes every named session sample with the composed values", () => {
+  const expected = Object.fromEntries(
+    Object.entries(composeWireEvents()).filter(([, event]) => event.type === E.SESSION_INIT),
+  );
+  expect(results.session_packets).toBeDefined();
+  const decoded = Object.fromEntries(
+    Object.entries(results.session_packets).map(([name, packet]) => [name, JSON.parse(packet)]),
+  );
+  expect(decoded).toEqual(expected);
+});
+
 test("each client event captured from Python is admitted by mobile", () => {
   const expected = schema.$defs.clientEvent.oneOf.map(({ $ref }) => {
     const definition = $ref.slice("#/$defs/".length) as keyof typeof schema.$defs;
@@ -114,7 +127,7 @@ test("each client event captured from Python is admitted by mobile", () => {
   const log = spyOn(console, "log").mockImplementation(() => {});
   const error = spyOn(console, "error").mockImplementation(() => {});
   try {
-    for (const packet of results.packets) {
+    for (const packet of [...results.packets, ...Object.values(results.session_packets)]) {
       resetStores();
       log.mockClear();
       send(packet);
