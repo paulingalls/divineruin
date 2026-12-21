@@ -247,7 +247,7 @@ def task_inventory(acceptance, e2e, graph, families, packs):
             "path": entry,
             "named_roots": (
                 *E2E_PYTHON.get(task, ()),
-                *(("e2e/fixtures/crafted-sale.ts",) if task == "e2e:chromium" else ()),
+                *(("e2e/fixtures/crafted-sale.ts", "e2e/fixtures/session.ts") if task == "e2e:chromium" else ()),
             ),
             "family": memberships.pop(),
             "preferred": preferred,

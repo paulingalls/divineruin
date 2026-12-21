@@ -1,7 +1,7 @@
+import wire from "../../packages/shared/fixtures/event_wire.json" with { type: "json" };
 import { type Page } from "@playwright/test";
 import { test as characterTest, type TestCharacter, TEST_CHARACTER } from "./character.js";
 
-/** Mirrors DataChannelEvent from the mobile app — kept inline to avoid cross-project imports. */
 export interface GameEvent {
   type: string;
   [key: string]: unknown;
@@ -78,48 +78,22 @@ export const test = characterTest.extend<{
     };
 
     const injectSessionInit = async (overrides?: Record<string, unknown>) => {
-      const base: GameEvent = {
-        type: "session_init",
+      const base = wire.events.temp_hp_session_clear;
+      await injectEvent({
+        ...base,
         player_id: testCharacter.playerId,
         inventory_revision: "1",
-        abilities: [],
-        patron_revision: 0,
-        map_progress: [],
-        map_locations: [],
-        portraits: { companion: null, npcs: {} },
-        companion: null,
-        spells: { core: [], learned: [] },
         character: {
+          ...base.character,
           player_id: testCharacter.playerId,
           name: testCharacter.name,
           race: testCharacter.race,
           class: testCharacter.className,
           level: testCharacter.level,
           xp: TEST_CHARACTER.xp,
-          temp_hp: 0,
-          deity: null,
-          portrait_url: null,
-          divine_favor: null,
+          hp: TEST_CHARACTER.hp,
           location_id: testCharacter.locationId,
           location_name: testCharacter.locationName,
-          hp: TEST_CHARACTER.hp,
-          attributes: {
-            strength: 14,
-            dexterity: 12,
-            constitution: 14,
-            intelligence: 10,
-            wisdom: 13,
-            charisma: 8,
-          },
-          ac: 16,
-          gold: 35,
-          proficiencies: ["Athletics", "Survival"],
-          saving_throw_proficiencies: ["Strength", "Constitution"],
-          equipment: {
-            main_hand: { name: "Iron Longsword" },
-            armor: { name: "Chain Mail" },
-            shield: null,
-          },
         },
         location: {
           id: testCharacter.locationId,
@@ -136,7 +110,6 @@ export const test = characterTest.extend<{
           tags: ["tavern", "safe"],
           ambient_sounds: "tavern_ambience",
         },
-        world_state: { time: "evening" },
         inventory: [
           {
             id: "item_health_potion",
@@ -201,8 +174,7 @@ export const test = characterTest.extend<{
           },
         ],
         ...overrides,
-      };
-      await injectEvent(base);
+      });
     };
 
     const openPanel = async (tab: string) => {

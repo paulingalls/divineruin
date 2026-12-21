@@ -1,5 +1,7 @@
 import { test, expect, describe, beforeAll } from "bun:test";
 import "./test-env.ts";
+import { createContext, runInContext } from "node:vm";
+import { validate } from "@divineruin/shared/wire/game_event";
 
 const { handleDebugRooms, handleDebugSendEvent, handleDebugPage } = await import("./debug.ts");
 
@@ -31,6 +33,52 @@ describe("handleDebugSendEvent", () => {
     expect(res.status).toBe(400);
   });
 });
+
+async function openDebugConsole(html: string) {
+  const makeElement = () => ({
+    value: "",
+    textContent: "",
+    children: [],
+    appendChild() {},
+    prepend() {},
+  });
+  const elements = new Map(
+    Array.from(html.matchAll(/<[^>]+ id="([^"]+)"/g), ([, id]) => [id, makeElement()]),
+  );
+  const element = (id: string) => {
+    const found = elements.get(id);
+    if (!found) throw new Error(`Unknown element: ${id}`);
+    return found;
+  };
+  const posts: { room: string; event: unknown }[] = [];
+  const context = createContext({
+    document: { getElementById: element, createElement: makeElement },
+    fetch: (url: string, init?: RequestInit) => {
+      if (url === "/api/debug/rooms") {
+        return Promise.resolve(Response.json([{ name: "debug-room", numParticipants: 1 }]));
+      }
+      if (url !== "/api/debug/event" || init?.method !== "POST" || typeof init.body !== "string") {
+        throw new Error(`Unexpected request: ${url}`);
+      }
+      posts.push(JSON.parse(init.body) as (typeof posts)[number]);
+      return Promise.resolve(Response.json({ ok: true }));
+    },
+  });
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  if (!script) throw new Error("Missing debug console script");
+  await runInContext(script, context);
+  expect(element("status").textContent).toBe("1 room(s)");
+  element("rooms").value = "debug-room";
+
+  const click = async (label: string) => {
+    const button = Array.from(
+      html.matchAll(/<button[^>]* onclick="([^"]+)"[^>]*>([^<]+)<\/button>/g),
+    ).find(([, , text]) => text === label);
+    if (!button) throw new Error(`Missing button: ${label}`);
+    await runInContext(button[1]!, context);
+  };
+  return { click, element, posts };
+}
 
 describe("handleDebugPage", () => {
   let html: string;
@@ -74,23 +122,46 @@ describe("handleDebugPage", () => {
     }
   });
 
-  test("debug session init can hydrate a room without an inventory owner", () => {
-    const button = html.match(
-      /onclick="(send\(\{type:'session_init',[^"]*)"[^>]*>Session Init \(Full\)/,
-    );
-    expect(button?.[1]).toBeDefined();
-    expect(button?.[1]).not.toContain("inventory:");
-  });
+  test.each(["Session Init (Full)", "Setup NPC Portrait Map"])(
+    "%s sends a valid session init only after a Player ID is entered",
+    async (label) => {
+      const { click, element, posts } = await openDebugConsole(html);
+      await click(label);
+      expect(posts).toHaveLength(0);
+      expect(element("status").textContent).toBe("Enter a Player ID for session init");
 
-  test("NPC portrait events use voice tags and authored portrait objects", () => {
-    expect(
-      html.match(
-        /GUILDMASTER_TORIN:\{name:'Guildmaster Torin',url:'\/api\/assets\/images\/placeholder'\}/g,
-      ),
-    ).toHaveLength(2);
-    expect(
-      html.match(/INNKEEPER_MAREN:\{name:'Maren',url:'\/api\/assets\/images\/placeholder'\}/g),
-    ).toHaveLength(2);
+      const playerId = "debug-player-42";
+      element("player-id").value = playerId;
+      await click(label);
+      expect(posts).toHaveLength(1);
+      const { room, event } = posts[0]!;
+      expect(room).toBe("debug-room");
+      const valid = validate(event);
+      expect({ valid, errors: validate.errors }).toEqual({
+        valid: true,
+        errors: null,
+      });
+      if (!valid || event.type !== "session_init") throw new Error("Expected session_init");
+      expect(event.player_id).toBe(playerId);
+      expect(event.character.player_id).toBe(playerId);
+
+      if (label === "Setup NPC Portrait Map") {
+        const url = "/api/assets/images/placeholder";
+        expect(event.portraits).toEqual({
+          companion: { primary: url, alert: url },
+          npcs: {
+            INNKEEPER_MAREN: { name: "Maren", url },
+            GUILDMASTER_TORIN: { name: "Guildmaster Torin", url },
+            SCHOLAR_EMRIS: { name: "Emris of the Diaspora", url },
+            GRIMJAW_BLACKSMITH: { name: "Grimjaw", url },
+            ELDER_YANNA: { name: "Elder Yanna", url },
+          },
+        });
+      }
+    },
+  );
+
+  test("NPC transcript events use voice tags", () => {
     expect(html.match(/character:'GUILDMASTER_TORIN'/g)).toHaveLength(1);
     expect(html.match(/character:'INNKEEPER_MAREN'/g)).toHaveLength(2);
     expect(html).not.toContain("character:'Torin'");
@@ -212,13 +283,6 @@ describe("handleDebugPage", () => {
     for (const sc of soundscapes) {
       expect(html).toContain(sc);
     }
-  });
-
-  test("session_init includes portraits and world_state", () => {
-    expect(html).toContain("portraits:");
-    expect(html).toContain("world_state:");
-    expect(html).toContain("companion:");
-    expect(html).toContain("npcs:");
   });
 
   test("item_acquired buttons include image_url variants", () => {

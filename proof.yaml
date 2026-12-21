@@ -347,6 +347,7 @@
       "schema/**/*.json",
       "e2e/fixtures/*.py",
       "e2e/fixtures/crafted-sale.ts",
+      "e2e/fixtures/session.ts",
       "apps/agent/tests/acceptance/**/*.feature",
       "apps/agent/tests/fixtures/**",
       "apps/agent/tests/acceptance/fixtures/**",
