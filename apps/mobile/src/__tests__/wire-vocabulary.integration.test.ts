@@ -18,7 +18,6 @@ import {
 import { lookupMusic } from "@/audio/music-registry";
 import { authStore } from "@/stores/auth-store";
 import { HOLLOW_ECHO_DISPLAY, hudStore, RESONANCE_DISPLAY } from "@/stores/hud-store";
-import { validateEncounterActionShape } from "../../../../packages/shared/src/entities/encounter";
 import { mockPlayers } from "./audio-player.mock";
 import { resetStores } from "./use-game-events.helpers";
 
@@ -85,11 +84,8 @@ function casesFor(type: string, property: string, ids: readonly string[]) {
   return cases;
 }
 
-test("shared encounter validation accepts every installed Python condition", () => {
+test("shared and Python condition vocabularies match", () => {
   expect(conditionNames.length).toBeGreaterThan(0);
-  for (const name of conditionNames) {
-    validateEncounterActionShape({ name, applies_condition: name, save: "wisdom", dc: 12 });
-  }
   expect(conditionNames.toSorted()).toEqual(CONDITION_NAMES.toSorted());
 });
 

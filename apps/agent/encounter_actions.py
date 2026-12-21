@@ -1,8 +1,7 @@
 """Which resolution path an encounter-template enemy action takes.
 
 An absent ``kind`` is "attack": every weapon row predates the field. Mark actions never roll, so
-they carry no damage, damage type or applied condition. The values are mirrored in
-packages/shared/src/entities/encounter.ts (constraint 7).
+they carry no damage, damage type or applied condition.
 """
 
 from action_contracts import EXECUTABLE_KINDS, validate_action_extensions
