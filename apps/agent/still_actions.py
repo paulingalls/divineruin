@@ -29,6 +29,10 @@ if TYPE_CHECKING:
     from declarations import Declaration
 
 
+def action_auto_hits(action: dict) -> bool:
+    return action.get("auto_hit") is True
+
+
 def range_refusal(state, actor, action, declaration):
     if action.get("kind") in STILL_ZONE_KINDS:
         return (
@@ -39,7 +43,7 @@ def range_refusal(state, actor, action, declaration):
     target = state.get_participant(declaration.target_id)
     if target is None or target.is_dead or target.is_fallen or target.is_ally == actor.is_ally:
         return "The Still's attack requires a living opposing target."
-    if action.get("auto_hit"):
+    if action_auto_hits(action):
         return None if in_zone(state, actor, target.id) else "Target is outside the Still's zone."
     spatial = combat_spatial.require_spatial(state)
     if not combat_spatial.inside(
@@ -76,7 +80,7 @@ async def resolve_special(
             queries=deps["queries"],
             mutations=deps["mutations"],
         )
-    if action.get("auto_hit"):
+    if action_auto_hits(action):
         return await resolve_touch(
             session,
             state,

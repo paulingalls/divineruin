@@ -163,6 +163,14 @@ def runtime_inputs(inventory, runtime):
                 ACCEPTANCE + "test_traveling_merchant_seed.py",
             }
             readers.setdefault(path, set()).update(callers if module == "scripts/seed_catalogs.py" else {module})
+    readers.setdefault("games/divineruin/content/creatures.json", set()).update(
+        {
+            ACCEPTANCE + "test_seed_atomic.py",
+            ACCEPTANCE + "test_fixture_pack.py",
+        }
+    )
+    for path in ("apps/agent/still_registration.py", "apps/agent/action_contracts_still.py"):
+        readers.setdefault(path, set()).add(ACCEPTANCE + "test_fixture_pack.py")
     readers.setdefault("schema/vocabulary.schema.json", set()).update(
         {
             ACCEPTANCE + "test_catalog_runtime_admission.py",

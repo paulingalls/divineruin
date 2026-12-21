@@ -1,23 +1,55 @@
 """Catalog executable extensions shared with the combat load boundary."""
 
+from __future__ import annotations
+
 import re
-from typing import Never
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Never
 
 import conditions
-from action_contracts_still import STILL_ACTION_KINDS, STILL_FIELDS, validate_still_action
+
+if TYPE_CHECKING:
+    from encounter_family_content import CreatureRules
 
 REACTION_KINDS = ("spell_redirect",)
 CHOIR_EFFECT_KINDS = ("charm", "silence", *REACTION_KINDS)
-EXECUTABLE_KINDS = (
+_COMMON_KINDS = (
     "attack",
     "healing",
     "prepare_attack",
     "summon_constructs",
     *CHOIR_EFFECT_KINDS,
-    *STILL_ACTION_KINDS,
 )
 STRIKE_FIELDS = ("damage", "damage_type", "applies_condition", "save", "dc", "half_on_success", "escape_dc")
 EFFECT_FIELDS = ("target_group", "healing", "advantage", "on_hit")
+
+
+@dataclass(frozen=True)
+class ActionContract:
+    kinds: tuple[str, ...]
+    kind_required_fields: tuple[str, ...]
+    validate: Callable[[dict, str, str], None]
+
+
+def family_action_contracts(rules: Mapping[str, CreatureRules] | None = None) -> tuple[ActionContract, ...]:
+    if rules is None:
+        from encounter_registry import family_creature_rules
+
+        rules = family_creature_rules()
+    return tuple(rule.action_contract for rule in rules.values() if rule.action_contract is not None)
+
+
+def executable_kinds(contracts: tuple[ActionContract, ...] | None = None) -> tuple[str, ...]:
+    if contracts is None:
+        contracts = family_action_contracts()
+    return (*_COMMON_KINDS, *(kind for contract in contracts for kind in contract.kinds))
+
+
+def kind_required_fields(contracts: tuple[ActionContract, ...] | None = None) -> tuple[str, ...]:
+    if contracts is None:
+        contracts = family_action_contracts()
+    return (*STRUCTURED_FIELDS, *CHOIR_EFFECT_FIELDS, *(key for c in contracts for key in c.kind_required_fields))
 
 
 def invalid(path: str) -> Never:
@@ -47,19 +79,22 @@ def validate_recharge(value: object, path: str) -> None:
         invalid(f"{path}.uses")
 
 
-def validate_action_extensions(action: dict, path: str) -> None:
+def validate_action_extensions(action: dict, path: str, *, contracts: tuple[ActionContract, ...] | None = None) -> None:
+    if contracts is None:
+        contracts = family_action_contracts()
     if "shape" in action and (
         action["shape"] != "cone" or action.get("type") != "area" or not positive_integer(action.get("reach"))
     ):
         invalid(f"{path}.shape")
     kind = action.get("kind", "attack")
     if kind == "summon_constructs":
-        validate_summon(action, path)
+        validate_summon(action, path, contracts=contracts)
         return
     if "summon" in action:
         invalid(f"{path}.summon")
-    validate_still_action(action, path, kind, invalid, positive_integer, validate_recharge)
-    if kind in STILL_ACTION_KINDS:
+    for contract in contracts:
+        contract.validate(action, path, kind)
+    if any(kind in contract.kinds for contract in contracts):
         return
     validate_weapon_riders(action, path)
     validate_durability_rider(action, path)
@@ -83,7 +118,7 @@ def validate_action_extensions(action: dict, path: str) -> None:
         kind != "attack" or action["self_heal"] != "damage_dealt" or action.get("damage") in (None, "", "0", 0)
     ):
         invalid(f"{path}.self_heal")
-    if kind in EXECUTABLE_KINDS and "recharge" in action:
+    if kind in _COMMON_KINDS and "recharge" in action:
         validate_recharge(action["recharge"], f"{path}.recharge")
     if "advantage" in action and type(action["advantage"]) is not bool:
         invalid(f"{path}.advantage")
@@ -149,7 +184,7 @@ def validate_action_extensions(action: dict, path: str) -> None:
             invalid(f"{path}.{key}")
 
 
-def validate_summon(action: dict, path: str) -> None:
+def validate_summon(action: dict, path: str, *, contracts: tuple[ActionContract, ...]) -> None:
     for key in action:
         if key not in ("kind", "name", "description", "narration_cue", "audio", "properties", "recharge", "summon"):
             invalid(f"{path}.{key}")
@@ -193,7 +228,7 @@ def validate_summon(action: dict, path: str) -> None:
         invalid(f"{slam_path}.special")
     if not isinstance(slam.get("audio"), str):
         invalid(f"{slam_path}.audio")
-    validate_action_extensions({**slam, "kind": "attack", "attack_source": "catalog"}, slam_path)
+    validate_action_extensions({**slam, "kind": "attack", "attack_source": "catalog"}, slam_path, contracts=contracts)
     from combat_damage_affinity import DAMAGE_TYPES
 
     if not re.fullmatch(r"[1-9][0-9]*d[1-9][0-9]*(?:\+[0-9]+)?", slam["damage"]):
@@ -273,7 +308,6 @@ def validate_resolution(action, path):
 
 
 CHOIR_EFFECT_FIELDS = ("duration_dice", "movement", "radius_ft", "rounds", "trigger", "redirect")
-KIND_REQUIRED_FIELDS = (*STRUCTURED_FIELDS, *CHOIR_EFFECT_FIELDS, *STILL_FIELDS)
 
 
 def validate_choir_effect(action, path):

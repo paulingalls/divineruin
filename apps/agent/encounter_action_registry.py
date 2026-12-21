@@ -192,6 +192,7 @@ class EncounterActions:
     ) = None
     weapon_refusal: Callable[[CombatState, str, dict, str], str | None] | None = None
     condition_landing: Callable[[CombatState, CombatParticipant, CombatParticipant, dict, dict], bool] | None = None
+    action_auto_hits: Callable[[dict], bool] | None = None
     automatic_hit: Callable[[CombatState, str, dict, str | None, dict | None], bool] | None = None
     weapon_target: (
         Callable[[CombatState, CombatParticipant, CombatParticipant, dict, dict], tuple[CombatParticipant, dict]] | None
@@ -394,6 +395,10 @@ def weapon_refusal(state: CombatState, actor_id: str, action: dict, target_id: s
         ):
             return reason
     return None
+
+
+def action_auto_hits(action: dict) -> bool:
+    return any(hook.action_auto_hits is not None and hook.action_auto_hits(action) for hook in action_registrations())
 
 
 def automatic_hit(state: CombatState, actor_id: str, action: dict, target_id: str | None, head: dict | None) -> bool:
