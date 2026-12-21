@@ -32628,6 +32628,7 @@
     },
     {
       "name": "structured_save_bad_dc",
+      "encounter_expected": "fixture.dc: invalid",
       "block": {
         "terrains": ["ancient_forest", "forest", "grassland", "mountain", "coast", "wetland", "underground", "farmland", "village", "city"],
         "id": "hollow_shadeling",
@@ -34029,6 +34030,7 @@
     },
     {
       "name": "choir_bad_4_to_hit",
+      "encounter_expected": "fixture.to_hit: invalid",
       "block": {
         "terrains": ["ancient_forest", "forest", "grassland", "mountain", "coast", "wetland", "underground", "farmland", "village", "city"],
         "id": "hollow_choir",

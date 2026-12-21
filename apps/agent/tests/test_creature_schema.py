@@ -54,15 +54,11 @@ def test_structured_shared_public_contract_corpus(case):
 
     block = case["block"]
     enemy = {"id": "fixture", "action_pool": [*block["attacks"], *block["actives"], *block["reactions"]]}
-    overrides = {
-        "structured_save_bad_dc": "fixture.dc: invalid",
-        "choir_bad_4_to_hit": "fixture.to_hit: invalid",
-    }
     for validate in (validate_enemy_action_shapes, validate_encounter_actions):
         if "expected" not in case:
             validate([enemy])
         else:
-            expected = overrides.get(case["name"]) or re.sub(
+            expected = case.get("encounter_expected") or re.sub(
                 r"(attacks|actives|reactions)\[\d+\]", "fixture", case["expected"][0]
             )
             with pytest.raises(ValueError) as error:
