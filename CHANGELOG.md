@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.126.1
+
+Native microphone verification waits for the app’s microphone before sending the probe tone. The stimulus plays the marker once. Decoder diagnostics use the microphone audio received through LiveKit.
+
+Release steps: none.
+
 ## 0.126.0
 
 Editing a quest no longer disturbs players who are partway through it. Each player keeps their place, the stages they finished and the rewards they earned. When an edit puts a stage behind someone who has not played it, the author marks it `play` or `skip`: the DM takes the player there next, or leaves it out. In a party, everyone follows their own path, and each phone shows its own player's objective.
