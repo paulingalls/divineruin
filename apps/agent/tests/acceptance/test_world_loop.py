@@ -169,6 +169,13 @@ async def test_signal_finishes_job_and_releases_lock(world: Harness, sig: signal
         await world.state(job, ticks=1, boundary=B + STEP)
 
 
+async def test_duplicate_job_names_refuse_startup(world: Harness) -> None:
+    job = world.jobs[0]
+    child = await world.start(B, jobs=[job, job])
+    await child.exit(1)
+    assert any("World jobs require unique names" in line for line in child.lines)
+
+
 async def test_empty_watermarks_start_at_current_grid_boundary(world: Harness) -> None:
     child = await world.start(B + timedelta(seconds=37))
     for job in world.jobs:
