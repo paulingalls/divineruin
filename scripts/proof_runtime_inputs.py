@@ -143,6 +143,8 @@ def audit_launches(modules):
 
 def runtime_inputs(inventory, runtime):
     readers = {
+        "games/fixture/content/world_clock.json": {ACCEPTANCE + "test_world_loop.py"},
+        "scripts/migrations/118_world_tick_watermarks.sql": {ACCEPTANCE + "test_world_loop.py"},
         "schema/wire/game_event.schema.json": {"apps/agent/event_types.py"},
         "schema/wire/events/world.schema.json": {"apps/agent/aethos_clock.py"},
         "schema/wire/player_hints.schema.json": {"apps/agent/event_types.py"},

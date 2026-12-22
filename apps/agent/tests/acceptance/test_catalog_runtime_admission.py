@@ -167,14 +167,13 @@ async def test_world_preflight_loads_only_world_clock(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     monkeypatch.delenv("AGENT_ENV", raising=False)
-    async with (
-        corrupt_row(reset_db_pool, "regions", "fixture_isle", "/name", 7),
-        corrupt_row(reset_db_pool, "world_clock", "world_clock", "/day_start_hour", -1),
-    ):
-        with pytest.raises(SystemExit) as refusal:
-            await production_preflight("world")
-    assert refusal.value.code == 1
-    assert "world_clock.json: world_clock: /day_start_hour:" in caplog.text
+    async with corrupt_row(reset_db_pool, "regions", "fixture_isle", "/name", 7):
+        async with corrupt_row(reset_db_pool, "world_clock", "world_clock", "/day_start_hour", -1):
+            with pytest.raises(SystemExit) as refusal:
+                await production_preflight("world")
+        assert refusal.value.code == 1
+        assert "world_clock.json: world_clock: /day_start_hour:" in caplog.text
+        await production_preflight("world")
 
 
 @pytest.mark.asyncio
