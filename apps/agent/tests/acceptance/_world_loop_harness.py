@@ -6,18 +6,19 @@ import os
 import signal
 import sys
 from collections.abc import AsyncIterator, Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
 import asyncpg
 import pytest
+from acceptance._world_loop_process import CADENCE
 from pack_files import pack_file
 
 ROOT = Path(__file__).resolve().parents[4]
 AGENT = ROOT / "apps/agent"
 B = datetime(2026, 1, 1, tzinfo=UTC)
-STEP = timedelta(minutes=10)
+STEP = CADENCE
 
 
 class Child:

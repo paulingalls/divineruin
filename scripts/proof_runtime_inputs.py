@@ -143,11 +143,18 @@ def audit_launches(modules):
 
 def runtime_inputs(inventory, runtime):
     node_respawn = ACCEPTANCE + "test_node_respawn.py"
+    world_loop = ACCEPTANCE + "test_world_loop.py"
+    world_runbook = ACCEPTANCE + "test_ops_world_tick_runbook.py"
     readers = {
         "games/divineruin/content/world_clock.json": {node_respawn},
         "games/divineruin/content/gathering_nodes.json": {node_respawn},
-        "games/fixture/content/world_clock.json": {ACCEPTANCE + "test_world_loop.py"},
-        "scripts/migrations/118_world_tick_watermarks.sql": {ACCEPTANCE + "test_world_loop.py", node_respawn},
+        "games/fixture/content/world_clock.json": {world_loop, world_runbook},
+        "games/fixture/content/gathering_nodes.json": {world_runbook},
+        "scripts/migrations/118_world_tick_watermarks.sql": {
+            world_loop,
+            world_runbook,
+            node_respawn,
+        },
         "schema/wire/game_event.schema.json": {"apps/agent/event_types.py"},
         "schema/wire/events/world.schema.json": {"apps/agent/aethos_clock.py"},
         "schema/wire/player_hints.schema.json": {"apps/agent/event_types.py"},
