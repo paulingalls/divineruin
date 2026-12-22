@@ -102,6 +102,8 @@ async def test_failed_job_rolls_back_and_retries_the_whole_span(world: Harness) 
     await completed(child, b, B + STEP)
     await world.state(b, ticks=1, boundary=B + STEP)
     assert await world.state(a) == old_a
+    await asyncio.sleep(2.2)
+    assert sum("failure_count=" in row.get("message", "") for row in child.events()) == 1
 
     await child.turn(B + 2 * STEP)
     retry = await completed(child, a, B + 2 * STEP, ticks=2)
