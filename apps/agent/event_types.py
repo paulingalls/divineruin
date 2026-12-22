@@ -8,6 +8,7 @@ DICE_ROLL = schema_const("wire/game_event.schema.json", "$defs", "diceRoll", "pr
 SESSION_INIT = schema_const("wire/game_event.schema.json", "$defs", "sessionInit", "properties", "type")
 SESSION_END = schema_const("wire/game_event.schema.json", "$defs", "sessionEnd", "properties", "type")
 LOCATION_CHANGED = schema_const("wire/game_event.schema.json", "$defs", "locationChanged", "properties", "type")
+TIME_OF_DAY_CHANGED = schema_const("wire/game_event.schema.json", "$defs", "timeOfDayChanged", "properties", "type")
 COMBAT_STARTED = schema_const("wire/game_event.schema.json", "$defs", "combatStarted", "properties", "type")
 COMBAT_ENDED = schema_const("wire/game_event.schema.json", "$defs", "combatEnded", "properties", "type")
 COMBAT_UI_UPDATE = schema_const("wire/game_event.schema.json", "$defs", "combatUiUpdate", "properties", "type")

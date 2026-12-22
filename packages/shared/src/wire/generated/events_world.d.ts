@@ -5,6 +5,7 @@ export interface EventsWorld {
   aethosPeriod: AethosPeriod;
   playSound: PlaySound;
   setMusicState: SetMusicState;
+  timeOfDayChanged: TimeOfDayChanged;
   locationChanged: LocationChanged;
   hollowCorruptionChanged: HollowCorruptionChanged;
   dispositionChanged: DispositionChanged;
@@ -32,6 +33,13 @@ export interface SetMusicState {
     | "sorrow"
     | "hollow_dissolution"
     | "title";
+  [k: string]: unknown;
+}
+export interface TimeOfDayChanged {
+  location_id: string;
+  time_of_day: AethosPeriod;
+  atmosphere: string;
+  ambient_sounds: string;
   [k: string]: unknown;
 }
 export interface LocationChanged {
