@@ -257,25 +257,27 @@ async def test_migration_preserves_decisions_and_objective_recency(fresh_migrate
     conn = await asyncpg.connect(fresh_migrated_db)
     try:
         _, stages = await seed_legacy_quest(conn)
-        cases = [(0, "active"), (3, "active"), (len(stages) - 1, "active"), (len(stages), "completed")]
-        for index, status in cases:
+        cases = [(0, False), (3, False), (len(stages) - 1, False), (len(stages), True)]
+        for index, completed in cases:
             player = f"legacy_{index}"
             await conn.execute("INSERT INTO players (player_id,data) VALUES ($1,'{}'::jsonb)", player)
             await conn.execute(
                 "INSERT INTO player_quests (player_id,quest_id,data,updated_at) VALUES ($1,$2,$3::jsonb,'2026-01-01')",
                 player,
                 QUEST,
-                json.dumps({"current_stage": index, "status": status, "decisions": {"bell": "keep"}}),
+                json.dumps(
+                    {"current_stage": index, "decisions": {"bell": "keep"}}
+                    | ({"status": "completed"} if completed else {})
+                ),
             )
         await run_migration(conn, MIGRATION)
-        for index, status in cases:
+        for index, completed in cases:
             player = f"legacy_{index}"
             row = await db_quest_queries.get_player_quest(player, QUEST, conn=conn)
             assert row == {
-                "status": status,
                 "decisions": {"bell": "keep"},
                 "completed_stages": stages[:index],
-                **({"stage_id": stages[index]} if status == "active" else {}),
+                **({"status": "completed"} if completed else {"stage_id": stages[index]}),
             }
             assert await conn.fetchval("SELECT updated_at = '2026-01-01' FROM player_quests WHERE player_id=$1", player)
     finally:
