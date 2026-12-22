@@ -20,6 +20,7 @@ from seed_content import (
     catalog_rows,
     catalog_update_data,
     checked_snapshot,
+    database_target,
     describe_quest_stage_edit,
     production_fixture_refusal,
     quest_stage_refusal,
@@ -196,12 +197,13 @@ async def plan(version: str, digest: str, snapshot: Snapshot) -> str:
     if not database_url:
         raise ValueError("DATABASE_URL must be set to plan content")
     try:
+        target = database_target(database_url)
         checked_snapshot(snapshot)
-    except InvalidContent as error:
+    except (InvalidContent, RuntimeError) as error:
         raise ValueError(str(error)) from error
     conn = await asyncpg.connect(database_url)
     try:
         async with conn.transaction(isolation="repeatable_read", readonly=True):
-            return await collect(conn, version, digest, snapshot)
+            return f"Target database: {target}\n" + await collect(conn, version, digest, snapshot)
     finally:
         await conn.close()

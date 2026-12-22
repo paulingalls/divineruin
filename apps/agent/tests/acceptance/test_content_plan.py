@@ -324,7 +324,9 @@ async def test_plan_uses_read_only_snapshot_even_when_comparison_fails(
         await conn.close()
 
 
-async def test_invalid_artifact_and_unmigrated_world_refuse_by_name(world: tuple[Path, str], tmp_path: Path) -> None:
+async def test_invalid_artifact_and_unmigrated_world_refuse_by_name(
+    world: tuple[Path, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     content, dsn = world
     artifact = release(content, tmp_path / "valid.json")
     corrupted = json.loads(artifact.read_text())
@@ -344,6 +346,10 @@ async def test_invalid_artifact_and_unmigrated_world_refuse_by_name(world: tuple
         assert await snapshot(conn) == before
     finally:
         await conn.close()
+    monkeypatch.setenv("DATABASE_URL", "postgres://operator:hunter2/x@host:5432/world")
+    result = plan_command(artifact)
+    assert result.returncode != 0
+    assert "percent-encode reserved characters in the password" in result.stderr and "hunter2" not in result.stderr
 
 
 async def test_live_references_and_hypothetical_cascades(world: tuple[Path, str], tmp_path: Path) -> None:
