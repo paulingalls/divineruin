@@ -749,20 +749,20 @@ NPC schemas, role archetypes, mentors, settlements, companions.
 
 ---
 
-## game_mechanics/veil_ward_scope_model.md (216 lines)
+## game_mechanics/veil_ward_scope_model.md (213 lines)
 
 The Veil Ward's scope, duration, and multiplayer model (M24). Read before touching ward code.
 
 | Section | Lines | What's There |
 |---|---|---|
 | 1. A ward is owned by a scope, never by a caster | 16-35 | Scope-owned ward; effects apply per-caster-in-scope; Resonance/Echo stay per-caster |
-| 2. Two scope kinds, two homes | 36-74 | `encounter` on CombatState JSONB vs `location` in the `veil_wards` table; why not one table; why no world clock is needed |
-| 3. Ward resolution: any covering scope | 75-104 | The OR rule; coexistence and single-scope-expiry HUD semantics |
-| 4. Sources and durations | 105-146 | Five-source table; Paladin combat-only; the Artificer's small (1h) and large (permanent) anchors |
-| 5. Dismissal | 147-154 | Any in-scope member; permanent wards are not dismissible |
-| 6. Wire contract | 155-174 | `VEIL_WARD_CHANGED` carries resolved state, no raiser id; the deliberate asymmetry with `RESONANCE_CHANGED` |
-| 7. Phase boundaries | 175-199 | Phase-10 Druid terrain gate; Phase-11 world-sim wards; the `sacred_site` hook |
-| 8. Migration off the per-player boolean | 200-216 | Migration 057; first `players.data` key removal; no dual-state window |
+| 2. Two scope kinds, two homes | 36-71 | `encounter` on CombatState JSONB vs `location` in the `veil_wards` table; why not one table; why no world clock is needed |
+| 3. Ward resolution: any covering scope | 72-101 | The OR rule; coexistence and single-scope-expiry HUD semantics |
+| 4. Sources and durations | 102-143 | Five-source table; Paladin combat-only; the Artificer's small (1h) and large (permanent) anchors |
+| 5. Dismissal | 144-151 | Any in-scope member; permanent wards are not dismissible |
+| 6. Wire contract | 152-171 | `VEIL_WARD_CHANGED` carries resolved state, no raiser id; the deliberate asymmetry with `RESONANCE_CHANGED` |
+| 7. Phase boundaries | 172-196 | Phase-10 Druid terrain gate; Phase-11 world-sim wards; the `sacred_site` hook |
+| 8. Migration off the per-player boolean | 197-213 | Migration 057; first `players.data` key removal; no dual-state window |
 
 ---
 
@@ -989,7 +989,7 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 
 ---
 
-## milestones/REMAINING.md (205 lines)
+## milestones/REMAINING.md (203 lines)
 
 ---
 

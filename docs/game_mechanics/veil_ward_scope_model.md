@@ -64,11 +64,8 @@ pattern (`workspace_rentals`, `training_activities`), with `NULL` meaning perman
 Location-ward expiry is **lazy**: nothing sweeps expired wards; a read compares
 `expires_at` to `NOW()`. Ward duration uses real elapsed time.
 
-What does *not* exist yet is a **tick loop**. `compute_node_respawn` is a pure resolver
-with an injected elapsed value and no live caller; the simulation tick that would call
-it belongs to Phase 11. A tick loop is only needed to fire *proactive* events ("the
-ward drops, narrate it"). M24 needs no such loop, because a ward that has expired is
-simply not returned by the next read.
+The Phase 11 scheduler runs gathering-node respawns and can host
+a future job for proactive ward expiry narration.
 
 ---
 
