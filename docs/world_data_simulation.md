@@ -789,7 +789,7 @@ For each active god:
      - Respond to a player's prayer (proactive event for that player)
      - Contest another god's action (creates tension events)
   
-  4. Update god_agent_state:
+  4. Update god_agent_state, the runtime table M11.6 creates:
      - Current focus and priorities
      - Recent decisions (for consistency)
      - Influence map changes
@@ -926,7 +926,7 @@ These hold the current game state. Written by mutation tools (async), simulation
 | `combat_instances` | `combat_id` | Active combats, turn order, participant HP/status |
 | `world_events_log` | `event_id, timestamp` | Fired events history (cascade tracking, debugging) |
 | `session_summaries` | `player_id, session_id` | Compressed recaps for cross-session continuity |
-| `god_agent_state` | `god_id` | Current focus, recent decisions, influence map |
+| `god_agent_state` | `god_id` | Runtime focus, recent decisions, and influence map. M11.6 creates this table. |
 | `world_flags` | `flag_name` | Global boolean/numeric flags set by world_effects |
 
 ### Redis Cache Layer
@@ -970,7 +970,7 @@ Redis is not durable — if it crashes, all data is rebuilt from PostgreSQL on r
 **Simulation tick:**
 ```
 1. Read all region_state rows
-2. Read all god_agent_state rows
+2. Read all rows from the god_agent_state runtime table once M11.6 creates it
 3. Compute new corruption/influence values per region
 4. Write updated region_state (PostgreSQL + Redis)
 5. Evaluate event triggers against new state

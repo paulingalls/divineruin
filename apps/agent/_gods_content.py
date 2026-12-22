@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from creation_deities import DeityData
     from god_whisper_data import GodWhisperProfile
 
-CATALOG_TABLE = "god_agent_state"
+CATALOG_TABLE = "gods"
 
 _gods: list[dict] = []
 _roster: frozenset[str] = frozenset()
@@ -144,12 +144,12 @@ async def load_god_catalog() -> None:
     from archetypes import archetype_ids as loaded_roster
     from db import fetch_catalog
 
-    rows = await fetch_catalog("SELECT god_id AS id, data FROM god_agent_state")
+    rows = await fetch_catalog("SELECT god_id AS id, data FROM gods")
     install_gods(list(rows.values()), loaded_roster(), await load_engine_implementations(), row_ids=list(rows))
 
 
 def load_gods() -> list[dict]:
     """Return the validated patron rows for this process."""
     if not is_loaded():
-        raise RuntimeError("god_agent_state catalog is not loaded")
+        raise RuntimeError("gods catalog is not loaded")
     return _gods

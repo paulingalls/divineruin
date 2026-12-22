@@ -56,7 +56,7 @@ def _validate_python(snapshot: dict) -> None:
     parse_unbound(singleton("unbound"))
     family_rules = read_creature_rules(parse_encounter_families(singleton("encounter_families")))
     registry = parse_engine_implementations(singleton("engine_implementations"))
-    god_rows = snapshot["god_agent_state"]
+    god_rows = snapshot["gods"]
     admit_gods(
         [row["data"] for row in god_rows],
         frozenset(row["id"] for row in snapshot["archetypes"]),
@@ -87,7 +87,6 @@ def _validate_python(snapshot: dict) -> None:
     validate_pricing_pool_ids(pricing, pools)
     reference_errors: list[str] = []
     indexes = {kind: {row["id"]: row["data"] for row in rows} for kind, rows in snapshot.items()}
-    indexes["gods"] = indexes["god_agent_state"]
     admit_creation_offer(
         singleton("creation_offer"),
         indexes["racial_resonance_bonuses"],

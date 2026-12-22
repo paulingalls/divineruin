@@ -134,7 +134,7 @@ Python and TypeScript derive the merchant day from the epoch and dawn hour in `g
 **Inputs:** M11.2, M11.3 (dawn edge); M16 pure respawn resolver; Phase 9 M9.6/M9.7 specs; D-B, D-D resolved.
 
 **Deliverables:**
-- **Corruption drift:** the spec formula verbatim (`base_drift − god_suppression + hollow_pressure + event_modifier`, clamped 0-10) per region; god influence terms read from `god_agent_state` (zeros until M11.6 populates them — formula ships complete, inputs arrive later)
+- **Corruption drift:** the spec formula verbatim (`base_drift − god_suppression + hollow_pressure + event_modifier`, clamped 0-10) per region; god influence terms default to zero and read from `god_agent_state` once M11.6 creates and populates that runtime table
 - **Faction influence adjustments:** `world_state.current_strength` shifts from territory changes + recent `world_events_log` entries
 - **NPC disposition decay:** per-player dispositions drift toward `default_disposition` at ~1 pt per in-game day (minor NPCs; slower for major — tier-scaled rate table), scaled correctly in catch-up ticks
 - **Weather progression:** per-region probabilistic advance along season-appropriate patterns; feeds location `conditions`
@@ -209,7 +209,7 @@ Python and TypeScript derive the merchant day from the epoch and dawn hour in `g
 - **[P12] Agenda-driven context:** escalation prompts are built from the god's **season agenda version in force** (M12.5 — Knows/Believes/Wrong-about is the epistemic state; withheld truths enter only via director beat injections per D-J). Phase 8 profiles supply personality; agendas supply knowledge and constraints
 - **[P12] Tier validation at the emitter:** Tier A passes; Tier B magnitude-clamped (D-H) + budget-checked (D-E); Tier C requires an authored playbook reference — unlisted Tier C effects rejected and logged (D-K). Contested regions resolve by deterministic influence arbitration; the LLM colors narration only
 - world_effects emission through M11.5: influence strengthen/weaken, omens (event triggers near players), location bless/curse (condition modifications), prayer responses (player-scoped proactive events), contest actions (tension events)
-- `god_agent_state` persistence: current focus, recent-decisions ring buffer (consistency memory for future heartbeats and for the DM's warm layer), influence map
+- Create the `god_agent_state` runtime table for current focus, recent-decisions ring buffer (consistency memory for future heartbeats and for the DM's warm layer), and influence map
 - **The Hollow as actor:** heartbeat probing weak points (low divine protection, recent trauma sites, Hollowmere-border proximity, tainted-artifact use) and applying `hollow_pressure` — the term the M11.4 corruption formula already consumes
 - Contested-region tracking: competing influence values, dominant/contested flags, tension level — surfaced to `region_state` so the warm layer narrates unease
 - Player-relevant effects flow the existing route: event bus → session background process → priority classification → proactive speech or prompt update (BUILT; verify end-to-end)

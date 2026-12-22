@@ -90,7 +90,7 @@ async def load_voices() -> None:
         "npcs": await fetch_catalog("SELECT id, data FROM npcs"),
         "companions": await fetch_catalog("SELECT id, data FROM companions"),
         "role_archetypes": await fetch_catalog("SELECT id, data FROM role_archetypes"),
-        "gods": await fetch_catalog("SELECT god_id AS id, data FROM god_agent_state"),
+        "gods": await fetch_catalog("SELECT god_id AS id, data FROM gods"),
     }
     install_voices(*admit_voices(indexes))
 

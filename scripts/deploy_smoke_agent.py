@@ -189,12 +189,15 @@ def missing_catalogs(h):
         "combat_sounds",
         "action_sounds",
         "unbound",
-        "god_agent_state",
+        "gods",
         "encounter_families",
         "engine_implementations",
         "loot_tables",
     )
-    for table, absent in [(table, False) for table in tables] + [("world_clock", True), ("creation_offer", True)]:
+    for table, absent in [(table, False) for table in tables] + [
+        ("world_clock", True),
+        ("creation_offer", True),
+    ]:
         rename = f"ALTER TABLE {table} RENAME TO smoke_saved_catalog;"
         replacement = "" if absent else f"CREATE TABLE {table} (LIKE smoke_saved_catalog);"
         h.bun(

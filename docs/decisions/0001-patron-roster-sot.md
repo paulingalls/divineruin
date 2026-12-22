@@ -15,7 +15,7 @@ need to change.
 
 The Unbound Path (`id="none"`) is **not** stored in `gods.json`. It lives only in
 `creation_deities.DEITIES` as a synthesized entry, because (a) gods.json seeds the
-`god_agent_state` DB table and "no patron" is not an agent, and (b) the Unbound is
+`gods` DB table and "no patron" is not an agent, and (b) the Unbound is
 the absence of a divine patron, not one of them.
 
 ## Context
@@ -27,7 +27,7 @@ three-surface fragmentation of the patron roster:
 | --- | --- | --- | --- |
 | `apps/agent/creation_deities.py` `DEITIES` | 10 + `none` | `DeityData`: id, name, title, domain, description, card_description, synergy_classes | Character-creation flow (canonical for player-facing roster) |
 | `apps/agent/god_whisper_data.py` `GOD_WHISPER_PROFILES` | 10 | `GodWhisperProfile`: deity_id, display_name, voice_character, voice_emotion, speaking_style, stinger_sound, personality_prompt | Whisper TTS rendering |
-| `content/gods.json` | 4 of 10 | god_id, name, domain, personality, values, opposed_values, favor_actions, whisper_themes, temple_locations, faction_id, relationships, world_state | DB seed for `god_agent_state` (`scripts/seed_content.py`) |
+| `content/gods.json` | 4 of 10 | god_id, name, domain, personality, values, opposed_values, favor_actions, whisper_themes, temple_locations, faction_id, relationships, world_state | DB seed for `gods` (`scripts/seed_content.py`) |
 
 The three shapes evolved independently. Future Phase 8 sprints (per
 `docs/milestones/08_patrons.md`) must author Layer 1-4 mechanical data
