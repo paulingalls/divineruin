@@ -124,6 +124,24 @@ def aethos_dawn(day: int) -> datetime:
     return clock.first_dawn + (day - 1) * clock.real_day
 
 
+def _midnight_dial(instant: datetime) -> tuple[int, int]:
+    game = game_time(instant)
+    since_midnight = world_clock().day_start_hour * _HOUR_MS + game.milliseconds_since_dawn
+    day, ms = divmod(game.day * _DIAL_MS + since_midnight, _DIAL_MS)
+    return int(day), int(ms // 60_000)
+
+
+def spoken_time(instant: datetime, as_of: datetime) -> str:
+    """Name an instant the way a character would, on the Aethos dial and relative to now.
+
+    Listeners change "today" at midnight, not at the dawn that turns the stored day number.
+    """
+    day, minute = _midnight_dial(instant)
+    days = day - _midnight_dial(as_of)[0]
+    when = {0: "today", 1: "tomorrow"}.get(days, f"in {days} days")
+    return f"{when} at {minute // 60:02}:{minute % 60:02}"
+
+
 def period(instant: datetime) -> str:
     clock = world_clock()
     offset = game_time(instant).milliseconds_since_dawn

@@ -2,7 +2,7 @@ import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from itertools import combinations, pairwise
+from itertools import chain, combinations, pairwise, repeat
 from pathlib import Path
 
 import asyncpg
@@ -39,8 +39,7 @@ TOWN = SUPPLY_HOUSE
 BROWSE = "query_merchant_inventory"
 FIRST_DAY = 7
 NEXT_DAY = 10
-LEAVES = "2026-03-18T16:00:00+00:00"
-NEXT_LEAVES = "2026-03-24T16:00:00+00:00"
+LEAVES = "tomorrow at 20:00"
 ROPE = "rope_hemp"
 OIL = "oil_flask"
 EXOTIC = "rare_crafting_reagents"
@@ -217,7 +216,7 @@ async def test_registered_visit_lifecycle(
         assert dawn["visit_id"] == initial["visit_id"] and dawn["current_inventory"] == depleted
         assert dawn["current_gold_sp"] == 13 and dawn["buyback_history"] == {}
         instant = aethos_dawn(FIRST_DAY + 2)
-        refusal(await run.turn(BROWSE, npc_id=npc_id, item_name=""), "isn't here", NEXT_LEAVES)
+        refusal(await run.turn(BROWSE, npc_id=npc_id, item_name=""), "isn't here", "in 2 days at 20:00")
         result(await run.turn("conclude_trade"))
         scene = result(await run.turn("enter_location", location_id=TOWN))
         assert all(npc["id"] != npc_id for npc in scene["npcs"])
@@ -225,7 +224,7 @@ async def test_registered_visit_lifecycle(
         scene = result(await run.turn("enter_location", location_id=TOWN))
         assert any(npc["id"] == npc_id for npc in scene["npcs"])
         result(await run.turn("enter_mode", mode="trade", encounter_id=""))
-        assert result(await run.turn(BROWSE, npc_id=npc_id, item_name=""))["leaves_at"] == NEXT_LEAVES
+        assert result(await run.turn(BROWSE, npc_id=npc_id, item_name=""))["leaves_at"] == "today at 20:00"
         next_cart = await merchant_state(npc_id)
         assert (next_cart["visit_id"], next_cart["current_inventory"]) == (f"{TRAVELER}:visit:{NEXT_DAY}", NEXT_CART)
         for name, item_id in (
@@ -247,10 +246,10 @@ async def test_departure_refuses_trade_and_old_quote(reset_db_pool: str, monkeyp
         instant = dusk
         refusal(await trade.purchase(OIL, TRAVELER, 1, quote["offer_id"]), "isn't here", LEAVES)
         instant = visit_morning(FIRST_DAY + 1) - timedelta(microseconds=1)
-        refusal(await trade.browse(TRAVELER), "isn't here", LEAVES)
+        refusal(await trade.browse(TRAVELER), "isn't here", "today at 20:00")
         for time, leaves, returns in (
-            (dusk, LEAVES, "2026-03-17T12:00:00+00:00"),
-            (aethos_dawn(FIRST_DAY + 2), NEXT_LEAVES, "2026-03-21T12:00:00+00:00"),
+            (dusk, LEAVES, "tomorrow at 06:00"),
+            (aethos_dawn(FIRST_DAY + 2), "in 2 days at 20:00", "tomorrow at 06:00"),
         ):
             instant = time
             for tool, args in (
@@ -334,7 +333,7 @@ async def test_checkout_closes_before_commit(reset_db_pool: str, monkeypatch: py
     async with merchant_session(location=TOWN, npc=TRAVELER, held=0) as trade:
         quote = result(await trade.purchase(OIL, TRAVELER, 5))
         before = await snapshot(trade, TRAVELER)
-        instants = iter((opening, opening + timedelta(hours=28)))
+        instants = chain((opening,), repeat(opening + timedelta(hours=28)))
         monkeypatch.setattr(traveler, "now", lambda: next(instants))
         reply = await trade.purchase(OIL, TRAVELER, 5, quote["offer_id"])
         assert await snapshot(trade, TRAVELER) == before

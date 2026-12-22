@@ -62,6 +62,15 @@ def test_period_start_is_inclusive(hour: int, before: str, after: str) -> None:
     assert clock.period(instant + timedelta(milliseconds=1)) == after
 
 
+def test_spoken_time_turns_at_midnight_and_reads_the_aethos_dial() -> None:
+    opening = datetime(2026, 3, 9, 12, tzinfo=UTC)
+    midnight = opening - timedelta(hours=12)
+    assert clock.spoken_time(opening, midnight) == "today at 06:00"
+    assert clock.spoken_time(opening, midnight - timedelta(milliseconds=1)) == "tomorrow at 06:00"
+    assert clock.spoken_time(opening, midnight - timedelta(hours=49)) == "in 2 days at 06:00"
+    assert clock.spoken_time(midnight, midnight - timedelta(hours=1)) == "tomorrow at 00:00"
+
+
 @pytest.mark.parametrize("start_date", [(3, 6), (10, 30)])
 def test_boundary_crossings_through_dst(monkeypatch, start_date: tuple[int, int]) -> None:
     zone = ZoneInfo("America/New_York")
