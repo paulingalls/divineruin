@@ -36,7 +36,13 @@ def test_catalog_movement_areas(snapshot, valid, areas):
     if valid:
         assert errors == []
     else:
-        assert any(error.startswith("encounter_templates.json: ruins_mawling_pair: scene:") for error in errors), errors
+        prefix = "encounter_templates.json: ruins_mawling_pair: "
+        diagnostics = (
+            prefix + "/scene_placement/movement_areas",
+            prefix + "scene: A rectangular section needs positive x and y dimensions at one height",
+            prefix + "scene: Invalid movement area exclusions",
+        )
+        assert any(error.startswith(diagnostics) for error in errors), errors
 
 
 @pytest.mark.parametrize("field,value", [("tier", True), ("category", ""), ("loot_table_id", "unknown")])
