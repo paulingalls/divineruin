@@ -1,6 +1,7 @@
 import type { Socket } from "bun";
 
-type Mode = "refused" | "handshake" | "command" | "session" | "pass";
+// "reconnect" serves new connections while already stalled ones stay stalled.
+type Mode = "refused" | "handshake" | "command" | "session" | "reconnect" | "pass";
 
 type Connection = {
   client: Socket<Connection>;

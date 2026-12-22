@@ -170,7 +170,7 @@ test("recap bounds a stalled session command and reconnects on the same server",
       await stalled.text();
       expect(stalled.status).toBe(500);
       expect(performance.now() - start).toBeLessThan(2000);
-      relay.set("pass");
+      relay.set("reconnect");
       const recovered = await request();
       expect(recovered.status).toBe(404);
       expect(await recovered.json()).toEqual(empty);
