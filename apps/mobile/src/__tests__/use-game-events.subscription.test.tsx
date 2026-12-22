@@ -180,6 +180,7 @@ test("a delayed period packet leaves the new scene and its soundscape intact", (
   withSoundscape((receive) => {
     receive(marketNight);
     expect(sessionStore.getState().locationContext).toBeNull();
+    expect(panelStore.getState().mapProgress).toEqual([]);
     receive(marketArrival);
     startSoundscapeEngine();
     receive({
