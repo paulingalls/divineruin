@@ -197,7 +197,9 @@ async def gateway_scenario(world):
     assert result["location"]["description"] == night["description_override"]
     assert result["location"]["atmosphere"] == night["atmosphere"]
     assert result["player"]["name"] == "Follower"
-    assert [npc["id"] for npc in result["npcs"]] == [npc["id"] for npc in await db_queries.get_npcs_at_location(MILL)]
+    with fixed_clock(21):
+        expected_npcs = await db_queries.get_npcs_at_location(MILL)
+    assert [npc["id"] for npc in result["npcs"]] == [npc["id"] for npc in expected_npcs]
     assert [target["id"] for target in result["targets"]] == [
         target["npc_id"] for target in await db_queries.get_targets_at_location(MILL)
     ]

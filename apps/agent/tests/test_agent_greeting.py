@@ -110,7 +110,7 @@ async def test_first_gameplay_session_without_summary_speaks_patron_loss():
 @pytest.mark.parametrize(
     ("last_summary", "failure", "instruction_fragment"),
     [
-        (None, OSError("first greeting failed"), "market square"),
+        (None, OSError("first greeting failed"), "Call enter_location"),
         (
             {"summary": "The party escaped the reef.", "key_events": []},
             OSError("returning greeting failed"),

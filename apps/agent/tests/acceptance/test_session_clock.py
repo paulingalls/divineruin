@@ -40,7 +40,7 @@ async def test_startup_uses_clock(livekit_server, reset_db_pool, tmp_path, set_a
     ) as run:
         location = await db_content_queries.get_location(MARKET)
         assert location is not None
-        description, atmosphere, _ = presentation(location, period)
+        description, atmosphere, ambience = presentation(location, period)
         background = run.session.userdata.background
         assert background is not None
         await background.refresh_companion_context()
@@ -52,6 +52,7 @@ async def test_startup_uses_clock(livekit_server, reset_db_pool, tmp_path, set_a
         assert query["atmosphere"] == atmosphere
         assert_snapshot(run.packets(E.SESSION_INIT)[-1], location, period)
         assert run.instructed(f"CURRENT SCENE — {location['name']} ({period})\n{description}\nAtmosphere: {atmosphere}")
+        assert run.instructed(f"SCENE — {period} | ambient: {ambience} |")
         assert run.instructed(f"[Context: {location['name']}, {period}]")
 
         previous = len(run.packets(E.SESSION_INIT))

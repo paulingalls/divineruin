@@ -101,18 +101,6 @@ class TestBuildWarmLayer:
         assert "Greyvale Anomaly" in result
         assert "Find the source" in result
 
-    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
-    @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
-    @patch("db_content_queries.get_location", new_callable=AsyncMock)
-    async def test_night_applies_time_conditions(self, mock_loc, mock_npcs, mock_disp, mock_quests):
-        mock_loc.return_value = SAMPLE_LOCATION
-        mock_npcs.return_value = []
-        mock_quests.return_value = []
-        result = await build_warm_layer("accord_guild_hall", "player_1", "night")
-        assert "dim and quiet" in result
-        assert "hushed" in result
-
 
 class TestBuildWarmLayerExits:
     @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)

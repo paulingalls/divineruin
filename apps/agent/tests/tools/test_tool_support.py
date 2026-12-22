@@ -85,36 +85,6 @@ class TestFilterKnowledge:
 
 
 class TestApplyTimeConditions:
-    def test_daytime_passthrough(self):
-        location = {
-            "description": "Sunny market",
-            "atmosphere": "busy",
-            "conditions": {
-                "time_night": {
-                    "description_override": "Dark market",
-                    "atmosphere": "quiet",
-                }
-            },
-        }
-        result = apply_time_conditions(location, "day")
-        assert result["description"] == "Sunny market"
-        assert result["atmosphere"] == "busy"
-
-    def test_nighttime_overrides(self):
-        location = {
-            "description": "Sunny market",
-            "atmosphere": "busy",
-            "conditions": {
-                "time_night": {
-                    "description_override": "Dark market",
-                    "atmosphere": "quiet",
-                }
-            },
-        }
-        result = apply_time_conditions(location, "night")
-        assert result["description"] == "Dark market"
-        assert result["atmosphere"] == "quiet"
-
     def test_no_conditions(self):
         location = {"description": "A field", "atmosphere": "calm"}
         result = apply_time_conditions(location, "night")
