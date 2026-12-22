@@ -243,7 +243,20 @@ test("the guest keeps their own stage when the host advances and completes the q
   replay(completed);
 
   expect(panelStore.getState().quests).toEqual([guestQuest]);
-  expect(hudStore.getState().activeObjective?.objective).toBe(guestStage.objective);
+  expect(hudStore.getState().activeObjective).toBeNull();
+  expect(hudStore.getState().overlays).toEqual([]);
+});
+
+test("a quest started this session keeps updating the HUD before the log holds it", () => {
+  const { raw, event } = roomPacket(captured.quest, "quest_updated");
+  panelStore.getState().setQuests([]);
+
+  replay(raw);
+
+  const place = event.members![captured.hero];
+  if (!("objective" in place)) throw new Error("The hero did not advance");
+  expect(hudStore.getState().activeObjective?.objective).toBe(place.objective);
+  expect(overlay("quest_update")).toMatchObject({ objective: place.objective });
 });
 
 test("a projected log can advance at a shorter index than the room packet", () => {
@@ -276,7 +289,9 @@ test("a projected log can advance at a shorter index than the room packet", () =
   replay(raw);
 
   expect(panelStore.getState().quests[0].currentStage).toBe(1);
-  expect(hudStore.getState().activeObjective?.objective).toBe(stages[1].objective);
+  const place = event.members![captured.hero];
+  if (!("objective" in place)) throw new Error("The hero did not advance");
+  expect(hudStore.getState().activeObjective?.objective).toBe(place.objective);
 });
 
 test("legacy XP and favor without recipients and quest updates without panel metadata still display", () => {

@@ -267,8 +267,11 @@
             "oneOf": [
               {
                 "type": "object",
-                "required": ["stage_id"],
-                "properties": { "stage_id": { "type": "string" } },
+                "required": ["stage_id", "objective"],
+                "properties": {
+                  "stage_id": { "type": "string" },
+                  "objective": { "type": "string" }
+                },
                 "additionalProperties": false
               },
               {

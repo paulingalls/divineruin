@@ -69,7 +69,7 @@ class RuinsFightWalk(FirstBloodWalk):
                     place = (
                         {"completed": True} if marker.get("status") == "completed" else {"stage_id": marker["stage_id"]}
                     )
-                    assert event["members"][self.player] == place
+                    assert event["members"][self.player].items() >= place.items()
                     if self.expected_reward:
                         assert (
                             marker["stage_id"] == "stage_inner_chamber_artifact"

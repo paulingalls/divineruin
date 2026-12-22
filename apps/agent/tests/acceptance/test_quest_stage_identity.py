@@ -15,6 +15,7 @@ from acceptance.quest_decision_walk import command
 from pack_files import pack_file, scratch_pack
 
 import db
+import db_mutations
 import db_queries
 import db_quest_queries
 import event_types as E
@@ -147,7 +148,7 @@ def test_reseed_retains_live_stage(harness, quest_walk, tmp_path, monkeypatch, e
         player = await db_queries.get_player(arc.player)
         assert player is not None and player["xp"] == 50
         update = [event for event in arc.events if event["type"] == E.QUEST_UPDATED][-1]
-        assert update["members"] == {arc.player: {"stage_id": following["id"]}}
+        assert update["members"] == {arc.player: {"stage_id": following["id"], "objective": following["objective"]}}
 
     harness.run_sync(walk())
 
@@ -194,7 +195,7 @@ def test_party_completion_keeps_a_behind_guest_and_never_pays_twice(harness, que
         await step(arc, 2)
         assert (await step(arc, 3))["completed"]
         events = [event for event in arc.events if event["type"] == E.QUEST_UPDATED]
-        assert events[-1]["members"] == {arc.player: {"completed": True}, guest.player: {"stage_id": first["id"]}}
+        assert events[-1]["members"] == {arc.player: {"completed": True}}
         paid = [event for event in arc.events if event["type"] == E.XP_AWARDED and event["player_id"] == guest.player]
         assert len(paid) == 1
         guest_row = await db_quest_queries.get_player_quest(guest.player, QUEST)
@@ -243,7 +244,13 @@ def test_party_members_follow_their_own_paths_from_a_shared_stage(harness, quest
         await edited_quest(arc, [last])
         await step(finished, 0)
         assert (await step(finished, 1))["completed"]
-        await edited_quest(arc, [shared, first, last])
+        # The host holds the relic, so completing the shared stage carries them through this one too.
+        relic = "healing_potion"
+        gather = deepcopy(first) | {"id": "fixture_find_relic", "on_complete": {}}
+        gather["completion_conditions"] = {"type": "item_discovered", "items": [relic], "location": QUAY}
+        await db_mutations.add_inventory_item(arc.player, relic, 1, tainted=False)
+        await db_mutations.set_player_flag(arc.player, f"{relic}.discovered", True)
+        await edited_quest(arc, [shared, first, gather, last])
         await step(beside, 0)
 
         room = cast(MagicMock, arc.sd.room)
@@ -258,16 +265,15 @@ def test_party_members_follow_their_own_paths_from_a_shared_stage(harness, quest
         assert (await step(arc, 2))["objective"] == last["objective"]
         update = [event for event in arc.events if event["type"] == E.QUEST_UPDATED][-1]
         assert update["members"] == {
-            arc.player: {"stage_id": last["id"]},
-            beside.player: {"stage_id": first["id"]},
-            finished.player: {"completed": True},
-            newcomer.player: {"stage_id": last["id"]},
+            arc.player: {"stage_id": last["id"], "objective": last["objective"]},
+            beside.player: {"stage_id": first["id"], "objective": first["objective"]},
+            newcomer.player: {"stage_id": last["id"], "objective": last["objective"]},
         }
         paid = [event["player_id"] for event in arc.events if event["type"] == E.XP_AWARDED]
         assert sorted(paid) == sorted([arc.player, *guests])
         done = await db_quest_queries.get_player_quest(finished.player, QUEST)
         assert done is not None and done["status"] == "completed"
-        assert done["completed_stages"] == [last["id"], shared["id"]]
+        assert done["completed_stages"] == [last["id"], shared["id"], gather["id"]]
 
     harness.run_sync(walk())
 

@@ -256,17 +256,13 @@ export function handleGameEvent(event: DataChannelEvent): void {
         if (!localPlayerId || !Object.hasOwn(event.members, localPlayerId)) return;
         const place = event.members[localPlayerId];
         isCompleted = "completed" in place;
+        objective = "stage_id" in place ? place.objective : "";
+        newStage = undefined;
         if ("stage_id" in place) {
+          // A quest started this session is absent from the log until the next snapshot.
           const quest = panel.quests.find(({ questId }) => questId === event.quest_id);
           const index = quest?.stages.findIndex(({ id }) => id === place.stage_id) ?? -1;
-          if (quest && index >= 0) {
-            newStage = index;
-            objective = quest.stages[index].objective;
-          } else if (quest || event.new_stage !== 0 || Object.keys(event.members).length !== 1) {
-            return;
-          }
-        } else {
-          objective = "";
+          if (index >= 0) newStage = index;
         }
       }
       questHud.pushOverlay("quest_update", {

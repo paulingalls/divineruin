@@ -256,7 +256,17 @@ async def _advance_one(
             data["decisions"] = {**data.get("decisions", {}), condition["decision"]: option_id}
         if data != previous:
             await mutations.set_player_quest(pid, quest_id, data, conn=conn)
-        members[pid] = {"completed": True} if data.get("status") == "completed" else {"stage_id": data["stage_id"]}
+        place = data.get("stage_id")
+        if previous is not None and place == previous.get("stage_id"):
+            continue
+        members[pid] = (
+            {"completed": True}
+            if place is None
+            else {
+                "stage_id": place,
+                "objective": await _own_objective(authored_quest, quest_id, place, pid, queries, conn),
+            }
+        )
 
     quest_updated_payload: dict = {
         "quest_id": quest_id,
@@ -299,6 +309,15 @@ async def _advance_one(
 
     await _scene_transition(response, quest, current_stage, content)
     return PendingQuest(response, pending_events, pending_notes, tuple(party_ids), item_recipients, outcome), quest
+
+
+async def _own_objective(quest: dict, quest_id: str, stage_id: str, player_id: str, queries, conn) -> str:
+    stage = next(stage for stage in quest["stages"] if stage["id"] == stage_id)
+    if COMPANION_SHARE in stage.get("completion_conditions", {}).get("options", {}):
+        player = await queries.get_player(player_id, conn=conn)
+        (own,) = quests_for_player(player, [{**quest, "quest_id": quest_id, "stages": [stage]}])
+        stage = own["stages"][0]
+    return stage.get("objective", "")
 
 
 async def _scene_transition(response: dict, quest: dict, original_stage: int, content) -> None:
@@ -389,6 +408,10 @@ async def advance_quest_db(
         following.response["elective_choices"] = following.xp.elective_choices if following.xp else []
         following.response["milestone_grants"] = following.xp.milestone_grants if following.xp else []
         following.response["specialization_fork"] = following.xp.specialization_fork if following.xp else False
+        (earlier,) = (p["members"] for t, p in pending.events if t == E.QUEST_UPDATED)
+        for event_type, payload in following.events:
+            if event_type == E.QUEST_UPDATED:
+                payload["members"] = {**earlier, **payload["members"]}
         following.events = [(t, p) for t, p in pending.events if t != E.QUEST_UPDATED] + following.events
         following.notes = pending.notes + following.notes
         following.item_recipients = pending.item_recipients + following.item_recipients

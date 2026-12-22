@@ -113,7 +113,7 @@ class ArcWalk:
                     if persisted.get("status") == "completed"
                     else {"stage_id": persisted["stage_id"]}
                 )
-                assert event["members"][self.player] == expected
+                assert event["members"][self.player].items() >= expected.items()
         self.events.append(event)
 
     async def arrive(self, destination=TOWN):

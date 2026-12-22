@@ -119,6 +119,7 @@ export interface QuestUpdated {
     [k: string]:
       | {
           stage_id: string;
+          objective: string;
         }
       | {
           completed: true;

@@ -16,7 +16,11 @@ def project_quest(quest: dict, progress: dict, *, player_id: str, quest_id: str)
     positions = {stage["id"]: index for index, stage in enumerate(stages)}
     scene_graph = []
     for entry in quest.get("scene_graph", []):
-        refs = [positions[authored[index]["id"]] for index in entry["stage_refs"] if authored[index]["id"] in positions]
+        refs = [
+            positions[authored[index]["id"]]
+            for index in entry.get("stage_refs", [])
+            if authored[index]["id"] in positions
+        ]
         if refs:
             scene_graph.append({**entry, "stage_refs": refs})
     return {**quest, "stages": stages, "current_stage": len(prefix), "scene_graph": scene_graph}
