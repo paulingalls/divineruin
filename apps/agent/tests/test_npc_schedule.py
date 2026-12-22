@@ -69,19 +69,19 @@ def test_shipped_full_day_schedules_include_the_last_minute(
 
 
 @pytest.mark.parametrize(
-    "daytime, overnight, diagnostic",
+    "first, second, diagnostic",
     [
         ("07:60-22:00", "22:00-07:00", "'07:60-22:00': invalid start minute"),
-        ("07:00-22:00", "22:00-08:00", "'07:00-22:00' overlaps '22:00-08:00'"),
+        ("22:00-08:00", "07:00-22:00", "'22:00-08:00' overlaps '07:00-22:00'"),
     ],
 )
 def test_checker_refuses_invalid_torin_schedule(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, daytime: str, overnight: str, diagnostic: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, first: str, second: str, diagnostic: str
 ) -> None:
     path = scratch_pack(tmp_path, monkeypatch) / "npcs.json"
     rows = json.loads(path.read_text())
     torin = next(row for row in rows if row["id"] == "guildmaster_torin")
-    torin["schedule"] = {daytime: "accord_guild_hall", overnight: "torin_quarters"}
+    torin["schedule"] = {first: "accord_guild_hall", second: "torin_quarters"}
     path.write_text(json.dumps(rows))
 
     result = subprocess.run(
