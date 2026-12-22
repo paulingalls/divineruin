@@ -6,7 +6,7 @@ import uuid
 from pathlib import Path
 
 import pytest
-from acceptance._seed_snapshot import rows
+from acceptance._seed_snapshot import production_mode, rows
 from acceptance.test_creature_catalog import seed_content
 from pack_files import scratch_pack
 
@@ -16,7 +16,7 @@ def test_quest_rows_commit_and_schema_refusals_roll_back(
 ) -> None:
     pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    monkeypatch.setenv("SEED_PRODUCTION", "1")
+    production_mode(monkeypatch)
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"quest-hints-{uuid.uuid4().hex}:")
 
     quest_file = pack / "quests.json"

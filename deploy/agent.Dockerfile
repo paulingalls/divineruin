@@ -37,4 +37,6 @@ COPY assets/audio/prologue.mp3 /app/assets/audio/prologue.mp3
 WORKDIR /app/apps/agent
 USER agent
 RUN ffmpeg -version && ffprobe -version
+ARG RELEASE_VERSION
+ENV RELEASE_VERSION=$RELEASE_VERSION
 CMD ["python", "agent.py", "start"]

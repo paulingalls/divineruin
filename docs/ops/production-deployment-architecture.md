@@ -57,7 +57,7 @@ The agent validates voice/session dependencies eagerly; production agent and wor
 
 - Copy `deploy/env.production.example` to a private operator file, restrict it with `chmod 600`, and fill the active assignments. Leave optional/defaulted declarations commented unless intentionally overriding them.
 - Provision the managed Postgres, Valkey and LiveKit services. Verify the Resend sender domain for `RESEND_FROM_EMAIL` (default `auth@divineruin.com`); provide a real `RESEND_API_KEY`.
-- Set shell inputs and deploy: `DEPLOY_ENV_FILE=/absolute/private/production.env DEPLOY_HTTP_PORT=3001 COMPOSE_PROJECT_NAME=divineruin bash scripts/deploy-up.sh`. These three inputs control the deploy script/Compose interpolation; putting them inside the operator env file has no effect. The port is loopback-bound; expose it through the deployment's HTTPS proxy.
+- Set shell inputs and deploy: `DEPLOY_ENV_FILE=/absolute/private/production.env DEPLOY_HTTP_PORT=3001 COMPOSE_PROJECT_NAME=divineruin bash scripts/deploy-up.sh`. These three inputs control the deploy script/Compose interpolation; putting them inside the operator env file has no effect. The port is loopback-bound. Expose it through the deployment's HTTPS proxy. The script stamps the migrate, server and agent images once with `git describe --tags --always --dirty` and passes the invoking `$(id -un)@$(hostname -s)` to migrate.
 - Confirm server health and agent/worker startup. Build the mobile client with the public HTTPS `EXPO_PUBLIC_API_URL`.
 - After migration, allow each friend with `bun --env-file=/absolute/private/production.env run allow 'Friend@Example.com'`; remove access to subsequent sign-ins with `bun --env-file=/absolute/private/production.env run allow --remove 'Friend@Example.com'`. The private operator file's `DATABASE_URL` selects production. Keep that file private.
 - On the deployed stack, perform the first real sign-in: request a code, receive the actual Resend email, and successfully verify the code. Record the deployment date and result in the operator's deployment record. Local smoke uses placeholder keys and seeded verification codes; it does not send email or certify provider delivery.
@@ -65,8 +65,9 @@ The agent validates voice/session dependencies eagerly; production agent and wor
 ## Migrations & seed on deploy
 
 - **Schema:** `bun run scripts/migrate.ts` runs against the managed Postgres `DATABASE_URL` as a deploy step (before the new container takes traffic).
-- **Content seed:** `scripts/seed_content.py` loads catalogs from the pack selected by `GAME_PACK_DIR` into the content tables. Strict loaders fail-loud on malformed content, so a bad seed fails the deploy rather than booting a half-populated DB.
-- Both are idempotent against an already-migrated/seeded cluster.
+- **Build:** `RELEASE_VERSION=<version> uv run --project scripts python scripts/content_release.py build --out <file>` checks the selected pack and writes its version, hash and catalogs. The migrate image builds `/app/content-release.json` with its image version.
+- **Apply:** The seed uses a release selected by `CONTENT_RELEASE` if set. Otherwise an explicit `GAME_PACK_DIR` in the migrate container builds from that pack. The default deploy uses the image artifact. Outside the image, a seed with no artifact builds from the selected pack. Every production seed, including a manual `SEED_PRODUCTION=1 bun run seed`, requires `RELEASE_VERSION` and `CONTENT_APPLIED_BY`. Local seeds default to version `dev` and operator `local`.
+- **Record:** After the last validation, the seed appends the applied artifact's version and hash, the operator and the database time to `content_releases` in the same transaction as the content. Applying the same release again leaves the content as it was and appends another receipt. Validation or a receipt write failure rolls back the apply. Cache invalidation runs after commit, so a cache failure blocks the deploy from restarting readers and the content and receipt stay committed.
 
 ## Asset storage
 

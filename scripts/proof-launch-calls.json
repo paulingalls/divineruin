@@ -111,6 +111,14 @@
       ]
     }
   ],
+  "apps/agent/tests/acceptance/test_content_release.py": [
+    {
+      "call": "subprocess.run([sys.executable, 'scripts/content_release.py', 'build', '--out', str(output_path)], cwd=ROOT, capture_output=True, text=True)",
+      "roots": ["scripts/content_release.py"],
+      "reason": "Content release build CLI import closure.",
+      "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
+    }
+  ],
   "apps/agent/tests/acceptance/test_epoch_guard.py": [
     {
       "call": "asyncio.create_subprocess_exec(sys.executable, 'scripts/seed_content.py', cwd=ROOT, env=env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",

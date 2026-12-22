@@ -21,6 +21,7 @@ from content_check import (
     load_tree,
     validate_rows,
 )
+from content_release import selected_release
 from content_world_rows import WORLD_SCHEMAS
 from game_pack import game_pack_dir
 
@@ -178,8 +179,12 @@ def catalog_rows(snapshot: Snapshot, filename: str, table: str) -> list[tuple[st
     return rows
 
 
-def checked_snapshot() -> Snapshot:
-    snapshot, errors, notices = check_tree(game_pack_dir())
+def checked_snapshot(snapshot: Snapshot | None = None) -> Snapshot:
+    errors: list[str] = []
+    if snapshot is None:
+        snapshot, errors, notices = check_tree(game_pack_dir())
+        for notice in notices:
+            print(notice)
     if missing := WORLD_SCHEMAS.keys() - TABLE_MAP.keys() - UNSEEDED:
         errors.append(f"Bound pack files without a seed table: {', '.join(sorted(missing))}")
     for filename, table in TABLE_MAP.items():
@@ -187,8 +192,6 @@ def checked_snapshot() -> Snapshot:
             catalog_rows(snapshot, filename, table)
         except InvalidContent as error:
             errors.append(str(error))
-    for notice in notices:
-        print(notice)
     if errors:
         raise InvalidContent("\n".join(errors))
     return snapshot
@@ -358,8 +361,9 @@ async def main() -> None:
         )
     print(f"Target database: {target}")
     try:
-        snapshot = checked_snapshot()
-    except InvalidContent as error:
+        release, operator = selected_release(production)
+        snapshot = checked_snapshot(release.catalogs)
+    except (InvalidContent, OSError, ValueError) as error:
         print(f"Validation FAILED: {error}")
         sys.exit(1)
     conn = await asyncpg.connect(database_url)
@@ -391,6 +395,12 @@ async def main() -> None:
             except ContentSchemaError as error:
                 print(f"Validation FAILED: {error}")
                 sys.exit(1)
+            await conn.execute(
+                "INSERT INTO content_releases (version, hash, applied_by) VALUES ($1, $2, $3)",
+                release.version,
+                release.hash,
+                operator,
+            )
         if production:
             from seed_catalogs import invalidate_content_cache
 

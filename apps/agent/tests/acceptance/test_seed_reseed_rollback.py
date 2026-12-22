@@ -5,7 +5,7 @@ import asyncio
 import asyncpg
 import pytest
 from acceptance._seed_snapshot import default_mode as default_mode
-from acceptance._seed_snapshot import row_counts, rows, seed_content
+from acceptance._seed_snapshot import release_history, row_counts, rows, seed_content
 
 
 @pytest.mark.parametrize(
@@ -39,6 +39,8 @@ def test_reseed_rolls_back_on_invalid_persisted_row(
 ):
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     asyncio.run(seed_content.main())
+    history_before = asyncio.run(release_history(fresh_migrated_db))
+    assert len(history_before) == 1
     before = asyncio.run(
         rows(
             fresh_migrated_db,
@@ -57,6 +59,7 @@ def test_reseed_rolls_back_on_invalid_persisted_row(
     assert refusal.value.code == 1
     assert f"{table}.json: persisted_orphan: {diagnostic}" in capsys.readouterr().out
     assert asyncio.run(rows(fresh_migrated_db)) == before
+    assert asyncio.run(release_history(fresh_migrated_db)) == history_before
 
 
 @pytest.mark.parametrize(
@@ -82,6 +85,8 @@ def test_reseed_rolls_back_when_typescript_refuses_persisted_row(
 ):
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     asyncio.run(seed_content.main())
+    history_before = asyncio.run(release_history(fresh_migrated_db))
+    assert len(history_before) == 1
     before = asyncio.run(
         rows(
             fresh_migrated_db,
@@ -99,6 +104,7 @@ def test_reseed_rolls_back_when_typescript_refuses_persisted_row(
         asyncio.run(seed_content.main())
     assert f"{table}.json: persisted_orphan: {diagnostic}" in capfd.readouterr().err
     assert asyncio.run(rows(fresh_migrated_db)) == before
+    assert asyncio.run(release_history(fresh_migrated_db)) == history_before
 
 
 def test_seed_refuses_empty_required_runtime_table(fresh_migrated_db, monkeypatch):
@@ -114,3 +120,4 @@ def test_seed_refuses_empty_required_runtime_table(fresh_migrated_db, monkeypatc
     with pytest.raises(ValueError, match=r"^prompt_world produced no rows$"):
         asyncio.run(seed_content.main())
     assert not any(asyncio.run(row_counts(fresh_migrated_db)).values())
+    assert asyncio.run(release_history(fresh_migrated_db)) == []
