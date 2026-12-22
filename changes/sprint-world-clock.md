@@ -1,8 +1,18 @@
 Bump: minor
 
-Aethos now takes 48 real hours to cycle through dawn, morning, afternoon, dusk, and night. The traveling market opens at 06:00 and closes at 20:00 Aethos time, a span of 28 real hours. Existing consignments keep the same number of Aethos days until sale. The traveling cart gets one fresh stock roll, and fixed merchants may carry or reroll weekly stock once as the week index changes.
+An Aethos day now lasts 48 real hours, with dawn, morning, afternoon, dusk and night. The DM's narration, background sounds and the HUD follow that clock when you join, reconnect or arrive, and change during play when night falls. At night the scene can describe closed stalls while their keepers are still present; keeper schedules come with M11.3.
+
+A new season begins at dawn every two real weeks, and Thyra's Seasonal Attunement follows it. At deploy, the live world moves from spring to the season the clock shows. Fate-held rolls keep the bonuses they captured.
+
+The traveling market opens at 06:00 and closes at 20:00 Aethos time, a span of 28 real hours, and the DM speaks its hours in Aethos time. Existing consignments keep the same number of Aethos days until sale. The traveling cart gets one fresh stock roll, and fixed merchants may carry or reroll weekly stock once as the week index changes.
+
+NPC schedules now accept overnight ranges and gaps, and impossible or overlapping hours are refused by the content check, the seed and agent startup. Production reseeds refuse a pack that would move the world epoch, dawn hour or day length. Period and season tuning can still deploy.
 
 Release steps:
+
+1. Follow the commands below in order: stop the agent and worker, back up, then deploy. `deploy-up.sh` applies migration 112 and reseeds the clock.
+2. Release the mobile build only after the agent is deployed. The new build accepts only the five Aethos periods and refuses the previous agent's "evening". Older mobile builds log and ignore the new live period event.
+3. On a local stack, run `bun run seed` from the repository root before restarting the agent. This writes the local database and makes no paid calls.
 
 On the deployment host, from the release checkout, export the existing `COMPOSE_PROJECT_NAME`, the absolute private `DEPLOY_ENV_FILE`, the matching `DATABASE_URL`, and a new absolute `LONG_DAY_BACKUP` path. Use a fail-fast shell. These commands write to production and incur no paid provider calls. Keep the pre-release images and backup through verification.
 
