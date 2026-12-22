@@ -92,7 +92,7 @@ See `audit/phase-7-bestiary.md` for the full 41-item coverage matrix.
 - Internal function: `query_creature_by_id(creature_id)` returning full stat block
 
 **Acceptance criteria:**
-- [x] All 19 natural creatures have complete stat blocks passing M7.1 validation <!-- verified apps/agent/tests/test_creature_catalog_content.py::test_real_validators_and_seed_submission; apps/agent/tests/test_creature_distribution.py::test_natural_creature_distribution -->
+- [x] All 19 natural creatures have complete stat blocks passing M7.1 validation <!-- verified apps/agent/tests/test_creature_catalog_content.py::test_authored_rows_pass_real_validators; apps/agent/tests/test_creature_distribution.py::test_natural_creature_distribution -->
 - [x] Every spec region has at least 3 natural creatures, with distribution counts pinned by region <!-- verified apps/agent/tests/test_creature_distribution.py::test_natural_creature_distribution -->
 - [x] Greyvale home-region creatures are Tier 1 only (starter region) <!-- verified apps/agent/tests/test_creature_distribution.py::test_natural_creature_distribution -->
 - [x] Keldaran Mountains include Tier 3 creatures (late-game region) <!-- verified apps/agent/tests/test_creature_catalog_content.py::test_spec_stats_regions_and_behavior -->

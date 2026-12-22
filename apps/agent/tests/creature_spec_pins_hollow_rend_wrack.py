@@ -216,7 +216,7 @@ def test_spec_mechanics():
         )
 
 
-def test_spec_loot_and_seed():
+def test_spec_loot():
     creatures = {row["id"]: row for row in rows("creatures.json")}
     tables = {row["id"]: row for row in rows("loot_tables.json")}
     materials = {row["id"]: row for row in rows("materials_catalog.json")}

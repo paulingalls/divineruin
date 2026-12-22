@@ -226,7 +226,7 @@ def test_named_spec_stats_attacks_abilities_and_validator():
         assert_pin(creatures[key], key)
 
 
-def test_named_loot_materials_and_seed():
+def test_named_loot_materials():
     creatures, tables, materials = (
         catalog(name) for name in ("creatures.json", "loot_tables.json", "materials_catalog.json")
     )

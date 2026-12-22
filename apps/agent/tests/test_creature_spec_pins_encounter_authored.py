@@ -5,7 +5,7 @@ import pytest
 from creature_combat_helpers import validate_creature_stat_block
 from pack_files import pack_file
 
-# Checks the authored encounter creature specifications and seed rows.
+# Checks the authored encounter creature specifications.
 pytestmark = pytest.mark.pack_acceptance
 
 
