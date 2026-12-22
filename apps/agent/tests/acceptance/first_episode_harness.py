@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import time
 import uuid
 import wave
 from collections.abc import Awaitable, Callable
@@ -49,8 +50,20 @@ class EpisodeStream(llm.LLMStream):
         model = self.model
         for item in completed_tool_outputs(self._chat_ctx, model.calls):
             model.receipts[item.call_id] = item
-        if not self.no_tools and len(model.calls) < len(model.commands):
-            name, arguments = model.commands[len(model.calls)]
+        command_index = len(model.calls)
+        queued_at = model.spoken_command_queued_at.get(command_index)
+        # LiveKit can prepare a background reply before the player's audio arrives.
+        if (
+            not self.no_tools
+            and command_index < len(model.commands)
+            and (
+                queued_at is None
+                or any(
+                    message.role == "user" and message.created_at >= queued_at for message in self._chat_ctx.messages()
+                )
+            )
+        ):
+            name, arguments = model.commands[command_index]
             call_id = uuid.uuid4().hex
             preamble = model.preamble if not model.calls else None
             model.calls[call_id] = name
@@ -81,6 +94,15 @@ class EpisodeModel(ScenarioModel):
     fragment_narration = False
     preamble: str | None = None
     render: Callable[[llm.ChatContext], str] | None = None
+
+    def __init__(
+        self,
+        commands: list[tuple[str, dict[str, Any]]],
+        *,
+        checkpoint: Callable[[int, llm.FunctionCallOutput], Awaitable[None]] | None = None,
+    ) -> None:
+        super().__init__(commands, checkpoint=checkpoint)
+        self.spoken_command_queued_at: dict[int, float] = {}
 
     def chat(self, *, chat_ctx, tools=None, conn_options=DEFAULT_API_CONNECT_OPTIONS, tool_choice=None, **kwargs):
         return EpisodeStream(
@@ -131,6 +153,7 @@ class Episode:
     async def turn(self, name, **arguments):
         await until(lambda: self.session.current_speech is None)
         self.model.narrated = False
+        self.model.spoken_command_queued_at[len(self.model.commands)] = time.time()
         self.model.commands.append((name, arguments))
         self.stt.epoch += 1
         assert self.source is not None
@@ -150,7 +173,7 @@ class Episode:
             f"no receipt for {name}({arguments}) after 25s: commands={len(self.model.commands)} "
             f"receipts={[r.name for r in self.model.receipts.values()][-3:]} stt_epoch={self.stt.epoch} "
             f"agent={type(self.session.current_agent).__name__} speaking={self.session.current_speech is not None} "
-            f"requests={len(self.requests)}"
+            f"requests={len(self.requests)} calls={len(self.model.calls)}"
         )
 
     async def command(self, name: str, arguments: dict, *, error: bool = False) -> Any:
