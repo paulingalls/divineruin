@@ -11,13 +11,22 @@ from content_agent_catalogs import (
 )
 
 
-async def validate_runtime_catalogs(conn, tables: set[str], pk_columns: dict[str, str]) -> None:
+async def fetch_catalog_rows(conn, tables: set[str], pk_columns: dict[str, str]) -> dict[str, list[dict]]:
     snapshot = {}
     for table in sorted(tables):
         rows = await conn.fetch(f"SELECT {pk_columns.get(table, 'id')} AS id, data FROM {table}")
+        snapshot[table] = [{"id": row["id"], "data": json.loads(row["data"])} for row in rows]
+    return snapshot
+
+
+async def validate_runtime_catalogs(conn, tables: set[str], pk_columns: dict[str, str]) -> None:
+    await validate_runtime_rows(await fetch_catalog_rows(conn, tables, pk_columns))
+
+
+async def validate_runtime_rows(snapshot: dict[str, list[dict]]) -> None:
+    for table, rows in snapshot.items():
         if not rows:
             raise ValueError(f"{table} produced no rows")
-        snapshot[table] = [{"id": row["id"], "data": json.loads(row["data"])} for row in rows]
     await _validate_typescript(snapshot)
     _validate_python(snapshot)
 
