@@ -18,6 +18,7 @@ import db_content_queries
 import db_mutations
 import db_queries
 import session_outcome
+import session_versions
 from error_line import install as install_error_lines
 from gameplay_llm import gameplay_llm_api_key
 from leave_request_handler import LeaveRequestHandler
@@ -176,6 +177,7 @@ async def dm_session(ctx: agents.JobContext) -> None:
 
 
 async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
+    versions = await session_versions.capture()
     for name, loader in CATALOGS:
         catalog = importlib.import_module(name)
         if not catalog.is_loaded():
@@ -204,6 +206,7 @@ async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
         userdata = SessionData(
             player_id=player_id,
             session_id=session_id,
+            versions=versions,
             location_id="",
             room=ctx.room,
             creation_state=CreationState(),
@@ -229,6 +232,7 @@ async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
         userdata = SessionData(
             player_id=player_id,
             session_id=session_id,
+            versions=versions,
             location_id=location_id,
             room=ctx.room,
             patron_id=patron_id,
