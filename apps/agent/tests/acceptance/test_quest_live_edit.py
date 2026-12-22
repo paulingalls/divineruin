@@ -40,6 +40,13 @@ def quest_editor(path):
     return stages, write
 
 
+async def inspect_edit(arc, quest_pack):
+    quests = json.loads(quest_pack.read_text())
+    edited = next(quest for quest in quests if quest["id"] == QUEST)
+    async with arc.pool.acquire() as conn, conn.transaction(readonly=True):
+        return await passed_stage_edits(conn, {QUEST: edited})
+
+
 async def other_player(harness):
     arc = await ArcWalk().start(harness, "move_player", stage=None, origin=QUAY, destination=QUAY, quest=QUEST)
     cast(MagicMock, arc.sd.room).local_participant.publish_data.side_effect = None
@@ -81,16 +88,13 @@ def test_passed_stages_follow_the_authors_order(harness, quest_walk, quest_pack,
             played_x = await other_player(harness)
             await start_at(played_x, 4)
         write(a, x, y, z, b, c, scenes=[(x, "fixture_lookout_scene")])
-        quests = json.loads(quest_pack.read_text())
-        edited = next(quest for quest in quests if quest["id"] == QUEST)
-        async with arc.pool.acquire() as conn, conn.transaction(readonly=True):
-            findings = await passed_stage_edits(conn, {QUEST: edited})
-        assert findings == [
+        assert await inspect_edit(arc, quest_pack) == [
             PassedStageEdit(QUEST, x["id"], "play", 1),
             PassedStageEdit(QUEST, y["id"], "skip", 1),
             PassedStageEdit(QUEST, z["id"], "play", 1),
         ]
         await reseed()
+        assert await inspect_edit(arc, quest_pack) == []
 
         _, quest = await init_quest(arc)
         assert quest["stages"][quest["current_stage"]]["id"] == b["id"]
@@ -230,6 +234,7 @@ def test_late_joiner_skips_preexisting_unmarked_stages_after_detour(harness, que
         assert await lifecycle.authorize(guest.player) is not None
         assert (await step(arc, 2))["objective"] == b["objective"]
         write(x, late, a, b, c)
+        assert await inspect_edit(arc, quest_pack) == [PassedStageEdit(QUEST, x["id"], "play", 2)]
         await reseed()
         assert (await step(guest, 2))["objective"] == x["objective"]
         assert (await step(guest, 3))["objective"] == c["objective"]
