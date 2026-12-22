@@ -185,6 +185,19 @@ async def test_salvage_and_residue_stay_outside_respawn_cycle(world: Harness, ro
     assert await node(world, RESIDUE) == residue
 
 
+async def test_disabling_respawn_clears_a_previous_wait(world: Harness, rolls) -> None:
+    await gather(world, HERB, rolls)
+    child = await first_pass(world)
+    stamped = await node(world, HERB)
+    assert stamped["depleted_at"] == T.isoformat()
+
+    disabled = dict(stamped, respawn_days=0)
+    await world.db.execute("UPDATE public.gathering_nodes SET data = $2 WHERE id = $1", HERB, json.dumps(disabled))
+    await advance(child, T, T + 2 * DAY + STEP)
+    del disabled["depleted_at"]
+    assert await node(world, HERB) == disabled
+
+
 async def test_production_reseed_preserves_running_wait(
     fresh_migrated_db: str, tmp_path: Path, monkeypatch, rolls
 ) -> None:

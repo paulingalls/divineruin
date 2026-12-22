@@ -22,6 +22,10 @@ class NodeRespawn:
     restored: bool
 
 
+def awaits_respawn(*, quantity: int, capacity: int, respawn_days: int) -> bool:
+    return respawn_days > 0 and quantity < capacity
+
+
 def compute_node_respawn(*, quantity: int, capacity: int, respawn_days: int, elapsed_days: float) -> NodeRespawn:
     """Resolve whether a depleted node is due to respawn.
 
@@ -35,10 +39,7 @@ def compute_node_respawn(*, quantity: int, capacity: int, respawn_days: int, ela
     if capacity < 0:
         raise ValueError(f"capacity must be non-negative, got {capacity!r}")
 
-    if respawn_days <= 0:
-        return NodeRespawn(new_quantity=quantity, restored=False)
-
-    if quantity < capacity and elapsed_days >= respawn_days:
+    if awaits_respawn(quantity=quantity, capacity=capacity, respawn_days=respawn_days) and elapsed_days >= respawn_days:
         return NodeRespawn(new_quantity=capacity, restored=True)
 
     return NodeRespawn(new_quantity=quantity, restored=False)
