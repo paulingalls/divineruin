@@ -1,9 +1,14 @@
 """Project authored quest stages onto one player's durable progress."""
 
 
+def passed_stage(positions: dict[str, int], progress: dict) -> str:
+    current = progress["stage_id"]
+    return max(current, progress.get("detour_from", current), key=positions.__getitem__)
+
+
 def passed_boundary(positions: dict[str, int], progress: dict) -> int:
     """Return the authored position behind which an unplayed stage counts as passed."""
-    return max(positions[progress["stage_id"]], positions[progress.get("detour_from", progress["stage_id"])])
+    return positions[passed_stage(positions, progress)]
 
 
 def project_quest(quest: dict, progress: dict, *, player_id: str, quest_id: str) -> dict:
@@ -71,7 +76,7 @@ def record_stage(
             data.pop("detour_from", None)
             if next_id is not None:
                 positions = {stage["id"]: index for index, stage in enumerate(quest["stages"])}
-                left = max(finished_id, progress.get("detour_from", finished_id), key=positions.__getitem__)
+                left = passed_stage(positions, progress)
                 if positions[next_id] < positions[left]:
                     data["detour_from"] = left
 
