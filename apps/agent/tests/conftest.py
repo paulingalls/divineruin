@@ -6,6 +6,7 @@ import os
 import sys
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, ExitStack
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
@@ -18,6 +19,7 @@ from _paid_tests import (
     paid_skip_reason,
 )
 from _repo_inventory import snapshot_repository
+from aethos_clock_fixture import dial_instant
 from catalog_fixtures import (
     fixture_pack as fixture_pack,
 )
@@ -31,8 +33,21 @@ from db_reset import reset_db_globals
 from pack_files import pack_file, selection
 from pytest_pack import select_pack
 
+import aethos_clock
 import db
 from dice import scripted_rolls
+
+
+@pytest.fixture(autouse=True)
+def set_aethos_clock(monkeypatch: pytest.MonkeyPatch) -> Callable[[int | datetime], None]:
+    instant = dial_instant(10)
+
+    def set_clock(value: int | datetime) -> None:
+        nonlocal instant
+        instant = dial_instant(value) if isinstance(value, int) else value
+
+    monkeypatch.setattr(aethos_clock, "now", lambda: instant)
+    return set_clock
 
 
 @pytest.fixture

@@ -239,7 +239,47 @@ test("hydrates completed stages, target locations, and visited and connected map
   ]);
 });
 
+test("replaces the quay's night projection with its morning conditions", () => {
+  resetStores();
+  authStore.setState({ playerId: capture("caster").character.player_id });
+  replay(captures.night);
+  expect(sessionStore.getState().locationContext).toMatchObject({
+    timeOfDay: "night",
+    atmosphere: "windswept and still",
+    ambientSounds: "wind_ruins",
+  });
+  replay(captures.caster);
+  expect(sessionStore.getState().locationContext).toMatchObject({
+    timeOfDay: "morning",
+    atmosphere: "windworn",
+    ambientSounds: "harbor_quiet",
+  });
+});
+
 const sessionSchema = "wire/events/session.schema.json#/$defs/sessionInit";
+
+const invalidPeriod = { ...capture("caster"), world_state: { time: "invalid-period" } };
+const sessionPeriodRefusals = runPython("wire_event_refusals", JSON.stringify([invalidPeriod])) as {
+  direct: { error: string | null; room: number; bus: number }[];
+};
+
+test("the publisher refuses an invalid session period before delivery", () => {
+  expect(sessionPeriodRefusals.direct[0].error).toMatch(
+    /^wire\/events\/session\.schema\.json#\/\$defs\/sessionInit: \/world_state\/time:/,
+  );
+  expect(sessionPeriodRefusals.direct[0]).toMatchObject({ room: 0, bus: 0 });
+});
+
+test("receipt refuses an invalid session period before replacing the projection", () => {
+  resetStores();
+  authStore.setState({ playerId: capture("caster").character.player_id });
+  replay(captures.caster);
+  expectReceiptRefusal(
+    "session_init",
+    JSON.stringify(invalidPeriod),
+    `${sessionSchema}: /world_state/time: must be equal to one of the allowed values`,
+  );
+});
 
 test.each([
   [

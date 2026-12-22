@@ -5,10 +5,11 @@ import logging
 from collections.abc import Collection
 
 from aethos_clock import world_clock
+from npc_schedule import parse_schedule
 from social_resolution import RESISTANCE_TAGS
 from traveling_merchant import itinerary_from_validated_npc
 from world_effect_targets import disposition_aliases
-from world_schema import validate_world_row
+from world_schema import ContentSchemaError, validate_world_row
 
 logger = logging.getLogger("divineruin.npcs")
 
@@ -28,8 +29,12 @@ def _validate_unique_voice_ids(config: dict[str, dict]) -> None:
 
 def parse_npc_row(npc_id: str, data: dict, *, day_start_hour: int) -> dict:
     validate_world_row("npc", "npcs.json", npc_id, data)
+    try:
+        schedule = parse_schedule(data["schedule"])
+    except ValueError as error:
+        raise ContentSchemaError(f"npcs.json: {npc_id}: /schedule: {error}") from error
     if "itinerary" in data:
-        itinerary_from_validated_npc(npc_id, data, day_start_hour=day_start_hour)
+        itinerary_from_validated_npc(npc_id, data, day_start_hour=day_start_hour, schedule=schedule)
     for tag in data.get("resistance_tags", ()):
         if tag not in RESISTANCE_TAGS:
             raise ValueError(f"{npc_id}.resistance_tags {tag!r} not in {RESISTANCE_TAGS}")

@@ -2,7 +2,6 @@
 
 import json
 from copy import deepcopy
-from unittest.mock import AsyncMock, patch
 
 import asyncpg
 import pytest
@@ -10,6 +9,7 @@ from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import attack, game_tools
 from acceptance.migration_fixtures import run_migration
+from aethos_clock_fixture import season_clock
 from test_aelora_gift import _live_party
 from test_encounter_facts_damage import GOBLIN, dice, fight
 from voice_condition_fixtures import participant
@@ -19,7 +19,6 @@ import choir_scene
 import db_mutations
 import db_queries
 import still_scene
-import world_season
 from activate_tools import activate
 from combat_turn import resolve_phase
 
@@ -53,10 +52,7 @@ async def test_migrated_held_attack_keeps_its_season_and_resumes(world):
         lifecycle = _live_party(f.session, f.hero, f.ally)
         try:
             await f.declare(attack(f.hero, GOBLIN))
-            with (
-                patch.object(world_season, "current_season", new=AsyncMock(return_value="summer")),
-                dice(15),
-            ):
+            with season_clock("summer"), dice(15):
                 offer = (await f.call("resolve_phase"))["fate_offer"]
             image = (await f.reload()).to_dict()
             held = image["ally_continuation"]["attack"]["attacker_data"]
@@ -65,33 +61,34 @@ async def test_migrated_held_attack_keeps_its_season_and_resumes(world):
             old = flat(image)
             await db_mutations.save_combat_state(f.combat_id, old, conn=world.pool)
             f.session.combat_state = await f.reload()
-            call = game_tools(f.session, activate, resolve_phase)
-            choice = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
-            with f.session._bind_authenticated_actor(f.ally, 1, lifecycle.require_authorized):
-                with pytest.raises(ValueError, match=r"season.*099"):
-                    await call("activate", **choice)
+            with season_clock("autumn"):
+                call = game_tools(f.session, activate, resolve_phase)
+                choice = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
+                with f.session._bind_authenticated_actor(f.ally, 1, lifecycle.require_authorized):
+                    with pytest.raises(ValueError, match=r"season.*099"):
+                        await call("activate", **choice)
 
-            scenes = {
-                architect_scene.key("hall"): {"status": "dormant", "snapshot": old},
-                still_scene.key("hall"): {"status": "dormant", "snapshot": old},
-                choir_scene.key("hall"): {"status": "dormant", "owner": {"attacker_data": old_held(old)}},
-            }
-            for key, receipt in scenes.items():
-                await db_mutations.set_player_flag(world.ids[0], key, json.dumps(receipt))
-            await db_mutations.set_player_flag(world.ids[0], "unrelated_flag", json.dumps({"season": "winter"}))
-            await run_migration(world.pool, MIGRATION)
-            assert (await f.reload()).to_dict() == image
-            migrated = await flags(world)
-            assert json.loads(migrated[architect_scene.key("hall")])["snapshot"] == image
-            assert json.loads(migrated[still_scene.key("hall")])["snapshot"] == image
-            assert json.loads(migrated[choir_scene.key("hall")])["owner"]["attacker_data"] == held
-            assert json.loads(migrated["unrelated_flag"]) == {"season": "winter"}
+                scenes = {
+                    architect_scene.key("hall"): {"status": "dormant", "snapshot": old},
+                    still_scene.key("hall"): {"status": "dormant", "snapshot": old},
+                    choir_scene.key("hall"): {"status": "dormant", "owner": {"attacker_data": old_held(old)}},
+                }
+                for key, receipt in scenes.items():
+                    await db_mutations.set_player_flag(world.ids[0], key, json.dumps(receipt))
+                await db_mutations.set_player_flag(world.ids[0], "unrelated_flag", json.dumps({"season": "winter"}))
+                await run_migration(world.pool, MIGRATION)
+                assert (await f.reload()).to_dict() == image
+                migrated = await flags(world)
+                assert json.loads(migrated[architect_scene.key("hall")])["snapshot"] == image
+                assert json.loads(migrated[still_scene.key("hall")])["snapshot"] == image
+                assert json.loads(migrated[choir_scene.key("hall")])["owner"]["attacker_data"] == held
+                assert json.loads(migrated["unrelated_flag"]) == {"season": "winter"}
 
-            call = game_tools(f.session, activate, resolve_phase)
-            with f.session._bind_authenticated_actor(f.ally, 1, lifecycle.require_authorized), dice():
-                result = await call("activate", **choice)
-            assert "fate_offer" not in result
-            assert participant(await f.reload(), GOBLIN).hp_current == 45
+                call = game_tools(f.session, activate, resolve_phase)
+                with f.session._bind_authenticated_actor(f.ally, 1, lifecycle.require_authorized), dice():
+                    result = await call("activate", **choice)
+                assert "fate_offer" not in result
+                assert participant(await f.reload(), GOBLIN).hp_current == 45
         finally:
             await lifecycle.aclose()
 

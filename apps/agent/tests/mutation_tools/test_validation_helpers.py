@@ -11,32 +11,17 @@ from sample_fixtures import (
 from check_tools import _check_dice_impl, _check_save_impl
 from inventory_tools import _transact_impl
 from session_tools import _update_npc_disposition_impl
-from tool_support import _cap_str, _resolve_ambient_sounds
+from tool_support import _cap_str, location_for_period
 
 
-class TestResolveAmbientSounds:
-    def test_daytime_returns_ambient_sounds(self):
-        loc = {"ambient_sounds": "market_bustle", "ambient_sounds_night": "harbor_quiet"}
-        assert _resolve_ambient_sounds(loc, "evening") == "market_bustle"
-
-    def test_night_returns_night_variant(self):
-        loc = {"ambient_sounds": "market_bustle", "ambient_sounds_night": "harbor_quiet"}
-        assert _resolve_ambient_sounds(loc, "night") == "harbor_quiet"
-
-    def test_night_without_night_field_falls_back(self):
-        loc = {"ambient_sounds": "market_bustle"}
-        assert _resolve_ambient_sounds(loc, "night") == "market_bustle"
-
+class TestLocationAmbience:
     def test_missing_ambient_sounds_returns_empty(self):
         loc = {"name": "Some Place"}
-        assert _resolve_ambient_sounds(loc, "evening") == ""
-
-    def test_none_location_returns_empty(self):
-        assert _resolve_ambient_sounds(None, "evening") == ""
+        assert location_for_period(loc, "morning")["ambient_sounds"] == ""
 
     def test_empty_night_variant_falls_back(self):
         loc = {"ambient_sounds": "market_bustle", "ambient_sounds_night": ""}
-        assert _resolve_ambient_sounds(loc, "night") == "market_bustle"
+        assert location_for_period(loc, "night")["ambient_sounds"] == "market_bustle"
 
 
 class TestCapStr:

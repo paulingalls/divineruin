@@ -5,6 +5,7 @@ import time
 
 from acceptance.first_episode_harness import until
 
+import aethos_clock
 import db_content_queries
 import db_queries
 import db_quest_queries
@@ -26,7 +27,10 @@ async def silence(run, hint):
     sd = run.session.userdata
     sd.last_player_speech_time = sd.last_agent_speech_end = time.time() - 120
     sd.background._scene_hint_state["last_hint_time"] = 0
-    sd.event_bus.publish(GameEvent(event_type=E.LOCATION_CHANGED, payload={"location_id": sd.location_id}))
+    period = aethos_clock.period(aethos_clock.now())
+    sd.event_bus.publish(
+        GameEvent(event_type=E.LOCATION_CHANGED, payload={"location_id": sd.location_id, "time_of_day": period})
+    )
     await until(lambda: requested(run, hint))
 
 

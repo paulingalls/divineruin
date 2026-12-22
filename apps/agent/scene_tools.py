@@ -7,6 +7,7 @@ import logging
 from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
 
+import aethos_clock
 import db_content_queries
 import db_queries
 import db_relationship_queries
@@ -21,7 +22,7 @@ from tool_support import (
     _player_summary,
     _target_summary,
     _validate_id,
-    apply_time_conditions,
+    location_for_period,
 )
 
 logger = logging.getLogger("divineruin.tools")
@@ -74,6 +75,7 @@ async def _build_scene_context(
     session: SessionData,
     location: dict | None = None,
     *,
+    period: str | None = None,
     content=db_content_queries,
     queries=db_queries,
     relationship_queries=db_relationship_queries,
@@ -83,7 +85,9 @@ async def _build_scene_context(
     if location is None:
         raise ToolError(f"Location '{location_id}' not found.")
 
-    location = apply_time_conditions(location, session.world_time)
+    if period is None:
+        period = aethos_clock.period(aethos_clock.now())
+    presentation = location_for_period(location, period)
     speaker_id = session.acting_player_id
 
     npcs_raw, targets_raw, player = await asyncio.gather(
@@ -111,7 +115,7 @@ async def _build_scene_context(
         "scene_encounters": await scene_encounter_registry.scene_facts(
             session, location_id, queries=queries, content=content
         ),
-        "location": _location_for_narration(location),
+        "location": _location_for_narration(presentation),
         "npcs": npcs,
         "companion_reinvitation": reinvitation_facts(npcs_raw, speaker_id),
         "targets": targets,

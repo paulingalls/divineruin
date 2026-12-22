@@ -554,10 +554,9 @@ where the money is. Ranked by expected effect; each is independent of the schema
    `DIVINE_FAVOR_CHANGED` (a band), `HIDDEN_REVEALED` (the hot layer already surfaces
    it; let the next place-driven rebuild absorb it into the affordances). The 30-second
    timer path is already deduped by string comparison; keep it.
-3. **Keep clocks out of the warm layer.** The scene header renders `({world_time})`.
-   Today that is the frozen string "evening"; when Phase 11's world clock lands, a
-   per-minute value there would invalidate system + history every rebuild. Render a
-   time-of-day *band* in warm and the exact time nowhere in the prompt (the HUD has it).
+3. **Keep exact time out of the warm layer.** The scene header renders the Aethos
+   period sampled on each rebuild. A per-minute value would invalidate system +
+   history every rebuild.
 4. **Combat lives only in the hot layer** (4.3). Besides the staleness bug, this stops
    mid-fight rebuilds from touching the system prompt.
 5. **Guardrail — but repair `TokenTracker` first; today it records zeros.**

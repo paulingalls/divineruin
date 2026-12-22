@@ -2,7 +2,6 @@ import asyncio
 import json
 from copy import deepcopy
 from datetime import timedelta
-from types import SimpleNamespace
 
 import pytest
 from acceptance.merchant_harness import (
@@ -24,6 +23,7 @@ from acceptance.merchant_harness import (
     wait_for_merchant_readers,
 )
 
+import aethos_clock
 import db
 import db_mutations_merchant
 from aethos_clock import aethos_dawn
@@ -160,7 +160,7 @@ async def test_concurrent_ledger_reads_refresh_once_at_dawn_per_merchant(
 ) -> None:
     dawn = aethos_dawn(9)
     now = dawn - timedelta(microseconds=1)
-    monkeypatch.setattr(db_mutations_merchant, "datetime", SimpleNamespace(now=lambda _tz: now))
+    monkeypatch.setattr(aethos_clock, "now", lambda: now)
     async with (
         pool_override(SMITH_POOL, **GOLDEN_STOCK),
         pool_override("general_supplies", tier_1_items=[], tier_2_items=TIER_2),

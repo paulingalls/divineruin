@@ -1,7 +1,6 @@
 import asyncio
 import json
 from datetime import timedelta
-from types import SimpleNamespace
 
 import pytest
 from acceptance.merchant_harness import (
@@ -20,6 +19,7 @@ from acceptance.merchant_harness import (
     wait_for_merchant_readers,
 )
 
+import aethos_clock
 import db
 import db_mutations_merchant
 import event_types as E
@@ -217,7 +217,7 @@ async def test_discount_offer_can_be_limited_by_the_purse(reset_db_pool: str) ->
 async def test_two_sellers_share_one_dawn_refresh(reset_db_pool: str, monkeypatch: pytest.MonkeyPatch) -> None:
     dawn = aethos_dawn(8)
     now = dawn - timedelta(microseconds=1)
-    monkeypatch.setattr(db_mutations_merchant, "datetime", SimpleNamespace(now=lambda _tz: now))
+    monkeypatch.setattr(aethos_clock, "now", lambda: now)
     day = aethos_day(now)
     async with (
         merchant_scope(EBB),
@@ -274,7 +274,7 @@ async def test_two_sellers_share_one_dawn_refresh(reset_db_pool: str, monkeypatc
             {SWORD: 3},
             stock_at_dawn,
         )
-        now += timedelta(days=4)
+        now = aethos_dawn(day + 5)
         await first.sell(SWORD, EBB, 1)
         state = await purse(EBB)
         assert (state["current_gold_sp"], state["last_restock_day"], state["buyback_history"]) == (

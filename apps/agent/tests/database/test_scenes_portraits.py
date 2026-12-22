@@ -35,7 +35,7 @@ async def _session_init(player: dict) -> dict:
         patch("db_queries.get_inventory_snapshot", snapshot_query([], revision="0")),
         patch_location_reads({"id": "tavern", "name": "Tavern"}),
     ):
-        return await db_session_queries.get_session_init_payload("p1", world_time="evening")
+        return await db_session_queries.get_session_init_payload("p1")
 
 
 class TestSessionInitPortraits:

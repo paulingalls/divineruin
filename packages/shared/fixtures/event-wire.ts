@@ -2,7 +2,7 @@ import type { SessionInit } from "../src/wire/generated/game_event";
 import wire from "./event_wire.json";
 
 type SessionVariants = Record<keyof typeof wire.session_init_deltas, SessionInit>;
-type WireEvents = typeof wire.events & SessionVariants;
+type WireEvents = typeof wire.events & SessionVariants & { temp_hp_session_clear: SessionInit };
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);

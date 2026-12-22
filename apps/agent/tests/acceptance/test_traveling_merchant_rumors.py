@@ -7,7 +7,6 @@ from acceptance.test_traveling_merchant import BROWSE, FIRST_CART, FIRST_DAY, TO
 from quest_fixtures import stored_quest_progress
 
 import db
-import traveling_merchant
 from db_mutations import set_player_quest
 
 BELL = ("fixture_bell", "fixture_clear_bell", 1, "fixture_road_notes")
@@ -16,9 +15,9 @@ BEACON = ("fixture_beacon_watch", "fixture_take_watch", 0, "fixture_beacon_sketc
 
 @pytest.mark.parametrize(("quest", "stage", "index", "item"), [BELL, BEACON])
 async def test_stage_rumor_browse_and_repeat_purchase(
-    reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, quest: str, stage: str, index: int, item: str
+    reset_db_pool: str, set_aethos_clock, quest: str, stage: str, index: int, item: str
 ) -> None:
-    monkeypatch.setattr(traveling_merchant, "now", lambda: visit_morning(FIRST_DAY))
+    set_aethos_clock(visit_morning(FIRST_DAY))
     async with merchant_session(location=TOWN, npc=TRAVELER, gold=100, held=0) as trade:
         assert result(await trade.browse(TRAVELER))["rumors"] == []
         assert result(await trade.purchase(item, TRAVELER, 1))["status"] == "refused"
@@ -56,10 +55,8 @@ async def test_stage_rumor_browse_and_repeat_purchase(
         assert all("quest" not in packet["type"] for packet in packets)
 
 
-async def test_party_rumors_scope_and_confirm_against_current_stage(
-    reset_db_pool: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(traveling_merchant, "now", lambda: visit_morning(FIRST_DAY))
+async def test_party_rumors_scope_and_confirm_against_current_stage(reset_db_pool: str, set_aethos_clock) -> None:
+    set_aethos_clock(visit_morning(FIRST_DAY))
     async with merchant_session(location=TOWN, npc=TRAVELER, gold=100, held=0, guest=True) as trade:
         guest, primary = trade.player_id, trade.primary_id
         bell, _, index, item = BELL

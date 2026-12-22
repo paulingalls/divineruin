@@ -78,7 +78,7 @@ Additional topics: Luna evidence and production route: Seeded 27-case Luna matri
 
 ---
 
-## agent_tool_surface.md (644 lines)
+## agent_tool_surface.md (643 lines)
 
 Strict tool-schema limits and context timing, measured live against trunk `08fa9b8`
 (2026-09-04). Design source for ADR 0008 (sum-typed verbs, `next` in results) and for
@@ -97,7 +97,7 @@ Additional topics: Verbs take sum types: The schema rules + per-verb rewrites (c
 | 6. Risks and how to measure them | 465-486 | Tool-selection eval, cache-read assertion |
 | 7. Open questions for the human | 487-501 | query_info shape, enter_mode, resolve_phase-as-advance-verb, creation agent model |
 | Appendix — how this was measured | 502-529 | The schema walk and the live limit probes |
-| 8. Cost recommendations | 530-644 | Cache protection, fewer turns/session, models, TTS, a cost budget test |
+| 8. Cost recommendations | 530-643 | Cache protection, fewer turns/session, models, TTS, a cost budget test |
 
 ---
 
@@ -364,7 +364,7 @@ Narrative fiction piece. Demonstrates Hollow creature taxonomy in action and the
 
 ---
 
-## technical_architecture.md (1675 lines)
+## technical_architecture.md (1676 lines)
 
 Implementation blueprint. The second largest doc.
 
@@ -375,19 +375,19 @@ Additional topics: Transport (LiveKit): SFU model, room capacity, multiple agent
 | About This Document | 3-10 | Scope of the MVP technical architecture; last research update |
 | Architecture Overview | 11-25 | Eight major layers |
 | Language Architecture — Python + TypeScript Hybrid | 26-144 | Python (agent) + Bun/TS (everything else), monorepo structure |
-| Client Architecture — Expo React Native | 145-325 | Expo screens, HUD layers, data flow, audio mixing, performance targets |
-| The Voice Pipeline — End to End | 326-453 | STT (Deepgram), VAD (Silero + semantic), TTS (Inworld), LLM (Claude) |
-| DM Agent Architecture | 454-725 | Layer 1: Voice Agent, Layer 2: Background Process, Layer 3: Toolset. Prompt architecture (static/warm/hot) |
-| Orchestration Design | 726-970 | tts_node voice router, tag format, multi-player input arbitration, error recovery, session lifecycle |
-| Game Engine Layer | 971-1006 | Rules engine (pure functions), world state manager |
-| Agent Layer — Autonomous NPCs and World Simulation | 1007-1056 | How alive NPCs should be: NPC tiers from ambient to autonomous |
-| Multiplayer Architecture | 1057-1227 | Ventriloquism, multi-player input, room structure, DM merge/fork |
-| Authentication | 1228-1260 | Email + 6-digit verification code. No passwords, no OAuth. |
-| Infrastructure | 1261-1361 | MVP infrastructure, cloud platform, cost |
-| Development Priorities (Ordered by Dependency) | 1362-1384 | 18 ordered priorities |
-| Testing and Quality Strategy | 1385-1630 | Five test tiers. Python defaults to the fixture pack. Module-level `pack_acceptance` selects the shipped pack in isolated processes and storage. The pack census audits file selections and Proof ownership. TypeScript engine tests use `fixturePackFile`. Shipped-pack acceptance may name real ids and checks row properties. |
-| Open Technical Questions | 1631-1657 | Questions resolved by LiveKit research and those still open |
-| Document Relationships | 1658-1675 | Table of the design documents, their purpose and status |
+| Client Architecture — Expo React Native | 145-326 | Expo screens, HUD layers, data flow, audio mixing, performance targets |
+| The Voice Pipeline — End to End | 327-454 | STT (Deepgram), VAD (Silero + semantic), TTS (Inworld), LLM (Claude) |
+| DM Agent Architecture | 455-726 | Layer 1: Voice Agent, Layer 2: Background Process, Layer 3: Toolset. Prompt architecture (static/warm/hot) |
+| Orchestration Design | 727-971 | tts_node voice router, tag format, multi-player input arbitration, error recovery, session lifecycle |
+| Game Engine Layer | 972-1007 | Rules engine (pure functions), world state manager |
+| Agent Layer — Autonomous NPCs and World Simulation | 1008-1057 | How alive NPCs should be: NPC tiers from ambient to autonomous |
+| Multiplayer Architecture | 1058-1228 | Ventriloquism, multi-player input, room structure, DM merge/fork |
+| Authentication | 1229-1261 | Email + 6-digit verification code. No passwords, no OAuth. |
+| Infrastructure | 1262-1362 | MVP infrastructure, cloud platform, cost |
+| Development Priorities (Ordered by Dependency) | 1363-1385 | 18 ordered priorities |
+| Testing and Quality Strategy | 1386-1631 | Five test tiers. Python defaults to the fixture pack. Module-level `pack_acceptance` selects the shipped pack in isolated processes and storage. The pack census audits file selections and Proof ownership. TypeScript engine tests use `fixturePackFile`. Shipped-pack acceptance may name real ids and checks row properties. |
+| Open Technical Questions | 1632-1658 | Questions resolved by LiveKit research and those still open |
+| Document Relationships | 1659-1676 | Table of the design documents, their purpose and status |
 
 ---
 
@@ -419,7 +419,7 @@ Additional topics: Authoring a Location: required fields, terrain/region_type ru
 | Purpose | 3-10 | Content authoring format, world simulation rules, and data model; sparse data, DM narrates |
 | Content Authoring Format | 11-535 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
 | Content Style Guide | 536-695 | Write for the ear, description limits, NPC content, Hollow wrongness |
-| World Simulation Rules | 696-885 | World clock (1:1), 4 simulation layers (per-minute through event-driven) |
+| World Simulation Rules | 696-885 | 48-real-hour Aethos calendar, 4 simulation layers (per-minute through event-driven) |
 | Data Model | 886-983 | PostgreSQL + Redis: 10 content tables, 12 state tables, 7 Redis patterns |
 | MVP Content Scope | 984-1012 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
 | Cross-References | 1013-1024 | Where these schemas and rules connect to the other design docs |
@@ -623,7 +623,7 @@ Recipe learning, crafting resolution, durability, item catalog.
 
 ---
 
-## game_mechanics/game_mechanics_decisions.md (359 lines)
+## game_mechanics/game_mechanics_decisions.md (364 lines)
 
 Master reference for numbered game mechanics decisions and their reasoning.
 
@@ -649,8 +649,9 @@ Additional topics: Async Activities: Decisions 58-61: errand models, concurrency
 | Inflation Targets & Controls (Decisions 114-121) | 290-309 | Phase 2+ inflation control, wealth curve, per-session targets, hidden god-agent levers |
 | Player-to-Player Trade (Decisions 122-128) | 310-325 | Deferred P2P trade under world rules, voice-first, provenance, atomic transactions |
 | Terrain (Decisions 129-132) | 326-352 | One closed terrain enum on Location; ten values and their derived properties |
-| World Clock (Decision 133) | 353-356 | Fixed UTC−5, shared epoch, and dawn-based merchant days |
-| Carrying Capacity (Decision 134) | 357-359 | Unbounded carrying until the M14.2 carry rule ships; no purchase capacity refusal |
+| World Clock (Decision 133) | 353-356 | Original shared epoch and dawn-based merchant days |
+| Carrying Capacity (Decision 134) | 357-361 | Unbounded carrying until the M14.2 carry rule ships; no purchase capacity refusal |
+| Aethos Day Length (Decision 135) | 362-364 | 48 real hours per day, five periods, and seven-day seasons |
 
 ---
 
@@ -748,20 +749,20 @@ NPC schemas, role archetypes, mentors, settlements, companions.
 
 ---
 
-## game_mechanics/veil_ward_scope_model.md (217 lines)
+## game_mechanics/veil_ward_scope_model.md (216 lines)
 
 The Veil Ward's scope, duration, and multiplayer model (M24). Read before touching ward code.
 
 | Section | Lines | What's There |
 |---|---|---|
 | 1. A ward is owned by a scope, never by a caster | 16-35 | Scope-owned ward; effects apply per-caster-in-scope; Resonance/Echo stay per-caster |
-| 2. Two scope kinds, two homes | 36-75 | `encounter` on CombatState JSONB vs `location` in the `veil_wards` table; why not one table; why no world clock is needed |
-| 3. Ward resolution: any covering scope | 76-105 | The OR rule; coexistence and single-scope-expiry HUD semantics |
-| 4. Sources and durations | 106-147 | Five-source table; Paladin combat-only; the Artificer's small (1h) and large (permanent) anchors |
-| 5. Dismissal | 148-155 | Any in-scope member; permanent wards are not dismissible |
-| 6. Wire contract | 156-175 | `VEIL_WARD_CHANGED` carries resolved state, no raiser id; the deliberate asymmetry with `RESONANCE_CHANGED` |
-| 7. Phase boundaries | 176-200 | Phase-10 Druid terrain gate; Phase-11 world-sim wards; the `sacred_site` hook |
-| 8. Migration off the per-player boolean | 201-217 | Migration 057; first `players.data` key removal; no dual-state window |
+| 2. Two scope kinds, two homes | 36-74 | `encounter` on CombatState JSONB vs `location` in the `veil_wards` table; why not one table; why no world clock is needed |
+| 3. Ward resolution: any covering scope | 75-104 | The OR rule; coexistence and single-scope-expiry HUD semantics |
+| 4. Sources and durations | 105-146 | Five-source table; Paladin combat-only; the Artificer's small (1h) and large (permanent) anchors |
+| 5. Dismissal | 147-154 | Any in-scope member; permanent wards are not dismissible |
+| 6. Wire contract | 155-174 | `VEIL_WARD_CHANGED` carries resolved state, no raiser id; the deliberate asymmetry with `RESONANCE_CHANGED` |
+| 7. Phase boundaries | 175-199 | Phase-10 Druid terrain gate; Phase-11 world-sim wards; the `sacred_site` hook |
+| 8. Migration off the per-player boolean | 200-216 | Migration 057; first `players.data` key removal; no dual-state window |
 
 ---
 
@@ -956,7 +957,7 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 
 ---
 
-## milestones/11_world_loop.md (248 lines)
+## milestones/11_world_loop.md (249 lines)
 
 ---
 
@@ -988,7 +989,7 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 
 ---
 
-## milestones/REMAINING.md (206 lines)
+## milestones/REMAINING.md (205 lines)
 
 ---
 

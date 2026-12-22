@@ -9,7 +9,31 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 23
+    },
+    "day_length_hours": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "season_length_days": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "periods": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "wire/events/world.schema.json#/$defs/aethosPeriod"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/periodHour"
+      }
     }
   },
-  "required": ["epoch", "day_start_hour"]
+  "required": ["epoch", "day_start_hour", "day_length_hours", "season_length_days", "periods"],
+  "$defs": {
+    "periodHour": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 23
+    }
+  }
 }

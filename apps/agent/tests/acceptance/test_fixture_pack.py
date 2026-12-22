@@ -377,7 +377,6 @@ async def test_fixture_session_and_worker_load_no_episode_roles(
             initial_agent="ExplorationAgent",
             player_id=scene_player,
             preserve=True,
-            world_time="evening",
         ) as run:
             sd = run.session.userdata
             assert sd.location_id == "fixture_quay" and sd.background is not None

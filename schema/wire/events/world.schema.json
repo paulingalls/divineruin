@@ -1,6 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "aethosPeriod": {
+      "type": "string",
+      "enum": ["dawn", "morning", "afternoon", "dusk", "night"]
+    },
     "playSound": {
       "type": "object",
       "required": ["sound_name"],
@@ -17,6 +21,24 @@
       "properties": {
         "music_state": {
           "$ref": "../../vocabulary.schema.json#/$defs/music_state"
+        }
+      }
+    },
+    "timeOfDayChanged": {
+      "type": "object",
+      "required": ["location_id", "time_of_day", "atmosphere", "ambient_sounds"],
+      "properties": {
+        "location_id": {
+          "type": "string"
+        },
+        "time_of_day": {
+          "$ref": "#/$defs/aethosPeriod"
+        },
+        "atmosphere": {
+          "type": "string"
+        },
+        "ambient_sounds": {
+          "type": "string"
         }
       }
     },
@@ -54,7 +76,7 @@
           "type": "string"
         },
         "time_of_day": {
-          "type": "string"
+          "$ref": "#/$defs/aethosPeriod"
         },
         "connections": {
           "type": "array",

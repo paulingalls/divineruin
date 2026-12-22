@@ -106,7 +106,7 @@ Inventory pools are content data stored in the `inventory_pools` PostgreSQL tabl
 |---|---|---|
 | Half Plate | 25% chance present at any given time | Weekly check |
 | Plate | 10% chance present at any given time | Weekly check |
-| Quality / masterwork variant of any standard weapon (+1 damage, "well-balanced") | One per merchant, rotates | Restocks 1 per real-week if sold |
+| Quality / masterwork variant of any standard weapon (+1 damage, "well-balanced") | One per merchant, rotates | Restocks 1 per Aethos week if sold |
 
 #### Pool: `alchemical_supplies_common`
 
@@ -153,7 +153,7 @@ Inventory pools are content data stored in the `inventory_pools` PostgreSQL tabl
 
 | Item | Availability | Notes |
 |---|---|---|
-| Rotating "feature item" — varies by merchant | 1 unique item per merchant at any time | Restocks 1 per real-week. Examples: a ceremonial blade from the Drathian Steppe, a Keldaran mining tool, an Aelindran star-chart, a sealed reliquary from a destroyed temple |
+| Rotating "feature item" — varies by merchant | 1 unique item per merchant at any time | Restocks 1 per Aethos week. Examples: a ceremonial blade from the Drathian Steppe, a Keldaran mining tool, an Aelindran star-chart, a sealed reliquary from a destroyed temple |
 
 #### Pool: `jeweler_goods`
 
