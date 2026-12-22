@@ -131,6 +131,11 @@ def _midnight_dial(instant: datetime) -> tuple[int, int]:
     return int(day), int(ms // 60_000)
 
 
+def minute_of_day(instant: datetime) -> int:
+    """Return the minute on the midnight-based Aethos dial."""
+    return _midnight_dial(instant)[1]
+
+
 def spoken_time(instant: datetime, as_of: datetime) -> str:
     """Name an instant the way a character would, on the Aethos dial and relative to now.
 
