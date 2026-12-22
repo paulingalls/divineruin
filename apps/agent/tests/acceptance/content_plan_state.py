@@ -209,11 +209,6 @@ class PlanState:
             await self.activity(player, kind, "resolved" if outcome else "in_progress", parameters, outcome)
             self.expect(entity, "async_activities", player)
         await self.activity(await self.player("collected"), "crafting", "collected", {"result_item_id": item}, {})
-        await self.player("system")
-        await self.conn.execute(
-            """INSERT INTO async_activities (id, player_id, data)
-               VALUES ('idle', 'system', '{"type":"idle_clip","companion_id":"fixture_kite"}')"""
-        )
 
     async def activity(self, player: str, kind: str, status: str, parameters: dict, outcome: dict) -> None:
         data = {"activity_type": kind, "status": status, "parameters": parameters, "outcome": outcome}

@@ -82,7 +82,6 @@ def record_stage(
 
     if next_id is None:
         data.pop("stage_id", None)
-        data.pop("detour_from", None)
         data["status"] = "completed"
     else:
         data["stage_id"] = next_id

@@ -59,7 +59,7 @@ def consignors(item_filter: str) -> str:
     )"""
 
 
-OPEN_ASYNC = "s.data->>'activity_type' IS NOT NULL AND s.data->>'status' <> 'collected'"
+OPEN_ASYNC = "s.data->>'status' <> 'collected'"
 OPEN_TRAINING = "s.state <> 'complete'"
 # Quest advancement records the detour anchor in completed_stages.
 QUEST_STAGE = """(target.stage IS NULL OR s.data->>'stage_id' = target.stage
@@ -77,7 +77,7 @@ REFERENCES = (
     Reference("players", "archetypes", (scalar("class"),)),
     Reference("players", "racial_resonance_bonuses", (scalar("race"),)),
     Reference("players", "cultures", (scalar("culture"),)),
-    Reference("players", "gods", (scalar("deity"), scalar("divine_favor,patron")), "target.id <> 'none'"),
+    Reference("players", "gods", (scalar("deity"), scalar("divine_favor,patron"))),
     Reference(
         "players",
         "companions",
