@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -190,6 +191,25 @@ def checked_snapshot() -> Snapshot:
     return snapshot
 
 
+async def preserve_world_calendar(conn: asyncpg.Connection, requested: dict) -> None:
+    # A row lock cannot serialize two first seeds when the table is empty.
+    await conn.execute("LOCK TABLE world_clock IN SHARE ROW EXCLUSIVE MODE")
+    raw = await conn.fetchval("SELECT data FROM world_clock WHERE id = 'world_clock'")
+    if raw is None:
+        return
+    stored = json.loads(raw)
+    for field in ("epoch", "day_start_hour", "day_length_hours"):
+        previous, proposed = stored[field], requested[field]
+        if field == "epoch":
+            unchanged = datetime.fromisoformat(previous) == datetime.fromisoformat(proposed)
+        else:
+            unchanged = previous == proposed
+        if not unchanged:
+            raise InvalidContent(
+                f"world_clock.{field} cannot change in production: stored={previous}, requested={proposed}"
+            )
+
+
 async def seed(
     conn: asyncpg.Connection,
     *,
@@ -200,6 +220,7 @@ async def seed(
     if snapshot is None:
         snapshot = checked_snapshot()
     if production:
+        await preserve_world_calendar(conn, snapshot["world_clock.json"])
         fixtures = snapshot["players.json"]
         ids = [row["player_id"] for row in fixtures]
         offending = await conn.fetch(

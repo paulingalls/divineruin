@@ -67,6 +67,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - [x] Schedule helper handles overnight ranges (`20:00-06:00`) and gaps
 - [ ] No other module defines or persists an independent day counter (grep-verifiable)
 - [ ] Tests cover epoch math, period boundaries, overnight schedules, DST edges
+- [x] Production reseeds preserve the world epoch, dawn hour and day length while allowing period and season tuning.
 
 **Key references:** [World Data & Simulation — The World Clock](../world_data_simulation.md#the-world-clock), `world-clock-realtime-ssot`, and Decision 88 (dawn anchor).
 

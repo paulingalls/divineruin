@@ -957,7 +957,7 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 
 ---
 
-## milestones/11_world_loop.md (248 lines)
+## milestones/11_world_loop.md (249 lines)
 
 ---
 
