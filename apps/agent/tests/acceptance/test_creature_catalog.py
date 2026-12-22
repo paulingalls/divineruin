@@ -53,10 +53,7 @@ def test_catalog_columns_and_indexes(fresh_migrated_db):
             assert counts["creatures"] == len(authored)
             rows = await conn.fetch("SELECT id, data, name, category, tier, level FROM creatures ORDER BY id")
             assert_catalog_rows(rows)
-            assert {row["id"] for row in rows} == set(authored_ids)
-            assert {row["id"]: json.loads(row["data"])["terrains"] for row in rows} == {
-                row["id"]: row["terrains"] for row in authored
-            }
+            assert {row["id"]: json.loads(row["data"]) for row in rows} == {row["id"]: row for row in authored}
             for key, pin in SIGNATURE_PINS.items():
                 matches = [row for row in rows if row["id"] == key]
                 assert len(matches) == 1

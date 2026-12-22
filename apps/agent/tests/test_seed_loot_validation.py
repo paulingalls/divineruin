@@ -1,4 +1,3 @@
-import copy
 import json
 import sys
 from pathlib import Path
@@ -11,7 +10,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 _ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(_ROOT / "scripts"))
-import seed_content  # type: ignore[import-not-found]  # noqa: E402
+from content_check import load_tree, validate_rows  # type: ignore[import-not-found]  # noqa: E402
 from loot_validation import loot_table_errors  # type: ignore[import-not-found]  # noqa: E402
 
 
@@ -58,8 +57,6 @@ def test_bad_drop_shape_names_field(change: dict, pointer: str, diagnostic: str)
 @pytest.mark.parametrize(
     "change,fragment",
     [
-        ({"requires": [{"skill": "alchemy", "tier": "expert"}]}, "skill"),
-        ({"requires": [{"skill": "crafting", "tier": "legendary"}]}, "tier"),
         ({"requires": [{"skill": "Crafting", "tier": "expert"}]}, "skill"),
         ({"quantity": "bad"}, "valid dice notation"),
         ({"quantity": "1d4-4"}, "positive minimum"),
@@ -137,35 +134,28 @@ def test_harvested_material_descriptions_are_not_filler() -> None:
         assert "harvested from" not in row["description"].lower(), row["id"]
 
 
-class _Connection:
-    def __init__(self, table: dict):
-        self.table = table
-
-    async def fetch(self, sql: str, *args):
-        if "FROM loot_tables" in sql:
-            return [{"id": self.table["id"], "data": json.dumps(self.table)}]
-        if "FROM items" in sql:
-            items = json.loads(pack_file("items.json").read_text())
-            flask = next(row for row in items if row["id"] == "crystal_flask")
-            return [{"id": key, "data": json.dumps(flask | {"id": key})} for key in ("probe_item", "crystal_flask")]
-        if "FROM materials_catalog" in sql:
-            materials = json.loads(pack_file("materials_catalog.json").read_text())
-            ore = next(row for row in materials if row["id"] == "iron_ore")
-            return [{"id": key, "data": json.dumps(ore | {"id": key})} for key in ("iron_ore", "crystal_flask")]
-        if "FROM factions" in sql:
-            return [{"id": "thornwatch", "data": "{}"}]
-        return []
+def _loot_errors(table: dict) -> list[str]:
+    snapshot, read_errors = load_tree(pack_file(""))
+    assert not read_errors
+    items = snapshot["items.json"]
+    flask = next(row for row in items if row["id"] == "crystal_flask")
+    items.append(dict(flask, id="probe_item"))
+    materials = snapshot["materials_catalog.json"]
+    ore = next(row for row in materials if row["id"] == "iron_ore")
+    materials.append(dict(ore, id="crystal_flask"))
+    snapshot["loot_tables.json"].append(table)
+    errors, _ = validate_rows(snapshot, check_assets=False)
+    return [error for error in errors if error.startswith("loot_tables.json: loot_probe:")]
 
 
 @pytest.mark.parametrize(
     "drop_id,expected",
     [("probe_item", None), ("iron_ore", None), ("missing_drop", "unknown"), ("crystal_flask", "ambiguous")],
 )
-async def test_seed_loot_drop_has_exactly_one_catalog(drop_id: str, expected: str | None) -> None:
+def test_catalog_loot_drop_has_exactly_one_catalog(drop_id: str, expected: str | None) -> None:
     table = _table()
     table["drops"][0]["item_id"] = drop_id
-    errors = await seed_content.validate(_Connection(table))
-    loot_errors = [error for error in errors if error.startswith("loot_tables.json: loot_probe:")]
+    loot_errors = _loot_errors(table)
     if expected:
         assert any(drop_id in error and expected in error for error in loot_errors), loot_errors
     else:
@@ -176,14 +166,14 @@ async def test_seed_loot_drop_has_exactly_one_catalog(drop_id: str, expected: st
     "change",
     [
         {"requires": "crafting:expert"},
-        {"requires": [{"skill": "missing", "tier": "expert"}]},
-        {"requires": [{"skill": "crafting", "tier": "missing"}]},
+        {"requires": [{"skill": "alchemy", "tier": "expert"}]},
+        {"requires": [{"skill": "crafting", "tier": "legendary"}]},
     ],
 )
-async def test_seed_refuses_bad_requirement(change: dict) -> None:
-    table = copy.deepcopy(_table())
+def test_catalog_refuses_bad_requirement(change: dict) -> None:
+    table = _table()
     table["drops"][0].update(change)
-    errors = await seed_content.validate(_Connection(table))
+    errors = _loot_errors(table)
     if isinstance(change["requires"], str):
         assert "loot_tables.json: loot_probe: /drops/0/requires: 'crafting:expert' is not of type 'array'" in errors
     else:

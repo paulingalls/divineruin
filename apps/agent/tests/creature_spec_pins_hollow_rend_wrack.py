@@ -1,20 +1,11 @@
 """Pins for the four Rend and Wrack catalog entries in the bestiary spec."""
 
-import asyncio
-import importlib
 import json
-import sys
-from pathlib import Path
 
 from creature_combat_helpers import validate_creature_stat_block
-from creature_seed_connection import CreatureSeedConnection
 from pack_files import pack_file
 
 from materials import parse_material_row
-
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "scripts"))
-seed_content = importlib.import_module("seed_content")
 
 SPEC = {
     "hollow_mawling": ("Mawling", 2, 4, 38, 13, 35, 100, (14, 15, 13, 3, 10, 1), ("DEX", "CON"), "rend", 5, 1),
@@ -247,7 +238,3 @@ def test_spec_loot_and_seed():
                     for field in ("name", "category", "tier", "rarity", "source", "weight", "description")
                 )
                 parse_material_row(drop["item_id"], material)
-
-    conn = CreatureSeedConnection()
-    asyncio.run(seed_content.seed(conn, catalog_only=True))
-    assert set(SPEC) <= conn.creatures

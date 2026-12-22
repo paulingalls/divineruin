@@ -13,17 +13,18 @@ _SCRIPTS_DIR = Path(__file__).resolve().parents[3] / "scripts"
 if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 import seed_content  # type: ignore[import-not-found]  # noqa: E402
+import seed_policy  # type: ignore[import-not-found]  # noqa: E402
 
 
 def _authored_catalogs() -> dict[str, str]:
     catalogs = {}
-    for filename, table in seed_content.TABLE_MAP.items():
-        if table in seed_content.MUTABLE_SEED_TABLES:
+    for filename, table in seed_policy.TABLE_MAP.items():
+        if table in seed_policy.MUTABLE_SEED_TABLES:
             continue
         try:
             source = json.loads((pack_file(filename)).read_text(encoding="utf-8"))
-            rows = seed_content.catalog_rows({filename: source}, filename, table)
-        except (OSError, ValueError, seed_content.InvalidContent) as error:
+            rows = seed_policy.catalog_rows({filename: source}, filename, table)
+        except (OSError, ValueError, seed_policy.InvalidContent) as error:
             raise ValueError(f"{table} ({filename}): {error}") from error
         ids = [pk for pk, _ in rows]
         if not rows or len(set(ids)) != len(ids):
@@ -37,8 +38,8 @@ def _authored_catalogs() -> dict[str, str]:
 async def _drifted_tables(conn: asyncpg.Connection, catalogs: dict[str, str]) -> list[str]:
     drifted = []
     for table, source in catalogs.items():
-        pk_column = seed_content.PK_COLUMN.get(table, "id")
-        state_keys = seed_content.GATHERING_STATE_KEYS if table == "gathering_nodes" else ()
+        pk_column = seed_policy.PK_COLUMN.get(table, "id")
+        state_keys = seed_policy.GATHERING_STATE_KEYS if table == "gathering_nodes" else ()
         # Use the same JSONB equality as the seeder's upsert.
         try:
             differs = await conn.fetchval(
@@ -53,7 +54,7 @@ async def _drifted_tables(conn: asyncpg.Connection, catalogs: dict[str, str]) ->
                 """,
                 source,
                 state_keys,
-                table in seed_content.REPLACE_SEED_TABLES,
+                table in seed_policy.REPLACE_SEED_TABLES,
             )
         except asyncpg.PostgresError as error:
             raise RuntimeError(f"Could not compare seeded catalog table {table}: {error}") from error
@@ -77,8 +78,8 @@ async def refresh_seeded_catalog(database_url: str) -> None:
                     await seed_content.seed(conn, catalog_only=True)
                 errors = await seed_content.validate(conn)
                 if errors:
-                    raise seed_content.InvalidContent("\n".join(errors))
-            except (seed_content.InvalidContent, ValueError, asyncpg.PostgresError) as error:
+                    raise seed_policy.InvalidContent("\n".join(errors))
+            except (seed_policy.InvalidContent, ValueError, asyncpg.PostgresError) as error:
                 raise RuntimeError(f"Seed catalog refresh failed ({names}): {error}") from error
             remaining = await _drifted_tables(conn, catalogs)
             if remaining:

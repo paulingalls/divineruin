@@ -5,6 +5,9 @@ import json
 import asyncpg
 import pytest
 from acceptance.test_creature_catalog import seed_content
+
+# isort: split
+import seed_policy  # type: ignore[import-not-found]
 from pack_files import pack_file, scratch_pack
 
 
@@ -29,7 +32,7 @@ def test_seed_rejects_invalid_creature_terrains(fresh_migrated_db, tmp_path, mon
                 else:
                     rows[0]["terrains"] = value
                 (pack / "creatures.json").write_text(json.dumps(rows))
-                with pytest.raises(seed_content.InvalidContent) as error:
+                with pytest.raises(seed_policy.InvalidContent) as error:
                     async with conn.transaction():
                         await seed_content.seed(conn)
                 assert f"creatures.json: {rows[0]['id']}: {diagnostic}" in str(error.value).splitlines()

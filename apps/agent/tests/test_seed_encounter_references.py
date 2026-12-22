@@ -1,111 +1,59 @@
-import importlib.util
 import json
-from unittest.mock import AsyncMock
+import sys
 
 import pytest
 from acceptance._spatial_helpers import AREA_CASES, add_movement_areas
-from pack_files import pack_file, scratch_pack
+from pack_files import pack_file
 from test_encounter_references import CASES, ROOT, _placed
+
+sys.path.insert(0, str(ROOT / "scripts"))
+from content_check import load_tree, validate_rows  # type: ignore[import-not-found]
 
 # Certifies the full authored encounter corpus and its reference guards.
 pytestmark = pytest.mark.pack_acceptance
 
-spec = importlib.util.spec_from_file_location("seed_references", ROOT / "scripts/seed_content.py")
-assert spec is not None and spec.loader is not None
-seed_content = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(seed_content)
+
+@pytest.fixture
+def snapshot():
+    rows, read_errors = load_tree(pack_file(""))
+    assert not read_errors
+    return rows
 
 
-@pytest.mark.asyncio
-async def test_seed_all_templates():
-    conn = AsyncMock()
-    counts = await seed_content.seed(conn, catalog_only=True)
-    source = StoredConnection().encounters
-    assert source
-    assert counts["encounter_templates"] == len(source)
-    writes = [
-        json.loads(call.args[2])
-        for call in conn.execute.call_args_list
-        if "INSERT INTO encounter_templates" in call.args[0]
-    ]
-    assert writes == source
-
-
-class StoredConnection:
-    def __init__(self, encounters=None, creatures=None):
-        self.encounters = (
-            encounters if encounters is not None else json.loads((pack_file("encounter_templates.json")).read_text())
-        )
-        self.creatures = creatures if creatures is not None else json.loads((pack_file("creatures.json")).read_text())
-
-    async def fetch(self, query):
-        table = query.split("FROM ")[1].split()[0]
-        if table == "encounter_templates":
-            rows = self.encounters
-        elif table == "creatures":
-            rows = self.creatures
-        else:
-            path = pack_file(f"{table}.json")
-            rows = json.loads(path.read_text()) if path.exists() else []
-        return [{"id": row["id"], "data": json.dumps(row)} for row in rows]
-
-
-@pytest.fixture(
-    params=[
-        pytest.param((group == "valid", areas), id=name)
+@pytest.mark.parametrize(
+    "valid,areas",
+    [
+        pytest.param(group == "valid", areas, id=name)
         for group, cases in AREA_CASES.items()
         for name, areas in cases.items()
-    ]
+    ],
 )
-def movement_area_catalog(request: pytest.FixtureRequest) -> tuple[bool, StoredConnection]:
-    valid, areas = request.param
-    stored = StoredConnection()
-    index = next(i for i, row in enumerate(stored.encounters) if row["id"] == "ruins_mawling_pair")
-    stored.encounters[index] = add_movement_areas(stored.encounters[index], areas)
-    return valid, stored
-
-
-async def test_movement_areas_seed(movement_area_catalog, tmp_path, monkeypatch):
-    pack = scratch_pack(tmp_path, monkeypatch)
-    valid, stored = movement_area_catalog
-    (pack / "encounter_templates.json").write_text(json.dumps(stored.encounters))
-    (pack / "creatures.json").write_text(json.dumps(stored.creatures))
-    conn = AsyncMock()
+def test_catalog_movement_areas(snapshot, valid, areas):
+    encounters = snapshot["encounter_templates.json"]
+    index = next(i for i, row in enumerate(encounters) if row["id"] == "ruins_mawling_pair")
+    encounters[index] = add_movement_areas(encounters[index], areas)
+    errors, _ = validate_rows(snapshot, check_assets=False)
     if valid:
-        await seed_content.seed(conn, catalog_only=True)
+        assert errors == []
     else:
-        with pytest.raises(seed_content.InvalidContent):
-            await seed_content.seed(conn, catalog_only=True)
-    writes = [
-        json.loads(call.args[2])
-        for call in conn.execute.call_args_list
-        if "INSERT INTO encounter_templates" in call.args[0]
-    ]
-    assert writes == (stored.encounters if valid else [])
+        assert any(error.startswith("encounter_templates.json: ruins_mawling_pair: scene:") for error in errors), errors
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("field,value", [("tier", True), ("category", ""), ("loot_table_id", "unknown")])
-async def test_seed_catalog_loot_and_tier_guards(field, value):
-    conn = StoredConnection()
-    row = next(row for row in conn.creatures if row["id"] == conn.encounters[0]["enemies"][0]["creature_id"])
+def test_catalog_loot_and_tier_guards(snapshot, field, value):
+    creature_id = snapshot["encounter_templates.json"][0]["enemies"][0]["creature_id"]
+    row = next(row for row in snapshot["creatures.json"] if row["id"] == creature_id)
     row[field] = value
-    errors = await seed_content.validate(conn)
+    errors, _ = validate_rows(snapshot, check_assets=False)
     diagnostic = "loot_table_id" if field == "loot_table_id" else f"/{field}"
-    assert any(error.startswith(f"creatures.json: {row['id']}: {diagnostic}:") for error in errors), errors
+    assert any(error.startswith(f"creatures.json: {creature_id}: {diagnostic}:") for error in errors), errors
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("corpus", ["encounters", "creatures"])
-async def test_seed_empty_reference_corpora(corpus, tmp_path, monkeypatch):
-    pack = scratch_pack(tmp_path, monkeypatch)
-    filename = "encounter_templates" if corpus == "encounters" else "creatures"
-    (pack / f"{filename}.json").write_text("[]")
-    with pytest.raises(seed_content.InvalidContent, match="nonempty"):
-        await seed_content.seed(AsyncMock(), catalog_only=True)
-    conn = StoredConnection(**{corpus: []})
-    errors = await seed_content.validate(conn)
-    assert any("nonempty" in error for error in errors), errors
+@pytest.mark.parametrize("filename", ["encounter_templates.json", "creatures.json"])
+def test_catalog_empty_reference_corpora(snapshot, filename):
+    snapshot[filename] = []
+    errors, _ = validate_rows(snapshot, check_assets=False)
+    assert any(error.startswith(f"{filename}: <file>: /: expected nonempty world corpus") for error in errors), errors
 
 
 @pytest.mark.parametrize(
@@ -113,27 +61,11 @@ async def test_seed_empty_reference_corpora(corpus, tmp_path, monkeypatch):
     json.loads((ROOT / "packages/shared/fixtures/encounter_testimony.json").read_text()),
     ids=lambda case: case["name"],
 )
-async def test_testimony_at_seed_boundary(case, tmp_path, monkeypatch):
-    pack = scratch_pack(tmp_path, monkeypatch)
+def test_testimony_at_catalog_boundary(snapshot, case):
     row = _placed({**CASES["valid"][0], **case["fields"]})
-    stored = StoredConnection()
-    stored.encounters.append(row)
-    (pack / "encounter_templates.json").write_text(json.dumps(stored.encounters))
-    conn = AsyncMock()
-    error = case.get("error")
-    if error:
-        with pytest.raises(seed_content.InvalidContent, match=f"fixture.*{error}"):
-            await seed_content.seed(conn, catalog_only=True)
-    else:
-        await seed_content.seed(conn, catalog_only=True)
-    writes = [
-        json.loads(call.args[2])
-        for call in conn.execute.call_args_list
-        if "INSERT INTO encounter_templates" in call.args[0]
-    ]
-    assert writes == ([] if error else stored.encounters)
-    errors = await seed_content.validate(stored)
-    if error:
+    snapshot["encounter_templates.json"].append(row)
+    errors, _ = validate_rows(snapshot, check_assets=False)
+    if error := case.get("error"):
         assert any("fixture" in diagnostic and error in diagnostic for diagnostic in errors), errors
     else:
         assert errors == []

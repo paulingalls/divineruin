@@ -9,6 +9,9 @@ import asyncpg
 import pytest
 from acceptance._seed_snapshot import default_mode as default_mode
 from acceptance._seed_snapshot import production_mode, seed_content
+
+# isort: split
+import seed_policy  # type: ignore[import-not-found]
 from acceptance.content_plan_state import PlanState, catalog_lines, comparable_delta, snapshot
 from acceptance.quest_edit_walk import quest_pack_fixture, quest_walk_fixture  # noqa: F401
 from pack_files import scratch_pack
@@ -158,8 +161,8 @@ async def test_plan_matches_production_seed(
         await seed_content.main()
         after = await snapshot(conn)
         keys = {
-            table: seed_content.PK_COLUMN.get(table, "id")
-            for table in seed_content.TABLE_MAP.values()
+            table: seed_policy.PK_COLUMN.get(table, "id")
+            for table in seed_policy.TABLE_MAP.values()
             if table != "players"
         }
         assert comparable_delta(before, after, keys) == forecast
@@ -386,7 +389,7 @@ async def test_live_references_and_hypothetical_cascades(world: tuple[Path, str]
         "training_type": "training_activity_types",
         "program": "training_programs",
     }
-    keys = seed_content.PK_COLUMN
+    keys = seed_policy.PK_COLUMN
     ids = {key: read_catalog(content, table)[0][keys.get(table, "id")] for key, table in targets.items()}
     ids.update(
         location=retired["locations"],
