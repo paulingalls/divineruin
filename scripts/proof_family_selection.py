@@ -8,7 +8,12 @@ from pathlib import Path
 
 from pack_selection import FIXTURE, SHIPPED, content_path
 from proof_content_sql import CONTENT_LOADERS, content_literals, seed_tables, sql_reads
-from proof_coverage_map import first_reader, measurement_digests, ordinary_agent_source, ordinary_candidates
+from proof_coverage_map import (
+    first_reader,
+    measurement_digests,
+    ordinary_agent_source,
+    ordinary_candidates,
+)
 from proof_registration_inputs import REGISTRATION_MANIFESTS, registration_roots
 from proof_source_cache import source_ast, source_text
 
@@ -17,6 +22,8 @@ SHARED_INPUTS = {
     "scripts/content_world_rows.py",
     "scripts/seed_content.py",
     "scripts/seed_policy.py",
+    "scripts/release_snapshot.py",
+    "apps/agent/session_cap.py",
     "scripts/migrations/**",
 }
 SEED_REPRESENTATIVES = {
@@ -245,7 +252,11 @@ def task_inventory(acceptance, e2e, graph, families, packs):
         direct_content.update(content_path(pack, filename) for filename in E2E_CONTENT.get(task, ()))
         named_roots = E2E_PYTHON.get(task, ())
         if task == "e2e:chromium":
-            named_roots = (*named_roots, *paths, *map(str, sorted(Path("e2e/fixtures").glob("*.ts"))))
+            named_roots = (
+                *named_roots,
+                *paths,
+                *map(str, sorted(Path("e2e/fixtures").glob("*.ts"))),
+            )
         inventory[task] = {
             "pack": pack,
             "content_closure": modules,
@@ -394,6 +405,8 @@ DIRECT_MARKERS = {
     "scripts/content_world_rows.py": "seed_content",
     "scripts/seed_content.py": "seed_content",
     "scripts/seed_policy.py": "seed_content",
+    "scripts/release_snapshot.py": "seed_content",
+    "apps/agent/session_cap.py": "seed_content",
     "scripts/migrations/**": "migrations",
 }
 
@@ -433,7 +446,14 @@ def content_readers(inventory, families, content):
         filename = Path(source).name
         roots = CONTENT_LOADERS[filename].copy()
         if filename in seed_tables():
-            roots.update(("scripts/content_world_rows.py", "scripts/seed_content.py", "scripts/seed_policy.py"))
+            roots.update(
+                (
+                    "scripts/content_world_rows.py",
+                    "scripts/seed_content.py",
+                    "scripts/seed_policy.py",
+                    "scripts/release_snapshot.py",
+                )
+            )
         if Path(source).name in SERVER_CATALOGS:
             roots |= {"apps/agent/tests/acceptance/_server.py"}
         if any(not Path(p).is_file() for p in roots):

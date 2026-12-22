@@ -187,7 +187,7 @@ def edit_location(content: Path, description: str) -> str:
 async def test_production_applies_artifact_and_appends_each_receipt(
     fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from content_release import build, write  # type: ignore[import-not-found]
+    from content_release import build, digest, write  # type: ignore[import-not-found]
 
     dsn = fresh_migrated_db
     content = scratch_pack(tmp_path, monkeypatch)
@@ -215,6 +215,14 @@ async def test_production_applies_artifact_and_appends_each_receipt(
             "operator@host",
         )
         assert before <= first["applied_at"] <= after
+        assert digest(json.loads(first["catalogs"])) == first["hash"]
+        schema = f"content_r{first['id']}"
+        assert await conn.fetchval(
+            f"SELECT data->>'description' FROM {schema}.locations WHERE id = $1", location_id
+        ) == ("Description from the release")
+        assert (
+            await conn.fetchval(f"SELECT bool_and(level = (data->>'level')::integer) FROM {schema}.creatures") is True
+        )
         snapshot = await rows(dsn)
         await seed_content.main()
         kept, second = await history(conn)
