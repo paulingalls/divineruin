@@ -1,6 +1,8 @@
+import importlib
 import json
 import os
 from copy import deepcopy
+from pathlib import Path
 from typing import cast
 from unittest.mock import MagicMock
 from uuid import uuid4
@@ -8,9 +10,8 @@ from uuid import uuid4
 import asyncpg
 import pytest
 from acceptance.greyvale_arc_walk_harness import ArcWalk
+from acceptance.migration_fixtures import run_migration
 from acceptance.quest_decision_walk import command
-from acceptance.test_creature_catalog import seed_content
-from acceptance.test_encounter_participant_marks_migration import run_migration
 from pack_files import pack_file, scratch_pack
 
 import db
@@ -60,7 +61,7 @@ async def step(arc, index):
 
 async def reseed() -> None:
     try:
-        await seed_content.main()
+        await importlib.import_module("seed_content").main()
     except SystemExit as error:
         raise AssertionError("Quest reseed failed") from error
 
@@ -79,6 +80,7 @@ def test_reseed_retains_live_stage(harness, quest_walk, tmp_path, monkeypatch, e
     arc = quest_walk
     pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[4] / "scripts"))
     fixtures = pack / "players.json"
     fixture_rows = json.loads(fixtures.read_text())
     for row in fixture_rows:
