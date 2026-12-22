@@ -99,7 +99,7 @@ def test_discovery_spend_rewards_and_session_effects_roll_back(harness):
 
         async def fail_after_rewards(player, quest, data, *, conn=None):
             await original(player, quest, data, conn=conn)
-            if quest == QUEST and data["current_stage"] == 4:
+            if quest == QUEST and data["stage_id"] == "stage_ruins_fight":
                 row = await db_queries.get_player(player, conn=conn)
                 assert row is not None
                 assert row["patron_gifts"][GIFT] == {"spent": True, "pending": None}

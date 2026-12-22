@@ -72,7 +72,7 @@ class JournalWalk(ArcWalk):
 
     async def marker(self, quest=QUEST, *, conn=None):
         row = await db_quest_queries.get_player_quest(self.player, quest, conn=conn)
-        return row["current_stage"] if row else -1
+        return len(row["completed_stages"]) if row else -1
 
     async def durable(self):
         return [
@@ -123,7 +123,12 @@ class JournalWalk(ArcWalk):
             assert data is not None
             data["stages"][0]["on_complete"]["world_effects"] = ["set_flag:chain_progress:1"]
             data["stages"].insert(
-                1, {**data["stages"][0], "on_complete": {"xp": 60, "world_effects": ["set_flag:chain_progress:2"]}}
+                1,
+                {
+                    **data["stages"][0],
+                    "id": "second_discovery",
+                    "on_complete": {"xp": 60, "world_effects": ["set_flag:chain_progress:2"]},
+                },
             )
             await self.pool.execute("UPDATE quests SET data=$2::jsonb WHERE id=$1", quest, json.dumps(data))
             await self.pool.execute("DELETE FROM player_quests WHERE quest_id=$1", quest)

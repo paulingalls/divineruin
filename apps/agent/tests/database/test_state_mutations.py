@@ -63,7 +63,7 @@ class TestStateMutations:
         mock_pool = AsyncMock()
         mock_pool.execute = AsyncMock()
 
-        quest_data = {"current_stage": 3, "progress": "found clue"}
+        quest_data = {"stage_id": "clue", "completed_stages": [], "progress": "found clue"}
         with patch("db.get_pool", return_value=mock_pool):
             await db_mutations.set_player_quest("p1", "q1", quest_data)
 

@@ -8,7 +8,7 @@ import pytest
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import attack, game_tools
-from acceptance.test_encounter_participant_marks_migration import run_migration
+from acceptance.migration_fixtures import run_migration
 from aethos_clock_fixture import season_clock
 from test_aelora_gift import _live_party
 from test_encounter_facts_damage import GOBLIN, dice, fight

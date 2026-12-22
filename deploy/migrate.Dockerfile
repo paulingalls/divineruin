@@ -28,7 +28,9 @@ COPY apps/agent/*.py ./apps/agent/
 COPY schema/ ./schema/
 COPY games/divineruin/content/ ./games/divineruin/content/
 COPY apps/mobile/assets/sounds/ ./apps/mobile/assets/sounds/
-RUN scripts/.venv/bin/python scripts/content_check.py
+ARG RELEASE_VERSION
+ENV RELEASE_VERSION=$RELEASE_VERSION
+RUN scripts/.venv/bin/python scripts/content_release.py build --out /app/content-release.json
 ENV PYTHONUNBUFFERED=1
 USER migrate
-CMD ["sh", "-c", "bun --no-env-file run scripts/migrate.ts && exec scripts/.venv/bin/python scripts/seed_content.py"]
+CMD ["sh", "-c", "bun --no-env-file run scripts/migrate.ts && { if [ -z \"$CONTENT_RELEASE\" ] && [ -z \"$GAME_PACK_DIR\" ]; then export CONTENT_RELEASE=/app/content-release.json; fi; exec scripts/.venv/bin/python scripts/seed_content.py; }"]

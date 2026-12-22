@@ -263,6 +263,7 @@ export interface Stage {
   id: string;
   name: string;
   objective: string;
+  when_passed?: "play" | "skip";
   target_location_id?: string;
   completion_conditions: {
     type:

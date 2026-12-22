@@ -1,7 +1,6 @@
 """God whisper personality data, profiles, and favor thresholds.
 
-Profiles sourced from `gods.json` (`whisper_profile` block per patron)
-per ADR 0001. No IO, no async beyond a one-shot file read at module import.
+Profiles come from the authored `whisper_profile` on each row of the `gods` catalog.
 """
 
 from __future__ import annotations
@@ -64,7 +63,7 @@ _DEFAULT_PROFILE = GodWhisperProfile(
 def get_god_profile(deity_id: str) -> GodWhisperProfile:
     """Return the whisper profile for a deity, or a default for unknown/none."""
     if not GOD_WHISPER_PROFILES:
-        raise RuntimeError("god_agent_state catalog is not loaded")
+        raise RuntimeError("gods catalog is not loaded")
     return GOD_WHISPER_PROFILES.get(deity_id, _DEFAULT_PROFILE)
 
 

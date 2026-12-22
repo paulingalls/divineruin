@@ -32,7 +32,7 @@ def test_first_blood_rollback_and_retry(harness, route):
             async def fail_after_delete(combat_id, *, conn=None):
                 await original(combat_id, conn=conn)
                 marker = await db_quest_queries.get_player_quest(arc.player, "greyvale_anomaly", conn=conn)
-                assert marker is not None and marker["current_stage"] == 3
+                assert marker is not None and marker["stage_id"] == "stage_4_the_ruins"
                 player = await db_queries.get_player(arc.player, conn=conn)
                 assert player is not None and player["xp"] == arc.initial_xp + 150 + arc.combat_xp
                 reached.append(combat_id)

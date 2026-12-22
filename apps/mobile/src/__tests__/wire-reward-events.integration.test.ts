@@ -72,9 +72,9 @@ test("quest settlement updates the panel and objective, then shows the L5 fork",
   const active = roomPacket([steps[0]], "quest_updated");
   const completed = roomPacket([steps[1]], "quest_updated");
   const stages = Array.from({ length: 8 }, (_, index) => ({
-    id: `stage_${index}`,
+    id: `fixture_lamp_round_${index + 1}`,
     name: `Stage ${index}`,
-    objective: "Complete the rounds",
+    objective: active.event.objective,
     completed: index < 6,
   }));
   panelStore.getState().setQuests([
@@ -215,6 +215,109 @@ test("the item builder can omit recipient and optional presentation fields", () 
     image_url: undefined,
     stats: undefined,
   });
+});
+
+test("the guest keeps their own stage when the host advances and completes the quest", () => {
+  startReplay(captured.guest);
+  const [active, completed] = captured.quest.filter(
+    (raw) => (JSON.parse(raw) as { type: string }).type === "quest_updated",
+  );
+  const { event } = roomPacket([active], "quest_updated");
+  const guestStage = {
+    id: "fixture_lamp_round_1",
+    name: "First round",
+    objective: "Check the first lamp",
+    completed: false,
+  };
+  const guestQuest = {
+    questId: event.quest_id!,
+    questName: event.quest_name,
+    currentStage: 0,
+    stages: [guestStage],
+    hints: [],
+    status: "active" as const,
+  };
+  panelStore.getState().setQuests([guestQuest]);
+
+  replay(active);
+  replay(completed);
+
+  expect(panelStore.getState().quests).toEqual([guestQuest]);
+  expect(hudStore.getState().activeObjective).toBeNull();
+  expect(hudStore.getState().overlays).toEqual([]);
+});
+
+test("a quest started this session keeps updating the HUD before the log holds it", () => {
+  const { raw, event } = roomPacket(captured.quest, "quest_updated");
+  panelStore.getState().setQuests([]);
+
+  replay(raw);
+
+  const place = event.members![captured.hero];
+  if (!("objective" in place)) throw new Error("The hero did not advance");
+  expect(hudStore.getState().activeObjective?.objective).toBe(place.objective);
+  expect(overlay("quest_update")).toMatchObject({ objective: place.objective });
+});
+
+test("a projected log can advance at a shorter index than the room packet", () => {
+  const { raw, event } = roomPacket(captured.quest, "quest_updated");
+  const stages = [
+    {
+      id: "fixture_lamp_round_7",
+      name: "Round 7",
+      objective: "Check the seventh lamp",
+      completed: false,
+    },
+    {
+      id: "fixture_lamp_round_8",
+      name: "Round 8",
+      objective: "Check the eighth lamp",
+      completed: false,
+    },
+  ];
+  panelStore.getState().setQuests([
+    {
+      questId: event.quest_id!,
+      questName: event.quest_name,
+      currentStage: 0,
+      stages,
+      hints: [],
+      status: "active",
+    },
+  ]);
+
+  replay(raw);
+
+  expect(panelStore.getState().quests[0].currentStage).toBe(1);
+  const place = event.members![captured.hero];
+  if (!("objective" in place)) throw new Error("The hero did not advance");
+  expect(hudStore.getState().activeObjective?.objective).toBe(place.objective);
+});
+
+test("a quest update for a stage missing from the local log preserves the log", () => {
+  const { raw, event } = roomPacket(captured.quest, "quest_updated");
+  const log = [
+    {
+      questId: event.quest_id!,
+      questName: event.quest_name,
+      currentStage: 0,
+      stages: [
+        {
+          id: "fixture_lamp_round_7",
+          name: "Round 7",
+          objective: "Check the seventh lamp",
+          completed: false,
+        },
+      ],
+      hints: [],
+      status: "active" as const,
+    },
+  ];
+  panelStore.getState().setQuests(log);
+
+  replay(raw);
+
+  expect(panelStore.getState().quests).toEqual(log);
 });
 
 test("legacy XP and favor without recipients and quest updates without panel metadata still display", () => {

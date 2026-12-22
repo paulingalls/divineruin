@@ -7,6 +7,7 @@ import pytest
 
 import db_quest_queries
 from session_outcome import Predecessor
+from session_versions import SessionVersions
 
 
 @pytest.fixture(autouse=True)
@@ -16,7 +17,10 @@ def isolated_outcome_startup():
         summary = await db_quest_queries.get_last_session_summary(_player_id)
         yield "isolated-session", Predecessor(None, summary, summary)
 
-    with patch("session_outcome.startup", startup):
+    with (
+        patch("session_outcome.startup", startup),
+        patch("session_versions.capture", new_callable=AsyncMock, return_value=SessionVersions()),
+    ):
         yield
 
 

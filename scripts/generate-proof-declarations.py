@@ -442,10 +442,18 @@ def main():
         tasks[name]["inputs"] += sorted(selected)
     audit_content(tasks, inventory, families, content)
     add_registration_task_inputs(tasks, inventory)
-    fixture_task = tasks["agent-acceptance:test_fixture_pack"]
     fixture_content = {path for path in content if path.startswith(f"{FIXTURE}/")}
-    fixture_task["inputs"] += sorted(fixture_content)
-    fixture_task["keyed"] += sorted(fixture_content)
+    receipt_schema = {"scripts/migrations/**"}
+    for name, paths in (
+        ("test_fixture_pack", fixture_content),
+        ("test_content_release", fixture_content | receipt_schema),
+        ("test_session_versions", fixture_content | receipt_schema),
+        ("test_content_plan", fixture_content | receipt_schema),
+        ("test_seed_reseed_rollback", receipt_schema),
+    ):
+        task = tasks[f"agent-acceptance:{name}"]
+        task["inputs"] += sorted(paths)
+        task["keyed"] += sorted(paths)
     for name in tasks.keys() - inventory.keys():
         selected_content = content if name in bun_tasks else content - fixture_content
         if name in python_units:

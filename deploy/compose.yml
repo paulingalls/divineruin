@@ -10,10 +10,12 @@ services:
     build:
       context: ..
       dockerfile: deploy/migrate.Dockerfile
+      args: [RELEASE_VERSION]
     env_file:
       - ${DEPLOY_ENV_FILE:?supply an operator env file}
     environment:
       SEED_PRODUCTION: "1"
+      CONTENT_APPLIED_BY:
     restart: "no"
   server:
     logging: *logging
@@ -23,6 +25,7 @@ services:
     build:
       context: ..
       dockerfile: deploy/server.Dockerfile
+      args: [RELEASE_VERSION]
     env_file:
       - ${DEPLOY_ENV_FILE:?supply an operator env file}
     environment:
@@ -40,6 +43,7 @@ services:
     build:
       context: ..
       dockerfile: deploy/agent.Dockerfile
+      args: [RELEASE_VERSION]
     env_file:
       - ${DEPLOY_ENV_FILE:?supply an operator env file}
     environment:

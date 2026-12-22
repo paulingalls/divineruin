@@ -71,9 +71,9 @@ async def test_solo_leave_once(livekit_server, reset_db_pool):
             await release.wait()
             return await generate(*args, **kwargs)
 
-        async def saving(*args):
+        async def saving(*args, **kwargs):
             saves.append(args)
-            return await save(*args)
+            return await save(*args, **kwargs)
 
         try:
             with (

@@ -11,13 +11,22 @@ from content_agent_catalogs import (
 )
 
 
-async def validate_runtime_catalogs(conn, tables: set[str], pk_columns: dict[str, str]) -> None:
+async def fetch_catalog_rows(conn, tables: set[str], pk_columns: dict[str, str]) -> dict[str, list[dict]]:
     snapshot = {}
     for table in sorted(tables):
         rows = await conn.fetch(f"SELECT {pk_columns.get(table, 'id')} AS id, data FROM {table}")
+        snapshot[table] = [{"id": row["id"], "data": json.loads(row["data"])} for row in rows]
+    return snapshot
+
+
+async def validate_runtime_catalogs(conn, tables: set[str], pk_columns: dict[str, str]) -> None:
+    await validate_runtime_rows(await fetch_catalog_rows(conn, tables, pk_columns))
+
+
+async def validate_runtime_rows(snapshot: dict[str, list[dict]]) -> None:
+    for table, rows in snapshot.items():
         if not rows:
             raise ValueError(f"{table} produced no rows")
-        snapshot[table] = [{"id": row["id"], "data": json.loads(row["data"])} for row in rows]
     await _validate_typescript(snapshot)
     _validate_python(snapshot)
 
@@ -56,7 +65,7 @@ def _validate_python(snapshot: dict) -> None:
     parse_unbound(singleton("unbound"))
     family_rules = read_creature_rules(parse_encounter_families(singleton("encounter_families")))
     registry = parse_engine_implementations(singleton("engine_implementations"))
-    god_rows = snapshot["god_agent_state"]
+    god_rows = snapshot["gods"]
     admit_gods(
         [row["data"] for row in god_rows],
         frozenset(row["id"] for row in snapshot["archetypes"]),
@@ -87,7 +96,6 @@ def _validate_python(snapshot: dict) -> None:
     validate_pricing_pool_ids(pricing, pools)
     reference_errors: list[str] = []
     indexes = {kind: {row["id"]: row["data"] for row in rows} for kind, rows in snapshot.items()}
-    indexes["gods"] = indexes["god_agent_state"]
     admit_creation_offer(
         singleton("creation_offer"),
         indexes["racial_resonance_bonuses"],

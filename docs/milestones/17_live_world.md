@@ -40,7 +40,7 @@
 4. **Scripted moments are Python.** `games/divineruin/content/events.json` is seeded and never read. There is no trigger evaluator. The opening hour and the lost-scout scene are about 816 lines of code. `scene_tools.py:109-116` calls four boss and scene modules on every `enter_location`.
 5. **Unlocking is nearly absent.** Exit `requires` accepts a flag or an item and 1 of 54 exits uses it. Location conditions other than `time_night` are dead data. In-session time of day is the constant `"evening"`.
 6. **There is no world to run.** No `world_id`, season record or global story stage. State is per-player except merchant shelves, gathering nodes (which never respawn) and location wards. The event bus is in-process, so nothing crosses sessions.
-7. **Live content cannot be changed safely.** Seeding is upsert-only and never deletes. Quest progress is a stage index, so editing a live quest shifts players in progress. A production reseed overwrites `npc_state` and `god_agent_state`.
+7. **Live content cannot be changed safely.** Seeding is upsert-only and never deletes. A production reseed refreshes the authored `gods` catalog. M11.6 will create a separate table for god runtime state.
 8. **Validation has holes.** Schemas live in Python parsers, TypeScript parsers and about 35 test files. `location.region`, ambience ids, scene ids and NPC schedules are unchecked. Tests pin the corpus (`LOCATION_COUNT = 28`), so each addition breaks them.
 9. **An operator is blind.** Token counts and latency are log lines. No cost figure exists anywhere. Transcripts are files inside a container, lost on redeploy and named without a player id. Deaths carry no encounter. Combat rows are deleted. Of "what happened in X's session", "what did it cost", "which fights kill players" and "where do players stall", only the first is partly answerable.
 10. **An operator has no hands.** The only tool is `bun run allow`. No admin role, kill switch, ban, token revocation (JWTs last 30 days), broadcast, state edit, spend cap or daily cap. No staging stack, no backup script, no restore drill.
@@ -101,13 +101,21 @@ The first-share offers, default race and calling patrons come from the seeded cr
 
 **Goal:** Content reaches a running world as a versioned, reviewable, reversible release.
 
-- [ ] A release is a built artifact with a version and a content hash, recorded in a `content_releases` table with who applied it and when.
-- [ ] `content plan <release>` prints a diff against the target world: entities added, changed and retired, and which live player state each change touches. It writes nothing.
+- [x] A release is a built artifact with a version and a content hash, recorded in a `content_releases` table with who applied it and when.
+- [x] `content plan <release>` prints a diff against the target world: entities added, changed and retired, and which live player state each change touches. It writes nothing.
 - [ ] Applying a release needs no image build and no process restart. Server, agent and worker pick it up at a session boundary; live sessions finish on the release they started with.
 - [ ] Retiring an entity is explicit. Players holding or standing in a retired entity are handled by a stated rule, never silently.
-- [ ] Quest progress is keyed by stage id. Editing a live quest cannot shift a player in progress.
-- [ ] Applying a release never overwrites world state (`npc_state`, `god_agent_state`, merchant shelves, node quantities).
-- [ ] Every session record carries the content version and code version it ran on.
+- [x] Quest progress is keyed by stage id. Editing a live quest cannot shift a player in progress.
+  When an edit puts an unplayed stage behind a player, the author must mark it `when_passed: "play"` or `"skip"`. Play stages follow the player's current stage in authored order, ahead of the rest of their path. Skip leaves the stage out of that player's path.
+  The current mark governs at the next read, including when an author changes a skipped stage to play during a detour. During a detour, a stage counts as passed until it lies beyond the stage the player left. A stage moved ahead is played in normal order. New players follow authored order.
+  A reseed refuses unanswered edits and removal of an active player's current stage or the stage they left for a detour, with a count for each affected stage. Removing a decision or option that a player chose is also refused, including on completed quests. An unmarked stage already behind a late joiner does not block a reseed.
+- [x] Applying a release never overwrites world state (`npc_state`, merchant shelves, node quantities, and the runtime `god_agent_state` table that M11.6 creates).
+  Production seeds initialize missing NPC state rows, preserve existing NPC rows and gathering-node quantity and discovery, and apply authored edits to other node fields.
+  Reseeding prunes shelf entries removed from the active stock pool and preserves retained quantities and the merchant purse. Local fixture seeds reset NPC and gathering-node state.
+  The seeder writes authored god data to `gods`. M11.6 will create the runtime `god_agent_state` table outside the seeder's tables.
+- [x] Every session record carries the content version and code version it ran on.
+  Summary rows record the content release at session start and at save, along with the agent's code version.
+  A session that dies before its summary or is left during creation or onboarding has no row. M17.5's play ledger will give every session a row and carry these columns.
 - [ ] The previous release can be re-applied as a rollback, exercised against a world with live player state.
 
 **Measure:** unchecked boxes in this milestone.

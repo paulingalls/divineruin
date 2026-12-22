@@ -3,12 +3,12 @@
 import json
 from collections.abc import Callable
 from copy import deepcopy
-from pathlib import Path
 
 import pytest
 from acceptance import test_architect_reentry, test_choir_fight
 from acceptance.choir_harness import HOME, ability, defend, move
 from acceptance.combat_harness_helpers import declare, fresh_session
+from acceptance.migration_fixtures import run_migration
 from acceptance.test_architect_fight import WORKS, reopen
 from acceptance.test_architect_fight import enter as enter_architect
 from acceptance.test_choir_fight import finish_round
@@ -87,11 +87,6 @@ def historical_combat(saved: dict, convert: Callable[[dict], None] = historical_
         for participant in image["participants"]:
             convert(participant)
     return old
-
-
-async def run_migration(pool, filename: str) -> None:
-    path = Path(__file__).resolve().parents[4] / "scripts/migrations" / filename
-    await pool.execute(path.read_text())
 
 
 async def migrate(pool) -> None:

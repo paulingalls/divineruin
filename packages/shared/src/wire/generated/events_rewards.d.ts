@@ -115,6 +115,16 @@ export interface QuestUpdated {
   stage_name?: string;
   target_location_id?: string;
   new_stage?: number;
+  members?: {
+    [k: string]:
+      | {
+          stage_id: string;
+          objective: string;
+        }
+      | {
+          completed: true;
+        };
+  };
   completed?: boolean;
   [k: string]: unknown;
 }

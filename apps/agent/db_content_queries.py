@@ -159,19 +159,21 @@ async def search_lore(keyword: str, limit: int = 5) -> list[dict]:
     return [json.loads(row["data"]) for row in rows]
 
 
-async def get_quest(quest_id: str) -> dict | None:
+async def get_quest(quest_id: str, *, uncached_conn: asyncpg.Connection | None = None) -> dict | None:
     cache_key = f"quest:{quest_id}"
-    cached = await db._cache_get(cache_key)
-    if cached is not None:
-        return json.loads(cached)
+    if uncached_conn is None:
+        cached = await db._cache_get(cache_key)
+        if cached is not None:
+            return json.loads(cached)
 
-    pool = await db.get_pool()
-    row = await pool.fetchrow("SELECT data FROM quests WHERE id = $1", quest_id)
+    conn = uncached_conn or await db.get_pool()
+    row = await conn.fetchrow("SELECT data FROM quests WHERE id = $1", quest_id)
     if row is None:
         return None
 
     data = json.loads(row["data"])
-    await db._cache_set(cache_key, json.dumps(data))
+    if uncached_conn is None:
+        await db._cache_set(cache_key, json.dumps(data))
     return data
 
 

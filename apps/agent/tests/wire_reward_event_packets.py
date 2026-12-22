@@ -13,6 +13,7 @@ from acceptance.merchant_harness import EBB, EXCHANGE, fund_merchant, merchant_s
 from aethos_clock_fixture import fixed_clock
 from catalog_fixtures import install_session_catalogs, install_test_catalogs
 from livekit.agents import Agent, AgentSession
+from quest_fixtures import stored_quest_progress
 from sample_fixtures import make_mock_room
 
 import db
@@ -184,7 +185,10 @@ async def victory_and_quest() -> dict:
         assert tier["old_tier"] == skill["advancement"]["old_tier"] == "untrained"
         assert tier["new_tier"] == skill["advancement"]["new_tier"] == "trained"
 
-        await db_mutations.set_player_quest(hero, QUEST, {"current_stage": 6, "quest_name": "The Lamp Rounds"})
+        await db_mutations.set_player_quest(
+            hero, QUEST, await stored_quest_progress(QUEST, 6, quest_name="The Lamp Rounds")
+        )
+        await db_mutations.set_player_quest(guest, QUEST, await stored_quest_progress(QUEST, 0))
         active = await walk.command("update_quest", {"quest_id": QUEST, "new_stage_id": 7})
         done = await walk.command("update_quest", {"quest_id": QUEST, "new_stage_id": 8})
         quest = room_rewards(room)[before:]

@@ -217,6 +217,8 @@ async def exercise_artifact_choice(run, clock, companion_id):
     arrival = await run.command("move_player", {"destination_id": "greyvale_ruins_inner"})
     (reveal,) = arrival["quest_updates"]
     assert reveal["new_stage"] == 6 and "companion" not in reveal["objective"].lower()
+    await until(lambda: run.packets(E.QUEST_UPDATED)[-1]["new_stage"] == 6)
+    assert run.packets(E.QUEST_UPDATED)[-1]["members"][run.player_id]["objective"] == reveal["objective"]
     await until(lambda: 'option_id="keep_artifact"' in run.session.current_agent.instructions)
     assert 'option_id="show_companion"' not in run.session.current_agent.instructions
     assert "The Greyvale Anomaly: Decide what to do with the artifact." in run.session.current_agent.instructions

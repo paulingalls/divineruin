@@ -151,14 +151,14 @@ class FirstBloodWalk(ArcWalk):
             async with self.pool.acquire() as acquired:
                 conn = cast(asyncpg.Connection, acquired)
                 marker = await db_quest_queries.get_player_quest(self.player, QUEST, conn=conn)
-                assert marker is not None and marker["current_stage"] == 3
+                assert marker is not None and marker["stage_id"] == "stage_4_the_ruins"
                 player = await db_queries.get_player(self.player, conn=conn)
                 assert player is not None and player["xp"] == self.initial_xp + self.combat_xp + 150
         self.events.append(event)
 
     async def rewarded(self, result):
         marker = await db_quest_queries.get_player_quest(self.player, QUEST)
-        assert marker is not None and marker["current_stage"] == 3
+        assert marker is not None and marker["stage_id"] == "stage_4_the_ruins"
         player = await db_queries.get_player(self.player)
         assert player is not None
         assert player["xp"] == self.initial_xp + self.combat_xp + 150

@@ -14,6 +14,7 @@ from aethos_clock_fixture import fixed_clock
 from catalog_fixtures import install_session_catalogs, install_test_catalogs
 from livekit.agents import RunContext
 from pack_files import town_location
+from quest_fixtures import stored_quest_progress
 from sample_fixtures import make_mock_room
 
 import db
@@ -60,7 +61,7 @@ async def seeded_session_inits() -> AsyncIterator[dict[str, dict]]:
             await credit_player_gold(caster, 0.1, source="wire_fixture", conn=conn)
         await db_mutations.add_inventory_item(caster, "shortsword_basic", 1, tainted=False)
         await db_mutations.upsert_map_progress(caster, location, [])
-        await db_mutations.set_player_quest(caster, "fixture_bell", {"current_stage": 0})
+        await db_mutations.set_player_quest(caster, "fixture_bell", await stored_quest_progress("fixture_bell", 0))
         with fixed_clock(21):
             night = await get_session_init_payload(caster)
         yield {

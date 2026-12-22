@@ -9,6 +9,7 @@ import pytest
 from acceptance.combat_harness_helpers import set_favor
 from acceptance.lost_scout_harness import ENTRANCE, HALL, INNER, REPORT, SCOUT, TOKEN, ScoutHarness
 from pack_files import pack_file
+from quest_fixtures import stored_quest_progress
 from sample_fixtures import published_payloads
 
 import db
@@ -88,7 +89,7 @@ async def test_token_and_optional_offer(scout, rolls):
     await scout.pool.execute(
         "INSERT INTO player_quests (player_id,quest_id,data) VALUES ($1,'greyvale_anomaly',$2::jsonb)",
         pid,
-        json.dumps({"current_stage": 6, "status": "active"}),
+        json.dumps(await stored_quest_progress("greyvale_anomaly", 6, conn=scout.pool, status="active")),
     )
     quest_before = await scout.pool.fetchval(quest_row, pid)
     before_inventory = await scout.pool.fetch("SELECT item_id, data FROM player_inventory WHERE player_id=$1", pid)

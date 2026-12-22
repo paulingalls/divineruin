@@ -4,6 +4,7 @@ import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from quest_fixtures import quest_progress
 from sample_fixtures import mock_txn
 
 from quest_tools import _update_quest_impl
@@ -255,7 +256,7 @@ class TestUpdateQuestSceneRegionChange:
             }
         )
         mock_queries = MagicMock()
-        mock_queries.get_player_quest = AsyncMock(return_value={"current_stage": 0})
+        mock_queries.get_player_quest = AsyncMock(return_value=quest_progress(quest["stages"], 0))
         mock_mutations = MagicMock()
         mock_mutations.set_player_quest = AsyncMock()
 
@@ -295,7 +296,7 @@ class TestUpdateQuestSceneRegionChange:
         mock_content.get_quest = AsyncMock(return_value=quest)
         mock_content.get_item = AsyncMock(return_value=None)
         mock_queries = MagicMock()
-        mock_queries.get_player_quest = AsyncMock(return_value={"current_stage": 0})
+        mock_queries.get_player_quest = AsyncMock(return_value=quest_progress(quest["stages"], 0))
         mock_mutations = MagicMock()
         mock_mutations.set_player_quest = AsyncMock()
 

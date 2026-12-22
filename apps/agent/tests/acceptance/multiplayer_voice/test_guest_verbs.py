@@ -13,6 +13,7 @@ from livekit import rtc
 from livekit.agents import Agent, AgentSession, llm
 from livekit.agents.testing import fake_job_context
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
+from quest_fixtures import stored_quest_progress
 from sample_fixtures import FixedRng
 
 import check_resolution
@@ -256,7 +257,9 @@ async def test_guest_verbs_reach_persisted_party_rows(
 
         for player_id in (host, guest):
             await db_mutations.set_player_quest(
-                player_id, "fixture_lamp_rounds", {"current_stage": 7, "quest_name": "The Lamp Rounds"}
+                player_id,
+                "fixture_lamp_rounds",
+                await stored_quest_progress("fixture_lamp_rounds", 7, quest_name="The Lamp Rounds"),
             )
         host_before, guest_before = await _player(pool, host), await _player(pool, guest)
         quest_output = json.loads(await turn(5, generation))
@@ -265,7 +268,6 @@ async def test_guest_verbs_reach_persisted_party_rows(
             quest = await pool.fetchval(
                 "SELECT data FROM player_quests WHERE player_id = $1 AND quest_id = 'fixture_lamp_rounds'", player_id
             )
-            assert json.loads(quest)["current_stage"] == 8
             assert json.loads(quest)["status"] == "completed"
             assert (await _player(pool, player_id))["xp"] == before_player["xp"] + 150
 

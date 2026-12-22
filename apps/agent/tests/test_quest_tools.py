@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from inventory_snapshot_fixture import snapshot_query
 from livekit.agents.llm import ToolError
+from quest_fixtures import quest_progress
 from sample_fixtures import (
     _WARRIOR_MILESTONES,
     GUILD_PLAYER,
@@ -28,9 +29,9 @@ QUEST = {
     "id": "q1",
     "name": "Test Quest",
     "stages": [
-        {"id": 0, "objective": "begin", "on_complete": {"xp": 50}},
-        {"id": 1, "objective": "middle", "on_complete": {"xp": 100}},
-        {"id": 2, "objective": "end", "on_complete": {"xp": 150}},
+        {"id": "s0", "objective": "begin", "on_complete": {"xp": 50}},
+        {"id": "s1", "objective": "middle", "on_complete": {"xp": 100}},
+        {"id": "s2", "objective": "end", "on_complete": {"xp": 150}},
     ],
 }
 
@@ -43,8 +44,8 @@ async def _complete_warrior_quest_stage(level, xp, xp_reward):
         "id": "q1",
         "name": "Test Quest",
         "stages": [
-            {"id": 0, "objective": "begin", "on_complete": {"xp": xp_reward}},
-            {"id": 1, "objective": "next", "on_complete": {}},
+            {"id": "s0", "objective": "begin", "on_complete": {"xp": xp_reward}},
+            {"id": "s1", "objective": "next", "on_complete": {}},
         ],
     }
     player = {**GUILD_PLAYER, "class": "warrior", "level": level, "xp": xp}
@@ -56,7 +57,7 @@ async def _complete_warrior_quest_stage(level, xp, xp_reward):
     queries = MagicMock()
     queries.get_player_inventory = AsyncMock(return_value=[])
     queries.get_inventory_snapshot = snapshot_query([])
-    queries.get_player_quest = AsyncMock(return_value={"current_stage": 0})
+    queries.get_player_quest = AsyncMock(return_value=quest_progress(quest["stages"], 0))
     queries.get_player = AsyncMock(return_value=player)
     mutations = MagicMock()
     mutations.set_player_quest = AsyncMock()
@@ -96,7 +97,7 @@ async def test_quest_level_up_payload_carries_archetype_hp_gains():
     queries = MagicMock()
     queries.get_player_inventory = AsyncMock(return_value=[])
     queries.get_inventory_snapshot = snapshot_query([])
-    queries.get_player_quest = AsyncMock(return_value={"current_stage": 1})
+    queries.get_player_quest = AsyncMock(return_value=quest_progress(QUEST["stages"], 1))
     queries.get_player = AsyncMock(return_value=player)
     mutations = MagicMock()
     mutations.set_player_quest = AsyncMock()
@@ -160,8 +161,8 @@ _COMPLETION_QUEST = {
     "id": "cq",
     "name": "Completion Quest",
     "stages": [
-        {"id": 0, "objective": "start", "on_complete": {}},
-        {"id": 1, "objective": "finish", "on_complete": {"rewards": [{"item": "prize", "quantity": 1}]}},
+        {"id": "s0", "objective": "start", "on_complete": {}},
+        {"id": "s1", "objective": "finish", "on_complete": {"rewards": [{"item": "prize", "quantity": 1}]}},
     ],
 }
 
@@ -176,7 +177,7 @@ def _completion_mocks(current_stage: int):
     queries = MagicMock()
     queries.get_player_inventory = AsyncMock(return_value=[])
     queries.get_inventory_snapshot = snapshot_query([])
-    queries.get_player_quest = AsyncMock(return_value={"current_stage": current_stage})
+    queries.get_player_quest = AsyncMock(return_value=quest_progress(_COMPLETION_QUEST["stages"], current_stage))
     queries.get_player = AsyncMock(return_value=GUILD_PLAYER)
     mutations = MagicMock()
     mutations.set_player_quest = AsyncMock()
@@ -219,7 +220,7 @@ async def test_completion_writes_status_completed():
     )
     data = mutations.set_player_quest.await_args.args[2]
     assert data["status"] == "completed"
-    assert data["current_stage"] == 2
+    assert data["completed_stages"] == ["s0", "s1"]
 
 
 @pytest.mark.asyncio

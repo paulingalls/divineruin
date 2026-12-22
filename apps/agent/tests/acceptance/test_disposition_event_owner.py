@@ -9,6 +9,7 @@ from acceptance.disposition_event_assertions import assert_named_disposition, li
 from acceptance.greyvale_finish_line import start_warm
 from acceptance.quest_decision_walk import DecisionWalk, command, decision_walk
 from acceptance.seeds import seed_player
+from quest_fixtures import stored_quest_progress
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
 import db
@@ -101,6 +102,7 @@ def test_stage_effect_publishes_the_acting_guests_disposition(harness, target: s
                     "name": "Report to Torin",
                     "stages": [
                         {
+                            "id": "report",
                             "objective": "Report to Torin",
                             "completion_conditions": {"type": "npc_interaction", "npc": TORIN, "topic": "scouts"},
                             "on_complete": {"world_effects": [f"{target}_disposition +1"]},
@@ -117,7 +119,7 @@ def test_stage_effect_publishes_the_acting_guests_disposition(harness, target: s
 
         harness.stack.callback(lambda: harness.run_sync(cleanup()))
         await arc.quest_row(arc.quest)
-        await db_mutations.set_player_quest(guest, arc.quest, {"current_stage": 0})
+        await db_mutations.set_player_quest(guest, arc.quest, await stored_quest_progress(arc.quest, 0))
         await db_mutations.set_npc_disposition(target, arc.player, "neutral", "setup")
         await db_mutations.set_npc_disposition(target, guest, "hostile", "setup")
 

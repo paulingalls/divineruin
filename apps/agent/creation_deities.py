@@ -2,7 +2,7 @@
 
 Roster is sourced from `gods.json` per ADR 0001.
 The Unbound Path (`id="none"`) is synthesized here because it is the absence
-of a patron, not one of them, and does not seed the `god_agent_state` table.
+of a patron, not one of them, and does not seed the `gods` table.
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ def parse_deities(entries: list[dict]) -> dict[str, DeityData]:
         if entry["god_id"] == UNBOUND_ID:
             raise ValueError(
                 f"gods.json must not contain god_id={UNBOUND_ID!r} — Unbound "
-                "is synthesized in creation_deities and must not seed god_agent_state "
+                "is synthesized in creation_deities and must not seed gods "
                 "(see ADR 0001)"
             )
     deities: dict[str, DeityData] = {
@@ -86,5 +86,5 @@ DEITIES: dict[str, DeityData] = {}
 
 def get_deities() -> dict[str, DeityData]:
     if not DEITIES:
-        raise RuntimeError("god_agent_state catalog is not loaded")
+        raise RuntimeError("gods catalog is not loaded")
     return DEITIES

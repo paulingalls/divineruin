@@ -245,7 +245,7 @@ async def test_session_end_recap_survives_host_close_task():
             session.emit("close", CloseEvent(reason=CloseReason.JOB_SHUTDOWN))
             assert sd.session_end_task is not None
             await sd.session_end_task
-    save.assert_awaited_once_with("host", sd.session_id, summary)
+    save.assert_awaited_once_with("host", sd.session_id, summary, versions=sd.versions)
     assert len([e for e in sd.event_bus.drain() if e.event_type == E.SESSION_END]) == 1
 
 

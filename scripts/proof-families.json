@@ -238,7 +238,7 @@
     "name": "world",
     "tests": [
       "apps/agent/tests/acceptance/test_family_location_facts\\.py",
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:deep_ashmark|location_recommended_level_guard|exploration_collapse|first_episode_settlement|greyvale_arc_walk|lost_scout(?:_atomicity)?|journal_atomicity|quest_decision_atomicity|m15_deescalation_scene_capstone|m46b_.*|m62_settlement_capstone|reputation_writer_stance|terrain_commands)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:deep_ashmark|location_recommended_level_guard|exploration_collapse|first_episode_settlement|greyvale_arc_walk|lost_scout(?:_atomicity)?|journal_atomicity|quest_decision_atomicity|quest_stage_identity|quest_live_edit|m15_deescalation_scene_capstone|m46b_.*|m62_settlement_capstone|reputation_writer_stance|terrain_commands)\\.py"
     ],
     "owns": [
       "apps/agent/(?:world[^/]*|region[^/]*|terrain[^/]*|explor[^/]*|settlement[^/]*|reputation[^/]*|npc[^/]*|location[^/]*|travel[^/]*|social[^/]*|lost_scout_[^/]*|check_discovery|choice_tools|combat_init|combat_resolve_phase|combat_end|movement_tools|query_tools|scene_tools)\\.py"
@@ -284,7 +284,7 @@
   {
     "name": "sessions",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:first_episode(?:_atomicity|_reentry)?|m35_session_persistence_capstone|m83_patrons_playable_capstone|player_session_persistence|rest_.*|hollowed_(?:progression|wis_drain)|fresh_recap|leave_summary|guidance_ladder|companion_(?:refusal|reinvitation)(?:_guards)?|session_clock|session_limits|session_room_ownership|session_outcome_guards)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:first_episode(?:_atomicity|_reentry)?|m35_session_persistence_capstone|m83_patrons_playable_capstone|player_session_persistence|rest_.*|hollowed_(?:progression|wis_drain)|fresh_recap|leave_summary|guidance_ladder|companion_(?:refusal|reinvitation)(?:_guards)?|session_clock|session_limits|session_versions|session_room_ownership|session_outcome_guards)\\.py"
     ],
     "owns": [
       "apps/agent/(?:creation[^/]*|onboarding[^/]*|session[^/]*|participant[^/]*|rest[^/]*|hollowed_(?:hallucinations|progression)|first_episode[^/]*|character_creation[^/]*)\\.py"
@@ -415,10 +415,10 @@
   {
     "name": "catalog-seeding",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:catalog_runtime_admission|ward_source_runtime_admission|epoch_guard|combat_sound_collision|content_catalog_endpoint|encounter_templates_surface_entry|creature_catalog(?:_admission)?|creature_terrains|fixture_pack|pack_selection|merchant_stock_reseed|quest_hints_seed|pack_(?:prompt|voice)_session|seed_atomic|seed_reseed_rollback|seed_production_atomic|seed_voice_replacement|seed_content_cache|traveling_merchant_seed)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:catalog_runtime_admission|ward_source_runtime_admission|epoch_guard|content_release|content_plan|combat_sound_collision|content_catalog_endpoint|encounter_templates_surface_entry|creature_catalog(?:_admission)?|creature_terrains|fixture_pack|pack_selection|merchant_stock_reseed|quest_hints_seed|pack_(?:prompt|voice)_session|seed_atomic|seed_reseed_rollback|seed_production_atomic|seed_voice_replacement|seed_content_cache|traveling_merchant_seed)\\.py"
     ],
     "owns": [
-      "scripts/(?:seed[^/]*|catalog[^/]*)\\.py",
+      "scripts/(?:seed[^/]*|catalog[^/]*|content_plan[^/]*)\\.py",
       "apps/agent/(?:catalog[^/]*|creature[^/]*|merchant_stock_reseed|production_preflight|prompt_world|_gods_content|voices)\\.py"
     ],
     "reads": [

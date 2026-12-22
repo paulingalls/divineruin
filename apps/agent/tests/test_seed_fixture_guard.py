@@ -21,6 +21,9 @@ def set_seed_env(monkeypatch: pytest.MonkeyPatch, host: str, mode: str | None) -
         monkeypatch.delenv("SEED_PRODUCTION", raising=False)
     else:
         monkeypatch.setenv("SEED_PRODUCTION", mode)
+    if mode == "1":
+        monkeypatch.setenv("RELEASE_VERSION", "test-release")
+        monkeypatch.setenv("CONTENT_APPLIED_BY", "test@localhost")
     return database_url
 
 

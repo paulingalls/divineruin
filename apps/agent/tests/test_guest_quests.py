@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from inventory_snapshot_fixture import inventory_item, snapshot_query
 from livekit.agents.llm import ToolError
+from quest_fixtures import quest_progress
 from sample_fixtures import GUILD_PLAYER, make_context, make_db_mod, make_mock_room
 
 from quest_tools import _update_quest_impl
@@ -23,7 +24,11 @@ async def named_recap(sd, player_id):
 def quest_case(stages, progress=None):
     ctx = make_context(room=make_mock_room(), party_member_ids=["player_2"])
     db_mod, conn = make_db_mod()
-    rows = {pid: {"current_stage": stage} for pid, stage in (progress or {}).items()}
+    stages = [{"id": f"s{index}", **stage} for index, stage in enumerate(stages)]
+    rows = {
+        pid: quest_progress(stages, stage, **({"status": "completed"} if stage == len(stages) else {}))
+        for pid, stage in (progress or {}).items()
+    }
     quest = {"name": "Guest Quest", "stages": stages}
     content = MagicMock(get_quest=AsyncMock(return_value=quest), get_item=AsyncMock(return_value=None))
     queries = MagicMock(
@@ -70,7 +75,7 @@ async def test_guest_advances_after_host_rewardless_stage():
     with case[0].userdata._bind_authenticated_actor("player_2", 1, lambda *_: None):
         result = await advance(case, 2)
     assert result["completed"]
-    assert case[3]["player_1"]["current_stage"] == 2
+    assert case[3]["player_1"]["status"] == "completed"
     assert "player_2" not in case[3]
 
 

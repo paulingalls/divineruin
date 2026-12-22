@@ -171,7 +171,7 @@ async def test_party_quest_favor_publishes_each_committed_recipient(dev_db_pool)
             return_value={
                 "id": "native_patron_quest",
                 "name": "Favor",
-                "stages": [{"id": 0, "on_complete": {"favor": 2}}, {"id": 1, "on_complete": {}}],
+                "stages": [{"id": "favor", "on_complete": {"favor": 2}}, {"id": "next", "on_complete": {}}],
             }
         )
         # Quest authoring is owned; the transaction, award and delivery use production implementations.

@@ -51,13 +51,13 @@ All runtime config flows through environment variables. `.env.example` covers lo
 
 With `NODE_ENV=production`, the server validates configuration once before route imports or I/O. It reports every absent, empty or whitespace-only required value together: `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `INTERNAL_SECRET`, `CORS_ORIGIN`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `MEDIA_DIR`. It refuses `EMAIL_TRANSPORT=mock` even with a key. Media must also be absolute and writable. The image start command forces production; development transport selection remains unchanged.
 
-The agent validates voice/session dependencies eagerly; production agent and worker also validate their server, database, cache, internal secret, Anthropic and Inworld dependencies before registration or polling. `ANTHROPIC_API_KEY` remains required independently of `GAMEPLAY_LLM` for background work. The default gameplay provider is `openai-luna` (`OPENAI_API_KEY`); `anthropic` is the explicit rollback. Compose supplies `AGENT_ENV`, `SERVER_URL`, `MEDIA_DIR` and migrate's `SEED_PRODUCTION`. Mobile's `EXPO_PUBLIC_API_URL` is a separate build input.
+The agent validates voice/session dependencies eagerly; production agent and worker also validate their server, database, cache, internal secret, Anthropic and Inworld dependencies before registration or polling. They also refuse a database with no `content_releases` row. `ANTHROPIC_API_KEY` remains required independently of `GAMEPLAY_LLM` for background work. The default gameplay provider is `openai-luna` (`OPENAI_API_KEY`); `anthropic` is the explicit rollback. Compose supplies `AGENT_ENV`, `SERVER_URL`, `MEDIA_DIR` and migrate's `SEED_PRODUCTION`. Mobile's `EXPO_PUBLIC_API_URL` is a separate build input.
 
 ## Deploy checklist
 
 - Copy `deploy/env.production.example` to a private operator file, restrict it with `chmod 600`, and fill the active assignments. Leave optional/defaulted declarations commented unless intentionally overriding them.
 - Provision the managed Postgres, Valkey and LiveKit services. Verify the Resend sender domain for `RESEND_FROM_EMAIL` (default `auth@divineruin.com`); provide a real `RESEND_API_KEY`.
-- Set shell inputs and deploy: `DEPLOY_ENV_FILE=/absolute/private/production.env DEPLOY_HTTP_PORT=3001 COMPOSE_PROJECT_NAME=divineruin bash scripts/deploy-up.sh`. These three inputs control the deploy script/Compose interpolation; putting them inside the operator env file has no effect. The port is loopback-bound; expose it through the deployment's HTTPS proxy.
+- Set shell inputs and deploy: `DEPLOY_ENV_FILE=/absolute/private/production.env DEPLOY_HTTP_PORT=3001 COMPOSE_PROJECT_NAME=divineruin bash scripts/deploy-up.sh`. These three inputs control the deploy script/Compose interpolation; putting them inside the operator env file has no effect. The port is loopback-bound. Expose it through the deployment's HTTPS proxy. The script stamps the migrate, server and agent images once with `git describe --tags --always --dirty` and passes the invoking `$(id -un)@$(hostname -s)` to migrate.
 - Confirm server health and agent/worker startup. Build the mobile client with the public HTTPS `EXPO_PUBLIC_API_URL`.
 - After migration, allow each friend with `bun --env-file=/absolute/private/production.env run allow 'Friend@Example.com'`; remove access to subsequent sign-ins with `bun --env-file=/absolute/private/production.env run allow --remove 'Friend@Example.com'`. The private operator file's `DATABASE_URL` selects production. Keep that file private.
 - On the deployed stack, perform the first real sign-in: request a code, receive the actual Resend email, and successfully verify the code. Record the deployment date and result in the operator's deployment record. Local smoke uses placeholder keys and seeded verification codes; it does not send email or certify provider delivery.
@@ -65,8 +65,32 @@ The agent validates voice/session dependencies eagerly; production agent and wor
 ## Migrations & seed on deploy
 
 - **Schema:** `bun run scripts/migrate.ts` runs against the managed Postgres `DATABASE_URL` as a deploy step (before the new container takes traffic).
-- **Content seed:** `scripts/seed_content.py` loads catalogs from the pack selected by `GAME_PACK_DIR` into the content tables. Strict loaders fail-loud on malformed content, so a bad seed fails the deploy rather than booting a half-populated DB.
-- Both are idempotent against an already-migrated/seeded cluster.
+- **Build:** `RELEASE_VERSION=<version> uv run --project scripts python scripts/content_release.py build --out <file>` checks the selected pack and writes its version, hash and catalogs. The migrate image builds `/app/content-release.json` with its image version.
+- **Plan.** Build the migrate image for the release you intend to preview. Then run the planner against the world selected by the private env file. Pass the Python command explicitly to override the service's default migration and seed.
+
+  ```sh
+  export DEPLOY_ENV_FILE=/absolute/private/production.env COMPOSE_PROJECT_NAME=divineruin
+  export RELEASE_VERSION="$(git describe --tags --always --dirty)"
+  docker compose -f deploy/compose.yml build migrate
+  docker compose -f deploy/compose.yml run --rm --no-deps migrate scripts/.venv/bin/python scripts/content_release.py plan /app/content-release.json
+  ```
+
+  To preview an external artifact, mount it read-only and pass its container path.
+
+  ```sh
+  docker compose -f deploy/compose.yml run --rm --no-deps \
+    -v /absolute/private/candidate.json:/app/candidate.json:ro \
+    migrate scripts/.venv/bin/python scripts/content_release.py plan /app/candidate.json
+  ```
+
+  The planner takes one read-only snapshot. A retirement marked `delete` is part of the proposed seed. `absent, kept` means the row remains in the world. A cascade line counts the player rows PostgreSQL would remove if the entity were deleted. The seed separately prunes merchant shelves and stamps player projections.
+
+  A complete report exits zero. Read the refusals before applying. The report includes refusals for blocked quest edits, calendar changes, fixture player ids and projected catalog validation errors. The quest section counts how many players will play or skip stages that now lie behind them. A refusal makes the printed changes conditional because the production seed would write nothing. Invalid artifacts, missing release records schema and failed reads exit nonzero.
+
+  Player references come from durable fields with known writers. This includes resolved activities awaiting collection, unfinished training and unexpired rentals. Composed flag keys, nested option ids, session-scoped state, history rows, prose and copied names are outside the report.
+
+- **Apply:** The seed uses a release selected by `CONTENT_RELEASE` if set. Otherwise an explicit `GAME_PACK_DIR` in the migrate container builds from that pack. The default deploy uses the image artifact. Outside the image, a seed with no artifact builds from the selected pack. Every production seed, including a manual `SEED_PRODUCTION=1 bun run seed`, requires `RELEASE_VERSION` and `CONTENT_APPLIED_BY`. Local seeds default to version `dev` and operator `local`.
+- **Record:** After the last validation, the seed appends the applied artifact's version and hash, the operator and the database time to `content_releases` in the same transaction as the content. Applying the same release again leaves the content as it was and appends another receipt. Validation or a receipt write failure rolls back the apply. Cache invalidation runs after commit, so a cache failure blocks the deploy from restarting readers and the content and receipt stay committed.
 
 ## Asset storage
 

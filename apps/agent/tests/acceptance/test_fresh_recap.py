@@ -15,6 +15,7 @@ import db_mutations
 import db_quest_queries
 import session_outcome
 from session_end import run_guest_departure
+from session_versions import SessionVersions
 
 STALE = "Stale gulls cried."
 FRESH = "Fresh bells rang."
@@ -28,7 +29,7 @@ async def outcome(pid):
 
 async def seed(pid, state, sid="older", *, row=True):
     if row:
-        await db_mutations.save_session_summary(pid, sid, {"summary": STALE})
+        await db_mutations.save_session_summary(pid, sid, {"summary": STALE}, versions=SessionVersions())
     redis = await db.get_redis()
     if state:
         await redis.set(f"session_outcome:{pid}", json.dumps({"session_id": sid, "state": state}), ex=7200)
@@ -58,10 +59,10 @@ async def overlapping(server, caplog, failure):
                     raise RuntimeError("injected generation failure")
             return await generate(state, *args, **kwargs)
 
-        async def saving(player, sid, payload):
+        async def saving(player, sid, payload, **kwargs):
             if sid == sd.session_id and failure == "save":
                 raise RuntimeError("injected save failure")
-            await save(player, sid, payload)
+            await save(player, sid, payload, **kwargs)
             saved.append(sid)
 
         async def completion(player, sid, state, **kwargs):
@@ -183,7 +184,9 @@ async def compatibility(server, caplog):
             pid = await harness.player(location=location)
             await seed(pid, "saved" if state in ("mismatch", "missing") else state, row=history)
             if state == "mismatch":
-                await db_mutations.save_session_summary(pid, "different", {"summary": STALE, "session_id": "older"})
+                await db_mutations.save_session_summary(
+                    pid, "different", {"summary": STALE, "session_id": "older"}, versions=SessionVersions()
+                )
             caplog.clear()
             with patch("session_outcome.asyncio.sleep", wraps=asyncio.sleep) as sleep:
                 job = await harness.start(pid)

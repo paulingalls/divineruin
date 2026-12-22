@@ -82,5 +82,5 @@ async def load_creation_offer() -> None:
         raise ContentSchemaError("creation_offer.json: creation_offer: /: required row is missing")
     races = await fetch_catalog("SELECT id, data FROM racial_resonance_bonuses")
     classes = await fetch_catalog("SELECT id, data FROM archetypes")
-    gods = await fetch_catalog("SELECT god_id AS id, data FROM god_agent_state")
+    gods = await fetch_catalog("SELECT god_id AS id, data FROM gods")
     install_creation_offer(admit_creation_offer(rows["creation_offer"], races, classes, gods))

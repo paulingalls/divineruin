@@ -9,6 +9,7 @@ from speech_handles import completed_handle
 from agent import _extract_player_id
 from base_agent import TTS_NUM_CHANNELS, TTS_SAMPLE_RATE, BaseGameAgent, _silence
 from exploration_agent import ExplorationAgent
+from session_versions import SessionVersions
 
 
 class _TestAgent(BaseGameAgent):
@@ -203,6 +204,7 @@ class TestDMSession:
                 MockSD.assert_called_once_with(
                     player_id="player_1",
                     session_id="isolated-session",
+                    versions=SessionVersions(),
                     location_id="accord_guild_hall",
                     room=mock_ctx.room,
                     patron_id="none",

@@ -8,6 +8,7 @@ from acceptance._capstone_helpers import _d20
 from acceptance.first_episode_harness import episode, until
 from acceptance.rider_walk import requested
 from livekit.agents import llm
+from quest_fixtures import stored_quest_progress
 
 import db
 import db_content_queries
@@ -71,7 +72,9 @@ async def reentry_and_defeat(server, tmp_path):
                 await db_mutations.set_player_flag(pid, "first_episode", receipt)
             await db_mutations.set_player_flag(pid, "onboarding_beat", onboarding)
             if active_quest:
-                await db_mutations.set_player_quest(pid, "greyvale_anomaly", {"current_stage": 0, "status": "active"})
+                await db_mutations.set_player_quest(
+                    pid, "greyvale_anomaly", await stored_quest_progress("greyvale_anomaly", 0, status="active")
+                )
             else:
                 await pool.execute("DELETE FROM player_quests WHERE player_id=$1", pid)
             await reenter(run)
@@ -123,7 +126,7 @@ async def reentry_and_defeat(server, tmp_path):
         assert saved["flags"]["first_episode"] == "complete"
         quest = await db_quest_queries.get_player_quest(pid, "greyvale_anomaly")
         assert quest is not None
-        assert quest["current_stage"] == 0
+        assert quest["stage_id"] == "stage_1_investigate"
         fragments = [i for i in await db_queries.get_player_inventory(pid) if i["id"] == "greyvale_veil_fragment"]
         assert len(fragments) == 1 and fragments[0]["slot_info"]["quantity"] == 1
         background = sd.background

@@ -49,7 +49,7 @@ async def assert_settled(ctx, *, stage=0):
     assert player["flags"]["first_episode"] == "complete"
     quest = await db_quest_queries.get_player_quest(pid, "greyvale_anomaly")
     assert quest is not None
-    assert quest.get("status", "active") == "active" and quest["current_stage"] == stage
+    assert quest.get("status", "active") == "active" and len(quest["completed_stages"]) == stage
     pool = await db.get_pool()
     rows = await pool.fetch(
         "SELECT data, tainted FROM player_inventory WHERE player_id=$1 AND item_id='greyvale_veil_fragment'", pid

@@ -21,6 +21,7 @@ from content_check import (
     load_tree,
     validate_rows,
 )
+from content_release import selected_release
 from content_world_rows import WORLD_SCHEMAS
 from game_pack import game_pack_dir
 
@@ -28,6 +29,7 @@ from _gods_content import install_gods, parse_engine_implementations
 from db_transactions import write_transaction
 from merchant_stock_reseed import drop_stale_merchant_stock
 from player_projections import stamp_player_projections
+from quest_stage_reseed import PassedStageEdit, lock_quest_progress, passed_stage_edits, quest_stage_refusal
 from world_schema import ContentSchemaError
 
 TABLE_MAP = {
@@ -51,7 +53,7 @@ TABLE_MAP = {
     "encounter_templates.json": "encounter_templates",
     "loot_tables.json": "loot_tables",
     "events.json": "events",
-    "gods.json": "god_agent_state",
+    "gods.json": "gods",
     "ability_modules.json": "ability_modules",
     "scene_encounters.json": "scene_encounters",
     "encounter_families.json": "encounter_families",
@@ -94,6 +96,7 @@ PK_COLUMN = {
 MUTABLE_SEED_TABLES = frozenset({"players", "npc_state", "player_map_progress"})
 GATHERING_STATE_KEYS = ("quantity", "discovered")
 
+OBSOLETE_SEED_IDS = {"inventory_pools": ("market_general", "grimjaw_weapons", "millhaven_supplies")}
 REPLACE_SEED_TABLES = frozenset({"action_sounds", "combat_sounds", "regions", "cultures", "voice_registry"})
 
 UPSERT_SQL = """
@@ -104,15 +107,33 @@ UPSERT_SQL = """
 """
 
 
+def catalog_is_skipped(table: str, *, catalog_only: bool = False) -> bool:
+    return table == "players" or (catalog_only and table in MUTABLE_SEED_TABLES)
+
+
+def catalog_replaces(table: str, *, authored: bool) -> bool:
+    return authored and table in REPLACE_SEED_TABLES
+
+
+def catalog_insert_only(table: str, production: bool) -> bool:
+    return production and table == "npc_state"
+
+
+def catalog_update_data(table: str, production: bool, stored: str, incoming: str) -> str:
+    if production and table == "gathering_nodes":
+        state = ", ".join(f"'{key}', {stored}->'{key}'" for key in GATHERING_STATE_KEYS)
+        return f"{incoming} || jsonb_build_object({state})"
+    return incoming
+
+
 def upsert_query(table: str, production: bool = False) -> str:
     if not re.match(r"^[a-z_]+$", table):
         raise ValueError(f"Invalid table name: {table}")
     pk_col = PK_COLUMN.get(table, "id")
-    data = "EXCLUDED.data"
+    if catalog_insert_only(table, production):
+        return f"INSERT INTO {table} ({pk_col}, data) VALUES ($1, $2::jsonb) ON CONFLICT ({pk_col}) DO NOTHING"
     stored = f"{table}.data"
-    if production and table == "gathering_nodes":
-        state = ", ".join(f"'{key}', gathering_nodes.data->'{key}'" for key in GATHERING_STATE_KEYS)
-        data += f" || jsonb_build_object({state})"
+    data = catalog_update_data(table, production, stored, "EXCLUDED.data")
     expected = data
     if table == "players":
         stored += (
@@ -175,8 +196,12 @@ def catalog_rows(snapshot: Snapshot, filename: str, table: str) -> list[tuple[st
     return rows
 
 
-def checked_snapshot() -> Snapshot:
-    snapshot, errors, notices = check_tree(game_pack_dir())
+def checked_snapshot(snapshot: Snapshot | None = None) -> Snapshot:
+    errors: list[str] = []
+    if snapshot is None:
+        snapshot, errors, notices = check_tree(game_pack_dir())
+        for notice in notices:
+            print(notice)
     if missing := WORLD_SCHEMAS.keys() - TABLE_MAP.keys() - UNSEEDED:
         errors.append(f"Bound pack files without a seed table: {', '.join(sorted(missing))}")
     for filename, table in TABLE_MAP.items():
@@ -184,8 +209,6 @@ def checked_snapshot() -> Snapshot:
             catalog_rows(snapshot, filename, table)
         except InvalidContent as error:
             errors.append(str(error))
-    for notice in notices:
-        print(notice)
     if errors:
         raise InvalidContent("\n".join(errors))
     return snapshot
@@ -209,6 +232,34 @@ async def world_calendar_changes(conn: asyncpg.Connection, requested: dict) -> l
     return changes
 
 
+async def production_fixture_refusal(conn: asyncpg.Connection, fixtures: list[dict]) -> str | None:
+    offending = await conn.fetch(
+        "SELECT player_id FROM players WHERE player_id = ANY($1::text[]) UNION "
+        "SELECT player_id FROM player_map_progress WHERE player_id = ANY($1::text[]) ORDER BY player_id",
+        [row["player_id"] for row in fixtures],
+    )
+    if offending:
+        return "production fixture refusal: " + ", ".join(row["player_id"] for row in offending)
+    return None
+
+
+async def seed_refusals(
+    conn: asyncpg.Connection,
+    snapshot: Snapshot,
+    edits: list[PassedStageEdit],
+    *,
+    production: bool,
+) -> list[str]:
+    refusals = []
+    if production:
+        refusals.extend(await world_calendar_changes(conn, snapshot["world_clock.json"]))
+        if refusal := await production_fixture_refusal(conn, snapshot["players.json"]):
+            refusals.append(refusal)
+    if refusal := quest_stage_refusal(edits):
+        refusals.append(refusal)
+    return refusals
+
+
 async def seed(
     conn: asyncpg.Connection,
     *,
@@ -221,20 +272,16 @@ async def seed(
     if production:
         # A row lock cannot serialize two first seeds when the table is empty.
         await conn.execute("LOCK TABLE world_clock IN SHARE ROW EXCLUSIVE MODE")
-        if changes := await world_calendar_changes(conn, snapshot["world_clock.json"]):
-            raise InvalidContent("\n".join(changes))
-        fixtures = snapshot["players.json"]
-        ids = [row["player_id"] for row in fixtures]
-        offending = await conn.fetch(
-            "SELECT player_id FROM players WHERE player_id = ANY($1::text[]) UNION "
-            "SELECT player_id FROM player_map_progress WHERE player_id = ANY($1::text[]) ORDER BY player_id",
-            ids,
-        )
-        if offending:
-            raise InvalidContent("production fixture refusal: " + ", ".join(row["player_id"] for row in offending))
+    quests = dict(catalog_rows(snapshot, "quests.json", "quests"))
+    if quests:
+        await lock_quest_progress(conn, list(quests))
+    edits = await passed_stage_edits(conn, quests) if quests else []
+    if refusals := await seed_refusals(conn, snapshot, edits, production=production):
+        raise InvalidContent("\n".join(refusals))
+
     counts: dict[str, int] = {}
     for filename, table in TABLE_MAP.items():
-        if table == "players" or (catalog_only and table in MUTABLE_SEED_TABLES):
+        if catalog_is_skipped(table, catalog_only=catalog_only):
             continue
         rows = catalog_rows(snapshot, filename, table)
         if filename not in snapshot:
@@ -244,7 +291,7 @@ async def seed(
         query = upsert_query(table, production or catalog_only)
         for entity_id, entity in rows:
             await conn.execute(query, entity_id, json.dumps(entity))
-        if table in REPLACE_SEED_TABLES:
+        if catalog_replaces(table, authored=filename in snapshot):
             pk_column = PK_COLUMN.get(table, "id")
             await conn.execute(
                 f"DELETE FROM {table} WHERE {pk_column} <> ALL($1::text[])",
@@ -253,9 +300,11 @@ async def seed(
         counts[table] = len(rows)
         print(f"  {table}: {len(rows)} entities")
 
-    await conn.execute(
-        "DELETE FROM inventory_pools WHERE id IN ('market_general', 'grimjaw_weapons', 'millhaven_supplies')"
-    )
+    for table, obsolete_ids in OBSOLETE_SEED_IDS.items():
+        await conn.execute(
+            f"DELETE FROM {table} WHERE {PK_COLUMN.get(table, 'id')} = ANY($1::text[])",
+            obsolete_ids,
+        )
     await drop_stale_merchant_stock(conn)
     if not catalog_only:
         install_gods(
@@ -278,20 +327,24 @@ async def seed(
     return counts
 
 
+def validate_world_rows(snapshot: Snapshot, catalogs: dict[str, list[dict]]) -> list[str]:
+    merged = dict(snapshot)
+    for name in WORLD_CATALOGS:
+        filename = f"{name}.json"
+        merged[filename] = [dict(row["data"], id=row["id"]) for row in catalogs[TABLE_MAP[filename]]]
+    errors, _ = validate_rows(merged, check_assets=False)
+    return errors
+
+
 async def validate(conn: asyncpg.Connection, snapshot: Snapshot | None = None) -> list[str]:
+    from seed_catalogs import fetch_catalog_rows
+
     if snapshot is None:
         snapshot, errors = load_tree(game_pack_dir() / "content")
         if errors:
             return errors
-    merged = dict(snapshot)
-    for name in WORLD_CATALOGS:
-        filename = f"{name}.json"
-        merged[filename] = [
-            dict(json.loads(row["data"]), id=row["id"])
-            for row in await conn.fetch(f"SELECT id, data FROM {TABLE_MAP[filename]}")
-        ]
-    errors, _ = validate_rows(merged, check_assets=False)
-    return errors
+    tables = {TABLE_MAP[f"{name}.json"] for name in WORLD_CATALOGS}
+    return validate_world_rows(snapshot, await fetch_catalog_rows(conn, tables, PK_COLUMN))
 
 
 async def seed_map_progress(conn: asyncpg.Connection, snapshot: Snapshot) -> None:
@@ -342,8 +395,9 @@ async def main() -> None:
         )
     print(f"Target database: {target}")
     try:
-        snapshot = checked_snapshot()
-    except InvalidContent as error:
+        release, operator = selected_release(production)
+        snapshot = checked_snapshot(release.catalogs)
+    except (InvalidContent, OSError, ValueError) as error:
         print(f"Validation FAILED: {error}")
         sys.exit(1)
     conn = await asyncpg.connect(database_url)
@@ -375,6 +429,12 @@ async def main() -> None:
             except ContentSchemaError as error:
                 print(f"Validation FAILED: {error}")
                 sys.exit(1)
+            await conn.execute(
+                "INSERT INTO content_releases (version, hash, applied_by) VALUES ($1, $2, $3)",
+                release.version,
+                release.hash,
+                operator,
+            )
         if production:
             from seed_catalogs import invalidate_content_cache
 
