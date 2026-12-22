@@ -24,11 +24,12 @@ from _patron_gateway_fixtures import (
 from _unbound_path_fixtures import encounter
 from _unbound_path_fixtures import world as world
 from acceptance._capstone_helpers import _d20
-from aethos_clock_fixture import fixed_clock
+from aethos_clock_fixture import dial_instant, fixed_clock
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
 from test_unbound_alone_bonus import check
 
+import aethos_clock
 import db
 import db_content_queries
 import db_queries
@@ -187,7 +188,9 @@ async def gateway_scenario(world):
     assert "target_id" in gift["activation_hint"]
     assert gift["destinations"] == [{"id": MILL, "name": "Millhaven"}]
     destination = gift["destinations"][0]["id"]
-    with fixed_clock(21):
+    instants = iter((dial_instant(21, day=103),))
+    morning = dial_instant(10, day=104)
+    with patch.object(aethos_clock, "now", side_effect=lambda: next(instants, morning)):
         result = await call(world, agent, id=gift["id"], target_id=destination)
     location = await db_content_queries.get_location(MILL)
     assert location is not None
