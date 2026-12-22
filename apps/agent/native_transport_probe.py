@@ -279,6 +279,12 @@ async def run_probe(
             return count
 
         microphone_task = asyncio.create_task(receive_microphone())
+        if require_marker:
+            # A remote tone that starts playback first can leave the microphone off the routed input.
+            try:
+                await wait_for_audio_track(room, identity=mobile_identity, timeout=20)
+            except TimeoutError:
+                await microphone_task
         if fault != "withhold-audio":
             audio_source, _track, _publication = await publish_audio_frames(room, build_tone_frames())
         if fault != "withhold-event":
