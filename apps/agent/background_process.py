@@ -8,6 +8,7 @@ import time
 from functools import partial
 from typing import TYPE_CHECKING, cast
 
+import aethos_clock
 import db_activity_queries
 import db_content_queries
 import db_queries
@@ -402,7 +403,7 @@ class BackgroundProcess:
             base = await build_warm_layer(
                 self._sd.location_id,
                 self._sd.primary_player_id,
-                self._sd.world_time,
+                aethos_clock.period(aethos_clock.now()),
                 companion=self._sd.companion,
                 quests=quests,
                 corruption_level=self._sd.corruption_level,

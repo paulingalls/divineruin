@@ -30,7 +30,7 @@ async def _warm(location: dict, *, npcs_raw=None, scene_cache=None) -> str:
     return await build_warm_layer(
         BASE_LOCATION["id"],
         "player_1",
-        "evening",
+        "dusk",
         quests=[],
         location=location,
         npcs_raw=npcs_raw or [],
@@ -99,7 +99,7 @@ class TestWarmLayerRegionRegister:
         result = await build_warm_layer(
             BASE_LOCATION["id"],
             "player_1",
-            "evening",
+            "dusk",
             quests=[quest],
             location=_location(REGION_DUNGEON),
             npcs_raw=[],

@@ -78,7 +78,7 @@ Additional topics: Luna evidence and production route: Seeded 27-case Luna matri
 
 ---
 
-## agent_tool_surface.md (644 lines)
+## agent_tool_surface.md (643 lines)
 
 Strict tool-schema limits and context timing, measured live against trunk `08fa9b8`
 (2026-09-04). Design source for ADR 0008 (sum-typed verbs, `next` in results) and for
@@ -97,7 +97,7 @@ Additional topics: Verbs take sum types: The schema rules + per-verb rewrites (c
 | 6. Risks and how to measure them | 465-486 | Tool-selection eval, cache-read assertion |
 | 7. Open questions for the human | 487-501 | query_info shape, enter_mode, resolve_phase-as-advance-verb, creation agent model |
 | Appendix — how this was measured | 502-529 | The schema walk and the live limit probes |
-| 8. Cost recommendations | 530-644 | Cache protection, fewer turns/session, models, TTS, a cost budget test |
+| 8. Cost recommendations | 530-643 | Cache protection, fewer turns/session, models, TTS, a cost budget test |
 
 ---
 
@@ -989,7 +989,7 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 
 ---
 
-## milestones/REMAINING.md (206 lines)
+## milestones/REMAINING.md (205 lines)
 
 ---
 

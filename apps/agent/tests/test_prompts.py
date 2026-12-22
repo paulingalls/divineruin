@@ -72,9 +72,9 @@ class TestBuildWarmLayer:
         mock_loc.return_value = SAMPLE_LOCATION
         mock_npcs.return_value = []
         mock_quests.return_value = []
-        result = await build_warm_layer("accord_guild_hall", "player_1", "evening")
+        result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
         assert "Guild Hall" in result
-        assert "evening" in result
+        assert "dusk" in result
 
     @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
     @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
@@ -85,7 +85,7 @@ class TestBuildWarmLayer:
         mock_npcs.return_value = [SAMPLE_NPC_RAW]
         mock_disp.return_value = {}
         mock_quests.return_value = []
-        result = await build_warm_layer("accord_guild_hall", "player_1", "evening")
+        result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
         assert "Guildmaster Torin" in result
         assert "neutral" in result
 
@@ -97,21 +97,9 @@ class TestBuildWarmLayer:
         mock_loc.return_value = SAMPLE_LOCATION
         mock_npcs.return_value = []
         mock_quests.return_value = [SAMPLE_QUEST]
-        result = await build_warm_layer("accord_guild_hall", "player_1", "evening")
+        result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
         assert "Greyvale Anomaly" in result
         assert "Find the source" in result
-
-    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
-    @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
-    @patch("db_content_queries.get_location", new_callable=AsyncMock)
-    async def test_night_applies_time_conditions(self, mock_loc, mock_npcs, mock_disp, mock_quests):
-        mock_loc.return_value = SAMPLE_LOCATION
-        mock_npcs.return_value = []
-        mock_quests.return_value = []
-        result = await build_warm_layer("accord_guild_hall", "player_1", "night")
-        assert "dim and quiet" in result
-        assert "hushed" in result
 
 
 class TestBuildWarmLayerExits:
@@ -123,7 +111,7 @@ class TestBuildWarmLayerExits:
         mock_loc.return_value = SAMPLE_LOCATION
         mock_npcs.return_value = []
         mock_quests.return_value = []
-        result = await build_warm_layer("accord_guild_hall", "player_1", "evening")
+        result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
         assert "go:" in result
         assert "south" in result
         assert "accord_market_square" in result
@@ -150,7 +138,7 @@ class TestBuildWarmLayerExits:
         mock_npcs.return_value = []
         mock_quests.return_value = []
         mock_flag.return_value = False
-        result = await build_warm_layer("accord_guild_hall", "player_1", "evening")
+        result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
         assert "east (locked: a sealed bronze door bars the way)" in result
         assert "temple_key" not in result
 
@@ -163,7 +151,7 @@ class TestBuildWarmLayerExits:
         mock_loc.return_value = location_no_exits
         mock_npcs.return_value = []
         mock_quests.return_value = []
-        result = await build_warm_layer("accord_guild_hall", "player_1", "evening")
+        result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
         assert "EXITS" not in result
 
     @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
@@ -175,7 +163,7 @@ class TestBuildWarmLayerExits:
         mock_loc.return_value = {**SAMPLE_LOCATION, "danger_level": 2}
         mock_npcs.return_value = []
         mock_quests.return_value = []
-        result = await build_warm_layer("accord_guild_hall", "player_1", "evening")
+        result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
         assert "danger: dangerous" in result
         assert "danger: 2" not in result
         assert "AFFORDANCES" in result

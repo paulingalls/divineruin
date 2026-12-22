@@ -184,7 +184,7 @@ class SaleSession:
         room = make_mock_room()
         room.isconnected.return_value = True
         room.local_participant.publish_data.side_effect = self.capture_packet
-        self.data = SessionData(player_id=primary_id, location_id=location, world_time="daytime", room=room)
+        self.data = SessionData(player_id=primary_id, location_id=location, room=room)
         if player_id != primary_id:
             self.data.party.members.append(PartyState.solo(player_id).primary)
         self.model = EpisodeModel([])

@@ -47,7 +47,7 @@ class GoldSession:
         room.isconnected.return_value = True
         self.publish_data = AsyncMock(side_effect=self.capture)
         room.local_participant.publish_data = self.publish_data
-        self.data = SessionData(player_id=players[0], location_id=FORGE, world_time="daytime", room=room)
+        self.data = SessionData(player_id=players[0], location_id=FORGE, room=room)
         self.data.party.members.extend(PartyState.solo(pid).primary for pid in players[1:])
         self.model = EpisodeModel([])
         self.packets: list[tuple[dict, tuple]] = []

@@ -200,6 +200,7 @@
       "apps/agent/creation_subset.py",
       "apps/agent/god_whisper_data.py",
       "apps/agent/npcs.py",
+      "apps/agent/npc_schedule.py",
       "apps/agent/action_sound_content.py",
       "apps/agent/combat_sound_content.py",
       "apps/agent/favor_rules.py",

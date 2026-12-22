@@ -7,6 +7,7 @@ from tool_support import (
     _validate_id,
     apply_time_conditions,
     filter_knowledge,
+    location_for_period,
 )
 
 
@@ -84,36 +85,6 @@ class TestFilterKnowledge:
 
 
 class TestApplyTimeConditions:
-    def test_daytime_passthrough(self):
-        location = {
-            "description": "Sunny market",
-            "atmosphere": "busy",
-            "conditions": {
-                "time_night": {
-                    "description_override": "Dark market",
-                    "atmosphere": "quiet",
-                }
-            },
-        }
-        result = apply_time_conditions(location, "day")
-        assert result["description"] == "Sunny market"
-        assert result["atmosphere"] == "busy"
-
-    def test_nighttime_overrides(self):
-        location = {
-            "description": "Sunny market",
-            "atmosphere": "busy",
-            "conditions": {
-                "time_night": {
-                    "description_override": "Dark market",
-                    "atmosphere": "quiet",
-                }
-            },
-        }
-        result = apply_time_conditions(location, "night")
-        assert result["description"] == "Dark market"
-        assert result["atmosphere"] == "quiet"
-
     def test_no_conditions(self):
         location = {"description": "A field", "atmosphere": "calm"}
         result = apply_time_conditions(location, "night")
@@ -123,6 +94,8 @@ class TestApplyTimeConditions:
         location = {
             "description": "Original",
             "atmosphere": "original",
+            "ambient_sounds": "market_bustle",
+            "ambient_sounds_night": "harbor_quiet",
             "conditions": {
                 "time_night": {
                     "description_override": "Changed",
@@ -130,8 +103,11 @@ class TestApplyTimeConditions:
                 }
             },
         }
-        apply_time_conditions(location, "night")
-        assert location["description"] == "Original"
+        location_for_period(location, "night")
+        morning = location_for_period(location, "morning")
+        assert morning["description"] == "Original"
+        assert morning["atmosphere"] == "original"
+        assert morning["ambient_sounds"] == "market_bustle"
 
 
 class TestLocationForNarration:

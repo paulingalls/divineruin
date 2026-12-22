@@ -56,15 +56,15 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 **Deliverables:**
 - `aethos_clock.py` owns the arithmetic: `game_time` and its exact inverse, `aethos_day`, `aethos_dawn`, `period`, and `crossed_boundary(prev, now, boundary)` for callers such as dawn restock. M11.1 also derives the season in Python.
 - World epoch constant (the wall-clock instant that is Day 1, 00:00 Aethos time) stored in the seeded `world_clock` row, never recomputed
-- Schedule evaluation helper: `location_for_schedule(schedule: dict, game_time) -> location_id` and `is_open(schedule, game_time) -> bool` against the NPC `schedule` field format (`"06:00-20:00": "wailing_market"`)
+- `location_for_schedule(schedule, instant) -> location_id | None` evaluates NPC schedules on the Aethos dial. A location is open when its id matches the result. M11.3 first uses the result to update live state.
 - Period boundary table (dawn 06:00, morning 08:00, afternoon 12:00, dusk 16:00, night 18:00)
-- Publish clock-derived values from the agent for mobile display
+- The agent publishes the clock-derived period in session snapshots and arrivals for mobile display.
 
 **Acceptance criteria:**
 - [ ] `game_time` is bijective with wall-clock time at whole-millisecond precision using the seeded calendar
 - [ ] Python alone derives day number, season and period; mobile shows the value the agent publishes.
 - [ ] `crossed_boundary` correctly detects exactly-one crossing per boundary per day, including across DST transitions in the host timezone (clock is anchored to a fixed offset — DST must not double- or skip-fire dawn)
-- [ ] Schedule helper handles overnight ranges (`20:00-06:00`) and gaps
+- [x] Schedule helper handles overnight ranges (`20:00-06:00`) and gaps
 - [ ] No other module defines or persists an independent day counter (grep-verifiable)
 - [ ] Tests cover epoch math, period boundaries, overnight schedules, DST edges
 

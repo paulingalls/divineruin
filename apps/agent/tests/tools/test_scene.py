@@ -4,7 +4,6 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from livekit.agents.llm import ToolError
 
-from query_tools import _query_location_impl
 from scene_tools import _enter_location_impl
 from tools._helpers import SAMPLE_LOCATION, _make_context
 
@@ -120,84 +119,3 @@ class TestEnterLocation:
         assert result["targets"] == []
         assert result["location"]["name"] == "Guild Hall"
         assert result["player"]["temp_hp"] == 0
-
-
-NIGHT_LOCATION = {
-    "id": "accord_market_square",
-    "name": "Market Square",
-    "description": "Sunny market",
-    "atmosphere": "busy",
-    "key_features": ["a fountain"],
-    "hidden_elements": [],
-    "exits": {"north": {"destination": "accord_guild_hall"}},
-    "tags": ["market"],
-    "conditions": {
-        "time_night": {
-            "description_override": "Dark empty market",
-            "atmosphere": "quiet, reflective",
-        }
-    },
-}
-
-
-class TestNightConditionsInTools:
-    @pytest.mark.asyncio
-    async def test_build_scene_applies_night(self):
-        mock_content, mock_queries = _make_scene_mocks(
-            location=NIGHT_LOCATION,
-            npcs=[],
-            targets=[],
-            player=SAMPLE_PLAYER,
-        )
-        ctx = _make_context()
-        ctx.userdata.world_time = "night"
-        result = json.loads(
-            await _enter_location_impl(
-                ctx,
-                location_id="accord_market_square",
-                content=mock_content,
-                queries=mock_queries,
-                relationship_queries=mock_queries,
-            )
-        )
-        assert result["location"]["description"] == "Dark empty market"
-        assert result["location"]["atmosphere"] == "quiet, reflective"
-
-    @pytest.mark.asyncio
-    async def test_build_scene_day_no_override(self):
-        mock_content, mock_queries = _make_scene_mocks(
-            location=NIGHT_LOCATION,
-            npcs=[],
-            targets=[],
-            player=SAMPLE_PLAYER,
-        )
-        ctx = _make_context()
-        ctx.userdata.world_time = "day"
-        result = json.loads(
-            await _enter_location_impl(
-                ctx,
-                location_id="accord_market_square",
-                content=mock_content,
-                queries=mock_queries,
-                relationship_queries=mock_queries,
-            )
-        )
-        assert result["location"]["description"] == "Sunny market"
-
-    @pytest.mark.asyncio
-    async def test_query_location_applies_night(self):
-        mock_content = MagicMock()
-        mock_content.get_location = AsyncMock(return_value=NIGHT_LOCATION)
-        ctx = _make_context()
-        ctx.userdata.world_time = "night"
-        result = json.loads(await _query_location_impl(ctx, location_id="accord_market_square", content=mock_content))
-        assert result["description"] == "Dark empty market"
-
-    @pytest.mark.asyncio
-    async def test_query_location_day_no_override(self):
-        mock_content = MagicMock()
-        mock_content.get_location = AsyncMock(return_value=NIGHT_LOCATION)
-        ctx = _make_context()
-        ctx.userdata.world_time = "day"
-        result = json.loads(await _query_location_impl(ctx, location_id="accord_market_square", content=mock_content))
-        assert result["description"] == "Sunny market"

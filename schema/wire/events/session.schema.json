@@ -65,7 +65,7 @@
           "type": "object",
           "properties": {
             "time": {
-              "type": "string"
+              "$ref": "world.schema.json#/$defs/aethosPeriod"
             }
           },
           "required": ["time"],

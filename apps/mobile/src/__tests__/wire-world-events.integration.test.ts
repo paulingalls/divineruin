@@ -42,9 +42,14 @@ const world = runPython("wire_world_event_packets") as {
 const music = packetsOf("set_music_state").at(0);
 if (music === undefined) throw new Error("Creation music was not published");
 const invalidMusic = { ...music.packet, music_state: "wire_unknown" };
-const [musicRefusal] = checkPacketClosure(eventGroup("world"), world.packets, world.playerId, [
-  invalidMusic,
-]);
+const arrivalForRefusal = packetsOf("location_changed")[0];
+const invalidPeriod = { ...arrivalForRefusal.packet, time_of_day: "invalid-period" };
+const [musicRefusal, periodRefusal] = checkPacketClosure(
+  eventGroup("world"),
+  world.packets,
+  world.playerId,
+  [invalidMusic, invalidPeriod],
+);
 
 test("the schema refuses unknown music before replacing an active track", () => {
   jest.useFakeTimers();
@@ -68,6 +73,28 @@ test("the schema refuses unknown music before replacing an active track", () => 
   } finally {
     _resetForTesting();
     releaseAllPlayers();
+    jest.useRealTimers();
+  }
+});
+
+test("the publisher refuses an invalid arrival period before delivery", () => {
+  expect(periodRefusal.error).toMatch(
+    /^wire\/events\/world\.schema\.json#\/\$defs\/locationChanged: \/time_of_day:/,
+  );
+  expect(periodRefusal).toMatchObject({ room: 0, bus: 0 });
+});
+
+test("receipt refuses an invalid arrival period before replacing the projection", () => {
+  jest.useFakeTimers();
+  try {
+    startReplay(world.playerId);
+    replay(arrivalForRefusal.raw);
+    expectReceiptRefusal(
+      "location_changed",
+      JSON.stringify(invalidPeriod),
+      "wire/events/world.schema.json#/$defs/locationChanged: /time_of_day: must be equal to one of the allowed values",
+    );
+  } finally {
     jest.useRealTimers();
   }
 });
@@ -203,6 +230,29 @@ test("seeded world and creation packets reach the mobile HUD and audio players",
     error.mockRestore();
     _resetForTesting();
     releaseAllPlayers();
+    jest.useRealTimers();
+  }
+});
+
+test("replays a night arrival at the quay and replaces it with a morning arrival", () => {
+  jest.useFakeTimers();
+  try {
+    startReplay(world.playerId);
+    const arrivals = packetsOf("location_changed");
+    replay(arrivals.at(-1)!.raw);
+    expect(sessionStore.getState().locationContext).toMatchObject({
+      locationId: "fixture_quay",
+      timeOfDay: "night",
+      atmosphere: "windswept and still",
+      ambientSounds: "wind_ruins",
+    });
+    replay(arrivals.at(-3)!.raw);
+    expect(sessionStore.getState().locationContext).toMatchObject({
+      timeOfDay: "morning",
+      atmosphere: "windworn",
+      ambientSounds: "harbor_quiet",
+    });
+  } finally {
     jest.useRealTimers();
   }
 });

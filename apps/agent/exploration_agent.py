@@ -17,6 +17,7 @@ from typing import Any
 
 from livekit import agents
 
+import aethos_clock
 import db_session_queries
 import event_types as E
 import scene_encounter_registry
@@ -102,7 +103,7 @@ class ExplorationAgent(BaseGameAgent):
 
     async def _publish_session_init(self, sd: SessionData) -> None:
         try:
-            payload = await db_session_queries.get_session_init_payload(sd.primary_player_id, world_time=sd.world_time)
+            payload = await db_session_queries.get_session_init_payload(sd.primary_player_id)
             await publish_game_event(
                 sd.room, E.SESSION_INIT, payload, sd.event_bus, destination_identities=[sd.primary_player_id]
             )
@@ -170,7 +171,7 @@ class ExplorationAgent(BaseGameAgent):
         parts: list[str] = []
 
         loc_name = sd.cached_location_name or sd.location_id
-        parts.append(f"[Context: {loc_name}, {sd.world_time}]")
+        parts.append(f"[Context: {loc_name}, {aethos_clock.period(aethos_clock.now())}]")
 
         combat = format_combat_hot_line(sd.combat_state)
         if combat:

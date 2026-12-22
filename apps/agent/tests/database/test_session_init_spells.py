@@ -78,7 +78,7 @@ class TestSessionInitSpells:
             patch("abilities.get_archetype_abilities", return_value=()),
             patch("spells.get_spell", side_effect=lambda sid: _CATALOG[sid]),
         ):
-            result = await db_session_queries.get_session_init_payload("p1", world_time="evening")
+            result = await db_session_queries.get_session_init_payload("p1")
 
         assert result["spells"] == {"core": [], "learned": []}
 
@@ -109,7 +109,7 @@ class TestSessionInitSpells:
             patch("abilities.get_archetype_abilities", return_value=()),
             patch("spells.get_spell", side_effect=lookup),
         ):
-            result = await db_session_queries.get_session_init_payload("p1", world_time="evening")
+            result = await db_session_queries.get_session_init_payload("p1")
 
         assert [s["spell_id"] for s in result["spells"]["learned"]] == ["arcane_fireball"]
         assert "character" in result  # rest of the payload intact
