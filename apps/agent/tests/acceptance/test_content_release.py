@@ -1,9 +1,12 @@
 """Apply checked content artifacts through the seed entry point."""
 
+from __future__ import annotations
+
 import json
 import subprocess
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, Never
 
 import asyncpg
 import pytest
@@ -11,10 +14,13 @@ from acceptance._seed_snapshot import default_mode as default_mode
 from acceptance._seed_snapshot import rows, seed_content
 from pack_files import pack_file, scratch_pack
 
+if TYPE_CHECKING:
+    from content_release import ContentRelease  # type: ignore[import-not-found]
+
 ROOT = Path(__file__).resolve().parents[4]
 
 
-def build_command(output_path):
+def build_command(output_path: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, "scripts/content_release.py", "build", "--out", str(output_path)],
         cwd=ROOT,
@@ -23,7 +29,7 @@ def build_command(output_path):
     )
 
 
-def reordered(value):
+def reordered(value: Any) -> Any:
     if isinstance(value, dict):
         return {key: reordered(item) for key, item in reversed(value.items())}
     if isinstance(value, list):
@@ -31,7 +37,7 @@ def reordered(value):
     return value
 
 
-def changed_leaf(value):
+def changed_leaf(value: Any) -> Any:
     if isinstance(value, dict):
         if not value:
             return {"changed": True}
@@ -55,7 +61,7 @@ def changed_leaf(value):
     return value
 
 
-def test_build_is_canonical(tmp_path, monkeypatch):
+def test_build_is_canonical(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     content = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("RELEASE_VERSION", "canonical-build")
     paths = [tmp_path / f"release-{index}.json" for index in range(3)]
@@ -77,14 +83,14 @@ def test_build_is_canonical(tmp_path, monkeypatch):
 
 
 @pytest.fixture(scope="module")
-def digest_release():
+def digest_release() -> ContentRelease:
     from content_release import build  # type: ignore[import-not-found]
 
     return build(pack_file("").parent, "digest-test")
 
 
 @pytest.mark.parametrize("filename", sorted(path.name for path in pack_file("").glob("*.json")))
-def test_digest_covers_each_catalog(filename, digest_release):
+def test_digest_covers_each_catalog(filename: str, digest_release: ContentRelease) -> None:
     from content_release import digest  # type: ignore[import-not-found]
 
     changed = digest_release.catalogs.copy()
@@ -93,7 +99,7 @@ def test_digest_covers_each_catalog(filename, digest_release):
     assert digest(changed) != digest_release.hash
 
 
-def test_build_refuses_broken_reference_and_preserves_output(tmp_path, monkeypatch):
+def test_build_refuses_broken_reference_and_preserves_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     content = scratch_pack(tmp_path, monkeypatch)
     output = tmp_path / "release.json"
     result = build_command(output)
@@ -113,12 +119,14 @@ def test_build_refuses_broken_reference_and_preserves_output(tmp_path, monkeypat
     assert output.read_bytes() == saved
 
 
-async def unexpected_connect(*args):
+async def unexpected_connect(*_args: object) -> Never:
     pytest.fail("release refusal reached database connect")
 
 
 @pytest.mark.parametrize("rehash", [False, True], ids=["tampered", "invalid-reference"])
-async def test_seed_refuses_edited_artifact_before_connect(tmp_path, monkeypatch, capsys, rehash):
+async def test_seed_refuses_edited_artifact_before_connect(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], rehash: bool
+) -> None:
     from content_release import build, digest, write  # type: ignore[import-not-found]
 
     path = tmp_path / "release.json"
@@ -148,7 +156,9 @@ async def test_seed_refuses_edited_artifact_before_connect(tmp_path, monkeypatch
 
 @pytest.mark.parametrize("variable", ["RELEASE_VERSION", "CONTENT_APPLIED_BY"])
 @pytest.mark.parametrize("value", [None, "  "], ids=["missing", "blank"])
-async def test_production_requires_metadata_before_connect(monkeypatch, capsys, variable, value):
+async def test_production_requires_metadata_before_connect(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], variable: str, value: str | None
+) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql://production.invalid:5432/content")
     monkeypatch.setenv("SEED_PRODUCTION", "1")
     if value is None:
@@ -162,11 +172,11 @@ async def test_production_requires_metadata_before_connect(monkeypatch, capsys, 
     assert f"{variable} must be set for a production seed" in capsys.readouterr().out
 
 
-async def history(conn):
+async def history(conn: asyncpg.Connection) -> list[asyncpg.Record]:
     return await conn.fetch("SELECT * FROM content_releases ORDER BY id")
 
 
-def edit_location(content, description):
+def edit_location(content: Path, description: str) -> str:
     path = content / "locations.json"
     locations = json.loads(path.read_text())
     locations[0]["description"] = description
@@ -174,7 +184,9 @@ def edit_location(content, description):
     return locations[0]["id"]
 
 
-async def test_production_applies_artifact_and_appends_each_receipt(fresh_migrated_db, tmp_path, monkeypatch):
+async def test_production_applies_artifact_and_appends_each_receipt(
+    fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from content_release import build, write  # type: ignore[import-not-found]
 
     dsn = fresh_migrated_db
@@ -218,7 +230,9 @@ async def test_production_applies_artifact_and_appends_each_receipt(fresh_migrat
         await conn.close()
 
 
-async def test_local_seed_records_defaults(fresh_migrated_db, tmp_path, monkeypatch):
+async def test_local_seed_records_defaults(
+    fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.delenv("RELEASE_VERSION")
@@ -232,7 +246,7 @@ async def test_local_seed_records_defaults(fresh_migrated_db, tmp_path, monkeypa
         await conn.close()
 
 
-async def test_direct_seed_does_not_record_a_release(fresh_migrated_db):
+async def test_direct_seed_does_not_record_a_release(fresh_migrated_db: str) -> None:
     conn = await asyncpg.connect(fresh_migrated_db)
     try:
         snapshot = seed_content.checked_snapshot()
@@ -244,7 +258,9 @@ async def test_direct_seed_does_not_record_a_release(fresh_migrated_db):
         await conn.close()
 
 
-async def test_content_rolls_back_if_receipt_insert_fails(fresh_migrated_db, tmp_path, monkeypatch):
+async def test_content_rolls_back_if_receipt_insert_fails(
+    fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     content = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     await seed_content.main()

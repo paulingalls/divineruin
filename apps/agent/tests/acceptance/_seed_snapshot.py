@@ -35,7 +35,7 @@ async def row_counts(dsn):
         await conn.close()
 
 
-async def release_history(dsn):
+async def release_history(dsn: str) -> list[asyncpg.Record]:
     conn = await asyncpg.connect(dsn)
     try:
         return await conn.fetch("SELECT * FROM content_releases ORDER BY id")
@@ -43,13 +43,13 @@ async def release_history(dsn):
         await conn.close()
 
 
-def release_metadata(monkeypatch):
+def release_metadata(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RELEASE_VERSION", "test-release")
     monkeypatch.setenv("CONTENT_APPLIED_BY", "test@localhost")
     monkeypatch.delenv("CONTENT_RELEASE", raising=False)
 
 
-def production_mode(monkeypatch):
+def production_mode(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SEED_PRODUCTION", "1")
     release_metadata(monkeypatch)
 
