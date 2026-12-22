@@ -14,6 +14,11 @@ async def test_gathering_combines_shared_state_with_pinned_authored_rows(
     fresh_migrated_db: str, authored_release: Path, livekit_server: dict[str, str], tmp_path: Path
 ) -> None:
     replace_row(authored_release, "regions", "fixture_isle", gathering_dc=5)
+    nodes_file = authored_release / "gathering_nodes.json"
+    nodes = json.loads(nodes_file.read_text())
+    [brush] = nodes
+    nodes.append({**brush, "id": "fixture_cave_brush", "location_id": "fixture_cave"})
+    nodes_file.write_text(json.dumps(nodes))
     first = await apply(fresh_migrated_db)
     async with release_session(livekit_server, tmp_path, "garden", location="fixture_path") as (a, session_a):
         assert session_a["release_id"] == first

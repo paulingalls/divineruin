@@ -223,6 +223,8 @@ async def test_live_sessions_observe_their_own_catalogs_and_keep_writing(
 
         catalog_edition(authored_release, "Silver Hollow", hp=13, reward=3, durability="reinforced")
         second = await apply(fresh_migrated_db)
+        public_location = await get_location("fixture_cave")
+        assert public_location is not None and public_location["description"] == "The bell echoes over Silver Hollow."
         async with release_session(livekit_server, tmp_path, "silver", location="fixture_cave") as (b, session_b):
             assert session_b["release_id"] == second
             start = await tool(b, "update_quest", quest_id="fixture_bell", new_stage_id=0)

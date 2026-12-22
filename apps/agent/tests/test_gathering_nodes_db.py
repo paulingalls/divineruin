@@ -49,11 +49,11 @@ async def test_restore_node_quantity_caps_at_capacity_and_is_idempotent():
     try:
         await pool.execute("INSERT INTO gathering_nodes (id, data) VALUES ($1, $2)", node_id, json.dumps(data))
 
-        await db_mutations_gathering.restore_node_quantity(node_id, 3, conn=pool)
+        await db_mutations_gathering.restore_node_quantity(node_id, 5, conn=pool)
         row = await pool.fetchrow("SELECT data FROM gathering_nodes WHERE id = $1", node_id)
         assert json.loads(row["data"])["quantity"] == 3
 
-        await db_mutations_gathering.restore_node_quantity(node_id, 3, conn=pool)
+        await db_mutations_gathering.restore_node_quantity(node_id, 5, conn=pool)
         row = await pool.fetchrow("SELECT data FROM gathering_nodes WHERE id = $1", node_id)
         assert json.loads(row["data"])["quantity"] == 3
     finally:
@@ -82,7 +82,7 @@ async def test_restore_node_quantity_no_ops_on_capacity_less_row():
         await _delete_node(node_id)
 
 
-async def test_deplete_quantity_and_mark_discovered_via_jsonb_set():
+async def test_depleting_more_than_current_quantity_stops_at_zero():
     pool = await db.get_pool()
     node_id = f"test_node_{uuid.uuid4().hex}"
     data = {
@@ -95,15 +95,8 @@ async def test_deplete_quantity_and_mark_discovered_via_jsonb_set():
     }
     try:
         await pool.execute("INSERT INTO gathering_nodes (id, data) VALUES ($1, $2)", node_id, json.dumps(data))
-        await pool.execute(
-            "UPDATE gathering_nodes SET data = jsonb_set("
-            "jsonb_set(data, '{discovered}', 'true'::jsonb), '{quantity}', '1'::jsonb) "
-            "WHERE id = $1",
-            node_id,
-        )
+        await db_mutations_gathering.deplete_node_quantity(node_id, 3, conn=pool)
         row = await pool.fetchrow("SELECT data FROM gathering_nodes WHERE id = $1", node_id)
-        out = json.loads(row["data"])
-        assert out["discovered"] is True
-        assert out["quantity"] == 1
+        assert json.loads(row["data"])["quantity"] == 0
     finally:
         await _delete_node(node_id)
