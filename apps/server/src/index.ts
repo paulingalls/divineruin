@@ -87,6 +87,14 @@ export async function handleRequest(req: Request, ip: string): Promise<Response>
     return withCors(await handleJoinWaitlist(req));
   }
 
+  return dispatchRequest(req, path, identity);
+}
+
+async function dispatchRequest(
+  req: Request,
+  path: string,
+  identity: Awaited<ReturnType<typeof requireAuth>>,
+): Promise<Response> {
   // --- Authenticated routes ---
 
   if (path === "/api/me" && req.method === "GET") {
