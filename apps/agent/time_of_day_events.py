@@ -28,7 +28,7 @@ class TimeOfDayEvents:
         period = aethos_clock.period(aethos_clock.now())
         for event in events:
             if event.event_type == E.LOCATION_CHANGED:
-                scene_period = event.payload.get("time_of_day", period)
+                scene_period = event.payload["time_of_day"]
             elif event.event_type == E.SESSION_INIT:
                 scene_period = event.payload["world_state"]["time"]
             else:
