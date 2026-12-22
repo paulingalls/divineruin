@@ -5,14 +5,14 @@ LANGUAGE sql IMMUTABLE STRICT AS $$
     SELECT 'content_r' || release_id;
 $$;
 
--- Reserve the two-integer advisory key space for releases, with zero as the apply gate.
+-- Class 1 is CONTENT_RELEASE_LOCK_CLASS in apps/agent/advisory_locks.py. Object 0 is the apply gate.
 CREATE FUNCTION public.content_release_gate(applying boolean) RETURNS void
 LANGUAGE plpgsql AS $$
 BEGIN
     IF applying THEN
-        PERFORM pg_advisory_xact_lock(0, 0);
+        PERFORM pg_advisory_xact_lock(1, 0);
     ELSE
-        PERFORM pg_advisory_xact_lock_shared(0, 0);
+        PERFORM pg_advisory_xact_lock_shared(1, 0);
     END IF;
 END;
 $$;
@@ -44,22 +44,23 @@ $$;
 CREATE FUNCTION public.hold_content_snapshot(release_id bigint) RETURNS text
 LANGUAGE plpgsql STRICT AS $$
 BEGIN
-    PERFORM pg_advisory_lock_shared((release_id >> 32)::integer, release_id::bit(32)::integer);
+    PERFORM pg_advisory_lock_shared(1, release_id::integer);
     RETURN public.require_content_snapshot(release_id);
 END;
 $$;
 
 CREATE FUNCTION public.try_retire_content_snapshot(release_id bigint) RETURNS boolean
 LANGUAGE sql STRICT AS $$
-    SELECT pg_try_advisory_xact_lock((release_id >> 32)::integer, release_id::bit(32)::integer);
+    SELECT pg_try_advisory_xact_lock(1, release_id::integer);
 $$;
 
 CREATE FUNCTION public.live_content_releases() RETURNS TABLE(id bigint, snapshot_schema text)
 LANGUAGE sql AS $$
     SELECT DISTINCT r.id, public.content_release_schema(r.id)
     FROM pg_locks AS locks
-    JOIN public.content_releases AS r ON r.id = (locks.classid::bigint << 32) | locks.objid::bigint
+    JOIN public.content_releases AS r ON r.id = locks.objid::bigint
     WHERE locks.locktype = 'advisory'
+      AND locks.classid = 1
       AND locks.database = (SELECT oid FROM pg_database WHERE datname = current_database())
       AND locks.objsubid = 2
       AND locks.mode = 'ShareLock'

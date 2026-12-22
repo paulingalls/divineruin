@@ -12,20 +12,24 @@ from acceptance.release_snapshot_fixtures import authored_release as authored_re
 from acceptance.test_content_release import edit_location
 
 import db
+from advisory_locks import CONTENT_RELEASE_LOCK_CLASS
 from db_content_queries import get_location
 from session_versions import capture
 
 
 async def wait_for_release_gate(admin: asyncpg.Connection) -> None:
     async with asyncio.timeout(8):
-        while not await admin.fetchval("""
+        while not await admin.fetchval(
+            """
             SELECT EXISTS (
                 SELECT 1 FROM pg_locks
                 WHERE locktype='advisory' AND NOT granted
                   AND database=(SELECT oid FROM pg_database WHERE datname=current_database())
-                  AND objsubid=2 AND classid=0 AND objid=0
+                  AND objsubid=2 AND classid=$1::bigint::oid AND objid=0
             )
-            """):
+            """,
+            CONTENT_RELEASE_LOCK_CLASS,
+        ):
             await asyncio.sleep(0.02)
 
 
@@ -173,7 +177,7 @@ async def test_another_databases_lease_does_not_protect_this_release(
     replace_row(authored_release, "quests", quest["id"], stages=quest["stages"])
     other_database = await asyncpg.connect(postgres_container)
     try:
-        await other_database.execute("SELECT pg_advisory_lock_shared(0, $1)", first)
+        await other_database.execute("SELECT pg_advisory_lock_shared($1, $2)", CONTENT_RELEASE_LOCK_CLASS, first)
         assert await apply(fresh_migrated_db) > first
     finally:
         await other_database.close()
