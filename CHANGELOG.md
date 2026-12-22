@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.125.2
+
+API requests now fail promptly during a Valkey outage. The health endpoint reports Valkey and PostgreSQL status, and session requests recover when Valkey returns.
+
+Release steps: none.
+
 ## 0.125.1
 
 Native voice checks save the microphone audio when a marker fails to decode and identify silent loopback recordings in the playback receipt.
