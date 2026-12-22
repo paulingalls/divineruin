@@ -1,5 +1,6 @@
 """Broadcast the current scene when the Aethos period changes during play."""
 
+import asyncio
 import logging
 from typing import TYPE_CHECKING
 
@@ -7,6 +8,7 @@ from livekit.rtc.participant import PublishDataError
 
 import aethos_clock
 import db_content_queries
+import db_queries
 import event_types as E
 from alignment_heartbeat import TRANSIENT_IO_ERRORS
 from event_bus import GameEvent
@@ -42,24 +44,28 @@ class TimeOfDayEvents:
         room = self._session.room
         if room is None:
             return
-        location_id = self._session.location_id
         try:
-            location = await db_content_queries.get_location(location_id)
-            if location is None:
-                raise RuntimeError(f"Cannot publish time of day for unknown location {location_id!r}")
-            scene = location_for_period(location, period)
-            if not room.isconnected():
-                return
-            await publish_game_event(
-                room,
-                E.TIME_OF_DAY_CHANGED,
-                {
-                    "location_id": location_id,
-                    "time_of_day": period,
-                    "atmosphere": scene.get("atmosphere", ""),
-                    "ambient_sounds": scene["ambient_sounds"],
-                },
+            players = await asyncio.gather(*(db_queries.get_player(pid) for pid in self._session.present_member_ids))
+            locations = dict.fromkeys(
+                [self._session.location_id, *(row["location_id"] for row in players if row and row.get("location_id"))]
             )
+            for location_id in locations:
+                location = await db_content_queries.get_location(location_id)
+                if location is None:
+                    raise RuntimeError(f"Cannot publish time of day for unknown location {location_id!r}")
+                scene = location_for_period(location, period)
+                if not room.isconnected():
+                    return
+                await publish_game_event(
+                    room,
+                    E.TIME_OF_DAY_CHANGED,
+                    {
+                        "location_id": location_id,
+                        "time_of_day": period,
+                        "atmosphere": scene.get("atmosphere", ""),
+                        "ambient_sounds": scene["ambient_sounds"],
+                    },
+                )
         except (*TRANSIENT_IO_ERRORS, PublishDataError):
             logger.warning("Could not publish the current Aethos period", exc_info=True)
             return

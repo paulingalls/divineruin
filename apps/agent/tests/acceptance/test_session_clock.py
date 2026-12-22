@@ -1,7 +1,8 @@
 import re
 
 import pytest
-from acceptance.first_episode_harness import episode, prepare_persisted_player, until
+from acceptance._livekit_client import CleanupStack
+from acceptance.first_episode_harness import _delete_saved_player, episode, prepare_persisted_player, until
 from acceptance.mawling_harness import MawlingHarness
 from aethos_clock_fixture import dial_instant
 from sample_fixtures import published_payloads
@@ -140,7 +141,9 @@ async def test_arrival_keeps_first_period_across_nightfall(reset_db_pool, monkey
         await walk.close()
 
 
-@pytest.mark.parametrize("scenario", ["ordinary", "first_pass", "paused", "combat", "fallback", "retry", "stale"])
+@pytest.mark.parametrize(
+    "scenario", ["ordinary", "first_pass", "paused", "combat", "fallback", "retry", "stale", "guest"]
+)
 async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_aethos_clock, monkeypatch, scenario):
     import asyncio
     import json
@@ -182,7 +185,10 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
         await until(lambda: clock.waiting is not None and clock.waiting > deadline)
 
     set_aethos_clock(dial_instant(17, minute=59))
-    async with episode(livekit_server, tmp_path, prepare=prepare, initial_agent="ExplorationAgent") as run:
+    async with (
+        CleanupStack() as cleanup,
+        episode(livekit_server, tmp_path, prepare=prepare, initial_agent="ExplorationAgent") as run,
+    ):
         sd = run.session.userdata
         await until(lambda: run.packets(E.SESSION_INIT))
         assert run.packets(E.SESSION_INIT)[-1]["world_state"]["time"] == "dusk"
@@ -193,6 +199,17 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
         if scenario != "first_pass":
             await maintenance()
             assert not run.packets(event_type)
+        guest_location = "accord_guild_hall"
+        guest_packets = []
+        if scenario == "guest":
+            guest = f"{run.player_id}-guest"
+            await cleanup.defer_async(_delete_saved_player, guest)
+            await prepare_persisted_player(guest, location=guest_location)
+            _, guest_packets = await run.connect_member(guest)
+            await until(lambda: any(packet["type"] == E.SESSION_INIT for packet, _ in guest_packets))
+            (snapshot,) = (packet for packet, _ in guest_packets if packet["type"] == E.SESSION_INIT)
+            assert snapshot["location"]["id"] == guest_location
+            assert snapshot["world_state"]["time"] == "dusk"
         if scenario == "paused":
             sd.background.pause()
         if scenario == "combat":
@@ -257,9 +274,26 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
             "atmosphere": location["conditions"]["time_night"]["atmosphere"],
             "ambient_sounds": "guild_hall_bustle" if scenario == "fallback" else "harbor_quiet",
         }
-        assert run.packets(event_type) == [expected]
+        if scenario == "guest":
+            hall = await db_content_queries.get_location(guest_location)
+            assert hall is not None
+            guest_expected = {
+                **expected,
+                "location_id": guest_location,
+                "atmosphere": hall["conditions"]["time_night"]["atmosphere"],
+                "ambient_sounds": "guild_hall_bustle",
+            }
+            expected_packets = [expected, guest_expected]
+            await until(
+                lambda: len(run.packets(event_type)) >= len(expected_packets),
+                lambda: f"Period packets: {run.packets(event_type)!r}",
+            )
+            await until(lambda: any(packet == guest_expected for packet, _ in guest_packets))
+        else:
+            expected_packets = [expected]
+        assert run.packets(event_type) == expected_packets
         await maintenance()
-        assert run.packets(event_type) == [expected]
+        assert run.packets(event_type) == expected_packets
         if scenario == "ordinary":
             assert len(run.speeches) == speech_count
 
