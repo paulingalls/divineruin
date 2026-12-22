@@ -27,6 +27,7 @@ from _gods_content import install_gods, parse_engine_implementations
 from db_transactions import write_transaction
 from merchant_stock_reseed import drop_stale_merchant_stock
 from player_projections import stamp_player_projections
+from quest_stage_reseed import lock_quest_progress, passed_stage_edits
 from world_schema import ContentSchemaError
 
 TABLE_MAP = {
@@ -209,6 +210,19 @@ async def seed(
         )
         if offending:
             raise InvalidContent("production fixture refusal: " + ", ".join(row["player_id"] for row in offending))
+    quests = dict(catalog_rows(snapshot, "quests.json", "quests"))
+    if quests:
+        await lock_quest_progress(conn, list(quests))
+        findings = await passed_stage_edits(conn, quests)
+        refusals = [
+            f"{edit.quest_id}/{edit.stage_id}: {edit.outcome} ({edit.players} "
+            f"{'player' if edit.players == 1 else 'players'})"
+            for edit in findings
+            if edit.outcome in {"unanswered", "removed"}
+        ]
+        if refusals:
+            raise InvalidContent("quest stage edit refusal: " + "; ".join(refusals))
+
     counts: dict[str, int] = {}
     for filename, table in TABLE_MAP.items():
         if table == "players" or (catalog_only and table in MUTABLE_SEED_TABLES):

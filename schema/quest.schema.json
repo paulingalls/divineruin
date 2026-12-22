@@ -99,6 +99,9 @@
         "objective": {
           "type": "string"
         },
+        "when_passed": {
+          "enum": ["play", "skip"]
+        },
         "target_location_id": {
           "type": "string"
         },

@@ -12,7 +12,14 @@ def project_quest(quest: dict, progress: dict, *, player_id: str, quest_id: str)
     done = set(completed)
     prefix = [by_id[stage_id] for stage_id in completed if stage_id in by_id]
     current = authored.index(by_id[current_id])
-    stages = prefix + [authored[current]] + [stage for stage in authored[current + 1 :] if stage["id"] not in done]
+    passed_over = set(progress.get("passed_over", []))
+    detour = [stage for stage in authored[:current] if stage["id"] not in done and stage.get("when_passed") == "play"]
+    forward = [
+        stage
+        for stage in authored[current + 1 :]
+        if stage["id"] not in done and (stage["id"] not in passed_over or stage.get("when_passed") == "play")
+    ]
+    stages = [*prefix, authored[current], *detour, *forward]
     positions = {stage["id"]: index for index, stage in enumerate(stages)}
     scene_graph = []
     for entry in quest.get("scene_graph", []):
@@ -23,7 +30,8 @@ def project_quest(quest: dict, progress: dict, *, player_id: str, quest_id: str)
         ]
         if refs:
             scene_graph.append({**entry, "stage_refs": refs})
-    return {**quest, "stages": stages, "current_stage": len(prefix), "scene_graph": scene_graph}
+    visible = [{key: value for key, value in stage.items() if key != "when_passed"} for stage in stages]
+    return {**quest, "stages": visible, "current_stage": len(prefix), "scene_graph": scene_graph}
 
 
 def record_stage(
@@ -53,9 +61,19 @@ def record_stage(
             path = project_quest(quest, progress, player_id=player_id, quest_id=quest_id)
             remaining = path["stages"][path["current_stage"] + 1 :]
             next_id = remaining[0]["id"] if remaining else None
+            data.pop("passed_over", None)
+            if next_id is not None:
+                authored = quest["stages"]
+                next_index = next(index for index, stage in enumerate(authored) if stage["id"] == next_id)
+                on_path = set(completed) | {stage["id"] for stage in remaining}
+                # A detour can put previously passed stages ahead of the new current stage.
+                passed_over = [stage["id"] for stage in authored[next_index + 1 :] if stage["id"] not in on_path]
+                if passed_over:
+                    data["passed_over"] = passed_over
 
     if next_id is None:
         data.pop("stage_id", None)
+        data.pop("passed_over", None)
         data["status"] = "completed"
     else:
         data["stage_id"] = next_id

@@ -66,7 +66,7 @@ def test_reseed_retains_live_stage(harness, quest_walk, quest_pack, edit):
             del quest["global_hints"][first["id"]]
             current_index, next_index = 0, 1
         else:
-            inserted = {**first, "id": "fixture_inserted_round"}
+            inserted = {**first, "id": "fixture_inserted_round", "when_passed": "skip"}
             quest["stages"] = [first, inserted, current, following, *rest]
             quest["global_hints"][inserted["id"]] = quest["global_hints"][first["id"]]
             current_index, next_index = 2, 3

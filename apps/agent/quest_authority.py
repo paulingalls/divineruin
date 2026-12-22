@@ -66,10 +66,6 @@ async def _advance_one(
         else:
             scope.validate(session)
 
-    quest = await content.get_quest(quest_id)
-    if quest is None:
-        raise ToolError(f"Quest '{quest_id}' not found.")
-
     rewards_applied = []
     item_recipients: list[tuple[str, str]] = []
     pending_events: list[tuple[str, dict]] = []
@@ -86,6 +82,11 @@ async def _advance_one(
         pid: await quest_queries.get_player_quest(pid, quest_id, conn=conn, for_update=True) for pid in party_ids
     }
     player_quest = party_quests[primary_id]
+
+    # A reseed can replace the quest while this command waits for the progress lock.
+    quest = await content.get_quest(quest_id, uncached_conn=conn)
+    if quest is None:
+        raise ToolError(f"Quest '{quest_id}' not found.")
 
     authored_quest = quest
     current_stage = -1
