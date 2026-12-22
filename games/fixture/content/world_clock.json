@@ -1,4 +1,11 @@
 {
   "epoch": "2026-03-03T00:00:00+00:00",
-  "day_start_hour": 5
+  "day_start_hour": 5,
+  "day_length_hours": 48,
+  "periods": {
+    "morning": 8,
+    "afternoon": 12,
+    "dusk": 16,
+    "night": 18
+  }
 }

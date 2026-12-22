@@ -419,7 +419,7 @@ Additional topics: Authoring a Location: required fields, terrain/region_type ru
 | Purpose | 3-10 | Content authoring format, world simulation rules, and data model; sparse data, DM narrates |
 | Content Authoring Format | 11-535 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
 | Content Style Guide | 536-695 | Write for the ear, description limits, NPC content, Hollow wrongness |
-| World Simulation Rules | 696-885 | World clock (1:1), 4 simulation layers (per-minute through event-driven) |
+| World Simulation Rules | 696-885 | 48-real-hour Aethos calendar, 4 simulation layers (per-minute through event-driven) |
 | Data Model | 886-983 | PostgreSQL + Redis: 10 content tables, 12 state tables, 7 Redis patterns |
 | MVP Content Scope | 984-1012 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
 | Cross-References | 1013-1024 | Where these schemas and rules connect to the other design docs |
@@ -623,7 +623,7 @@ Recipe learning, crafting resolution, durability, item catalog.
 
 ---
 
-## game_mechanics/game_mechanics_decisions.md (359 lines)
+## game_mechanics/game_mechanics_decisions.md (364 lines)
 
 Master reference for numbered game mechanics decisions and their reasoning.
 
@@ -649,8 +649,9 @@ Additional topics: Async Activities: Decisions 58-61: errand models, concurrency
 | Inflation Targets & Controls (Decisions 114-121) | 290-309 | Phase 2+ inflation control, wealth curve, per-session targets, hidden god-agent levers |
 | Player-to-Player Trade (Decisions 122-128) | 310-325 | Deferred P2P trade under world rules, voice-first, provenance, atomic transactions |
 | Terrain (Decisions 129-132) | 326-352 | One closed terrain enum on Location; ten values and their derived properties |
-| World Clock (Decision 133) | 353-356 | Fixed UTC−5, shared epoch, and dawn-based merchant days |
-| Carrying Capacity (Decision 134) | 357-359 | Unbounded carrying until the M14.2 carry rule ships; no purchase capacity refusal |
+| World Clock (Decision 133) | 353-356 | Original shared epoch and dawn-based merchant days |
+| Carrying Capacity (Decision 134) | 357-361 | Unbounded carrying until the M14.2 carry rule ships; no purchase capacity refusal |
+| Aethos Day Length (Decision 135) | 362-364 | 48 real hours per day, five periods, and seven-day seasons |
 
 ---
 
@@ -748,20 +749,20 @@ NPC schemas, role archetypes, mentors, settlements, companions.
 
 ---
 
-## game_mechanics/veil_ward_scope_model.md (217 lines)
+## game_mechanics/veil_ward_scope_model.md (216 lines)
 
 The Veil Ward's scope, duration, and multiplayer model (M24). Read before touching ward code.
 
 | Section | Lines | What's There |
 |---|---|---|
 | 1. A ward is owned by a scope, never by a caster | 16-35 | Scope-owned ward; effects apply per-caster-in-scope; Resonance/Echo stay per-caster |
-| 2. Two scope kinds, two homes | 36-75 | `encounter` on CombatState JSONB vs `location` in the `veil_wards` table; why not one table; why no world clock is needed |
-| 3. Ward resolution: any covering scope | 76-105 | The OR rule; coexistence and single-scope-expiry HUD semantics |
-| 4. Sources and durations | 106-147 | Five-source table; Paladin combat-only; the Artificer's small (1h) and large (permanent) anchors |
-| 5. Dismissal | 148-155 | Any in-scope member; permanent wards are not dismissible |
-| 6. Wire contract | 156-175 | `VEIL_WARD_CHANGED` carries resolved state, no raiser id; the deliberate asymmetry with `RESONANCE_CHANGED` |
-| 7. Phase boundaries | 176-200 | Phase-10 Druid terrain gate; Phase-11 world-sim wards; the `sacred_site` hook |
-| 8. Migration off the per-player boolean | 201-217 | Migration 057; first `players.data` key removal; no dual-state window |
+| 2. Two scope kinds, two homes | 36-74 | `encounter` on CombatState JSONB vs `location` in the `veil_wards` table; why not one table; why no world clock is needed |
+| 3. Ward resolution: any covering scope | 75-104 | The OR rule; coexistence and single-scope-expiry HUD semantics |
+| 4. Sources and durations | 105-146 | Five-source table; Paladin combat-only; the Artificer's small (1h) and large (permanent) anchors |
+| 5. Dismissal | 147-154 | Any in-scope member; permanent wards are not dismissible |
+| 6. Wire contract | 155-174 | `VEIL_WARD_CHANGED` carries resolved state, no raiser id; the deliberate asymmetry with `RESONANCE_CHANGED` |
+| 7. Phase boundaries | 175-199 | Phase-10 Druid terrain gate; Phase-11 world-sim wards; the `sacred_site` hook |
+| 8. Migration off the per-player boolean | 200-216 | Migration 057; first `players.data` key removal; no dual-state window |
 
 ---
 

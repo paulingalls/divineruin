@@ -124,7 +124,7 @@ def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, 
     path.write_text(json.dumps(catalog))
     clock_path = pack / "world_clock.json"
     clock = json.loads(clock_path.read_text())
-    clock_path.write_text(json.dumps({**clock, "day_start_hour": 23}))
+    clock_path.write_text(json.dumps({**clock, "day_start_hour": 7}))
     with pytest.raises(SystemExit) as refusal:
         asyncio.run(seed_content.main())
     assert refusal.value.code == 1

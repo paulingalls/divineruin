@@ -24,6 +24,7 @@ from acceptance.test_buy_from_merchant import result, sink_rows, snapshot
 from acceptance.test_merchant_restock import merchant_state
 from livekit.agents.llm import FunctionCallOutput
 
+import aethos_clock
 import db
 import db_mutations
 import db_mutations_sink
@@ -38,8 +39,8 @@ TOWN = SUPPLY_HOUSE
 BROWSE = "query_merchant_inventory"
 FIRST_DAY = 7
 NEXT_DAY = 10
-LEAVES = "2026-03-10T20:00:00+00:00"
-NEXT_LEAVES = "2026-03-13T20:00:00+00:00"
+LEAVES = "2026-03-18T16:00:00+00:00"
+NEXT_LEAVES = "2026-03-24T16:00:00+00:00"
 ROPE = "rope_hemp"
 OIL = "oil_flask"
 EXOTIC = "rare_crafting_reagents"
@@ -53,7 +54,7 @@ NEXT_CART = {**BASICS, "climbing_kit": 1, "foreign_cultural_goods": 1, EXOTIC: 1
 
 
 def visit_morning(day: int) -> datetime:
-    return aethos_dawn(day) + timedelta(hours=1)
+    return aethos_dawn(day) + timedelta(hours=2)
 
 
 def refusal(reply: FunctionCallOutput, reason: str, leaves: str) -> None:
@@ -87,7 +88,7 @@ async def test_aethos_schedule_is_repeatable_across_weeks(reset_db_pool: str) ->
 async def test_feature_rotation_follows_scheduled_visits(reset_db_pool: str, monkeypatch: pytest.MonkeyPatch) -> None:
     expected = ((FIRST_DAY, STAR_CHART), (NEXT_DAY, RELIQUARY), (14, BLADE), (17, MINING_TOOL), (21, STAR_CHART))
     instant = visit_morning(FIRST_DAY)
-    monkeypatch.setattr(traveler, "now", lambda: instant)
+    monkeypatch.setattr(aethos_clock, "now", lambda: instant)
     npc = await get_npc(TRAVELER)
     assert npc is not None
     rotation = {entry["item_id"]: entry["road_story"] for entry in npc["itinerary"]["feature_rotation"]}
@@ -112,7 +113,7 @@ async def test_registered_visit_lifecycle(
     livekit_server: dict[str, str], reset_db_pool: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     instant = visit_morning(FIRST_DAY)
-    monkeypatch.setattr(traveler, "now", lambda: instant)
+    monkeypatch.setattr(aethos_clock, "now", lambda: instant)
 
     async def prepare(pid: str) -> None:
         data = build_character_data("Vale", "human", "warrior", "kaelen", "", created_at=datetime.now(UTC))
@@ -236,9 +237,9 @@ async def test_registered_visit_lifecycle(
 
 
 async def test_departure_refuses_trade_and_old_quote(reset_db_pool: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    dusk = aethos_dawn(FIRST_DAY) + timedelta(hours=15)
+    dusk = aethos_dawn(FIRST_DAY) + timedelta(hours=30)
     instant = dusk - timedelta(microseconds=1)
-    monkeypatch.setattr(traveler, "now", lambda: instant)
+    monkeypatch.setattr(aethos_clock, "now", lambda: instant)
     async with merchant_session(location=TOWN, npc=TRAVELER, item=ROPE) as trade:
         quote = result(await trade.purchase(OIL, TRAVELER, 1))
         assert quote["status"] == "offer" and quote["leaves_at"] == LEAVES
@@ -248,8 +249,8 @@ async def test_departure_refuses_trade_and_old_quote(reset_db_pool: str, monkeyp
         instant = visit_morning(FIRST_DAY + 1) - timedelta(microseconds=1)
         refusal(await trade.browse(TRAVELER), "isn't here", LEAVES)
         for time, leaves, returns in (
-            (dusk, LEAVES, "2026-03-10T06:00:00+00:00"),
-            (aethos_dawn(FIRST_DAY + 2), NEXT_LEAVES, "2026-03-12T06:00:00+00:00"),
+            (dusk, LEAVES, "2026-03-17T12:00:00+00:00"),
+            (aethos_dawn(FIRST_DAY + 2), NEXT_LEAVES, "2026-03-21T12:00:00+00:00"),
         ):
             instant = time
             for tool, args in (
@@ -333,7 +334,7 @@ async def test_checkout_closes_before_commit(reset_db_pool: str, monkeypatch: py
     async with merchant_session(location=TOWN, npc=TRAVELER, held=0) as trade:
         quote = result(await trade.purchase(OIL, TRAVELER, 5))
         before = await snapshot(trade, TRAVELER)
-        instants = iter((opening, opening + timedelta(hours=14)))
+        instants = iter((opening, opening + timedelta(hours=28)))
         monkeypatch.setattr(traveler, "now", lambda: next(instants))
         reply = await trade.purchase(OIL, TRAVELER, 5, quote["offer_id"])
         assert await snapshot(trade, TRAVELER) == before

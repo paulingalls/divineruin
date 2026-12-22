@@ -1,10 +1,13 @@
 import json
-from datetime import datetime
+import time
+from datetime import UTC, datetime, timedelta, timezone
+from fractions import Fraction
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
-from aethos_clock import aethos_day, install_world_clock, world_clock
+from aethos_clock import aethos_day, parse_world_clock
 
 ROOT = Path(__file__).resolve().parents[3]
 CASES = json.loads((ROOT / "packages/shared/fixtures/aethos-day-cases.json").read_text())
@@ -13,16 +16,90 @@ assert CASE_IDS and len(CASE_IDS) == len(set(CASE_IDS))
 
 
 @pytest.fixture
-def corpus_clock():
-    previous = world_clock()
-    install_world_clock({"epoch": "2026-01-01T00:00:00-05:00", "day_start_hour": 6})
-    try:
-        yield
-    finally:
-        install_world_clock({"epoch": previous.epoch.isoformat(), "day_start_hour": previous.day_start_hour})
+def corpus_clock(monkeypatch):
+    import aethos_clock as clock
+
+    row = json.loads((ROOT / "games/divineruin/content/world_clock.json").read_text())
+    monkeypatch.setattr(clock, "_clock", parse_world_clock(row))
 
 
 @pytest.mark.usefixtures("corpus_clock")
 @pytest.mark.parametrize("instant, expected", [(row["instant"], row["expected"]) for row in CASES], ids=CASE_IDS)
 def test_aethos_day(instant: str, expected: int) -> None:
     assert aethos_day(datetime.fromisoformat(instant)) == expected
+
+
+@pytest.mark.parametrize("length", [48, 7])
+def test_game_time_exact_coordinate_and_inverse(monkeypatch, length: int) -> None:
+    import aethos_clock as clock
+
+    row = json.loads((ROOT / "games/fixture/content/world_clock.json").read_text())
+    row["day_length_hours"] = length
+    monkeypatch.setattr(clock, "_clock", clock.parse_world_clock(row))
+    first_dawn = datetime.fromisoformat(row["epoch"]) + timedelta(seconds=length * 750)
+    for real_ms in (-length * 3_600_000 - 1, -1, 0, 1, 999, length * 3_600_000):
+        instant = (first_dawn + timedelta(milliseconds=real_ms)).astimezone(timezone(timedelta(hours=-5)))
+        day, remainder = divmod(real_ms, length * 3_600_000)
+        expected = clock.GameTime(day + 1, Fraction(remainder * 24, length))
+        assert clock.game_time(instant) == expected
+        assert clock.aethos_instant(expected) == instant
+    for instant in (datetime.min.replace(tzinfo=UTC), datetime.max.replace(tzinfo=UTC, microsecond=999000)):
+        assert clock.aethos_instant(clock.game_time(instant)) == instant
+    assert clock.aethos_dawn(2) - clock.aethos_dawn(1) == timedelta(hours=length)
+
+
+@pytest.mark.parametrize(
+    "hour, before, after",
+    [
+        (5, "night", "dawn"),
+        (8, "dawn", "morning"),
+        (12, "morning", "afternoon"),
+        (16, "afternoon", "dusk"),
+        (18, "dusk", "night"),
+        (24, "night", "night"),
+    ],
+)
+def test_period_start_is_inclusive(hour: int, before: str, after: str) -> None:
+    import aethos_clock as clock
+
+    instant = datetime(2026, 3, 3, tzinfo=UTC) + timedelta(hours=2 * hour)
+    assert clock.period(instant - timedelta(milliseconds=1)) == before
+    assert clock.period(instant) == after
+    assert clock.period(instant + timedelta(milliseconds=1)) == after
+
+
+@pytest.mark.parametrize("start_date", [(3, 6), (10, 30)])
+def test_boundary_crossings_through_dst(monkeypatch, start_date: tuple[int, int]) -> None:
+    import aethos_clock as clock
+
+    zone = ZoneInfo("America/New_York")
+    start = datetime(2026, *start_date, tzinfo=UTC)
+    crossings: dict[str, list[datetime]] = {name: [] for name in ("dawn", "morning", "afternoon", "dusk", "night")}
+    step = timedelta(minutes=10)
+    with monkeypatch.context() as env:
+        env.setenv("TZ", zone.key)
+        time.tzset()
+        try:
+            for tick in range(1, 577):
+                current = start + tick * step
+                for name, seen in crossings.items():
+                    if clock.crossed_boundary((current - step).astimezone(zone), current.astimezone(zone), name):
+                        seen.append(current)
+        finally:
+            env.undo()
+            time.tzset()
+    for seen in crossings.values():
+        first, second = seen
+        assert second - first == timedelta(hours=48)
+
+
+def test_boundary_crossing_uses_open_left_closed_right_and_counts_skipped_cycles() -> None:
+    import aethos_clock as clock
+
+    boundary = clock.aethos_dawn(-1)
+    before = boundary - timedelta(milliseconds=1)
+    assert clock.crossed_boundary(before, boundary, "dawn")
+    assert not clock.crossed_boundary(boundary, boundary, "dawn")
+    assert not clock.crossed_boundary(boundary, boundary + timedelta(milliseconds=1), "dawn")
+    assert clock.period(before) == clock.period(before + timedelta(hours=96))
+    assert clock.crossed_boundary(before, before + timedelta(hours=96), "dawn")

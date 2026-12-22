@@ -8,7 +8,7 @@
 >
 > **Phase 12 coupling:** Phase 12 (Story & Content Architecture, `12_story_content.md`) authors content *for* this machinery and amends three milestones here — event scoping + campaign gates + drift clamps (M11.4), scope routing + reband authorization (M11.5), agenda-driven context + tier validation (M11.6). Amendments are inlined below tagged **[P12]**. Phase 12's M12.1 (event scope field) should ship *with* M11.4/M11.5, not after — retrofitting scope onto a live event system is avoidable work.
 
-Builds the server-side world life-loop the design prescribes but the Phase 0-10 roadmap never homed: the real-time 1:1 world clock plus the four simulation layers — per-minute time-driven state (Layer 1), the 10-minute simulation/economy tick (Layer 2), the god-agent heartbeat (Layer 3), and the event-driven cascade engine (Layer 4). This is the harness that ticks the world forward between and during sessions: NPC schedules, corruption drift, disposition decay, weather, merchant restock, gathering-node respawn, supply/demand event lifecycle, god actions, and effect cascades routed to active sessions via the event bus. The per-session background process (already BUILT) is the *consumer* of everything this phase *emits*.
+Builds the server-side world life-loop the design prescribes but the Phase 0-10 roadmap never homed: the 48-real-hour Aethos calendar plus the four simulation layers — per-minute time-driven state (Layer 1), the 10-minute simulation/economy tick (Layer 2), the god-agent heartbeat (Layer 3), and the event-driven cascade engine (Layer 4). This is the harness that ticks the world forward between and during sessions: NPC schedules, corruption drift, disposition decay, weather, merchant restock, gathering-node respawn, supply/demand event lifecycle, god actions, and effect cascades routed to active sessions via the event bus. The per-session background process (already BUILT) is the *consumer* of everything this phase *emits*.
 
 ---
 
@@ -16,9 +16,9 @@ Builds the server-side world life-loop the design prescribes but the Phase 0-10 
 
 These are surfaced here rather than buried in milestones because each one changes schema or process shape.
 
-**D-A — World-clock timezone anchor (resolved).** [Decision 133](../game_mechanics/game_mechanics_decisions.md#world-clock-decision-133) adopts option (a), one global Aethos Standard Time at fixed UTC−5 year-round. Near the anchor timezone, evening play generally leads into in-game night. All players share the same world time.
+**D-A — World-clock timezone anchor (resolved).** [Decision 133](../game_mechanics/game_mechanics_decisions.md#world-clock-decision-133) adopts option (a), one global Aethos Standard Time at fixed UTC−5 year-round. [Decision 135](../game_mechanics/game_mechanics_decisions.md#aethos-day-length-decision-135) scales each Aethos day to 48 real hours. All players share the same world time.
 
-**D-B — Restock layer ownership reconciliation.** `merchant_inventory_restock.md` L239 + L517 assign the dawn restock to "simulation tick layer 1 (time-driven)." Layer 1 per `world_data_simulation.md` L644 is deterministic and does *no DB reads beyond the clock*; restock does DB writes and rolls randomness — it categorically cannot live in Layer 1. Resolution: restock runs in **Layer 2**, gated on a dawn-crossing check (`crossed_dawn(last_tick_game_time, now_game_time)`), preserving Decision 88's once-per-day-at-dawn player-facing behavior exactly. Spec doc needs a two-line amendment (add to Phase 0-style doc-updates backlog); Decision 88 gets a one-line amendment recording the layer correction.
+**D-B — Restock layer ownership reconciliation.** `merchant_inventory_restock.md` L239 + L517 assign the dawn restock to "simulation tick layer 1 (time-driven)." Layer 1 per `world_data_simulation.md` L644 is deterministic and does *no DB reads beyond the clock*; restock does DB writes and rolls randomness — it categorically cannot live in Layer 1. Resolution: restock runs in **Layer 2**, gated on a dawn-crossing check (`crossed_boundary(last_tick, now, "dawn")`), preserving Decision 88's once-per-day-at-dawn player-facing behavior exactly. Spec doc needs a two-line amendment (add to Phase 0-style doc-updates backlog); Decision 88 gets a one-line amendment recording the layer correction.
 
 **D-C — Tick worker placement (his draft's "server-vs-agent TBD").** Recommendation: **Python worker in `apps/agent/`, deployed as its own single-instance process** (sibling to the existing async-activity worker, reusing its `db_mutations.py` asyncpg plumbing and `POLL_INTERVAL` pattern). Reasoning: Layer 2 calls rules-engine pure functions (corruption formula, M16 respawn resolver) that are Python; Layer 3 needs the LLM plumbing that is Python; the Bun/TS server has neither. The TS server's only claim was "it's the always-on process" — a dedicated worker deployment answers that without splitting the sim across languages. Confirm at sprint-start; record as named decision `world-loop-worker-placement`.
 
@@ -41,28 +41,28 @@ These are surfaced here rather than buried in milestones because each one change
 | M11.5 — Layer 4: Cascade Engine & Event Routing | ≤3-level cascade, atomic per tick, alphabetical order, world_events_log, cross-session event-bus routing; [P12] scope metadata, reband authorization | M11.4 | world_data_simulation §Layer 4 |
 | M11.6 — Layer 3: God-Agent Heartbeat | Per-god evaluation, rule/LLM split, Hollow-as-actor, contested regions (deterministic arbitration), world_effects emission; [P12] agenda-versioned context, tier validation | M11.4, M11.5, Phase 8, D-E; P12 M12.5 agendas | world_data_simulation §Layer 3, tech_arch §Agent Layer |
 
-Sequencing rationale: the first shippable slice is **M11.1 + M11.2 + the economy portion of M11.4** — exactly the draft milestone's "clock + Layer-2 economy tick that lights up M16." Cascades (M11.5) land before event firing becomes real; until then M11.4's event evaluation applies effects at depth-0 with would-be cascades logged. Gods (M11.6) come last because they emit *into* the cascade engine and read state the earlier layers maintain. Layer numbering (1-4) is the spec's taxonomy; milestone order is dependency order — they intentionally differ.
+Sequencing rationale: **M11.1 ships the shared clock and live period changes.** M11.2 and the economy portion of M11.4 follow with scheduling and the economy tick. Cascades (M11.5) land before event firing becomes real; until then M11.4's event evaluation applies effects at depth-0 with would-be cascades logged. Gods (M11.6) come last because they emit *into* the cascade engine and read state the earlier layers maintain. Layer numbering (1-4) is the spec's taxonomy; milestone order is dependency order — they intentionally differ.
 
 ---
 
 ### Milestone 11.1 — World Clock (Single Source of Truth)
 
-**Goal:** One canonical real-time world clock (1 game-minute = 1 real minute, always advancing) that every other system derives time from. No parallel in-game-day counter anywhere — day number, season, time-of-day period, and schedule state are all pure functions of wall-clock time plus one epoch constant.
+**Goal:** One canonical clock with 48 real hours per Aethos day that every other system derives time from. No parallel in-game-day counter anywhere — day number, season, time-of-day period, and schedule state are all pure functions of wall-clock time and seeded configuration.
 
 **Inputs:** [Decision 133](../game_mechanics/game_mechanics_decisions.md#world-clock-decision-133) (D-A timezone anchor).
 
-Python and TypeScript derive the merchant day from the epoch and dawn hour in `games/divineruin/content/world_clock.json`. The merchant day is the civil day number of the most recent dawn. This is the seed for the full world clock.
+Python derives the merchant day from the epoch, dawn hour, and day length in `games/divineruin/content/world_clock.json`. The merchant day is the civil day number of the most recent dawn.
 
 **Deliverables:**
-- `world_clock.py` module of pure functions (no DB, no I/O): `game_time(wall_now) -> GameTime`, `time_of_day_period(game_time) -> dawn|morning|afternoon|dusk|night`, `game_day_number(game_time) -> int`, `season(game_time)`, `crossed_boundary(prev, now, boundary) -> bool` (generic edge detector used for dawn restock, dusk lighting, etc.)
-- World epoch constant (the wall-clock instant that is Day 1, 00:00 Aethos time) stored as configuration + a `world_flags` row, never recomputed
+- `aethos_clock.py` owns the arithmetic: `game_time` and its exact inverse, `aethos_day`, `aethos_dawn`, `period`, and `crossed_boundary(prev, now, boundary)` for callers such as dawn restock. M11.1 also derives the season in Python.
+- World epoch constant (the wall-clock instant that is Day 1, 00:00 Aethos time) stored in the seeded `world_clock` row, never recomputed
 - Schedule evaluation helper: `location_for_schedule(schedule: dict, game_time) -> location_id` and `is_open(schedule, game_time) -> bool` against the NPC `schedule` field format (`"06:00-20:00": "wailing_market"`)
-- Period boundary table (dawn = 06:00 per Decision 88's restock anchor; remaining boundaries proposed at implementation, recorded as tuning values)
-- Both Python (agent/worker) and TS (server/client) can derive game time: publish epoch + offset via config/API so the client HUD clock needs no round-trip
+- Period boundary table (dawn 06:00, morning 08:00, afternoon 12:00, dusk 16:00, night 18:00)
+- Publish clock-derived values from the agent for mobile display
 
 **Acceptance criteria:**
-- [ ] `game_time` is bijective with wall-clock time; no state beyond the epoch constant
-- [ ] Day number, season, and period are consistent across Python and TS derivations for the same instant
+- [ ] `game_time` is bijective with wall-clock time at whole-millisecond precision using the seeded calendar
+- [ ] Python alone derives day number, season and period; mobile shows the value the agent publishes.
 - [ ] `crossed_boundary` correctly detects exactly-one crossing per boundary per day, including across DST transitions in the host timezone (clock is anchored to a fixed offset — DST must not double- or skip-fire dawn)
 - [ ] Schedule helper handles overnight ranges (`20:00-06:00`) and gaps
 - [ ] No other module defines or persists an independent day counter (grep-verifiable)
@@ -83,7 +83,7 @@ Python and TypeScript derive the merchant day from the epoch and dawn hour in `g
 - Single-instance guarantee: PostgreSQL advisory lock (or equivalent) so a second instance idles instead of double-ticking
 - Tick registry with cadences: Layer 1 (every game-minute), Layer 2 (every 10 min), Layer 3 (per-god, staggered 15-30 min so 10 gods don't heartbeat simultaneously)
 - `world_tick_watermarks` table: per-layer `last_completed_tick` (game-time + wall-time), written transactionally with each tick's effects — this is the idempotency anchor
-- Consolidated catch-up on startup (per D-D): compute elapsed since watermark, run one scaled Layer-2 catch-up, recompute Layer-1 state, resume Layer-3 schedule; log a catch-up summary
+- Consolidated catch-up on startup (per D-D): compute elapsed since watermark, use `crossed_boundary` for edge detection and `aethos_day` for the elapsed day count, run one scaled Layer-2 catch-up, recompute Layer-1 state, resume Layer-3 schedule; log a catch-up summary
 - Per-tick error isolation: one failing sub-job (e.g., weather) logs and continues; the tick's watermark advances only for completed sub-jobs (sub-job-level watermarks or a completed-jobs bitmap — implementation's choice, recorded)
 - Observability: tick duration, tick lag (scheduled vs actual), sub-job failure counts, catch-up events — structured logs at minimum, metrics if the deploy stack has them
 - Graceful shutdown: finish the in-flight tick, release the lock
@@ -139,7 +139,7 @@ Python and TypeScript derive the merchant day from the epoch and dawn hour in `g
 - **NPC disposition decay:** per-player dispositions drift toward `default_disposition` at ~1 pt per in-game day (minor NPCs; slower for major — tier-scaled rate table), scaled correctly in catch-up ticks
 - **Weather progression:** per-region probabilistic advance along season-appropriate patterns; feeds location `conditions`
 - **Economy tick:**
-  - Merchant restock, dawn-gated via `crossed_dawn` (per D-B): the full M9.6 `daily_restock_at_dawn` flow — tier-2 pool refresh, tier-3 probability/rotation checks, settlement modifiers, gold-pool reset, event-modified quantities
+  - Merchant restock, dawn-gated via `crossed_boundary(prev, now, "dawn")` (per D-B): the full M9.6 `daily_restock_at_dawn` flow — tier-2 pool refresh, tier-3 probability/rotation checks, settlement modifiers, gold-pool reset, event-modified quantities
   - Gathering-node respawn: **first live caller of M16's pure resolver** — per-node cadence (ore 1-3d, herb 1-2d, crystal 3-7d, timber 7+d, salvage never) with depleted-at timestamps against game time
   - Supply/demand event lifecycle per M9.7 §Simulation Tick Integration: onset → peak → resolution phase transitions, `value_modifiers` recompute, expired-event cleanup
 - **Event evaluation:** after all state updates, evaluate `events` whose triggers now match; roll `probability`, check `cooldown`/`max_occurrences`; fire eligible events. Until M11.5 lands, effects apply **depth-0** (direct effects only) and would-be cascades are logged — swap to the cascade engine in M11.5 with no other change
@@ -231,7 +231,7 @@ Python and TypeScript derive the merchant day from the epoch and dawn hour in `g
 
 ## Decision log (this phase)
 
-- **`world-clock-timezone-anchor`** (D-A, Decision 133) resolves the anchor to global Aethos Standard Time at fixed UTC−5.
+- **`world-clock-timezone-anchor`** (D-A, Decision 133) resolves the shared epoch to midnight at fixed UTC−5. Decision 135 establishes the 48-hour day.
 - **`restock-layer-2-dawn-gated`** (D-B, named): restock executes in Layer 2 gated on dawn-crossing; `merchant_inventory_restock.md` L239/L517 amended; Decision 88 gets a one-line layer correction. Player-facing behavior unchanged.
 - **`world-loop-worker-placement`** (D-C, named): Python single-instance worker in `apps/agent/`, own deployment unit. Rationale: rules-engine pure functions and LLM plumbing are Python.
 - **`world-loop-catchup-consolidated`** (D-D, named): one scaled catch-up tick after downtime; Layer 1 recomputes; Layer 3 resumes without backfill.

@@ -2,11 +2,14 @@
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from fractions import Fraction
 from typing import cast
 
-from world_schema import validate_world_row
+from world_schema import ContentSchemaError, validate_world_row
 
-_DAY = timedelta(days=1)
+_HOUR_MS = 3_600_000
+_DIAL_MS = 24 * _HOUR_MS
+_MICROSECOND = timedelta(microseconds=1)
 
 
 @dataclass(frozen=True)
@@ -14,9 +17,32 @@ class WorldClock:
     epoch: datetime
     day_start_hour: int
 
+    day_length_hours: int
+    periods: tuple[tuple[str, int], ...]
+
+    @property
+    def real_day(self) -> timedelta:
+        return timedelta(hours=self.day_length_hours)
+
+    @property
+    def period_starts(self) -> tuple[tuple[str, int], ...]:
+        return (("dawn", self.day_start_hour), *self.periods)
+
+    def elapsed(self, game_ms: Fraction) -> timedelta:
+        real_us = game_ms * (self.real_day // _MICROSECOND) / _DIAL_MS
+        if real_us.denominator != 1:
+            raise ValueError("Game time is not representable at datetime precision")
+        return timedelta(microseconds=real_us.numerator)
+
     @property
     def first_dawn(self) -> datetime:
-        return self.epoch.astimezone(UTC) + timedelta(hours=self.day_start_hour)
+        return self.epoch.astimezone(UTC) + self.elapsed(Fraction(self.day_start_hour * _HOUR_MS))
+
+
+@dataclass(frozen=True)
+class GameTime:
+    day: int
+    milliseconds_since_dawn: Fraction
 
 
 _clock: WorldClock | None = None
@@ -31,7 +57,16 @@ def parse_world_clock(row: object) -> WorldClock:
     epoch = datetime.fromisoformat(data["epoch"])
     if epoch.utcoffset() is None:
         raise ValueError("world_clock.epoch: expected timezone")
-    return WorldClock(epoch, int(data["day_start_hour"]))
+    dawn = int(data["day_start_hour"])
+    starts = tuple((name, int(data["periods"][name])) for name in ("morning", "afternoon", "dusk", "night"))
+    previous = dawn
+    for name, hour in starts:
+        if hour <= previous:
+            raise ContentSchemaError(
+                f"world_clock.json: world_clock: /periods/{name}: must start after hour {previous}"
+            )
+        previous = hour
+    return WorldClock(epoch, dawn, int(data["day_length_hours"]), starts)
 
 
 def install_world_clock(row: object) -> None:
@@ -55,12 +90,55 @@ def world_clock() -> WorldClock:
     return _clock
 
 
+def now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _utc(instant: datetime) -> datetime:
+    if instant.utcoffset() is None:
+        raise ValueError("Aethos clock requires a timezone-aware datetime")
+    return instant.astimezone(UTC)
+
+
+def game_time(instant: datetime) -> GameTime:
+    utc = _utc(instant)
+    clock = world_clock()
+    day, elapsed = divmod(utc - clock.first_dawn, clock.real_day)
+    offset = Fraction((elapsed // _MICROSECOND) * _DIAL_MS, clock.real_day // _MICROSECOND)
+    return GameTime(day + 1, offset)
+
+
+def aethos_instant(game: GameTime) -> datetime:
+    clock = world_clock()
+    offset = (game.day - 1) * _DIAL_MS + clock.day_start_hour * _HOUR_MS + game.milliseconds_since_dawn
+    return clock.epoch.astimezone(UTC) + clock.elapsed(offset)
+
+
 def aethos_day(instant: datetime) -> int:
     """Return the civil day number of the most recent Aethos dawn."""
-    if instant.utcoffset() is None:
-        raise ValueError("Aethos day requires a timezone-aware datetime")
-    return 1 + (instant.astimezone(UTC) - world_clock().first_dawn) // _DAY
+    return game_time(instant).day
 
 
 def aethos_dawn(day: int) -> datetime:
-    return world_clock().first_dawn + (day - 1) * _DAY
+    clock = world_clock()
+    return clock.first_dawn + (day - 1) * clock.real_day
+
+
+def period(instant: datetime) -> str:
+    clock = world_clock()
+    offset = game_time(instant).milliseconds_since_dawn
+    return next(
+        name for name, hour in reversed(clock.period_starts) if offset >= (hour - clock.day_start_hour) * _HOUR_MS
+    )
+
+
+def crossed_boundary(prev: datetime, now: datetime, boundary: str) -> bool:
+    start, end = _utc(prev), _utc(now)
+    if end < start:
+        raise ValueError("Aethos boundary interval ends before it starts")
+    clock = world_clock()
+    starts = dict(clock.period_starts)
+    if boundary not in starts:
+        raise ValueError(f"Unknown Aethos boundary {boundary!r}")
+    first = clock.epoch.astimezone(UTC) + clock.elapsed(Fraction(starts[boundary] * _HOUR_MS))
+    return (end - first) // clock.real_day > (start - first) // clock.real_day

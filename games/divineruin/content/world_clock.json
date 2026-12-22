@@ -1,4 +1,11 @@
 {
   "epoch": "2026-01-01T00:00:00-05:00",
-  "day_start_hour": 6
+  "day_start_hour": 6,
+  "day_length_hours": 48,
+  "periods": {
+    "morning": 8,
+    "afternoon": 12,
+    "dusk": 16,
+    "night": 18
+  }
 }

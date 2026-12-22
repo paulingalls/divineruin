@@ -79,7 +79,7 @@ Candidates: M9.6 merchant pools, restock, buyback, priced sales, crafting sell d
 
 Goal: Run the persistent world clock, ticks, simulation, routing and god heartbeat.
 Measure: python3 -c 'import re; print("distance=%d" % (len(re.findall(r"^- \[ \] (?!\[P12\] )",open("docs/milestones/11_world_loop.md").read(),re.M))))'
-Candidates: M11.1–M11.6 and blocking decisions D-B (restock layer), D-C (worker placement), D-D (catch-up) and D-E (heartbeat budget). Phase 9 supplies economy inputs and Phase 8 supplies patrons. D-A is decided (Decision 133, UTC−5 Aethos Standard Time), and the pure Aethos day/dawn function ships in `aethos_clock.py` and `aethos_clock.ts`. Criteria beginning with [P12] count under Story machinery and Season 1.
+Candidates: M11.1–M11.6 and blocking decisions D-B (restock layer), D-C (worker placement), D-D (catch-up) and D-E (heartbeat budget). Phase 9 supplies economy inputs and Phase 8 supplies patrons. Decisions 133 and 135 set the shared epoch and 48-hour day. The Python `aethos_clock.py` owns day and period derivation. Criteria beginning with [P12] count under Story machinery and Season 1.
 
 ## Story machinery and Season 1
 
@@ -260,7 +260,7 @@ Candidates: start with the multiplayer owner/acting-player fields and the four `
 Goal: the duplication between Python and TypeScript ends (human 2026-11-28: "i thought we were trying to limit that in general"). Constraint 8 now says each rule, price, schema or kind list has one owner; the other side reads the owner's result from the database or validates against the one schema file. The duplicated pairs are listed in `docs/milestones/16_one_owner_per_rule.md`.
 Measure: python3 -c 'import re; print("distance=%d" % len(re.findall(r"^- \[ \] ",open("docs/milestones/16_one_owner_per_rule.md").read(),re.M)))'
 `distance` is the number of unchecked pairs: 18 game rules computed twice, 27 content loaders, 7 enum lists and 9 wire contracts. The inventory came from a read-only sweep at 5a15cd1b (names, shared literals, content parsers, payloads, co-change). A pair found later is added as a box. Reading at creation (2026-11-28): distance=61.
-Candidates: M16.1 first, because a drifted rule gives a player a different result through REST than through voice. Image asset id (#879) has already drifted, then sale pricing, repair quote, the slot model and effective max HP. Several TS twins have no production caller (aethos_clock, creature_tiers, inventory_pools, traveling_merchant, the creature validators) and only need deleting. M16.2 shares the schema step of "Engine stands apart from content": the content schema files under `content/schema/` are where new content kinds get declared.
+Candidates: M16.1 first, because a drifted rule gives a player a different result through REST than through voice. Image asset id (#879) has already drifted, then sale pricing, repair quote, the slot model and effective max HP. Several TS twins have no production caller (creature_tiers, inventory_pools, traveling_merchant, the creature validators) and only need deleting. M16.2 shares the schema step of "Engine stands apart from content": the content schema files under `content/schema/` are where new content kinds get declared.
 
 ## Session init samples derive from one base
 
