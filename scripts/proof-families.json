@@ -513,12 +513,13 @@
   {
     "name": "operations",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:(?:async|idle)_activity_shape_e2e|async_purification(?:_atomicity)?|harness_db|migration_.*|ooc_lock_order_concurrency|ops_async_reset_runbook|player_fk_backfill_cascade|player_known_recipes_cascade|redis_real_read)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:(?:async|idle)_activity_shape_e2e|async_purification(?:_atomicity)?|harness_db|migration_.*|ooc_lock_order_concurrency|ops_async_reset_runbook|player_fk_backfill_cascade|player_known_recipes_cascade|redis_real_read|world_loop)\\.py"
     ],
     "owns": [
-      "apps/agent/(?:activity_templates|async_worker[^/]*|db|database[^/]*|redis[^/]*|worker[^/]*)\\.py"
+      "apps/agent/(?:advisory_locks|world_loop(?:_worker)?|activity_templates|async_worker[^/]*|db|database[^/]*|redis[^/]*|worker[^/]*)\\.py"
     ],
     "reads": [
+      "games/fixture/content/world_clock.json",
       "games/divineruin/content/creatures.json",
       "games/divineruin/content/items.json",
       "games/divineruin/content/locations.json",
