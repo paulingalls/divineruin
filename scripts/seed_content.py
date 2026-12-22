@@ -29,8 +29,7 @@ from _gods_content import install_gods, parse_engine_implementations
 from db_transactions import write_transaction
 from merchant_stock_reseed import drop_stale_merchant_stock
 from player_projections import stamp_player_projections
-from quest_stage_reseed import lock_quest_progress, passed_stage_edits
-from world_schema import ContentSchemaError
+from quest_stage_reseed import PassedStageEdit, lock_quest_progress, passed_stage_edits
 
 TABLE_MAP = {
     "prompt_world.json": "prompt_world",
@@ -96,6 +95,7 @@ PK_COLUMN = {
 MUTABLE_SEED_TABLES = frozenset({"players", "npc_state", "player_map_progress"})
 GATHERING_STATE_KEYS = ("quantity", "discovered")
 
+OBSOLETE_SEED_IDS = {"inventory_pools": ("market_general", "grimjaw_weapons", "millhaven_supplies")}
 REPLACE_SEED_TABLES = frozenset({"action_sounds", "combat_sounds", "regions", "cultures", "voice_registry"})
 
 UPSERT_SQL = """
@@ -106,17 +106,33 @@ UPSERT_SQL = """
 """
 
 
+def catalog_is_skipped(table: str, *, catalog_only: bool = False) -> bool:
+    return table == "players" or (catalog_only and table in MUTABLE_SEED_TABLES)
+
+
+def catalog_replaces(table: str, *, authored: bool) -> bool:
+    return authored and table in REPLACE_SEED_TABLES
+
+
+def catalog_insert_only(table: str, production: bool) -> bool:
+    return production and table == "npc_state"
+
+
+def catalog_update_data(table: str, production: bool, stored: str, incoming: str) -> str:
+    if production and table == "gathering_nodes":
+        state = ", ".join(f"'{key}', {stored}->'{key}'" for key in GATHERING_STATE_KEYS)
+        return f"{incoming} || jsonb_build_object({state})"
+    return incoming
+
+
 def upsert_query(table: str, production: bool = False) -> str:
     if not re.match(r"^[a-z_]+$", table):
         raise ValueError(f"Invalid table name: {table}")
     pk_col = PK_COLUMN.get(table, "id")
-    if production and table == "npc_state":
+    if catalog_insert_only(table, production):
         return f"INSERT INTO {table} ({pk_col}, data) VALUES ($1, $2::jsonb) ON CONFLICT ({pk_col}) DO NOTHING"
-    data = "EXCLUDED.data"
     stored = f"{table}.data"
-    if production and table == "gathering_nodes":
-        state = ", ".join(f"'{key}', gathering_nodes.data->'{key}'" for key in GATHERING_STATE_KEYS)
-        data += f" || jsonb_build_object({state})"
+    data = catalog_update_data(table, production, stored, "EXCLUDED.data")
     expected = data
     if table == "players":
         stored += (
@@ -215,6 +231,27 @@ async def world_calendar_changes(conn: asyncpg.Connection, requested: dict) -> l
     return changes
 
 
+async def production_fixture_refusal(conn: asyncpg.Connection, fixtures: list[dict]) -> str | None:
+    offending = await conn.fetch(
+        "SELECT player_id FROM players WHERE player_id = ANY($1::text[]) UNION "
+        "SELECT player_id FROM player_map_progress WHERE player_id = ANY($1::text[]) ORDER BY player_id",
+        [row["player_id"] for row in fixtures],
+    )
+    if offending:
+        return "production fixture refusal: " + ", ".join(row["player_id"] for row in offending)
+    return None
+
+
+def quest_stage_refusal(findings: list[PassedStageEdit]) -> str | None:
+    refusals = [
+        f"{edit.quest_id}/{edit.stage_id}: {edit.outcome} ({edit.players} "
+        f"{'player' if edit.players == 1 else 'players'})"
+        for edit in findings
+        if edit.outcome in {"unanswered", "removed"}
+    ]
+    return "quest stage edit refusal: " + "; ".join(refusals) if refusals else None
+
+
 async def seed(
     conn: asyncpg.Connection,
     *,
@@ -229,31 +266,17 @@ async def seed(
         await conn.execute("LOCK TABLE world_clock IN SHARE ROW EXCLUSIVE MODE")
         if changes := await world_calendar_changes(conn, snapshot["world_clock.json"]):
             raise InvalidContent("\n".join(changes))
-        fixtures = snapshot["players.json"]
-        ids = [row["player_id"] for row in fixtures]
-        offending = await conn.fetch(
-            "SELECT player_id FROM players WHERE player_id = ANY($1::text[]) UNION "
-            "SELECT player_id FROM player_map_progress WHERE player_id = ANY($1::text[]) ORDER BY player_id",
-            ids,
-        )
-        if offending:
-            raise InvalidContent("production fixture refusal: " + ", ".join(row["player_id"] for row in offending))
+        if refusal := await production_fixture_refusal(conn, snapshot["players.json"]):
+            raise InvalidContent(refusal)
     quests = dict(catalog_rows(snapshot, "quests.json", "quests"))
     if quests:
         await lock_quest_progress(conn, list(quests))
-        findings = await passed_stage_edits(conn, quests)
-        refusals = [
-            f"{edit.quest_id}/{edit.stage_id}: {edit.outcome} ({edit.players} "
-            f"{'player' if edit.players == 1 else 'players'})"
-            for edit in findings
-            if edit.outcome in {"unanswered", "removed"}
-        ]
-        if refusals:
-            raise InvalidContent("quest stage edit refusal: " + "; ".join(refusals))
+        if refusal := quest_stage_refusal(await passed_stage_edits(conn, quests)):
+            raise InvalidContent(refusal)
 
     counts: dict[str, int] = {}
     for filename, table in TABLE_MAP.items():
-        if table == "players" or (catalog_only and table in MUTABLE_SEED_TABLES):
+        if catalog_is_skipped(table, catalog_only=catalog_only):
             continue
         rows = catalog_rows(snapshot, filename, table)
         if filename not in snapshot:
@@ -263,7 +286,7 @@ async def seed(
         query = upsert_query(table, production or catalog_only)
         for entity_id, entity in rows:
             await conn.execute(query, entity_id, json.dumps(entity))
-        if table in REPLACE_SEED_TABLES:
+        if catalog_replaces(table, authored=filename in snapshot):
             pk_column = PK_COLUMN.get(table, "id")
             await conn.execute(
                 f"DELETE FROM {table} WHERE {pk_column} <> ALL($1::text[])",
@@ -272,9 +295,11 @@ async def seed(
         counts[table] = len(rows)
         print(f"  {table}: {len(rows)} entities")
 
-    await conn.execute(
-        "DELETE FROM inventory_pools WHERE id IN ('market_general', 'grimjaw_weapons', 'millhaven_supplies')"
-    )
+    for table, obsolete_ids in OBSOLETE_SEED_IDS.items():
+        await conn.execute(
+            f"DELETE FROM {table} WHERE {PK_COLUMN.get(table, 'id')} = ANY($1::text[])",
+            obsolete_ids,
+        )
     await drop_stale_merchant_stock(conn)
     if not catalog_only:
         install_gods(
@@ -297,20 +322,24 @@ async def seed(
     return counts
 
 
+def validate_world_rows(snapshot: Snapshot, catalogs: dict[str, list[dict]]) -> list[str]:
+    merged = dict(snapshot)
+    for name in WORLD_CATALOGS:
+        filename = f"{name}.json"
+        merged[filename] = [dict(row["data"], id=row["id"]) for row in catalogs[TABLE_MAP[filename]]]
+    errors, _ = validate_rows(merged, check_assets=False)
+    return errors
+
+
 async def validate(conn: asyncpg.Connection, snapshot: Snapshot | None = None) -> list[str]:
+    from seed_catalogs import fetch_catalog_rows
+
     if snapshot is None:
         snapshot, errors = load_tree(game_pack_dir() / "content")
         if errors:
             return errors
-    merged = dict(snapshot)
-    for name in WORLD_CATALOGS:
-        filename = f"{name}.json"
-        merged[filename] = [
-            dict(json.loads(row["data"]), id=row["id"])
-            for row in await conn.fetch(f"SELECT id, data FROM {TABLE_MAP[filename]}")
-        ]
-    errors, _ = validate_rows(merged, check_assets=False)
-    return errors
+    tables = {TABLE_MAP[f"{name}.json"] for name in WORLD_CATALOGS}
+    return validate_world_rows(snapshot, await fetch_catalog_rows(conn, tables, PK_COLUMN))
 
 
 async def seed_map_progress(conn: asyncpg.Connection, snapshot: Snapshot) -> None:
@@ -392,7 +421,7 @@ async def main() -> None:
 
             try:
                 await validate_runtime_catalogs(conn, set(TABLE_MAP.values()) - MUTABLE_SEED_TABLES, PK_COLUMN)
-            except ContentSchemaError as error:
+            except ValueError as error:
                 print(f"Validation FAILED: {error}")
                 sys.exit(1)
             await conn.execute(
