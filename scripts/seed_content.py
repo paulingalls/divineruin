@@ -191,13 +191,13 @@ def checked_snapshot() -> Snapshot:
     return snapshot
 
 
-async def preserve_world_calendar(conn: asyncpg.Connection, requested: dict) -> None:
-    # A row lock cannot serialize two first seeds when the table is empty.
-    await conn.execute("LOCK TABLE world_clock IN SHARE ROW EXCLUSIVE MODE")
+async def world_calendar_changes(conn: asyncpg.Connection, requested: dict) -> list[str]:
+    """Name each pack value that would move the stored world's calendar. Reads only."""
     raw = await conn.fetchval("SELECT data FROM world_clock WHERE id = 'world_clock'")
     if raw is None:
-        return
+        return []
     stored = json.loads(raw)
+    changes = []
     for field in ("epoch", "day_start_hour", "day_length_hours"):
         previous, proposed = stored[field], requested[field]
         if field == "epoch":
@@ -205,9 +205,8 @@ async def preserve_world_calendar(conn: asyncpg.Connection, requested: dict) -> 
         else:
             unchanged = previous == proposed
         if not unchanged:
-            raise InvalidContent(
-                f"world_clock.{field} cannot change in production: stored={previous}, requested={proposed}"
-            )
+            changes.append(f"world_clock.{field} cannot change in production: stored={previous}, requested={proposed}")
+    return changes
 
 
 async def seed(
@@ -220,7 +219,10 @@ async def seed(
     if snapshot is None:
         snapshot = checked_snapshot()
     if production:
-        await preserve_world_calendar(conn, snapshot["world_clock.json"])
+        # A row lock cannot serialize two first seeds when the table is empty.
+        await conn.execute("LOCK TABLE world_clock IN SHARE ROW EXCLUSIVE MODE")
+        if changes := await world_calendar_changes(conn, snapshot["world_clock.json"]):
+            raise InvalidContent("\n".join(changes))
         fixtures = snapshot["players.json"]
         ids = [row["player_id"] for row in fixtures]
         offending = await conn.fetch(
