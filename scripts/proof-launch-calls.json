@@ -302,5 +302,26 @@
       "roots": ["apps/agent/agent.py", "apps/agent/production_preflight.py"],
       "reason": "The isolated fixture interpreter runs the agent startup catalogs and imports its tool composition."
     }
+  ],
+  "apps/agent/tests/acceptance/test_release_snapshot.py": [
+    {
+      "call": "asyncio.create_subprocess_exec('bun', '--no-env-file', 'apps/server/src/index.ts', cwd=ROOT, env={**os.environ, 'NODE_ENV': 'development', 'PORT': '0'}, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",
+      "roots": ["apps/server/src/index.ts"],
+      "reason": "Exercises the Bun server startup against the release receipt on the acceptance database.",
+      "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
+    }
+  ],
+  "apps/agent/tests/acceptance/release_session_peer.py": [
+    {
+      "call": "asyncio.create_subprocess_exec(sys.executable, str(Path(__file__).resolve()), json.dumps(server), str(folder), json.dumps({'location': location, 'preserve': preserve, 'player_id': player_id}), env={**os.environ, 'AGENT_ENV': 'development'}, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=stderr)",
+      "roots": [],
+      "reason": "Starts an isolated DM job using the Python harness already in the task closure.",
+      "bindings": [
+        "AGENT = Path(__file__).resolve().parents[2]",
+        "folder = tmp_path / f'session-{label}'",
+        "sys.path[:0] = [str(AGENT), str(AGENT / 'tests')]",
+        "sys.stdout = sys.stderr"
+      ]
+    }
   ]
 }

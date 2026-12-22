@@ -13,7 +13,7 @@ from seed_policy import TABLE_MAP
 
 SOUND_ASSET_KEYS = f"{{{content_path(SHIPPED, 'audio_manifest.json')},apps/mobile/assets/sounds/**}}"
 
-SQL_READ = re.compile(r"\b(?:FROM|JOIN)\s+([a-z_]+)", re.IGNORECASE)
+SQL_READ = re.compile(r"\b(?:FROM|JOIN)\s+(?:public\.)?([a-z_]+)", re.IGNORECASE)
 
 
 # DB readers are explicit: importing db alone does not establish a catalog read.

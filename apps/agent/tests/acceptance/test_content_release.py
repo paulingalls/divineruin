@@ -223,6 +223,13 @@ async def test_production_applies_artifact_and_appends_each_receipt(
         assert (
             await conn.fetchval(f"SELECT bool_and(level = (data->>'level')::integer) FROM {schema}.creatures") is True
         )
+        assert (
+            await conn.fetchval(
+                "SELECT attgenerated FROM pg_attribute WHERE attrelid = $1::regclass AND attname='level'",
+                f"{schema}.creatures",
+            )
+            == b"s"
+        )
         snapshot = await rows(dsn)
         await seed_content.main()
         kept, second = await history(conn)
@@ -272,8 +279,26 @@ async def test_content_rolls_back_if_receipt_insert_fails(
     content = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     await seed_content.main()
-    before = await rows(fresh_migrated_db, "ALTER TABLE content_releases RENAME TO disabled_history")
-    edit_location(content, "A valid change that must roll back")
-    with pytest.raises(asyncpg.UndefinedTableError, match="content_releases"):
-        await seed_content.main()
-    assert await rows(fresh_migrated_db) == before
+    before = await rows(
+        fresh_migrated_db,
+        """
+        ALTER TABLE content_releases ADD CONSTRAINT simulated_receipt_failure CHECK (id = 1)
+    """,
+    )
+    conn = await asyncpg.connect(fresh_migrated_db)
+    try:
+        snapshots = await conn.fetch(
+            "SELECT nspname FROM pg_namespace WHERE nspname LIKE 'content_r%' ORDER BY nspname"
+        )
+        receipts = await history(conn)
+        edit_location(content, "A valid change that must roll back")
+        with pytest.raises(asyncpg.CheckViolationError, match="simulated_receipt_failure"):
+            await seed_content.main()
+        assert (
+            await conn.fetch("SELECT nspname FROM pg_namespace WHERE nspname LIKE 'content_r%' ORDER BY nspname")
+            == snapshots
+        )
+        assert await history(conn) == receipts
+        assert await rows(fresh_migrated_db) == before
+    finally:
+        await conn.close()

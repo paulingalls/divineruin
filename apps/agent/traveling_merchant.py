@@ -13,7 +13,7 @@ from npc_schedule import ParsedSchedule, parse_schedule
 from world_schema import validate_world_row
 
 if TYPE_CHECKING:
-    from inventory_pools import InventoryPool
+    from inventory_pools import InventoryPool, InventoryPoolTier3
 
 EXOTIC_POOL = "exotic_goods"
 
@@ -142,17 +142,20 @@ def is_present(itinerary: Itinerary, slot: Opening, location_id: str, instant: d
     return itinerary.location_id == location_id and slot.opens_at <= instant
 
 
-def cart_pool(general: InventoryPool, exotics: InventoryPool, feature: FeatureItem) -> InventoryPool:
-    return {
-        **general,
-        "tier_2_items": exotics["tier_2_items"] + general["tier_2_items"],
-        "tier_3_items": [
+def cart_pool(general: InventoryPool, exotics: InventoryPool, feature: FeatureItem | None) -> InventoryPool:
+    # The visit owns this stock. Fixed-merchant restocking cannot roll it.
+    featured: list[InventoryPoolTier3] = []
+    if feature is not None:
+        featured.append(
             {
                 "item_id": feature["item_id"],
-                # The visit owns this stock. Fixed-merchant restocking cannot roll it.
                 "settlements": [],
                 "presence_chance": 0,
                 "restock_check": "daily",
             }
-        ],
+        )
+    return {
+        **general,
+        "tier_2_items": exotics["tier_2_items"] + general["tier_2_items"],
+        "tier_3_items": featured,
     }

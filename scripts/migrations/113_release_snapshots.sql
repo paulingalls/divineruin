@@ -23,7 +23,8 @@ DECLARE
     snapshot_schema text := public.content_release_schema(release_id);
 BEGIN
     IF to_regnamespace(snapshot_schema) IS NULL THEN
-        RAISE EXCEPTION 'Content release % has no snapshot. Run bun run seed to apply a new release.', release_id;
+        RAISE EXCEPTION 'Content release % has no snapshot. Run bun run seed to apply a new release.', release_id
+            USING ERRCODE = '3F000';
     END IF;
     RETURN snapshot_schema;
 END;
@@ -42,11 +43,9 @@ $$;
 
 CREATE FUNCTION public.hold_content_snapshot(release_id bigint) RETURNS text
 LANGUAGE plpgsql STRICT AS $$
-DECLARE
-    snapshot_schema text := public.require_content_snapshot(release_id);
 BEGIN
     PERFORM pg_advisory_lock_shared((release_id >> 32)::integer, release_id::bit(32)::integer);
-    RETURN snapshot_schema;
+    RETURN public.require_content_snapshot(release_id);
 END;
 $$;
 

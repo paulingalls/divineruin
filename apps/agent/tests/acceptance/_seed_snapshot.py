@@ -33,7 +33,13 @@ async def row_counts(dsn):
     conn = await asyncpg.connect(dsn)
     try:
         tables = set(seed_policy.TABLE_MAP.values()) | {"player_map_progress"}
-        return {table: await conn.fetchval(f"SELECT count(*) FROM {table}") for table in tables}
+        counts = {
+            table: await conn.fetchval(f"SELECT count(*) FROM {table}") for table in tables | {"content_releases"}
+        }
+        counts["snapshot_schemas"] = await conn.fetchval(
+            "SELECT count(*) FROM pg_namespace WHERE nspname LIKE 'content_r%'"
+        )
+        return counts
     finally:
         await conn.close()
 

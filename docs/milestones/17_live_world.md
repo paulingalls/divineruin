@@ -104,6 +104,7 @@ The first-share offers, default race and calling patrons come from the seeded cr
 - [x] A release is a built artifact with a version and a content hash, recorded in a `content_releases` table with who applied it and when.
 - [x] `content plan <release>` prints a diff against the target world: entities added, changed and retired, and which live player state each change touches. It writes nothing.
 - [ ] Applying a release needs no image build and no process restart. Server, agent and worker pick it up at a session boundary; live sessions finish on the release they started with.
+  DM sessions keep their starting catalog snapshot across a reconnect. Gathering quantity, discovery and merchant stock stay shared. Applying content may restamp shared character sheets. The DM stamps host and guest projections with the session release on hydration.
 - [ ] Retiring an entity is explicit. Players holding or standing in a retired entity are handled by a stated rule, never silently.
 - [x] Quest progress is keyed by stage id. Editing a live quest cannot shift a player in progress.
   When an edit puts an unplayed stage behind a player, the author must mark it `when_passed: "play"` or `"skip"`. Play stages follow the player's current stage in authored order, ahead of the rest of their path. Skip leaves the stage out of that player's path.

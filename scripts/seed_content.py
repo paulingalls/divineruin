@@ -32,6 +32,7 @@ from merchant_stock_reseed import drop_stale_merchant_stock
 from player_projections import stamp_player_projections
 from quest_stage_reseed import (
     PassedStageEdit,
+    live_quest_refusals,
     lock_quest_progress,
     passed_stage_edits,
     quest_stage_refusal,
@@ -149,6 +150,8 @@ async def seed_refusals(
             refusals.append(refusal)
     if refusal := quest_stage_refusal(edits):
         refusals.append(refusal)
+    quests = dict(seed_policy.catalog_rows(snapshot, "quests.json", "quests"))
+    refusals.extend(await live_quest_refusals(conn, quests))
     return refusals
 
 
@@ -327,11 +330,11 @@ async def main() -> None:
                 print(f"Validation FAILED: {error}")
                 sys.exit(1)
             await release_snapshot.record(conn, release, operator)
-        await release_snapshot.retire_superseded(conn)
         if production:
             from seed_catalogs import invalidate_content_cache
 
             await invalidate_content_cache()
+        await release_snapshot.retire_superseded(conn)
         total = sum(counts.values())
         print(f"\nDone: {total} entities seeded to {target}, all validations passed.")
     finally:
