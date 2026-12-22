@@ -109,6 +109,8 @@ def upsert_query(table: str, production: bool = False) -> str:
     if not re.match(r"^[a-z_]+$", table):
         raise ValueError(f"Invalid table name: {table}")
     pk_col = PK_COLUMN.get(table, "id")
+    if production and table == "npc_state":
+        return f"INSERT INTO {table} ({pk_col}, data) VALUES ($1, $2::jsonb) ON CONFLICT ({pk_col}) DO NOTHING"
     data = "EXCLUDED.data"
     stored = f"{table}.data"
     if production and table == "gathering_nodes":
