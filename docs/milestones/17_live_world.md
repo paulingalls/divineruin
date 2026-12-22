@@ -106,6 +106,9 @@ The first-share offers, default race and calling patrons come from the seeded cr
 - [ ] Applying a release needs no image build and no process restart. Server, agent and worker pick it up at a session boundary; live sessions finish on the release they started with.
 - [ ] Retiring an entity is explicit. Players holding or standing in a retired entity are handled by a stated rule, never silently.
 - [x] Quest progress is keyed by stage id. Editing a live quest cannot shift a player in progress.
+  When an edit puts an unplayed stage behind a player, the author must mark it `when_passed: "play"` or `"skip"`. Play stages follow the player's current stage in authored order, ahead of the rest of their path. Skip leaves the stage out of that player's path.
+  The current mark governs at the next read, including when an author changes a skipped stage to play during a detour. During a detour, a stage counts as passed until it lies beyond the stage the player left. A stage moved ahead is played in normal order. New players follow authored order.
+  A reseed refuses unanswered edits and removal of an active player's current stage or the stage they left for a detour, with a count for each affected stage. An unmarked stage already behind a late joiner does not block a reseed.
 - [ ] Applying a release never overwrites world state (`npc_state`, `god_agent_state`, merchant shelves, node quantities).
 - [ ] Every session record carries the content version and code version it ran on.
 - [ ] The previous release can be re-applied as a rollback, exercised against a world with live player state.

@@ -1,18 +1,32 @@
 """Project authored quest stages onto one player's durable progress."""
 
 
+def passed_boundary(positions: dict[str, int], progress: dict) -> int:
+    """Return the authored position behind which an unplayed stage counts as passed."""
+    return max(positions[progress["stage_id"]], positions[progress.get("detour_from", progress["stage_id"])])
+
+
 def project_quest(quest: dict, progress: dict, *, player_id: str, quest_id: str) -> dict:
     authored = quest["stages"]
     by_id = {stage["id"]: stage for stage in authored}
     current_id = progress.get("stage_id")
     if current_id not in by_id:
         raise ValueError(f"Player {player_id!r} quest {quest_id!r} has missing current stage {current_id!r}")
+    detour_from = progress.get("detour_from", current_id)
+    if detour_from not in by_id:
+        raise ValueError(f"Player {player_id!r} quest {quest_id!r} has missing detour stage {detour_from!r}")
 
     completed = progress["completed_stages"]
     done = set(completed)
     prefix = [by_id[stage_id] for stage_id in completed if stage_id in by_id]
     current = authored.index(by_id[current_id])
-    stages = prefix + [authored[current]] + [stage for stage in authored[current + 1 :] if stage["id"] not in done]
+    boundary = passed_boundary({stage["id"]: index for index, stage in enumerate(authored)}, progress)
+    remaining = [
+        stage
+        for index, stage in enumerate(authored)
+        if index != current and stage["id"] not in done and (index > boundary or stage.get("when_passed") == "play")
+    ]
+    stages = [*prefix, authored[current], *remaining]
     positions = {stage["id"]: index for index, stage in enumerate(stages)}
     scene_graph = []
     for entry in quest.get("scene_graph", []):
@@ -23,7 +37,8 @@ def project_quest(quest: dict, progress: dict, *, player_id: str, quest_id: str)
         ]
         if refs:
             scene_graph.append({**entry, "stage_refs": refs})
-    return {**quest, "stages": stages, "current_stage": len(prefix), "scene_graph": scene_graph}
+    visible = [{key: value for key, value in stage.items() if key != "when_passed"} for stage in stages]
+    return {**quest, "stages": visible, "current_stage": len(prefix), "scene_graph": scene_graph}
 
 
 def record_stage(
@@ -53,9 +68,16 @@ def record_stage(
             path = project_quest(quest, progress, player_id=player_id, quest_id=quest_id)
             remaining = path["stages"][path["current_stage"] + 1 :]
             next_id = remaining[0]["id"] if remaining else None
+            data.pop("detour_from", None)
+            if next_id is not None:
+                positions = {stage["id"]: index for index, stage in enumerate(quest["stages"])}
+                left = max(finished_id, progress.get("detour_from", finished_id), key=positions.__getitem__)
+                if positions[next_id] < positions[left]:
+                    data["detour_from"] = left
 
     if next_id is None:
         data.pop("stage_id", None)
+        data.pop("detour_from", None)
         data["status"] = "completed"
     else:
         data["stage_id"] = next_id
