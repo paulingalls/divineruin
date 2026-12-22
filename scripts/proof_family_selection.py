@@ -13,7 +13,12 @@ from proof_registration_inputs import REGISTRATION_MANIFESTS, registration_roots
 from proof_source_cache import source_ast, source_text
 
 SHARED_CONTENT = {content_path(pack, "players.json") for pack in (FIXTURE, SHIPPED)}
-SHARED_INPUTS = {"scripts/seed_content.py", "scripts/seed_policy.py", "scripts/migrations/**"}
+SHARED_INPUTS = {
+    "scripts/content_world_rows.py",
+    "scripts/seed_content.py",
+    "scripts/seed_policy.py",
+    "scripts/migrations/**",
+}
 SEED_REPRESENTATIVES = {
     "agent-acceptance:test_greyvale_arc_walk",
     "agent-acceptance:test_seed_content_cache",
@@ -386,6 +391,7 @@ def content_inventory():
 # A test whose own source names the seed script or the migrations exercises them directly
 # (seed atomicity, a migration's backfill), so it keys them beyond the representatives.
 DIRECT_MARKERS = {
+    "scripts/content_world_rows.py": "seed_content",
     "scripts/seed_content.py": "seed_content",
     "scripts/seed_policy.py": "seed_content",
     "scripts/migrations/**": "migrations",
@@ -427,7 +433,7 @@ def content_readers(inventory, families, content):
         filename = Path(source).name
         roots = CONTENT_LOADERS[filename].copy()
         if filename in seed_tables():
-            roots.update(("scripts/seed_content.py", "scripts/seed_policy.py"))
+            roots.update(("scripts/content_world_rows.py", "scripts/seed_content.py", "scripts/seed_policy.py"))
         if Path(source).name in SERVER_CATALOGS:
             roots |= {"apps/agent/tests/acceptance/_server.py"}
         if any(not Path(p).is_file() for p in roots):
