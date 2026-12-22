@@ -121,6 +121,9 @@ async def get_item(item_id: str, *, conn: asyncpg.Connection | None = None) -> d
 
     connection = conn or await db.get_pool()
     row = await connection.fetchrow("SELECT data FROM items WHERE id = $1", item_id)
+    if row is None and db.pinned_content_release() is not None:
+        # A player can carry gear that only a newer release defines.
+        row = await connection.fetchrow("SELECT data FROM public.items WHERE id = $1", item_id)
     if row is None:
         return None
 

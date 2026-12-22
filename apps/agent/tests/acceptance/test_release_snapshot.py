@@ -395,6 +395,21 @@ async def test_host_and_guest_hydrate_the_session_release_projection(
         )
         assert "standard" in await tiers()
 
+        host = session["player_id"]
+        await db_mutations.add_inventory_item(host, "silver_release_spear", 1, tainted=False)
+        for item_id in ("silver_release_spear", "spear_common"):
+            await tool(a, "transact", item_id=item_id, delta=0, source="pack", action="equip")
+        held = await (await db.get_pool()).fetch(
+            "SELECT item_id, data FROM player_inventory WHERE player_id=$1 AND item_id = ANY($2)",
+            host,
+            ["silver_release_spear", "spear_common"],
+        )
+        gear = {row["item_id"]: json.loads(row["data"]) for row in held}
+        assert {item_id: (row["quantity"], row.get("equipped")) for item_id, row in gear.items()} == {
+            "silver_release_spear": (1, False),
+            "spear_common": (1, True),
+        }
+
     async with release_session(livekit_server, tmp_path, "new-host", location="fixture_cave", player_id=guest) as (
         _,
         session,
