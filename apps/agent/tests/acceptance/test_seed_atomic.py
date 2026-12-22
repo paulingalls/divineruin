@@ -273,18 +273,21 @@ def test_valid_seed_commits_creatures_and_map(fresh_migrated_db, monkeypatch, ca
     before = asyncio.run(rows(fresh_migrated_db))
     asyncio.run(seed_content.main())
     assert asyncio.run(rows(fresh_migrated_db)) == before
-    asyncio.run(
+    changed = asyncio.run(
         rows(
             fresh_migrated_db,
             """
         UPDATE gathering_nodes SET data = data || '{"quantity":0,"discovered":true}';
-    """,
+        UPDATE npc_state
+        SET data = jsonb_set(data || '{"location":"fixture_path"}', '{hp,current}', '3');
+        """,
         )
     )
+    assert [r["data"] for r in changed["npc_state"]] != [r["data"] for r in before["npc_state"]]
     asyncio.run(seed_content.main())
-    assert [r["data"] for r in asyncio.run(rows(fresh_migrated_db))["gathering_nodes"]] == [
-        r["data"] for r in before["gathering_nodes"]
-    ]
+    reset = asyncio.run(rows(fresh_migrated_db))
+    for table in ("gathering_nodes", "npc_state"):
+        assert [r["data"] for r in reset[table]] == [r["data"] for r in before[table]], table
 
 
 def test_reseed_replaces_a_renamed_action_sound(fresh_migrated_db, tmp_path, monkeypatch):

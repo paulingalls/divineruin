@@ -3,58 +3,104 @@
 import asyncio
 import json
 
+import asyncpg
 import pytest
 from acceptance._seed_snapshot import default_mode as default_mode
 from acceptance._seed_snapshot import row_counts, rows, seed_content
 from pack_files import scratch_pack
 
+from db_content_queries import get_gathering_nodes_at_location
+from db_mutations_gathering import deplete_node_quantity, mark_node_discovered
+from db_queries import get_targets_at_location
 
-def test_production_reseed_preserves_rows_and_deploys_authored_edits(fresh_migrated_db, monkeypatch, capsys):
+
+@pytest.mark.asyncio
+async def test_production_reseed_preserves_rows_and_deploys_authored_edits(
+    fresh_migrated_db, tmp_path, monkeypatch, capsys
+):
+    pack = scratch_pack(tmp_path, monkeypatch)
+    npc_file = pack / "npc_state.json"
+    node_file = pack / "gathering_nodes.json"
+    npcs = json.loads(npc_file.read_text())
+    nodes = json.loads(node_file.read_text())
+    npc = npcs[0]
+    node = nodes[0]
+    moved_npc = dict(npc, location="fixture_path", hp=dict(npc["hp"], current=3))
+    new_npc = dict(npc, npc_id="fixture_new_guide", name="Ari", location=moved_npc["location"])
+    new_respawn_days = node["respawn_days"] + 1
+
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
-    asyncio.run(seed_content.main())
+    await seed_content.main()
     assert "production" in capsys.readouterr().out
-    initial = asyncio.run(rows(fresh_migrated_db))
-    assert initial["creatures"] and initial["locations"] and initial["gathering_nodes"]
+    initial = await rows(fresh_migrated_db)
+    assert initial["creatures"] and initial["locations"]
     assert initial["players"] == initial["player_map_progress"] == []
-    before = asyncio.run(
-        rows(
-            fresh_migrated_db,
-            """
+    await rows(
+        fresh_migrated_db,
+        """
         INSERT INTO players (player_id, data) VALUES ('live_player', '{"name":"Live","level":3}');
         INSERT INTO player_map_progress (player_id, location_id, data)
         VALUES ('live_player', 'fixture_quay', '{"connections":["live"]}');
-        UPDATE gathering_nodes SET data = data || '{"quantity":0,"discovered":true}';
-    """,
-        )
+        """,
     )
-    asyncio.run(seed_content.main())
-    assert asyncio.run(rows(fresh_migrated_db)) == before
-    location = before["locations"][0]
-    node = before["gathering_nodes"][0]
-    asyncio.run(
-        rows(
-            fresh_migrated_db,
-            f"""
-        UPDATE locations SET data = data || '{{"description":"stale"}}' WHERE id = '{location["id"]}';
-        UPDATE gathering_nodes SET data = data || '{{"respawn_days":999}}' WHERE id = '{node["id"]}';
-    """,
+    conn = await asyncpg.connect(fresh_migrated_db)
+    try:
+        assert npc in await get_targets_at_location(npc["location"], conn=conn)
+        # NPC state has no gameplay writer yet.
+        await conn.execute(
+            "UPDATE npc_state SET data = $2::jsonb WHERE npc_id = $1", npc["npc_id"], json.dumps(moved_npc)
         )
-    )
-    asyncio.run(seed_content.main())
-    after = asyncio.run(rows(fresh_migrated_db))
-    # Authored changes deploy while the node's depleted quantity and discovery survive.
-    for actual, original in zip(after["locations"], before["locations"], strict=True):
-        if actual["id"] == location["id"]:
-            assert actual["data"] == original["data"]
-        else:
-            assert actual == original
-    for table in before.keys() - {"locations", "gathering_nodes"}:
+        await mark_node_discovered(node["id"], conn=conn)
+        await deplete_node_quantity(node["id"], node["quantity"], conn=conn)
+        assert moved_npc in await get_targets_at_location(moved_npc["location"], conn=conn)
+        before = await rows(fresh_migrated_db)
+
+        await seed_content.main()
+        assert moved_npc in await get_targets_at_location(moved_npc["location"], conn=conn)
+        assert all(
+            target["npc_id"] != npc["npc_id"] for target in await get_targets_at_location(npc["location"], conn=conn)
+        )
+        depleted_node = dict(node, quantity=0, discovered=True)
+        assert depleted_node in await get_gathering_nodes_at_location(node["location_id"], conn=conn)
+        assert await rows(fresh_migrated_db) == before
+
+        location = before["locations"][0]
+        await conn.execute(
+            """UPDATE locations SET data = data || '{"description":"stale"}' WHERE id = $1""", location["id"]
+        )
+        node["respawn_days"] = new_respawn_days
+        node_file.write_text(json.dumps(nodes))
+        npc_file.write_text(json.dumps([*npcs, new_npc]))
+
+        await seed_content.main()
+        targets = await get_targets_at_location(moved_npc["location"], conn=conn)
+        assert new_npc in targets
+        assert moved_npc in targets
+        assert all(
+            target["npc_id"] != npc["npc_id"] for target in await get_targets_at_location(npc["location"], conn=conn)
+        )
+        edited_node = dict(depleted_node, respawn_days=new_respawn_days)
+        assert edited_node in await get_gathering_nodes_at_location(node["location_id"], conn=conn)
+        after = await rows(fresh_migrated_db)
+    finally:
+        await conn.close()
+
+    for table in before.keys() - {"locations", "gathering_nodes", "npc_state"}:
         assert after[table] == before[table]
-    for actual, original in zip(after["gathering_nodes"], before["gathering_nodes"], strict=True):
-        assert actual["data"] == original["data"]
-        if actual["id"] != node["id"]:
-            assert actual == original
+    assert {row["id"]: row["data"] for row in after["locations"]} == {
+        row["id"]: row["data"] for row in before["locations"]
+    }
+    assert [row for row in after["locations"] if row["id"] != location["id"]] == before["locations"][1:]
+    stored_npcs = {row["npc_id"]: row for row in after["npc_state"]}
+    assert stored_npcs.pop(new_npc["npc_id"])["data"] == new_npc
+    assert stored_npcs == {row["npc_id"]: row for row in before["npc_state"]}
+    expected_nodes = {row["id"]: row["data"] for row in before["gathering_nodes"]}
+    expected_nodes[node["id"]] = edited_node
+    assert {row["id"]: row["data"] for row in after["gathering_nodes"]} == expected_nodes
+    assert [row for row in after["gathering_nodes"] if row["id"] != node["id"]] == [
+        row for row in before["gathering_nodes"] if row["id"] != node["id"]
+    ]
 
 
 @pytest.mark.parametrize("contamination", ["players", "progress"])

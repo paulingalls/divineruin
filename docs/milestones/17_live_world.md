@@ -109,7 +109,10 @@ The first-share offers, default race and calling patrons come from the seeded cr
   When an edit puts an unplayed stage behind a player, the author must mark it `when_passed: "play"` or `"skip"`. Play stages follow the player's current stage in authored order, ahead of the rest of their path. Skip leaves the stage out of that player's path.
   The current mark governs at the next read, including when an author changes a skipped stage to play during a detour. During a detour, a stage counts as passed until it lies beyond the stage the player left. A stage moved ahead is played in normal order. New players follow authored order.
   A reseed refuses unanswered edits and removal of an active player's current stage or the stage they left for a detour, with a count for each affected stage. An unmarked stage already behind a late joiner does not block a reseed.
-- [ ] Applying a release never overwrites world state (`npc_state`, merchant shelves, node quantities, and the runtime `god_agent_state` table that M11.6 creates).
+- [x] Applying a release never overwrites world state (`npc_state`, merchant shelves, node quantities, and the runtime `god_agent_state` table that M11.6 creates).
+  Production seeds initialize missing NPC state rows, preserve existing NPC rows and gathering-node quantity and discovery, and apply authored edits to other node fields.
+  Reseeding prunes shelf entries removed from the active stock pool and preserves retained quantities and the merchant purse. Local fixture seeds reset NPC and gathering-node state.
+  The seeder writes authored god data to `gods`. M11.6 will create the runtime `god_agent_state` table outside the seeder's tables.
 - [ ] Every session record carries the content version and code version it ran on.
 - [ ] The previous release can be re-applied as a rollback, exercised against a world with live player state.
 
