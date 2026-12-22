@@ -210,6 +210,19 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
         set_aethos_clock(18)
         start.set()
         if scenario == "retry":
+            get_location = db_content_queries.get_location
+            maintenance_task = sd.background._task
+
+            async def fail_location(*args, **kwargs):
+                if asyncio.current_task() is maintenance_task:
+                    raise OSError("period location read failed")
+                return await get_location(*args, **kwargs)
+
+            with monkeypatch.context() as patch:
+                patch.setattr(db_content_queries, "get_location", fail_location)
+                await maintenance()
+            assert not run.packets(event_type)
+
             publish = room.local_participant.publish_data
 
             async def fail_period(data, **kwargs):
