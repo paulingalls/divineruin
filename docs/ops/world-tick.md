@@ -88,8 +88,10 @@ and advances the watermark.
    ```
 
 4. Start the intended instance with
-   `docker compose -f deploy/compose.yml up -d world`. Check its startup
-   receipts, then check the next scheduled job receipt and watermark.
+   `docker compose -f deploy/compose.yml up -d --no-build --no-deps world`.
+   Without `--no-deps`, Compose starts `migrate` first, and its production seed
+   refuses to run outside `deploy-up.sh`. Check the startup receipts, then the
+   next scheduled job receipt and watermark.
 
 ## Identify a second instance
 

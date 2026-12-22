@@ -870,7 +870,7 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 
 ---
 
-## ops/world-tick.md (100 lines)
+## ops/world-tick.md (102 lines)
 
 Operate the world scheduler using Compose logs, Postgres watermarks and targeted repair SQL.
 
@@ -879,8 +879,8 @@ Operate the world scheduler using Compose logs, Postgres watermarks and targeted
 | Read startup and tick logs | 7-29 | Preflight, lock and job receipts |
 | Inspect job watermarks | 30-44 | Watermark age and future instants |
 | Recover a lagging or failing job | 45-56 | Restart and verify catch-up |
-| Correct a future watermark | 57-93 | Clock correction, targeted reset and gathering timestamp cleanup |
-| Identify a second instance | 94-100 | Lock holder and standby |
+| Correct a future watermark | 57-95 | Clock correction, targeted reset and gathering timestamp cleanup |
+| Identify a second instance | 96-102 | Lock holder and standby |
 
 ---
 
