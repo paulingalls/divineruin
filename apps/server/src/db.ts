@@ -1,4 +1,5 @@
 import { SQL } from "bun";
+import { releaseContext } from "./release-context.ts";
 import { requireEnv } from "./env.ts";
 
 // The SQL client is built lazily on first use, not at import. Importing db.ts
@@ -9,6 +10,8 @@ import { requireEnv } from "./env.ts";
 // production and integration code resolve DATABASE_URL exactly as before.
 let client: SQL | undefined;
 function getClient(): SQL {
+  const context = releaseContext.getStore();
+  if (context) return context.query();
   // idleTimeout: 0 (disabled) — NOT 30s. Bun.sql closes a connection after
   // idleTimeout seconds idle, but races a query dispatched onto that connection
   // as it closes, failing it with ERR_POSTGRES_IDLE_TIMEOUT. Under load (e.g. the
@@ -29,9 +32,10 @@ export const sql = new Proxy(function lazySql() {} as unknown as SQL, {
     // Keep `sql` non-thenable so an accidental `await sql` / Promise probe never
     // forces construction (and never needs the env) — only real queries do.
     if (prop === "then") return undefined;
-    const value = (getClient() as unknown as Record<PropertyKey, unknown>)[prop];
+    const active = getClient();
+    const value = (active as unknown as Record<PropertyKey, unknown>)[prop];
     return typeof value === "function"
-      ? (value as (...a: unknown[]) => unknown).bind(getClient())
+      ? (value as (...a: unknown[]) => unknown).bind(active)
       : value;
   },
 });

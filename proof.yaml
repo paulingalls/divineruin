@@ -366,6 +366,7 @@
       "packages/shared/**/*.{ts,tsx,json}",
       "packages/shared/src/wire/generated/*.js",
       "scripts/worktree-common.sh",
+      "scripts/content-apply.sh",
       "scripts/ensure-db.ts",
       "scripts/proof_runtime_inputs.py",
       "scripts/migrations/*.sql",

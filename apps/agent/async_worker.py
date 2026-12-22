@@ -31,10 +31,11 @@ from error_line import install as install_error_lines
 from llm_config import AUDIO_DIR, audio_url_for
 from media_dir import validate_media_dir
 from narration import generate_activity_narration, generate_notification_hook, generate_progress_snippets
-from production_preflight import is_production, load_catalogs, production_preflight, validate_production_env
+from production_preflight import is_production, production_preflight, validate_production_env
 from purification_tools import credit_purification, purification_outcome
 from push import send_push_notification
 from tts_prerender import synthesize_segments
+from worker_content import WorkerContent
 from world_news import generate_world_news
 
 logger = logging.getLogger("divineruin.async_worker")
@@ -361,17 +362,14 @@ async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
     logger.info("Async worker starting, poll interval: %ds", POLL_INTERVAL)
 
-    if is_production():
+    strict = is_production()
+    if strict:
         await production_preflight("worker")
-    else:
-        pool = await db.get_pool()
-        await pool.fetchval("SELECT public.admit_content_release()")
-        logger.info("Database connection established")
-        await load_catalogs("worker")
-
     try:
+        content = await WorkerContent.start(strict=strict)
         while True:
-            await poll_once()
+            if await content.refresh():
+                await poll_once()
             await asyncio.sleep(POLL_INTERVAL)
     finally:
         await db.close_all()

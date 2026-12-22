@@ -1,28 +1,29 @@
+import { catalogCell } from "./release-context.ts";
 import type { Spell } from "@divineruin/shared";
 import { validateContentRow } from "./content-schema.ts";
 import { sql } from "./db.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
 
-let spells: ReadonlyMap<string, Spell> = new Map();
+const spells = catalogCell<ReadonlyMap<string, Spell>>("spells", new Map());
 
 // getSpell is fail-loud (raises on unknown); getSpellsBySource is a list query
 // returning [] for unknown — mirroring Python get_spell / get_spells_by_source.
 export function getSpell(id: string): Spell {
-  const spell = spells.get(id);
+  const spell = spells.get().get(id);
   if (!spell) throw new Error(`Unknown spell: ${id}`);
   return spell;
 }
 
 export function getSpellsBySource(source: string): Spell[] {
-  return Array.from(spells.values()).filter((s) => s.source === source);
+  return Array.from(spells.get().values()).filter((s) => s.source === source);
 }
 
 export function listSpells(): Spell[] {
-  return Array.from(spells.values());
+  return Array.from(spells.get().values());
 }
 
 export function setSpells(map: ReadonlyMap<string, Spell>): void {
-  spells = map;
+  spells.set(map);
 }
 
 type SpellRow = Omit<Spell, "max_targets"> & {

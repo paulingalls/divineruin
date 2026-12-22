@@ -323,5 +323,76 @@
         "sys.stdout = sys.stderr"
       ]
     }
+  ],
+  "apps/agent/tests/acceptance/release_pickup_worker_peer.py": [
+    {
+      "call": "asyncio.create_subprocess_exec(sys.executable, str(Path(__file__).with_name('release_pickup_worker.py')), str(tmp), env={**os.environ, 'DATABASE_URL': operator.dsn, 'CONTENT_CACHE_PREFIX': f'{operator.project}:'}, stdout=asyncio.subprocess.PIPE, stdin=asyncio.subprocess.PIPE, stderr=stderr)",
+      "roots": [
+        "apps/agent/tests/acceptance/release_pickup_worker.py"
+      ],
+      "reason": "The worker subprocess drives the real polling loop with deterministic provider transports.",
+      "bindings": []
+    }
+  ],
+  "apps/agent/tests/acceptance/release_pickup_operator.py": [
+    {
+      "call": "subprocess.run([*harness.compose, 'build', 'migrate'], cwd=ROOT, env=env, check=True, timeout=600)",
+      "roots": [],
+      "reason": "Owns the migrate image and Compose resources used by the operator checks.",
+      "bindings": [
+        "ROOT = Path(__file__).resolve().parents[4]",
+        "VERSION = 'pickup-acceptance'",
+        "env = {**os.environ, 'DEPLOY_ENV_FILE': str(runtime), 'RELEASE_VERSION': VERSION, 'COMPOSE_PROJECT_NAME': project}",
+        "harness = Operator(project, env, tmp, pickup_database)",
+        "project = f'dr-pickup-{uuid4().hex[:12]}'",
+        "runtime = tmp / 'runtime.env'",
+        "tmp = tmp_path_factory.mktemp('pickup-operator')"
+      ]
+    },
+    {
+      "call": "subprocess.run([*harness.compose, 'down', '--rmi', 'local'], cwd=ROOT, env=env, check=True, timeout=90)",
+      "roots": [],
+      "reason": "Owns the migrate image and Compose resources used by the operator checks.",
+      "bindings": [
+        "ROOT = Path(__file__).resolve().parents[4]",
+        "VERSION = 'pickup-acceptance'",
+        "env = {**os.environ, 'DEPLOY_ENV_FILE': str(runtime), 'RELEASE_VERSION': VERSION, 'COMPOSE_PROJECT_NAME': project}",
+        "harness = Operator(project, env, tmp, pickup_database)",
+        "project = f'dr-pickup-{uuid4().hex[:12]}'",
+        "runtime = tmp / 'runtime.env'",
+        "tmp = tmp_path_factory.mktemp('pickup-operator')"
+      ]
+    },
+    {
+      "call": "subprocess.run(['docker', 'image', 'rm', f'{project}-migrate'], cwd=ROOT, env=env, capture_output=True, timeout=60)",
+      "roots": [],
+      "reason": "Owns the migrate image and Compose resources used by the operator checks.",
+      "bindings": [
+        "ROOT = Path(__file__).resolve().parents[4]",
+        "project = f'dr-pickup-{uuid4().hex[:12]}'"
+      ]
+    },
+    {
+      "call": "asyncio.create_subprocess_exec('bash', 'scripts/content-apply.sh', *args, str(artifact), '-p', self.project, cwd=ROOT, env=self.env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",
+      "roots": [
+        "scripts/content-apply.sh"
+      ],
+      "reason": "The shell runs the deployed migrate image to apply or preview a real artifact.",
+      "bindings": [
+        "ROOT = Path(__file__).resolve().parents[4]",
+        "VERSION = 'pickup-acceptance'",
+        "args = ['--plan'] if plan else []",
+        "artifact = self.tmp / f'{label}.json'",
+        "env = {**os.environ, 'DEPLOY_ENV_FILE': str(runtime), 'RELEASE_VERSION': VERSION, 'COMPOSE_PROJECT_NAME': project}",
+        "project = f'dr-pickup-{uuid4().hex[:12]}'",
+        "runtime = tmp / 'runtime.env'",
+        "self.compose = ['docker', 'compose', '-f', 'deploy/compose.yml', '-p', project]",
+        "self.dsn = dsn",
+        "self.env = env",
+        "self.project = project",
+        "self.tmp = tmp",
+        "tmp = tmp_path_factory.mktemp('pickup-operator')"
+      ]
+    }
   ]
 }

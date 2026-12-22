@@ -6,7 +6,7 @@ import socket
 import subprocess
 import time
 
-from content_release import build
+from content_release import build, write
 from deploy_smoke_agent import content_receipts, image_checks
 from deploy_smoke_images import image_sources
 from deploy_smoke_server import fixture
@@ -396,6 +396,28 @@ await s.close();
         assert h.inspect(h.project + "-server")["Id"] == unchanged_image
         assert recipe_name() == recipe["name"], "HTTP catalog retained pre-deployment recipe"
         print("content-only deployment refreshes the HTTP catalog", flush=True)
+        before_apply = serving()
+        recipe["name"] = "Deployment smoke live recipe"
+        recipes_path.write_text(json.dumps(recipes))
+        artifact_path = h.tmp / "live-release.json"
+        write(build(scratch_pack, version), artifact_path)
+        h.command(
+            [
+                "bash",
+                "scripts/content-apply.sh",
+                str(artifact_path),
+                "-p",
+                h.project,
+                "-f",
+                str(h.tmp / "override.json"),
+            ]
+        )
+        assert serving() == before_apply
+        assert recipe_name() == recipe["name"]
+        print(
+            "operator apply refreshes the HTTP catalog in the serving containers",
+            flush=True,
+        )
         accepted = serving()
         accepted_rows = snapshot()
         override["services"]["migrate"]["environment"]["REDIS_URL"] = "redis://127.0.0.1:1"

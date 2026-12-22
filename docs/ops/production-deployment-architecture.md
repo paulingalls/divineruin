@@ -66,22 +66,15 @@ The agent validates voice/session dependencies eagerly; production agent and wor
 
 - **Schema:** `bun run scripts/migrate.ts` runs against the managed Postgres `DATABASE_URL` as a deploy step (before the new container takes traffic).
 - **Build:** `RELEASE_VERSION=<version> uv run --project scripts python scripts/content_release.py build --out <file>` checks the selected pack and writes its version, hash and catalogs. The migrate image builds `/app/content-release.json` with its image version.
-- **Plan.** Build the migrate image for the release you intend to preview. Then run the planner against the world selected by the private env file. Pass the Python command explicitly to override the service's default migration and seed.
+- **Preview and apply.** Use the already deployed migrate image with the private environment file for the target world.
 
   ```sh
   export DEPLOY_ENV_FILE=/absolute/private/production.env COMPOSE_PROJECT_NAME=divineruin
-  export RELEASE_VERSION="$(git describe --tags --always --dirty)"
-  docker compose -f deploy/compose.yml build migrate
-  docker compose -f deploy/compose.yml run --rm --no-deps migrate scripts/.venv/bin/python scripts/content_release.py plan /app/content-release.json
+  bash scripts/content-apply.sh --plan /absolute/private/candidate.json
+  bash scripts/content-apply.sh /absolute/private/candidate.json
   ```
 
-  To preview an external artifact, mount it read-only and pass its container path.
-
-  ```sh
-  docker compose -f deploy/compose.yml run --rm --no-deps \
-    -v /absolute/private/candidate.json:/app/candidate.json:ro \
-    migrate scripts/.venv/bin/python scripts/content_release.py plan /app/candidate.json
-  ```
+  The command refuses when the migrate image is missing or its engine version differs from a running service. It mounts the artifact read-only and runs the planner or seed without building images or restarting services.
 
   The planner takes one read-only snapshot. A retirement marked `delete` is part of the proposed seed. `absent, kept` means the row remains in the world. A cascade line counts the player rows PostgreSQL would remove if the entity were deleted. The seed separately prunes merchant shelves and stamps player projections.
 
@@ -90,7 +83,9 @@ The agent validates voice/session dependencies eagerly; production agent and wor
   Player references come from durable fields with known writers. This includes resolved activities awaiting collection, unfinished training and unexpired rentals. Composed flag keys, nested option ids, session-scoped state, history rows, prose and copied names are outside the report.
 
 - **Apply:** The seed uses a release selected by `CONTENT_RELEASE` if set. Otherwise an explicit `GAME_PACK_DIR` in the migrate container builds from that pack. The default deploy uses the image artifact. Outside the image, a seed with no artifact builds from the selected pack. Every production seed, including a manual `SEED_PRODUCTION=1 bun run seed`, requires `RELEASE_VERSION` and `CONTENT_APPLIED_BY`. Local seeds default to version `dev` and operator `local`.
-- **Record:** After the last validation, the seed appends the applied artifact's version and hash, the operator and the database time to `content_releases` in the same transaction as the content. Applying the same release again leaves the content as it was and appends another receipt. Validation or a receipt write failure rolls back the apply. Cache invalidation runs after commit, so a cache failure blocks the deploy from restarting readers and the content and receipt stay committed.
+- **Record:** After the last validation, the seed appends the applied artifact's version and hash, the operator and the database time to `content_releases` in the same transaction as the content. Applying the same release again leaves the content as it was and appends another receipt. Validation or a receipt write failure rolls back the apply. Cache invalidation runs after commit. A cache failure returns a failed command while the content and receipt stay committed.
+
+- **Pickup.** The server checks at authenticated request admission and pins both catalogs and queries for the request. The worker checks before each polling pass. Both keep the previous release if a candidate fails to load and retry at the next boundary. The worker skips polling if it cannot restore the previous catalogs. New DM sessions take the latest release and reconnecting sessions keep their starting release.
 
 ## Asset storage
 

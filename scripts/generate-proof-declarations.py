@@ -17,7 +17,13 @@ from pack_selection import (
     file_pack,
     test_files,
 )
-from proof_catalog_selection import SHARED_INPUTS, audit_content, explicit_catalog_inputs, select_content
+from proof_catalog_selection import (
+    SHARED_INPUTS,
+    audit_content,
+    explicit_catalog_inputs,
+    include_migrate_image,
+    select_content,
+)
 from proof_content_sql import content_validation_tasks
 from proof_coverage_map import COLLECTOR, OUTPUT_ENV, load_map
 from proof_family_selection import (
@@ -475,6 +481,7 @@ def main():
         "keyed": ["scripts/doc_index.py"],
     }
     unkeyed = restored | content | SHARED_INPUTS | runtime_sources
+    include_migrate_image(tasks["agent-acceptance:test_release_pickup"], unkeyed, SHARED_KEY)
     # Proof drains earlier tasks and releases their providers before admitting a solo task.
     native = tasks.pop("native-maestro")
     native["keyed"] = [*sorted(unkeyed - fixture_content), SHARED_KEY]
