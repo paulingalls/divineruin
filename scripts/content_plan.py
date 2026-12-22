@@ -22,10 +22,8 @@ from seed_content import (
     checked_snapshot,
     database_target,
     describe_quest_stage_edit,
-    production_fixture_refusal,
-    quest_stage_refusal,
+    seed_refusals,
     validate_world_rows,
-    world_calendar_changes,
 )
 
 from quest_stage_reseed import passed_stage_edits
@@ -117,15 +115,17 @@ async def collect(conn: asyncpg.Connection, version: str, digest: str, snapshot:
             else:
                 continue
             if table == "quests" and previous is not None:
-                stages.extend(changed_stages(identity, json.loads(previous), None if absent else json.loads(data)))
+                stages.extend(
+                    changed_stages(
+                        identity,
+                        json.loads(previous),
+                        None if absent else json.loads(data),
+                    )
+                )
 
     quests = dict(catalog_rows(snapshot, "quests.json", "quests"))
     edits = await passed_stage_edits(conn, quests)
-    refusals = await world_calendar_changes(conn, snapshot["world_clock.json"])
-    if refusal := await production_fixture_refusal(conn, snapshot["players.json"]):
-        refusals.append(refusal)
-    if refusal := quest_stage_refusal(edits):
-        refusals.append(refusal)
+    refusals = await seed_refusals(conn, snapshot, edits, production=True)
     errors = validate_world_rows(snapshot, projected)
     refusals.extend(errors)
     if not errors:
@@ -139,7 +139,9 @@ async def collect(conn: asyncpg.Connection, version: str, digest: str, snapshot:
     targets = [change.target for change in changes if change.action != "added"]
     impacts = await player_impacts(conn, [*targets, *stages])
     cascades = await cascade_counts(
-        conn, [change.target for change in changes if change.action.startswith("retired")], PK_COLUMN
+        conn,
+        [change.target for change in changes if change.action.startswith("retired")],
+        PK_COLUMN,
     )
 
     lines = [f"Release {version} ({digest})"]
@@ -164,7 +166,9 @@ async def collect(conn: asyncpg.Connection, version: str, digest: str, snapshot:
 
 
 def change_lines(
-    changes: list[Change], impacts: dict[Target, Impact], cascades: dict[Target, dict[str, int]]
+    changes: list[Change],
+    impacts: dict[Target, Impact],
+    cascades: dict[Target, dict[str, int]],
 ) -> list[str]:
     lines = []
     previous_table = None

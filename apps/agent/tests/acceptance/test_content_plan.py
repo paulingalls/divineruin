@@ -293,7 +293,6 @@ async def test_plan_uses_read_only_snapshot_even_when_comparison_fails(
 ) -> None:
     import asyncio
 
-    import content_plan  # type: ignore[import-not-found]
     import content_release  # type: ignore[import-not-found]
 
     content, dsn = world
@@ -310,7 +309,7 @@ async def test_plan_uses_read_only_snapshot_even_when_comparison_fails(
         assert refused.value.sqlstate == "25006"
         raise ValueError("comparison failed after reading the catalog")
 
-    monkeypatch.setattr(content_plan, "world_calendar_changes", compare)
+    monkeypatch.setattr(seed_content, "world_calendar_changes", compare)
     monkeypatch.setattr(sys, "argv", ["content_release.py", "plan", str(artifact)])
     conn = await asyncpg.connect(dsn)
     try:

@@ -253,6 +253,23 @@ def quest_stage_refusal(findings: list[PassedStageEdit]) -> str | None:
     return "quest stage edit refusal: " + "; ".join(refusals) if refusals else None
 
 
+async def seed_refusals(
+    conn: asyncpg.Connection,
+    snapshot: Snapshot,
+    edits: list[PassedStageEdit],
+    *,
+    production: bool,
+) -> list[str]:
+    refusals = []
+    if production:
+        refusals.extend(await world_calendar_changes(conn, snapshot["world_clock.json"]))
+        if refusal := await production_fixture_refusal(conn, snapshot["players.json"]):
+            refusals.append(refusal)
+    if refusal := quest_stage_refusal(edits):
+        refusals.append(refusal)
+    return refusals
+
+
 async def seed(
     conn: asyncpg.Connection,
     *,
@@ -265,15 +282,12 @@ async def seed(
     if production:
         # A row lock cannot serialize two first seeds when the table is empty.
         await conn.execute("LOCK TABLE world_clock IN SHARE ROW EXCLUSIVE MODE")
-        if changes := await world_calendar_changes(conn, snapshot["world_clock.json"]):
-            raise InvalidContent("\n".join(changes))
-        if refusal := await production_fixture_refusal(conn, snapshot["players.json"]):
-            raise InvalidContent(refusal)
     quests = dict(catalog_rows(snapshot, "quests.json", "quests"))
     if quests:
         await lock_quest_progress(conn, list(quests))
-        if refusal := quest_stage_refusal(await passed_stage_edits(conn, quests)):
-            raise InvalidContent(refusal)
+    edits = await passed_stage_edits(conn, quests) if quests else []
+    if refusals := await seed_refusals(conn, snapshot, edits, production=production):
+        raise InvalidContent("\n".join(refusals))
 
     counts: dict[str, int] = {}
     for filename, table in TABLE_MAP.items():
