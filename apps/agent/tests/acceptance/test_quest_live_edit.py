@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from acceptance.greyvale_arc_walk_harness import ArcWalk
+from acceptance.quest_decision_walk import command
 from acceptance.quest_edit_walk import QUAY, QUEST, quest_pack_fixture, quest_walk_fixture, reseed, step  # noqa: F401
 
 import aethos_clock
@@ -170,6 +171,37 @@ def test_edit_can_change_passed_stage_marks_during_a_detour(harness, quest_walk,
         await reseed()
         for index, stage in enumerate((y, c), 3):
             assert (await step(arc, index))["objective"] == stage["objective"]
+
+    harness.run_sync(walk())
+
+
+@pytest.mark.parametrize("edit", ["remove-stage-after-completion", "rename-option-while-active"])
+def test_reseed_refuses_to_forget_a_player_choice(harness, quest_walk, quest_pack, capsys, edit):
+    arc = quest_walk
+    (choice, following, *_), write = quest_editor(quest_pack)
+    options = {
+        "ring": {"description": "Ring the bell.", "effects": []},
+        "carry": {"description": "Carry the bell.", "effects": []},
+    }
+    choice["completion_conditions"] = {"type": "decision_made", "decision": "bell_choice", "options": options}
+
+    async def walk():
+        write(choice, following)
+        await reseed()
+        await step(arc, 0)
+        receipt = await command(arc, 1, "ring")
+        assert not receipt.is_error, receipt.output
+        if edit == "remove-stage-after-completion":
+            assert (await step(arc, 2))["completed"]
+            write(following)
+        else:
+            options["ring_here"] = options.pop("ring")
+            write(choice, following)
+
+        with pytest.raises(AssertionError, match="Quest reseed failed"):
+            await reseed()
+        diagnostic = f"{QUEST}/{choice['id']}: missing remembered decision bell_choice=ring (1 player)"
+        assert diagnostic in capsys.readouterr().out
 
     harness.run_sync(walk())
 

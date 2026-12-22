@@ -8,10 +8,8 @@ import asyncpg
 
 from quest_path import passed_boundary, project_quest
 
-_ACTIVE_PROGRESS = """
-    FROM player_quests
-    WHERE quest_id = ANY($1::text[]) AND COALESCE(data->>'status', 'active') = 'active'
-"""
+_QUEST_PROGRESS = "FROM player_quests WHERE quest_id = ANY($1::text[])"
+_ACTIVE = "COALESCE(data->>'status', 'active') = 'active'"
 
 
 @dataclass(frozen=True)
@@ -38,9 +36,18 @@ def quest_stage_refusal(findings: list[PassedStageEdit]) -> str | None:
 
 async def lock_quest_progress(conn: asyncpg.Connection, quest_ids: list[str]) -> None:
     await conn.fetch(
-        "SELECT player_id " + _ACTIVE_PROGRESS + " ORDER BY quest_id, player_id FOR UPDATE",
+        f"SELECT player_id {_QUEST_PROGRESS} AND {_ACTIVE} ORDER BY quest_id, player_id FOR UPDATE",
         quest_ids,
     )
+
+
+def decision_stages(quest: dict) -> dict[tuple[str, str], str]:
+    decisions = {}
+    for stage in quest["stages"]:
+        condition = stage.get("completion_conditions", {})
+        if condition.get("type") == "decision_made":
+            decisions[condition["decision"]] = (stage["id"], condition["options"])
+    return {(decision, option): stage_id for decision, (stage_id, options) in decisions.items() for option in options}
 
 
 async def passed_stage_edits(conn: asyncpg.Connection, quests: dict[str, dict]) -> list[PassedStageEdit]:
@@ -52,11 +59,29 @@ async def passed_stage_edits(conn: asyncpg.Connection, quests: dict[str, dict]) 
         for quest_id, quest in quests.items()
         if quest_id in previous and quest["stages"] != previous[quest_id]["stages"]
     }
-    progress_rows = await conn.fetch("SELECT quest_id, player_id, data " + _ACTIVE_PROGRESS, list(changed))
+    lost_decisions = {}
+    for quest_id in changed:
+        current_decisions = decision_stages(quests[quest_id])
+        lost_decisions[quest_id] = {
+            choice: stage_id
+            for choice, stage_id in decision_stages(previous[quest_id]).items()
+            if choice not in current_decisions
+        }
+    progress_rows = await conn.fetch(
+        f"SELECT quest_id, player_id, data, {_ACTIVE} AS active "
+        f"{_QUEST_PROGRESS} AND ({_ACTIVE} OR data ? 'decisions')",
+        list(changed),
+    )
     counts: Counter[tuple[str, str, str]] = Counter()
     for row in progress_rows:
         quest_id = row["quest_id"]
         progress = json.loads(row["data"])
+        for decision, option in progress.get("decisions", {}).items():
+            if stage_id := lost_decisions[quest_id].get((decision, option)):
+                counts[quest_id, stage_id, f"missing remembered decision {decision}={option}"] += 1
+        if not row["active"]:
+            continue
+
         current = progress["stage_id"]
         positions = changed[quest_id]
         held = {current, progress.get("detour_from", current)}

@@ -6,7 +6,7 @@ A content update now leaves the live world as play left it. NPC state, depleted 
 
 Each seed applies a content release with a version and a hash, and records who applied it and when. `scripts/content_release.py plan <file>` shows what a release would add, change or retire, which players it touches, and what the seed would refuse. It cannot write to the database. Each session summary records the content release and code version it ran on.
 
-A production seed now refuses an edit that removes the stage a player is on, or that leaves an unplayed stage behind them with no mark. Production agents and workers refuse to start on a database with no recorded release.
+A production seed now refuses an edit that removes the stage a player is on, leaves an unplayed stage behind them with no mark, or removes a decision or option they chose, even on a completed quest. Production agents and workers refuse to start on a database with no recorded release.
 
 Release steps:
 
