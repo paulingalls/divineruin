@@ -49,7 +49,7 @@ from world_schema import ContentSchemaError
         ("npcs", "fixture_guide", "UNKNOWN_VOICE", "/voice_id", None),
         ("companions", "fixture_rook", "UNKNOWN_VOICE", "/voice_id", None),
         ("role_archetypes", "fixture_quay_vendor", "ROLE_UNKNOWN", "/voice_id", None),
-        ("god_agent_state", "kaelen", "UNKNOWN_VOICE", "/whisper_profile/voice_character", None),
+        ("gods", "kaelen", "UNKNOWN_VOICE", "/whisper_profile/voice_character", None),
         ("settlement_templates", "frontier", "1.5", "/inventory_modifier", None),
         ("settlement_templates", "hamlet", True, "/role_counts/fixture_smith/min", None),
         ("settlement_templates", "default_names", " ", "/names/0", None),
@@ -108,13 +108,13 @@ from world_schema import ContentSchemaError
         ("archetype_abilities", "mage_arcane_bolt", MISSING, "/voice_class", None),
         ("archetype_abilities", "mage_arcane_bolt", "both", "/voice_class", None),
         ("archetype_abilities", "warrior_devastating_strike", "spell", "/voice_class", None),
-        ("god_agent_state", "kaelen", "schema_probe", "/layer_4_synergy_matrix/mage/clauses/0/status", None),
+        ("gods", "kaelen", "schema_probe", "/layer_4_synergy_matrix/mage/clauses/0/status", None),
         ("engine_implementations", "engine_implementations", 7, "/kaelen_iron_resolve", None),
         ("unbound", "unbound", True, "/autonomy_actions/0/amount", None),
         ("racial_resonance_bonuses", "human", True, "/modifiers/decay_bonus", None),
-        ("god_agent_state", "kaelen", " ", "/whisper_profile/displeasure_prompt", None),
+        ("gods", "kaelen", " ", "/whisper_profile/displeasure_prompt", None),
         ("spells", "arcane_frost_touch", "arcane_hold_person", "/id", None),
-        ("god_agent_state", "kaelen", "another_god", "/god_id", None),
+        ("gods", "kaelen", "another_god", "/god_id", None),
         ("racial_resonance_bonuses", "human", "korath", "/id", None),
     ],
 )
@@ -129,7 +129,6 @@ async def test_agent_preflight_names_invalid_seeded_row(
     diagnostic: str | None,
 ) -> None:
     monkeypatch.delenv("AGENT_ENV", raising=False)
-    catalog = "gods" if table == "god_agent_state" else table
     command = "worker" if table == "training_activity_types" else "agent"
     async with corrupt_row(reset_db_pool, table, row_id, pointer, patch):
         with (
@@ -139,7 +138,7 @@ async def test_agent_preflight_names_invalid_seeded_row(
         ):
             await production_preflight(command)
         assert refusal.value.code == 1
-        assert f"Content preflight failed: {catalog}.json: {row_id}: {diagnostic or pointer}:" in caplog.text
+        assert f"Content preflight failed: {table}.json: {row_id}: {diagnostic or pointer}:" in caplog.text
         assert "preflight complete" not in caplog.text
 
 

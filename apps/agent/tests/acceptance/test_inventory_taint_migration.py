@@ -1,4 +1,4 @@
-"""Upgrade real pre-taint inventory through the shipped migrator."""
+"""Upgrade stored rows through the shipped migrator."""
 
 import asyncio
 import os
@@ -54,6 +54,27 @@ async def _upgrade_database(postgres_container: str, tmp_path: Path, version: st
             await conn.close()
         await admin.execute(f'DROP DATABASE "{name}" WITH (FORCE)')
         await admin.close()
+
+
+async def test_gods_upgrade_preserves_rows(postgres_container: str, tmp_path: Path) -> None:
+    async with _upgrade_database(postgres_container, tmp_path, "109") as (conn, upgrade):
+        catalog_relations = """
+            SELECT table_name FROM information_schema.columns
+            WHERE table_schema = 'public' AND column_name = 'god_id'
+            ORDER BY table_name
+        """
+        (old_table,) = [row["table_name"] for row in await conn.fetch(catalog_relations)]
+        assert old_table != "gods"
+        quoted_table = '"' + old_table.replace('"', '""') + '"'
+        await conn.execute(f"""INSERT INTO {quoted_table} (god_id, data, created_at, updated_at) VALUES
+            ('first_god', '{{"name":"First"}}', '2020-01-01Z', '2020-01-02Z'),
+            ('second_god', '{{"name":"Second"}}', '2021-02-01Z', '2021-02-02Z')""")
+        original = await conn.fetch(f"SELECT god_id, data, created_at, updated_at FROM {quoted_table} ORDER BY god_id")
+
+        await upgrade()
+
+        assert [row["table_name"] for row in await conn.fetch(catalog_relations)] == ["gods"]
+        assert await conn.fetch("SELECT god_id, data, created_at, updated_at FROM gods ORDER BY god_id") == original
 
 
 async def test_upgrade_preserves_stacks_and_revision(postgres_container: str, tmp_path: Path) -> None:

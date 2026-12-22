@@ -21,7 +21,7 @@ async def corrupt_row(
     pointer: str,
     patch: object,
 ) -> AsyncIterator[asyncpg.Connection]:
-    pk = {"god_agent_state": "god_id", "voice_registry": "character_id"}.get(table, "id")
+    pk = {"gods": "god_id", "voice_registry": "character_id"}.get(table, "id")
     connection = await asyncpg.connect(url)
     try:
         original = await connection.fetchval(f"SELECT data FROM {table} WHERE {pk} = $1", row_id)
