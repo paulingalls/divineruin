@@ -23,12 +23,11 @@ __all__ = [
     "_npc_for_narration",
     "_npc_summary",
     "_player_summary",
-    "_resolve_ambient_sounds",
     "_target_summary",
     "_validate_id",
-    "apply_time_conditions",
     "build_item_acquired_payload",
     "filter_knowledge",
+    "location_for_period",
 ]
 
 
@@ -109,27 +108,6 @@ def filter_knowledge(knowledge: dict, disposition: str) -> list[str]:
     return result
 
 
-def apply_time_conditions(location: dict, time_of_day: str) -> dict:
-    """Apply time-of-day condition overrides to a location dict.
-
-    Returns a new dict with overrides applied. Does not mutate the original.
-    """
-    conditions = location.get("conditions", {})
-    time_condition = conditions.get("time_night") if time_of_day == "night" else None
-
-    if time_condition is None:
-        return location
-
-    result = {**location}
-
-    if "description_override" in time_condition:
-        result["description"] = time_condition["description_override"]
-    if "atmosphere" in time_condition:
-        result["atmosphere"] = time_condition["atmosphere"]
-
-    return result
-
-
 def _location_for_narration(location: dict) -> dict:
     """Extract the fields the LLM needs for narrating a location.
 
@@ -203,21 +181,17 @@ def _target_summary(target: dict) -> dict:
     }
 
 
-def _resolve_ambient_sounds(location: dict | None, world_time: str) -> str:
-    """Pick ambient_sounds_night when world_time is night and the field exists,
-    else fall back to ambient_sounds, else empty string."""
-    if not location:
-        return ""
-    if world_time == "night" and location.get("ambient_sounds_night"):
-        return location["ambient_sounds_night"]
-    return location.get("ambient_sounds", "")
-
-
 def location_for_period(location: dict, period: str) -> dict:
-    return {
-        **apply_time_conditions(location, period),
-        "ambient_sounds": _resolve_ambient_sounds(location, period),
-    }
+    result = {**location, "ambient_sounds": location.get("ambient_sounds", "")}
+    if period == "night":
+        condition = location.get("conditions", {}).get("time_night") or {}
+        if "description_override" in condition:
+            result["description"] = condition["description_override"]
+        if "atmosphere" in condition:
+            result["atmosphere"] = condition["atmosphere"]
+        if night_ambience := location.get("ambient_sounds_night"):
+            result["ambient_sounds"] = night_ambience
+    return result
 
 
 # --- Combat sound constants ---

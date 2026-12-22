@@ -11,20 +11,17 @@ from sample_fixtures import (
 from check_tools import _check_dice_impl, _check_save_impl
 from inventory_tools import _transact_impl
 from session_tools import _update_npc_disposition_impl
-from tool_support import _cap_str, _resolve_ambient_sounds
+from tool_support import _cap_str, location_for_period
 
 
-class TestResolveAmbientSounds:
+class TestLocationAmbience:
     def test_missing_ambient_sounds_returns_empty(self):
         loc = {"name": "Some Place"}
-        assert _resolve_ambient_sounds(loc, "morning") == ""
-
-    def test_none_location_returns_empty(self):
-        assert _resolve_ambient_sounds(None, "morning") == ""
+        assert location_for_period(loc, "morning")["ambient_sounds"] == ""
 
     def test_empty_night_variant_falls_back(self):
         loc = {"ambient_sounds": "market_bustle", "ambient_sounds_night": ""}
-        assert _resolve_ambient_sounds(loc, "night") == "market_bustle"
+        assert location_for_period(loc, "night")["ambient_sounds"] == "market_bustle"
 
 
 class TestCapStr:

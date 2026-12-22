@@ -23,6 +23,7 @@ from companion_profiles import get_companion_profile
 from companion_refusal import get_companion_refusal
 from patron_passives import effective_hp
 from session_map import map_locations
+from tool_support import location_for_period
 
 logger = logging.getLogger("divineruin.db")
 
@@ -147,8 +148,6 @@ def _character_projection(player_id: str, player: dict, favor: dict | None, loca
 
 async def get_session_init_payload(player_id: str) -> dict:
     """Build the full session_init payload for a player."""
-    from tool_support import location_for_period
-
     period = aethos_clock.period(aethos_clock.now())
     # Fetch player first (need location_id), then parallelize the rest
     player, revision = await db_queries.get_player_at_patron_revision(player_id)

@@ -5,7 +5,6 @@ from tool_support import (
     DISPOSITION_TIERS,
     _location_for_narration,
     _validate_id,
-    apply_time_conditions,
     filter_knowledge,
     location_for_period,
 )
@@ -84,10 +83,10 @@ class TestFilterKnowledge:
         assert result == ["public"]
 
 
-class TestApplyTimeConditions:
+class TestLocationForPeriod:
     def test_no_conditions(self):
         location = {"description": "A field", "atmosphere": "calm"}
-        result = apply_time_conditions(location, "night")
+        result = location_for_period(location, "night")
         assert result["description"] == "A field"
 
     def test_does_not_mutate_original(self):
