@@ -14,6 +14,10 @@
       "type": "integer",
       "minimum": 1
     },
+    "season_length_days": {
+      "type": "integer",
+      "minimum": 1
+    },
     "periods": {
       "type": "object",
       "additionalProperties": false,
@@ -34,7 +38,7 @@
       "required": ["morning", "afternoon", "dusk", "night"]
     }
   },
-  "required": ["epoch", "day_start_hour", "day_length_hours", "periods"],
+  "required": ["epoch", "day_start_hour", "day_length_hours", "season_length_days", "periods"],
   "$defs": {
     "periodHour": {
       "type": "integer",

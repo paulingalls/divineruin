@@ -222,7 +222,7 @@ In natural terrain: primal Resonance multiplier improves by one step (0.3→0.2,
 | Devoted | Thornwall | Once per long rest in combat, choose two points up to 30 feet apart. The nearest point of the wall must be within 30 feet of the follower, and the wall must be clear of creatures. It blocks movement and melee reach for everyone. An enemy stopped by its own move or melee approach takes 1d6 piercing damage once per turn. Ranged attacks and spells pass through. The wall has AC 19 and 20 HP. It lasts until destroyed or combat ends. |
 | Exalted | Wildmother's Wrath | Once per session, activate immediately in combat on natural ground. One shared 3d8 damages every living, unprotected foe. No save. |
 
-The world shares one season in `world_flags`, seeded to spring. The Phase 11 world loop will advance it. The patron query gives the DM the current season and its active bonus.
+The season follows the Aethos clock. Each season lasts seven Aethos days (two real weeks) and turns at dawn. The patron query gives the DM the current season and its active bonus.
 
 Spring adds 1 HP per heal to the Thyra recipient, including each Regenerate tick and Dawn's Embrace, up to maximum HP. Natural-20 death-save revival and post-fight stabilization restore 1 HP. A long rest restores full HP. A short rest leaves HP unchanged.
 

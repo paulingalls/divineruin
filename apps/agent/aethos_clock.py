@@ -3,13 +3,16 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from fractions import Fraction
-from typing import cast
+from typing import Literal, cast
 
 from world_schema import ContentSchemaError, validate_world_row
 
 _HOUR_MS = 3_600_000
 _DIAL_MS = 24 * _HOUR_MS
 _MICROSECOND = timedelta(microseconds=1)
+
+Season = Literal["spring", "summer", "autumn", "winter"]
+_SEASONS: tuple[Season, ...] = ("spring", "summer", "autumn", "winter")
 
 
 @dataclass(frozen=True)
@@ -18,6 +21,7 @@ class WorldClock:
     day_start_hour: int
 
     day_length_hours: int
+    season_length_days: int
     periods: tuple[tuple[str, int], ...]
 
     @property
@@ -66,7 +70,7 @@ def parse_world_clock(row: object) -> WorldClock:
                 f"world_clock.json: world_clock: /periods/{name}: must start after hour {previous}"
             )
         previous = hour
-    return WorldClock(epoch, dawn, int(data["day_length_hours"]), starts)
+    return WorldClock(epoch, dawn, int(data["day_length_hours"]), int(data["season_length_days"]), starts)
 
 
 def install_world_clock(row: object) -> None:
@@ -117,6 +121,11 @@ def aethos_instant(game: GameTime) -> datetime:
 def aethos_day(instant: datetime) -> int:
     """Return the civil day number of the most recent Aethos dawn."""
     return game_time(instant).day
+
+
+def season(instant: datetime) -> Season:
+    index = (aethos_day(instant) - 1) // world_clock().season_length_days
+    return _SEASONS[index % len(_SEASONS)]
 
 
 def aethos_dawn(day: int) -> datetime:

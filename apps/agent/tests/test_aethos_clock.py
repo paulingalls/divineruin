@@ -104,3 +104,37 @@ def test_boundary_crossing_uses_open_left_closed_right_and_counts_skipped_cycles
     assert not clock.crossed_boundary(boundary, boundary + timedelta(milliseconds=1), "dawn")
     assert clock.period(before) == clock.period(before + timedelta(hours=96))
     assert clock.crossed_boundary(before, before + timedelta(hours=96), "dawn")
+
+
+@pytest.mark.parametrize(
+    "day, before, after",
+    [
+        (1, "winter", "spring"),
+        (7, "spring", "spring"),
+        (8, "spring", "summer"),
+        (15, "summer", "autumn"),
+        (22, "autumn", "winter"),
+        (28, "winter", "winter"),
+        (29, "winter", "spring"),
+    ],
+)
+def test_season_at_dawn(day: int, before: str, after: str) -> None:
+    dawn = clock.aethos_dawn(day)
+    tick = timedelta(microseconds=1)
+    assert clock.season(dawn - tick) == before
+    assert clock.season(dawn) == after
+    assert clock.season(dawn + tick) == after
+
+
+def test_season_stays_spring_across_aethos_midnight() -> None:
+    hour = Fraction(3_600_000)
+    midnight = clock.aethos_instant(clock.GameTime(7, (24 - clock.world_clock().day_start_hour) * hour))
+    assert clock.season(midnight - timedelta(microseconds=1)) == "spring"
+    assert clock.season(midnight) == "spring"
+
+
+def test_season_uses_authored_length(monkeypatch) -> None:
+    row = json.loads((ROOT / "games/fixture/content/world_clock.json").read_text())
+    row["season_length_days"] = 2
+    monkeypatch.setattr(clock, "_clock", clock.parse_world_clock(row))
+    assert clock.season(clock.aethos_dawn(3)) == "summer"

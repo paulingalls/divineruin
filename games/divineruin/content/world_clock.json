@@ -2,6 +2,7 @@
   "epoch": "2026-01-01T00:00:00-05:00",
   "day_start_hour": 6,
   "day_length_hours": 48,
+  "season_length_days": 7,
   "periods": {
     "morning": 8,
     "afternoon": 12,
