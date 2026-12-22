@@ -60,7 +60,7 @@ def standalone_import_task(graph: dict, runtime_sources: set[str]) -> dict:
     runner = "scripts/agent_standalone_imports.py"
     sources = {path for path in graph if Path(path).parent == Path("apps/agent")}
     closure = {dependency for path in sources for dependency in graph[path]["closure"]}
-    runtime_schemas = {"schema/vocabulary.schema.json"} & runtime_sources
+    runtime_schemas = {"schema/vocabulary.schema.json", "schema/wire/events/world.schema.json"} & runtime_sources
     runtime_schemas.update({"schema/wire/game_event.schema.json", "schema/wire/player_hints.schema.json"})
     return {
         "run": agent_environment(

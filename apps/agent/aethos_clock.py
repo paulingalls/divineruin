@@ -5,11 +5,12 @@ from datetime import UTC, datetime, timedelta
 from fractions import Fraction
 from typing import Literal, cast
 
-from world_schema import ContentSchemaError, validate_world_row
+from world_schema import ContentSchemaError, schema_enum, validate_world_row
 
 _HOUR_MS = 3_600_000
 _DIAL_MS = 24 * _HOUR_MS
 _MICROSECOND = timedelta(microseconds=1)
+_DAY_START_PERIOD, *_LATER_PERIODS = schema_enum("wire/events/world.schema.json", "$defs", "aethosPeriod")
 
 Season = Literal["spring", "summer", "autumn", "winter"]
 _SEASONS: tuple[Season, ...] = ("spring", "summer", "autumn", "winter")
@@ -30,7 +31,7 @@ class WorldClock:
 
     @property
     def period_starts(self) -> tuple[tuple[str, int], ...]:
-        return (("dawn", self.day_start_hour), *self.periods)
+        return ((_DAY_START_PERIOD, self.day_start_hour), *self.periods)
 
     def elapsed(self, game_ms: Fraction) -> timedelta:
         real_us = game_ms * (self.real_day // _MICROSECOND) / _DIAL_MS
@@ -62,7 +63,13 @@ def parse_world_clock(row: object) -> WorldClock:
     if epoch.utcoffset() is None:
         raise ValueError("world_clock.epoch: expected timezone")
     dawn = int(data["day_start_hour"])
-    starts = tuple((name, int(data["periods"][name])) for name in ("morning", "afternoon", "dusk", "night"))
+    hours = data["periods"]
+    if _DAY_START_PERIOD in hours:
+        raise ContentSchemaError(f"world_clock.json: world_clock: /periods/{_DAY_START_PERIOD}: use day_start_hour")
+    for name in _LATER_PERIODS:
+        if name not in hours:
+            raise ContentSchemaError(f"world_clock.json: world_clock: /periods/{name}: required property is missing")
+    starts = tuple((name, int(hours[name])) for name in _LATER_PERIODS)
     previous = dawn
     for name, hour in starts:
         if hour <= previous:

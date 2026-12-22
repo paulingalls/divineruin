@@ -20,22 +20,12 @@
     },
     "periods": {
       "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "morning": {
-          "$ref": "#/$defs/periodHour"
-        },
-        "afternoon": {
-          "$ref": "#/$defs/periodHour"
-        },
-        "dusk": {
-          "$ref": "#/$defs/periodHour"
-        },
-        "night": {
-          "$ref": "#/$defs/periodHour"
-        }
+      "propertyNames": {
+        "$ref": "wire/events/world.schema.json#/$defs/aethosPeriod"
       },
-      "required": ["morning", "afternoon", "dusk", "night"]
+      "additionalProperties": {
+        "$ref": "#/$defs/periodHour"
+      }
     }
   },
   "required": ["epoch", "day_start_hour", "day_length_hours", "season_length_days", "periods"],
