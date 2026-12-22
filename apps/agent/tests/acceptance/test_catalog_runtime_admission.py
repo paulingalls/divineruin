@@ -43,6 +43,13 @@ from world_schema import ContentSchemaError
         ("voice_registry", "FIXTURE_GUIDE", "FIXTURE_LAMPLIGHTER", "/character_id", None),
         ("voice_registry", "DM_NARRATOR", MISSING, "/", "/character_id"),
         ("npcs", "fixture_guide", "FIXTURE_KITE", "/voice_id", None),
+        (
+            "npcs",
+            "fixture_guide",
+            {"07:00-22:00": "fixture_quay", "22:00-08:00": "fixture_quay"},
+            "/schedule",
+            "/schedule: '07:00-22:00' overlaps '22:00-08:00'",
+        ),
         ("companions", "fixture_rook", "FIXTURE_KITE", "/voice_id", None),
         ("voice_registry", "FIXTURE_GUIDE", " ", "/inworld_voice", None),
         ("voice_registry", "FIXTURE_GUIDE", 0.5, "/rate_offset", None),

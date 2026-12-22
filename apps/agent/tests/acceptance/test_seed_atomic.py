@@ -24,6 +24,7 @@ from world_schema import row_errors
         "seed_unregistered_rejection",
         "check_unregistered_rejection",
         "npc_default_disposition",
+        "npc_schedule",
         "unbound_pack_file",
         "prompt_world",
         "idle_chatter",
@@ -76,6 +77,13 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         expected = (
             "creatures.json: hollow_veilrender: /attacks/1/applies_condition: 'unimplemented_condition' is not one of"
         )
+    elif kind == "npc_schedule":
+        path = pack / "npcs.json"
+        rows = json.loads(path.read_text())
+        npc = next(row for row in rows if row["id"] == "fixture_guide")
+        npc["schedule"] = {"07:60-22:00": "fixture_quay"}
+        path.write_text(json.dumps(rows))
+        expected = "npcs.json: fixture_guide: /schedule: '07:60-22:00': invalid start minute"
     elif kind == "npc_default_disposition":
         path = pack / "npcs.json"
         rows = json.loads(path.read_text())

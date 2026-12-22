@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, TypedDict
 import aethos_clock
 from aethos_clock import GameTime, aethos_day, aethos_instant, world_clock
 from catalog_parse import parse_int
+from npc_schedule import ParsedSchedule, parse_schedule
 from world_schema import validate_world_row
 
 if TYPE_CHECKING:
@@ -74,18 +75,19 @@ def parse_itinerary(npc_id: str, npc: dict) -> Itinerary | None:
     if "itinerary" not in npc:
         return None
     validate_world_row("npc", "npcs.json", npc_id, npc, definition="itinerantNpc")
-    return itinerary_from_validated_npc(npc_id, npc, day_start_hour=world_clock().day_start_hour)
+    return itinerary_from_validated_npc(
+        npc_id, npc, day_start_hour=world_clock().day_start_hour, schedule=parse_schedule(npc["schedule"])
+    )
 
 
-def itinerary_from_validated_npc(npc_id: str, npc: dict, *, day_start_hour: int) -> Itinerary:
+def itinerary_from_validated_npc(npc_id: str, npc: dict, *, day_start_hour: int, schedule: ParsedSchedule) -> Itinerary:
     field = f"npcs[{npc_id}].itinerary"
     raw = npc["itinerary"]
     first, second = raw["arrival_weekdays"]
     if not 3 <= second - first <= 4:
         raise ValueError(f"{field}.arrival_weekdays must fit two visits with an absent day between them")
-    ((slot, location_id),) = npc["schedule"].items()
-    start_h, start_m, end_h, end_m = map(int, slot.replace("-", ":").split(":"))
-    start, end = start_h * 60 + start_m, end_h * 60 + end_m
+    ((slot, location_id),) = schedule
+    start, end = slot.start, slot.end
     if not day_start_hour * 60 <= start < end <= 24 * 60:
         raise ValueError(f"{field} requires a daytime schedule from dawn through midnight")
     rotation = tuple(raw["feature_rotation"])
