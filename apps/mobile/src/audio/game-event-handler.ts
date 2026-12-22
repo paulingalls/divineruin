@@ -116,6 +116,14 @@ export function handleGameEvent(event: DataChannelEvent): void {
       panelStore.getState().addVisitedLocation(event.new_location, event.connections);
       return;
 
+    case E.TIME_OF_DAY_CHANGED:
+      sessionStore.getState().setLocationPeriod(event.location_id, {
+        timeOfDay: event.time_of_day,
+        atmosphere: event.atmosphere,
+        ambientSounds: event.ambient_sounds,
+      });
+      return;
+
     case E.COMBAT_STARTED: {
       const ss = sessionStore.getState();
       ss.setCombatDifficulty(event.difficulty);

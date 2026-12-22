@@ -58,15 +58,15 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - World epoch constant (the wall-clock instant that is Day 1, 00:00 Aethos time) stored in the seeded `world_clock` row, never recomputed
 - `location_for_schedule(schedule, instant) -> location_id | None` evaluates NPC schedules on the Aethos dial. A location is open when its id matches the result. M11.3 first uses the result to update live state.
 - Period boundary table (dawn 06:00, morning 08:00, afternoon 12:00, dusk 16:00, night 18:00)
-- The agent publishes the clock-derived period in session snapshots and arrivals for mobile display.
+- The agent publishes the clock-derived period in session snapshots, arrivals, and live scene updates for mobile lighting and ambience.
 
 **Acceptance criteria:**
-- [ ] `game_time` is bijective with wall-clock time at whole-millisecond precision using the seeded calendar
-- [ ] Python alone derives day number, season and period; mobile shows the value the agent publishes.
-- [ ] `crossed_boundary` correctly detects exactly-one crossing per boundary per day, including across DST transitions in the host timezone (clock is anchored to a fixed offset — DST must not double- or skip-fire dawn)
+- [x] `game_time` is bijective with wall-clock time at whole-millisecond precision using the seeded calendar
+- [x] Python alone derives day number, season and period; mobile shows the value the agent publishes.
+- [x] `crossed_boundary` correctly detects exactly-one crossing per boundary per day, including across DST transitions in the host timezone (clock is anchored to a fixed offset — DST must not double- or skip-fire dawn)
 - [x] Schedule helper handles overnight ranges (`20:00-06:00`) and gaps
-- [ ] No other module defines or persists an independent day counter (grep-verifiable)
-- [ ] Tests cover epoch math, period boundaries, overnight schedules, DST edges
+- [x] No other module defines or persists an independent day counter (grep-verifiable)
+- [x] Tests cover epoch math, period boundaries, overnight schedules, DST edges
 - [x] Production reseeds preserve the world epoch, dawn hour and day length while allowing period and season tuning.
 
 **Key references:** [World Data & Simulation — The World Clock](../world_data_simulation.md#the-world-clock), `world-clock-realtime-ssot`, and Decision 88 (dawn anchor).

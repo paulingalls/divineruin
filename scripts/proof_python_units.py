@@ -18,7 +18,7 @@ def unit_tasks(restored, shared_key, content):
         targets = shlex.join(files)
         run = (
             f"ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= GAME_PACK_DIR={pack} uv run --frozen --directory apps/agent "
-            f"pytest {targets} -q -m 'not acceptance' -n 8 --continue-on-collection-errors"
+            f"pytest {targets} -q -m 'not acceptance' -n 4 --continue-on-collection-errors"
         )
         name = f"agent-pytest-{pack.rsplit('/', 1)[1]}"
         tasks[name] = {
