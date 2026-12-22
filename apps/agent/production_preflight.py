@@ -8,6 +8,7 @@ import sys
 from contextlib import nullcontext
 
 import db
+from session_versions import latest_content_release
 from world_schema import ContentSchemaError
 
 logger = logging.getLogger("divineruin.preflight")
@@ -113,6 +114,10 @@ async def _production_preflight(command: str) -> None:
                 pool = await db.get_pool()
                 async with pool.acquire() as connection:
                     await connection.fetchval("SELECT 1")
+                    if is_production() and await latest_content_release(connection) is None:
+                        raise PreflightError("Production preflight requires a recorded release in content_releases")
+        except PreflightError:
+            raise
         except Exception as exc:
             raise PreflightError("Postgres preflight failed") from exc
         logger.info("Preflight Postgres query succeeded")

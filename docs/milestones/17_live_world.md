@@ -113,7 +113,9 @@ The first-share offers, default race and calling patrons come from the seeded cr
   Production seeds initialize missing NPC state rows, preserve existing NPC rows and gathering-node quantity and discovery, and apply authored edits to other node fields.
   Reseeding prunes shelf entries removed from the active stock pool and preserves retained quantities and the merchant purse. Local fixture seeds reset NPC and gathering-node state.
   The seeder writes authored god data to `gods`. M11.6 will create the runtime `god_agent_state` table outside the seeder's tables.
-- [ ] Every session record carries the content version and code version it ran on.
+- [x] Every session record carries the content version and code version it ran on.
+  Summary rows record the content release at session start and at save, along with the agent's code version.
+  A session that dies before its summary or is left during creation or onboarding has no row. M17.5's play ledger will give every session a row and carry these columns.
 - [ ] The previous release can be re-applied as a rollback, exercised against a world with live player state.
 
 **Measure:** unchecked boxes in this milestone.

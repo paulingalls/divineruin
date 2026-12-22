@@ -7,19 +7,6 @@ from session_data import SessionData
 
 
 @pytest.mark.asyncio
-async def test_rejoined_player_second_goodbye_replaces_same_session_summary():
-    from db_mutations import save_session_summary
-
-    conn = AsyncMock()
-    await save_session_summary("guest", "room-session", {"summary": "first"}, conn=conn)
-    await save_session_summary("guest", "room-session", {"summary": "second"}, conn=conn)
-    assert conn.execute.await_count == 2
-    for call in conn.execute.await_args_list:
-        assert "ON CONFLICT (player_id, session_id) DO UPDATE" in call.args[0]
-        assert call.args[1:3] == ("guest", "room-session")
-
-
-@pytest.mark.asyncio
 async def test_personal_story_moment_query_filters_player_in_database():
     from db_activity_queries import get_session_story_moments
 

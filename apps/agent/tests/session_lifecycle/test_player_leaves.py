@@ -307,7 +307,7 @@ async def test_host_disconnect_landing_mid_departure_leaves_no_stale_absence():
     sd, room, session, _clock, owner, background = _three_player_room()
     sd.departing_player_id = "host"
 
-    async def save_while_host_drops(*_args):
+    async def save_while_host_drops(*_args, **_kwargs):
         room.emit("participant_disconnected", "host")
 
     with (

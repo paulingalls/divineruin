@@ -447,6 +447,7 @@ def main():
     for name, paths in (
         ("test_fixture_pack", fixture_content),
         ("test_content_release", fixture_content | receipt_schema),
+        ("test_session_versions", fixture_content | receipt_schema | {"scripts/migrations/111_session_versions.sql"}),
         ("test_content_plan", fixture_content | receipt_schema),
         ("test_seed_reseed_rollback", receipt_schema),
     ):

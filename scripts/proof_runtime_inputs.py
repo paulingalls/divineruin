@@ -164,6 +164,7 @@ def runtime_inputs(inventory, runtime):
                 ACCEPTANCE + "test_fixture_pack.py",
                 ACCEPTANCE + "test_seed_content_cache.py",
                 ACCEPTANCE + "test_content_release.py",
+                ACCEPTANCE + "test_session_versions.py",
                 ACCEPTANCE + "test_content_plan.py",
                 ACCEPTANCE + "test_traveling_merchant_seed.py",
             }
