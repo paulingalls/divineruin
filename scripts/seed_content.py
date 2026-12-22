@@ -30,6 +30,7 @@ from db_transactions import write_transaction
 from merchant_stock_reseed import drop_stale_merchant_stock
 from player_projections import stamp_player_projections
 from quest_stage_reseed import PassedStageEdit, lock_quest_progress, passed_stage_edits
+from world_schema import ContentSchemaError
 
 TABLE_MAP = {
     "prompt_world.json": "prompt_world",
@@ -242,13 +243,13 @@ async def production_fixture_refusal(conn: asyncpg.Connection, fixtures: list[di
     return None
 
 
+def describe_quest_stage_edit(edit: PassedStageEdit) -> str:
+    noun = "player" if edit.players == 1 else "players"
+    return f"{edit.quest_id}/{edit.stage_id}: {edit.outcome} ({edit.players} {noun})"
+
+
 def quest_stage_refusal(findings: list[PassedStageEdit]) -> str | None:
-    refusals = [
-        f"{edit.quest_id}/{edit.stage_id}: {edit.outcome} ({edit.players} "
-        f"{'player' if edit.players == 1 else 'players'})"
-        for edit in findings
-        if edit.outcome in {"unanswered", "removed"}
-    ]
+    refusals = [describe_quest_stage_edit(edit) for edit in findings if edit.outcome in {"unanswered", "removed"}]
     return "quest stage edit refusal: " + "; ".join(refusals) if refusals else None
 
 
@@ -421,7 +422,7 @@ async def main() -> None:
 
             try:
                 await validate_runtime_catalogs(conn, set(TABLE_MAP.values()) - MUTABLE_SEED_TABLES, PK_COLUMN)
-            except ValueError as error:
+            except ContentSchemaError as error:
                 print(f"Validation FAILED: {error}")
                 sys.exit(1)
             await conn.execute(

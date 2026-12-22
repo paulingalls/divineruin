@@ -1,6 +1,7 @@
 """Build, verify, and select immutable content release artifacts."""
 
 import argparse
+import asyncio
 import hashlib
 import json
 import os
@@ -93,9 +94,16 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     builder = commands.add_parser("build")
     builder.add_argument("--out", type=Path, required=True)
+    commands.add_parser("plan").add_argument("release", type=Path)
     args = parser.parse_args()
-    pack = game_pack_dir()
     try:
+        if args.command == "plan":
+            from content_plan import plan
+
+            release = read(args.release)
+            print(asyncio.run(plan(release.version, release.hash, release.catalogs)))
+            return 0
+        pack = game_pack_dir()
         if (pack / "content").resolve() in args.out.resolve().parents:
             raise ValueError("Write the release artifact outside the pack content directory")
         write(build(pack, _metadata("RELEASE_VERSION", False, "dev")), args.out)
