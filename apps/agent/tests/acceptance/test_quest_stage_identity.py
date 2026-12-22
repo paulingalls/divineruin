@@ -1,18 +1,16 @@
-import importlib
 import json
 import os
 from copy import deepcopy
-from pathlib import Path
 from typing import cast
 from unittest.mock import MagicMock
-from uuid import uuid4
 
 import asyncpg
 import pytest
 from acceptance.greyvale_arc_walk_harness import ArcWalk
 from acceptance.migration_fixtures import run_migration
 from acceptance.quest_decision_walk import command
-from pack_files import pack_file, scratch_pack
+from acceptance.quest_edit_walk import QUAY, QUEST, quest_pack_fixture, quest_walk_fixture, reseed, step  # noqa: F401
+from pack_files import pack_file
 
 import db
 import db_mutations
@@ -25,46 +23,7 @@ from participant_lifecycle import _setup_party_join
 from session_startup import GameplayInputOwner
 from warm_prompts import build_warm_layer
 
-QUEST = "fixture_lamp_rounds"
-QUAY = "fixture_quay"
-
-
 MIGRATION = "108_quest_stage_identity.sql"
-
-
-@pytest.fixture
-def quest_walk(harness, monkeypatch):
-    monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"quest-edit-{uuid4().hex}:")
-    arc = harness.run_sync(
-        ArcWalk().start(harness, "move_player", stage=None, origin=QUAY, destination=QUAY, quest=QUEST)
-    )
-    room = cast(MagicMock, arc.sd.room)
-    room.local_participant.publish_data.side_effect = lambda raw, **kwargs: arc.events.append(json.loads(raw))
-
-    async def load():
-        return await arc.pool.fetchval("SELECT data FROM quests WHERE id=$1", QUEST)
-
-    original = harness.run_sync(load())
-
-    async def cleanup():
-        await arc.pool.execute("UPDATE quests SET data=$2::jsonb WHERE id=$1", QUEST, original)
-        await arc.pool.execute("DELETE FROM players WHERE player_id=$1", arc.player)
-
-    harness.stack.callback(lambda: harness.run_sync(cleanup()))
-    return arc
-
-
-async def step(arc, index):
-    receipt = await command(arc, index)
-    assert not receipt.is_error, receipt.output
-    return json.loads(receipt.output)
-
-
-async def reseed() -> None:
-    try:
-        await importlib.import_module("seed_content").main()
-    except SystemExit as error:
-        raise AssertionError("Quest reseed failed") from error
 
 
 async def edited_quest(arc, stages, *, scenes=()):
@@ -77,17 +36,9 @@ async def edited_quest(arc, stages, *, scenes=()):
 
 
 @pytest.mark.parametrize("edit", ["reorder", "remove", "insert"])
-def test_reseed_retains_live_stage(harness, quest_walk, tmp_path, monkeypatch, edit):
+def test_reseed_retains_live_stage(harness, quest_walk, quest_pack, edit):
     arc = quest_walk
-    pack = scratch_pack(tmp_path, monkeypatch)
-    monkeypatch.setenv("SEED_PRODUCTION", "1")
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[4] / "scripts"))
-    fixtures = pack / "players.json"
-    fixture_rows = json.loads(fixtures.read_text())
-    for row in fixture_rows:
-        row["player_id"] += "_unseeded"
-    fixtures.write_text(json.dumps(fixture_rows))
-    path = pack / "quests.json"
+    path = quest_pack
     quests = json.loads(path.read_text())
     quest = next(row for row in quests if row["id"] == QUEST)
     first, current, following, *rest = quest["stages"]
