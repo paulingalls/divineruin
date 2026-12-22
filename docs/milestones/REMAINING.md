@@ -10,7 +10,7 @@ Finding the journal grants it and completes the search atomically.
 Artifact choices persist once with their effects.
 Leave now requests a recap before disconnect, with a 15-second home fallback.
 
-**Position: 554 / 841 acceptance criteria — 65%** (the sum of the per-phase
+**Position: 555 / 842 acceptance criteria — 65%** (the sum of the per-phase
 counts in `README.md`). **287 criteria remain unchecked.** The
 [spell ledger](03_spell_ledger.md) records 30 engine, 4 narrated, 53 unwired
 and 0 uncertified spells. The 53 effect gaps have owners in
