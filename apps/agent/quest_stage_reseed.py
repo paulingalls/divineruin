@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import asyncpg
 
-from quest_path import project_quest
+from quest_path import passed_boundary, project_quest
 
 _ACTIVE_PROGRESS = """
     FROM player_quests
@@ -45,24 +45,26 @@ async def passed_stage_edits(conn: asyncpg.Connection, quests: dict[str, dict]) 
         progress = json.loads(row["data"])
         current = progress["stage_id"]
         positions = changed[quest_id]
-        if current not in positions:
-            counts[quest_id, current, "removed"] += 1
+        held = {current, progress.get("detour_from", current)}
+        if removed := held - positions.keys():
+            for stage_id in removed:
+                counts[quest_id, stage_id, "removed"] += 1
             continue
 
         old = previous[quest_id]
         old_ids = {stage["id"] for stage in old["stages"]}
         old_remaining = old_ids
         # A start that raced a removal can stand on a stage the stored quest lacks; a reseed may restore it.
-        if current in old_ids:
+        if held <= old_ids:
             path = project_quest(old, progress, player_id=row["player_id"], quest_id=quest_id)
             old_remaining = {stage["id"] for stage in path["stages"][path["current_stage"] + 1 :]}
         done = set(progress["completed_stages"])
-        passed_over = set(progress.get("passed_over", []))
+        boundary = passed_boundary(positions, progress)
         for index, stage in enumerate(quests[quest_id]["stages"]):
             stage_id = stage["id"]
             if stage_id == current or stage_id in done:
                 continue
-            if index > positions[current] and stage_id not in passed_over:
+            if index > boundary:
                 continue
             outcome = stage.get("when_passed")
             if outcome is None and (stage_id not in old_ids or stage_id in old_remaining):

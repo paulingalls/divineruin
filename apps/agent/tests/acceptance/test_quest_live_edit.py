@@ -31,7 +31,7 @@ def quest_editor(path):
 
     def write(*order, scenes=None):
         quest["stages"] = order
-        quest["global_hints"] = {stage["id"]: hints[stage["id"]] for stage in order}
+        quest["global_hints"] = {stage["id"]: hints.get(stage["id"], hints[stages[0]["id"]]) for stage in order}
         quest["scene_graph"] = [
             {"scene_id": scene, "stage_refs": [order.index(stage)]} for stage, scene in (scenes or [])
         ]
@@ -124,7 +124,7 @@ def test_passed_stages_follow_the_authors_order(harness, quest_walk, quest_pack,
         row = await db_quest_queries.get_player_quest(arc.player, QUEST)
         assert row is not None
         assert row["completed_stages"] == [stage["id"] for stage in (a, b, x, z, c)]
-        assert "passed_over" not in row
+        assert "detour_from" not in row
 
         fresh = await other_player(harness)
         for index, stage in enumerate((a, x, y, z, b, c)):
@@ -139,6 +139,7 @@ def test_edit_can_change_passed_stage_marks_during_a_detour(harness, quest_walk,
     (a, b, c, x, y, z), write = quest_editor(quest_pack)
     x["when_passed"] = z["when_passed"] = "play"
     y["when_passed"] = "skip"
+    added = deepcopy(c) | {"id": "fixture_added_round", "objective": "Listen for the added round."}
 
     async def walk():
         write(a, b, c)
@@ -154,7 +155,17 @@ def test_edit_can_change_passed_stage_marks_during_a_detour(harness, quest_walk,
         assert f"{QUEST}/{z['id']}: unanswered (1 player)" in capsys.readouterr().out
         y["when_passed"] = "play"
         z["when_passed"] = "skip"
-        write(a, x, y, z, b, c)
+        write(a, x, y, z, c)
+        with pytest.raises(AssertionError, match="Quest reseed failed"):
+            await reseed()
+        assert f"{QUEST}/{b['id']}: removed (1 player)" in capsys.readouterr().out
+        # A stage first authored between the detour and the stage the player left is passed too.
+        write(a, x, y, z, added, b, c)
+        with pytest.raises(AssertionError, match="Quest reseed failed"):
+            await reseed()
+        assert f"{QUEST}/{added['id']}: unanswered (1 player)" in capsys.readouterr().out
+        added["when_passed"] = "skip"
+        write(a, x, y, z, added, b, c)
         await reseed()
         for index, stage in enumerate((y, c), 3):
             assert (await step(arc, index))["objective"] == stage["objective"]
