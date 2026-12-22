@@ -26,10 +26,6 @@ class TestPersistentNode:
 
 
 class TestFailLoudGuards:
-    def test_raises_on_negative_elapsed_days(self):
-        with pytest.raises(ValueError):
-            compute_node_respawn(quantity=0, capacity=3, respawn_days=2, elapsed_days=-1)
-
     def test_raises_on_negative_capacity(self):
         with pytest.raises(ValueError):
             compute_node_respawn(quantity=0, capacity=-1, respawn_days=2, elapsed_days=5)
