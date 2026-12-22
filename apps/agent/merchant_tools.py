@@ -2,6 +2,7 @@ import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 
 import asyncpg
@@ -19,6 +20,7 @@ import event_types as E
 import inventory_pools
 import pricing_queries
 import traveling_merchant
+from aethos_clock import spoken_time
 from catalog_parse import parse_dict, parse_str
 from consignment import Consignment, expires_on, proceeds_sp
 from db_errors import db_tool
@@ -151,7 +153,7 @@ async def merchant_visit(
     except ToolError as error:
         if slot is None:
             raise
-        raise ToolError(f"{error}. leaves_at: {slot.leaves_at.isoformat()}") from error
+        raise ToolError(f"{error}. leaves_at: {_spoken(slot.leaves_at)}") from error
 
     if visit.currency is not None:
         event, payload = visit.currency
@@ -166,8 +168,12 @@ async def merchant_visit(
         )
 
 
+def _spoken(instant: datetime) -> str:
+    return spoken_time(instant, traveling_merchant.now())
+
+
 def _merchant_absent(npc_id: str, slot: traveling_merchant.Opening) -> ToolError:
-    return ToolError(f"{npc_id} isn't here to trade. returns_at: {slot.opens_at.isoformat()}")
+    return ToolError(f"{npc_id} isn't here to trade. returns_at: {_spoken(slot.opens_at)}")
 
 
 def receipt(visit: "MerchantVisit", payload: dict) -> str:
@@ -179,7 +185,7 @@ def receipt(visit: "MerchantVisit", payload: dict) -> str:
     if returned:
         payload["returned"] = returned
     if visit.slot is not None:
-        payload["leaves_at"] = visit.slot.leaves_at.isoformat()
+        payload["leaves_at"] = _spoken(visit.slot.leaves_at)
     if visit.feature is not None:
         feature, name = visit.feature
         quantity = visit.merchant.state["current_inventory"][feature["item_id"]]

@@ -62,8 +62,7 @@ pattern (`workspace_rentals`, `training_activities`), with `NULL` meaning perman
 ### Durations need no world clock
 
 Location-ward expiry is **lazy**: nothing sweeps expired wards; a read compares
-`expires_at` to `NOW()`. That is real-elapsed time, consistent with the settled 1:1
-world-clock model (1 game-minute = 1 real-minute).
+`expires_at` to `NOW()`. Ward duration uses real elapsed time.
 
 What does *not* exist yet is a **tick loop**. `compute_node_respawn` is a pure resolver
 with an injected elapsed value and no live caller; the simulation tick that would call

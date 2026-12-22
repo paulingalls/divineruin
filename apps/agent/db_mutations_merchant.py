@@ -3,12 +3,12 @@
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import cast
 
 import asyncpg
 from livekit.agents.llm import ToolError
 
+import aethos_clock
 import db_mutations
 from aethos_clock import aethos_day
 from consignment import Consignment, expires_on, read_ledger
@@ -36,7 +36,7 @@ class VisitCart:
 
 
 def aethos_today() -> int:
-    return aethos_day(datetime.now(UTC))
+    return aethos_day(aethos_clock.now())
 
 
 def _check_inventory(inventory: dict[str, int], pool: InventoryPool) -> None:

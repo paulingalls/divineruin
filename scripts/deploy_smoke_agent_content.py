@@ -5,12 +5,21 @@ import importlib
 import json
 import sys
 from datetime import datetime, timedelta
+from fractions import Fraction
 from types import SimpleNamespace
 
 import db
 import event_types as E
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
-from aethos_clock import aethos_dawn, aethos_day
+from aethos_clock import (
+    GameTime,
+    aethos_dawn,
+    aethos_day,
+    aethos_instant,
+    game_time,
+    period,
+    world_clock,
+)
 from check_payloads import SkillCheck
 from combat_sound_content import COMBAT_SOUND_EXPORTS
 from combat_sound_events import publish_combat_sounds
@@ -63,12 +72,23 @@ async def probe(command: str, expected: dict) -> None:
         assert aethos_dawn(1) == dawn
         assert aethos_day(dawn - timedelta(microseconds=1)) == 0
         assert aethos_day(dawn) == 1
+        assert aethos_dawn(2) - dawn == timedelta(hours=48)
+        assert period(dawn) == "dawn"
+        night_hour = dict(world_clock().periods)["night"]
+        night_offset = Fraction((night_hour - world_clock().day_start_hour) * 3_600_000)
+        assert period(aethos_instant(GameTime(1, night_offset))) == "night"
+        instant = dawn - timedelta(milliseconds=1)
+        assert aethos_instant(game_time(instant)) == instant
         traveler = next(npc for npc in all_npcs() if "itinerary" in npc)
         itinerary = parse_itinerary(traveler["id"], traveler)
         slot = opening(traveler["id"], itinerary, dawn)
         assert not is_present(itinerary, slot, itinerary.location_id, slot.opens_at - timedelta(seconds=1))
         assert is_present(itinerary, slot, itinerary.location_id, slot.opens_at)
         assert aethos_day(slot.opens_at) == slot.today
+        dawn_minute = world_clock().day_start_hour * 60
+        assert game_time(slot.opens_at).milliseconds_since_dawn == (itinerary.opens_minute - dawn_minute) * 60_000
+        assert game_time(slot.closes_at).milliseconds_since_dawn == (itinerary.closes_minute - dawn_minute) * 60_000
+        assert slot.closes_at - slot.opens_at == timedelta(hours=28)
 
         await publish_action_sound(session, ACTION_SOUND_EXPORTS["ACTION_TRAVEL"])
         await publish_combat_sounds(session, [COMBAT_SOUND_EXPORTS["SOUND_COMBAT_START"]])
@@ -88,7 +108,11 @@ async def probe(command: str, expected: dict) -> None:
                     {
                         "divine_favor": {"patron": "none", "level": 0, "max": 100},
                         "patron_deeds": {"won_alone": "pending"},
-                        "unbound_autonomy": {"level": 38, "max": 100, "tier": "Self-Reliant"},
+                        "unbound_autonomy": {
+                            "level": 38,
+                            "max": 100,
+                            "tier": "Self-Reliant",
+                        },
                     }
                 ),
             )

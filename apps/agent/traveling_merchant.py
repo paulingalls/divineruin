@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
+from fractions import Fraction
 from random import Random
 from typing import TYPE_CHECKING, TypedDict
 
-from aethos_clock import aethos_dawn, aethos_day, world_clock
+import aethos_clock
+from aethos_clock import GameTime, aethos_day, aethos_instant, world_clock
 from catalog_parse import parse_int
 from world_schema import validate_world_row
 
@@ -57,7 +59,7 @@ class Opening:
 
 
 def now() -> datetime:
-    return datetime.now(UTC)
+    return aethos_clock.now()
 
 
 def _validate_stock_uniqueness(item_ids: list[str], field: str) -> None:
@@ -119,7 +121,8 @@ def visits_for_week(npc_id: str, itinerary: Itinerary, week: int) -> tuple[Visit
 
 def _at_minute(day: int, minute: int) -> datetime:
     clock = world_clock()
-    return aethos_dawn(day).astimezone(clock.epoch.tzinfo) + timedelta(minutes=minute - clock.day_start_hour * 60)
+    offset = Fraction((minute - clock.day_start_hour * 60) * 60_000)
+    return aethos_instant(GameTime(day, offset)).astimezone(clock.epoch.tzinfo)
 
 
 def opening(npc_id: str, itinerary: Itinerary, instant: datetime) -> Opening:
