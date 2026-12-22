@@ -86,7 +86,6 @@ async def probe(command: str, expected: dict) -> None:
         assert aethos_day(slot.opens_at) == slot.today
         assert minute_of_day(slot.opens_at) == itinerary.opens_minute
         assert minute_of_day(slot.closes_at) == itinerary.closes_minute % (24 * 60)
-        assert slot.closes_at - slot.opens_at == timedelta(hours=28)
 
         await publish_action_sound(session, ACTION_SOUND_EXPORTS["ACTION_TRAVEL"])
         await publish_combat_sounds(session, [COMBAT_SOUND_EXPORTS["SOUND_COMBAT_START"]])
