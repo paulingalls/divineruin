@@ -710,8 +710,8 @@ The Python agent derives one shared calendar from the seeded epoch, day length, 
 
 Run `uv run --frozen --project apps/agent python apps/agent/world_loop_worker.py` from
 the repository root with the service environment exported. World preflight loads
-the world clock catalog. The worker ships with an empty job registry until the
-first world job is registered. Its `DATABASE_URL` must connect directly to
+the world clock catalog. The gathering-node respawn job runs every ten minutes.
+The worker's `DATABASE_URL` must connect directly to
 Postgres. A transaction-mode pooler cannot preserve the session advisory lock.
 
 Each job owns a cadence aligned to the UTC Unix epoch. The worker stores the

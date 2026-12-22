@@ -9,9 +9,6 @@ Respawn classes (spec docs/game_mechanics/game_mechanics_combat.md L1048-1055):
 - `respawn_days > 0` — restores to capacity once `elapsed_days` reaches the cadence.
 - `respawn_days == 0` — one-time (e.g. a salvage site); never respawns.
 - `respawn_days == -1` — persistent (e.g. hollow residue); never depletes, so restore is a no-op.
-
-The apply site (M21's world-sim tick) computes `elapsed_days` from the node's `updated_at` delta
-and persists the result via db_mutations_gathering.restore_node_quantity.
 """
 
 from dataclasses import dataclass

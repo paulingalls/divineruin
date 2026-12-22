@@ -1056,7 +1056,7 @@ Some locations in the world data have fixed gathering nodes — specific places 
 
 **Discovery:** Nodes aren't marked on the map by default. Players find them through exploration (Perception checks during travel), companion scouting errands, NPC tips (an herbalist mentions a good patch), or quest rewards (a miner tells you about a hidden vein). Once found, a node is marked on the player's map for return visits.
 
-**Node depletion:** Fixed nodes deplete when gathered and respawn on the world simulation tick. A player who finds a rich herb garden can return periodically, but not strip it bare in one visit. Other players in multiplayer (Phase 2) can also deplete nodes — creating competition for prime gathering spots.
+Gathering reduces a fixed node's shared quantity. The ten-minute world job starts a respawning node's wait the first time it sees the node below capacity. Later gathers keep that start time. The waits in the table are in Aethos days (48 real hours per day in Divine Ruin). The first pass at or after eligibility refills the node. A two-day herb garden becomes eligible 96 real hours after the first pass that saw it below capacity.
 
 
 
