@@ -9,11 +9,11 @@ from pathlib import Path
 from pack_prompt_census import PROMPT_MODULES
 from pack_selection import FIXTURE, SHIPPED, content_path
 from proof_source_cache import source_ast, source_text
+from seed_policy import TABLE_MAP
 
 SOUND_ASSET_KEYS = f"{{{content_path(SHIPPED, 'audio_manifest.json')},apps/mobile/assets/sounds/**}}"
 
 SQL_READ = re.compile(r"\b(?:FROM|JOIN)\s+([a-z_]+)", re.IGNORECASE)
-_TABLES = {}
 
 
 # DB readers are explicit: importing db alone does not establish a catalog read.
@@ -80,18 +80,7 @@ CONTENT_LOADERS["audio_manifest.json"] = {"scripts/content_check.py"}
 
 
 def seed_tables():
-    """`scripts/seed_content.py` TABLE_MAP: content file name -> seeded table."""
-    if not _TABLES:
-        tree = source_ast("scripts/seed_content.py")
-        tables = [
-            ast.literal_eval(n.value)
-            for n in tree.body
-            if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "TABLE_MAP" for t in n.targets)
-        ]
-        if len(tables) != 1 or not tables[0]:
-            raise ValueError("scripts/seed_content.py: missing TABLE_MAP")
-        _TABLES.update(tables[0])
-    return _TABLES
+    return TABLE_MAP
 
 
 @cache

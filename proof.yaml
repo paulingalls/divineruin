@@ -275,10 +275,12 @@
       "apps/agent/world_cultures.py",
       "apps/agent/world_row_catalog.py",
       "scripts/loot_validation.py",
-      "scripts/seed_content.py"
+      "scripts/seed_content.py",
+      "scripts/seed_policy.py"
     ],
     "stack-shared": [
       "scripts/content_check.py",
+      "scripts/content_world_rows.py",
       "scripts/game_pack.py",
       "scripts/content_agent_catalogs.py",
       "scripts/content_audio.py",
@@ -288,7 +290,8 @@
       "apps/agent/tests/acceptance/_postgres_fixtures.py",
       "apps/agent/tests/_db_lifecycle.py",
       "scripts/loot_validation.py",
-      "scripts/seed_content.py"
+      "scripts/seed_content.py",
+      "scripts/seed_policy.py"
     ],
     "stack": [
       "$stack-shared",

@@ -1,6 +1,5 @@
 """Exercise the operator deployment boundary against an isolated database."""
 
-import ast
 import json
 import shutil
 import socket
@@ -12,6 +11,7 @@ from deploy_smoke_agent import content_receipts, image_checks
 from deploy_smoke_images import image_sources
 from deploy_smoke_server import fixture
 from game_pack import pack_file
+from seed_policy import TABLE_MAP
 
 PACK_MOUNT = "/review/game-pack"
 REVIEW_LOCATION = "Deployment smoke pack location"
@@ -29,12 +29,6 @@ def revise_sound(rows, export):
 
 
 def run(h, override):
-    tree = ast.parse((h.root / "scripts/seed_content.py").read_text())
-    tables = next(
-        ast.literal_eval(n.value)
-        for n in tree.body
-        if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "TABLE_MAP" for t in n.targets)
-    )
     scratch_pack = h.tmp / "review-pack"
     corpus = scratch_pack / "content"
     shutil.copytree(pack_file(""), corpus)
@@ -127,7 +121,7 @@ for (const {tablename: t} of tables) {
 console.log(JSON.stringify(result)); await s.close();
 """)
         )
-        return {t: state[t] for t in set(tables.values()) | {"player_map_progress", "_migrations"}}
+        return {t: state[t] for t in set(TABLE_MAP.values()) | {"player_map_progress", "_migrations"}}
 
     def receipt():
         (record,) = json.loads(
@@ -220,7 +214,7 @@ await s.close();
         assert migrations == expected_migrations and migrations
         state = snapshot()
         assert state["players"] == state["player_map_progress"] == []
-        for filename, table in tables.items():
+        for filename, table in TABLE_MAP.items():
             if table == "players":
                 continue
             authored = json.loads((corpus / filename).read_text())

@@ -61,7 +61,7 @@ The engine uses one schema per pack file. The checker applies every binding in `
 - [x] Locations and the exit grammar. `schema/location.schema.json` serves the seed checker, the agent’s cached and cold reads, and Ajv at server startup. Python owns exit evaluation and reference checks.
 - [x] Items. The item schema serves server startup and Python database and inventory reads. Python owns weapon token membership and heal and protective effect policy.
 - [x] Sound catalogs. The checker, agent preflight and mobile Ajv test use the combat and action sound schemas. Python owns catalog collisions. Metro resolves each sound through its bundled asset map.
-- [x] Seeding. `TABLE_MAP` in `scripts/seed_content.py` owns catalog snapshot membership, with mutable tables excluded. `PYTHON_CATALOGS` dispatches Python parsers, and `scripts/seed_catalogs.ts` selects the snapshot tables its startup parsers read. `schema/quest.schema.json` owns the three non-blank hint lines and the required fields for each completion condition kind. The Python content checker verifies hint stage keys.
+- [x] Seeding. `scripts/seed_policy.py` derives seed table membership from `WORLD_SCHEMAS` and excludes mutable tables from catalog snapshots. `PYTHON_CATALOGS` dispatches Python parsers, and `scripts/seed_catalogs.ts` selects the snapshot tables its startup parsers read. `schema/quest.schema.json` owns the three non-blank hint lines and the required fields for each completion condition kind. The Python content checker verifies hint stage keys.
 - [x] Activity templates. Shared schemas admit training programs and errand templates for the checker, server startup and Python readers. Python checks program references.
 
 ### Milestone 16.3 — Shared enums and kind lists (7)

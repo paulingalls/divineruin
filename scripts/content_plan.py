@@ -9,6 +9,12 @@ from content_check import Snapshot
 from content_plan_references import Impact, Target, cascade_counts, player_impacts
 from seed_catalogs import validate_runtime_rows
 from seed_content import (
+    checked_snapshot,
+    database_target,
+    seed_refusals,
+    validate_world_rows,
+)
+from seed_policy import (
     MUTABLE_SEED_TABLES,
     OBSOLETE_SEED_IDS,
     PK_COLUMN,
@@ -19,10 +25,6 @@ from seed_content import (
     catalog_replaces,
     catalog_rows,
     catalog_update_data,
-    checked_snapshot,
-    database_target,
-    seed_refusals,
-    validate_world_rows,
 )
 
 from quest_stage_reseed import describe_quest_stage_edit, passed_stage_edits
