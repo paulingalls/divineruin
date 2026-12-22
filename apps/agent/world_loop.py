@@ -18,6 +18,14 @@ from advisory_locks import WORLD_LOOP
 logger = logging.getLogger("divineruin.world")
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 POLL_SECONDS = 1
+# A host that vanishes without closing TCP keeps the lock until the server's keepalive gives up:
+# about two hours by default, about one minute here.
+SESSION_SETTINGS = {
+    "lock_timeout": "1s",
+    "tcp_keepalives_idle": "30",
+    "tcp_keepalives_interval": "10",
+    "tcp_keepalives_count": "3",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,7 +159,7 @@ async def run_world_loop(
     failures: Counter[str] = Counter()
     while not stop.is_set():
         try:
-            conn = await asyncpg.connect(dsn, timeout=3, server_settings={"lock_timeout": "1s"})
+            conn = await asyncpg.connect(dsn, timeout=3, server_settings=SESSION_SETTINGS)
         except (OSError, asyncpg.PostgresConnectionError, asyncpg.CannotConnectNowError) as exc:
             error_line.report("world", "World lock connection unavailable", exc)
         else:
