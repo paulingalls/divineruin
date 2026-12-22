@@ -160,7 +160,12 @@ async def run_world_loop(
     while not stop.is_set():
         try:
             conn = await asyncpg.connect(dsn, timeout=3, server_settings=SESSION_SETTINGS)
-        except (OSError, asyncpg.PostgresConnectionError, asyncpg.CannotConnectNowError) as exc:
+        except (
+            OSError,
+            asyncpg.PostgresConnectionError,
+            asyncpg.CannotConnectNowError,
+            asyncpg.TooManyConnectionsError,
+        ) as exc:
             error_line.report("world", "World lock connection unavailable", exc)
         else:
             try:
