@@ -7,7 +7,6 @@ from datetime import datetime
 from random import Random
 from typing import TYPE_CHECKING, TypedDict
 
-import aethos_clock
 from aethos_clock import aethos_day, dial_instant, world_clock
 from catalog_parse import parse_int
 from npc_schedule import ParsedSchedule, parse_schedule
@@ -56,10 +55,6 @@ class Opening:
     opens_at: datetime
     closes_at: datetime
     leaves_at: datetime
-
-
-def now() -> datetime:
-    return aethos_clock.now()
 
 
 def _validate_stock_uniqueness(item_ids: list[str], field: str) -> None:

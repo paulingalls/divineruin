@@ -3,7 +3,7 @@ import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from itertools import chain, combinations, pairwise, repeat
+from itertools import combinations, pairwise
 from pathlib import Path
 
 import asyncpg
@@ -266,8 +266,10 @@ async def test_departure_refuses_trade_and_old_quote(
         assert await snapshot(trade, TRAVELER) == before
 
 
-async def test_contending_first_reads_write_one_cart(reset_db_pool: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(traveler, "now", lambda: visit_morning(FIRST_DAY))
+async def test_contending_first_reads_write_one_cart(
+    reset_db_pool: str, set_aethos_clock: Callable[[int | datetime], None]
+) -> None:
+    set_aethos_clock(visit_morning(FIRST_DAY))
     async with (
         merchant_session(location=TOWN, npc=TRAVELER, held=0) as first,
         merchant_session(location=TOWN, npc=TRAVELER, held=0, own_merchant=False) as second,
@@ -291,9 +293,9 @@ async def test_contending_first_reads_write_one_cart(reset_db_pool: str, monkeyp
 
 @pytest.mark.parametrize("gold", ["0.5", "0.6"])
 async def test_purchase_premium_funds_and_replay(
-    reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, gold: str
+    reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, set_aethos_clock: Callable[[int | datetime], None], gold: str
 ) -> None:
-    monkeypatch.setattr(traveler, "now", lambda: visit_morning(FIRST_DAY))
+    set_aethos_clock(visit_morning(FIRST_DAY))
     async with merchant_session(
         location=TOWN, npc=TRAVELER, held=0, gold=Decimal(gold), disposition="friendly"
     ) as trade:
@@ -329,14 +331,21 @@ async def test_purchase_premium_funds_and_replay(
         assert await snapshot(trade, TRAVELER) == (state, player, sinks, packets)
 
 
-async def test_checkout_closes_before_commit(reset_db_pool: str, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_checkout_closes_before_commit(
+    reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, set_aethos_clock: Callable[[int | datetime], None]
+) -> None:
     opening = visit_morning(FIRST_DAY)
-    monkeypatch.setattr(traveler, "now", lambda: opening)
+    set_aethos_clock(opening)
     async with merchant_session(location=TOWN, npc=TRAVELER, held=0) as trade:
         quote = result(await trade.purchase(OIL, TRAVELER, 5))
         before = await snapshot(trade, TRAVELER)
-        instants = chain((opening,), repeat(opening + timedelta(hours=28)))
-        monkeypatch.setattr(traveler, "now", lambda: next(instants))
+        record_purchase = db_mutations_sink.record_merchant_purchase
+
+        async def close_during_purchase(*args, **kwargs) -> None:
+            await record_purchase(*args, **kwargs)
+            set_aethos_clock(opening + timedelta(hours=28))
+
+        monkeypatch.setattr(db_mutations_sink, "record_merchant_purchase", close_during_purchase)
         reply = await trade.purchase(OIL, TRAVELER, 5, quote["offer_id"])
         assert await snapshot(trade, TRAVELER) == before
         refusal(reply, "isn't here", LEAVES)
@@ -344,9 +353,9 @@ async def test_checkout_closes_before_commit(reset_db_pool: str, monkeypatch: py
 
 @pytest.mark.parametrize("disposition", ["neutral", "friendly"])
 async def test_sale_rounds_per_unit_and_cash_only(
-    reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, disposition: str
+    reset_db_pool: str, set_aethos_clock: Callable[[int | datetime], None], disposition: str
 ) -> None:
-    monkeypatch.setattr(traveler, "now", lambda: visit_morning(FIRST_DAY))
+    set_aethos_clock(visit_morning(FIRST_DAY))
     async with merchant_session(location=TOWN, npc=TRAVELER, item=ROPE, held=5, disposition=disposition) as trade:
         sold = result(await trade.sell(ROPE, TRAVELER, 1))
         assert (sold["total_price_sp"], sold["leaves_at"]) == (5, LEAVES)

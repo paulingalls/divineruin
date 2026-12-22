@@ -12,7 +12,6 @@ from acceptance.test_merchant_restock import merchant_state
 from pack_files import scratch_pack
 
 import db
-import traveling_merchant
 from aethos_clock import aethos_dawn
 
 # Pins the shipped cart, restock, and sale catalog upgrades.
@@ -133,12 +132,12 @@ def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, 
 
 
 async def test_reseed_preserves_depleted_exotic_cart(
-    fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, set_aethos_clock
 ) -> None:
     pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
-    monkeypatch.setattr(traveling_merchant, "now", lambda: aethos_dawn(329))
+    set_aethos_clock(aethos_dawn(329))
     await seed_content.main()
     try:
         async with merchant_session(location=TOWN, npc=TRAVELER, gold=100, held=0) as trade:

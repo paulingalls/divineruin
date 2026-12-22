@@ -10,6 +10,7 @@ from livekit.agents import Agent
 from livekit.agents.llm import ChatContext, ToolError, function_tool
 from livekit.agents.voice import RunContext
 
+import aethos_clock
 import db
 import db_content_queries
 import db_mutations_inventory
@@ -83,7 +84,7 @@ async def merchant_visit(
         if itinerary is None:
             await require_npc_present(location_id, npc_id, suffix=" to trade")
         else:
-            instant = traveling_merchant.now()
+            instant = aethos_clock.now()
             slot = traveling_merchant.opening(npc_id, itinerary, instant)
             if not traveling_merchant.is_present(itinerary, slot, location_id, instant):
                 raise _merchant_absent(npc_id, slot)
@@ -146,7 +147,7 @@ async def merchant_visit(
             session.validate_acting_player(player_id)
             if itinerary is not None:
                 assert slot is not None
-                final = traveling_merchant.now()
+                final = aethos_clock.now()
                 if final >= slot.closes_at:
                     slot = traveling_merchant.opening(npc_id, itinerary, final)
                     raise _merchant_absent(npc_id, slot)
@@ -169,7 +170,7 @@ async def merchant_visit(
 
 
 def _spoken(instant: datetime) -> str:
-    return spoken_time(instant, traveling_merchant.now())
+    return spoken_time(instant, aethos_clock.now())
 
 
 def _merchant_absent(npc_id: str, slot: traveling_merchant.Opening) -> ToolError:
