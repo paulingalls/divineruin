@@ -3,10 +3,10 @@ from unittest.mock import patch
 
 import pytest
 from _patron_engine_fixtures import configure
-from _season_clock import season_clock
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _d20
+from aethos_clock_fixture import season_clock
 from combat.test_spell_damage_lands import spell_fight as spell_fight
 from sample_fixtures import published_payloads
 from test_aelora_gift import _live_party

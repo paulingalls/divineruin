@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from _item_heal_fixtures import ItemHealWalk
-from _season_clock import season_clock
 from _spell_heal_fixtures import LOCATION, MASS, WOUNDS
 from acceptance.seeds import seed_known_spells
+from aethos_clock_fixture import season_clock
 from test_dawns_resilience import ORENTHEL, assert_hp
 from test_heal_synergies import FULL_FOCUS, cast_as, healed, prepare, scenario
 

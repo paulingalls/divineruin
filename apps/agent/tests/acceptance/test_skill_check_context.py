@@ -7,7 +7,6 @@ from copy import deepcopy
 from unittest.mock import patch
 
 import pytest
-from _season_clock import season_clock
 from _zhael_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy
 from acceptance._catalog_cutover_helpers import started as started
@@ -23,6 +22,7 @@ from acceptance.test_still_anchors import enter, search_round
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_vanish import walk as walk
 from acceptance.veythar_walk import CALL, GIFT, favor
+from aethos_clock_fixture import season_clock
 from sample_fixtures import make_mock_room, published_payloads
 from weapon_fixtures import DAGGER
 

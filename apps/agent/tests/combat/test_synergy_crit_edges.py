@@ -5,7 +5,6 @@ from unittest.mock import patch
 
 import pytest
 from _patron_engine_fixtures import configure
-from _season_clock import season_clock
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import attack, defend, game_tools
 from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy, _player
@@ -43,8 +42,7 @@ async def fight(world, *, ac=40, hp=100, ally=False):
     session = world.ctx.userdata
     session.combat_state = state
     try:
-        with season_clock("spring"):
-            yield state
+        yield state
     finally:
         await db_mutations.delete_combat_state(state.combat_id)
 
