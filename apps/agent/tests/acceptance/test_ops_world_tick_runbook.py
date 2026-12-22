@@ -9,7 +9,7 @@ import asyncpg
 from acceptance._world_loop_harness import ROOT, STEP, Harness, completed
 from acceptance._world_loop_harness import world as world
 
-from world_loop import EPOCH
+from world_loop_worker import JOBS
 
 JOB = "gathering_respawn"
 BRUSH = "fixture_path_brush"
@@ -31,7 +31,7 @@ def runbook_sql() -> RunbookSQL:
 async def current_boundary(conn: asyncpg.Connection) -> datetime:
     now = await conn.fetchval("SELECT now()")
     assert isinstance(now, datetime)
-    return EPOCH + ((now - EPOCH) // STEP) * STEP
+    return JOBS[0].boundary(now)
 
 
 async def test_runbook_watermark_reset_skips_span_then_ticks(world: Harness) -> None:
