@@ -29,7 +29,7 @@ from _gods_content import install_gods, parse_engine_implementations
 from db_transactions import write_transaction
 from merchant_stock_reseed import drop_stale_merchant_stock
 from player_projections import stamp_player_projections
-from quest_stage_reseed import PassedStageEdit, lock_quest_progress, passed_stage_edits
+from quest_stage_reseed import PassedStageEdit, lock_quest_progress, passed_stage_edits, quest_stage_refusal
 from world_schema import ContentSchemaError
 
 TABLE_MAP = {
@@ -241,16 +241,6 @@ async def production_fixture_refusal(conn: asyncpg.Connection, fixtures: list[di
     if offending:
         return "production fixture refusal: " + ", ".join(row["player_id"] for row in offending)
     return None
-
-
-def describe_quest_stage_edit(edit: PassedStageEdit) -> str:
-    noun = "player" if edit.players == 1 else "players"
-    return f"{edit.quest_id}/{edit.stage_id}: {edit.outcome} ({edit.players} {noun})"
-
-
-def quest_stage_refusal(findings: list[PassedStageEdit]) -> str | None:
-    refusals = [describe_quest_stage_edit(edit) for edit in findings if edit.outcome in {"unanswered", "removed"}]
-    return "quest stage edit refusal: " + "; ".join(refusals) if refusals else None
 
 
 async def seed_refusals(

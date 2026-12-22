@@ -21,12 +21,11 @@ from seed_content import (
     catalog_update_data,
     checked_snapshot,
     database_target,
-    describe_quest_stage_edit,
     seed_refusals,
     validate_world_rows,
 )
 
-from quest_stage_reseed import passed_stage_edits
+from quest_stage_reseed import describe_quest_stage_edit, passed_stage_edits
 
 
 @dataclass(frozen=True)
@@ -155,7 +154,7 @@ async def collect(conn: asyncpg.Connection, version: str, digest: str, snapshot:
         if changes:
             lines.append("Retired catalog rows:")
     lines.extend(change_lines(changes, impacts, cascades))
-    choices = [edit for edit in edits if edit.outcome in {"play", "skip"}]
+    choices = [edit for edit in edits if not edit.refused]
     if stages or choices:
         lines.append("Quest stages:")
         for target in sorted(stages):

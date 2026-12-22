@@ -21,6 +21,20 @@ class PassedStageEdit:
     outcome: str
     players: int
 
+    @property
+    def refused(self) -> bool:
+        return self.outcome not in {"play", "skip"}
+
+
+def describe_quest_stage_edit(edit: PassedStageEdit) -> str:
+    noun = "player" if edit.players == 1 else "players"
+    return f"{edit.quest_id}/{edit.stage_id}: {edit.outcome} ({edit.players} {noun})"
+
+
+def quest_stage_refusal(findings: list[PassedStageEdit]) -> str | None:
+    refusals = [describe_quest_stage_edit(edit) for edit in findings if edit.refused]
+    return "quest stage edit refusal: " + "; ".join(refusals) if refusals else None
+
 
 async def lock_quest_progress(conn: asyncpg.Connection, quest_ids: list[str]) -> None:
     await conn.fetch(
