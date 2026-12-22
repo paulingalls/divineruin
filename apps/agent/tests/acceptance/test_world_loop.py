@@ -161,6 +161,12 @@ async def test_signal_finishes_job_and_releases_lock(world: Harness, sig: signal
     await world.seed(B)
     holder = await world.start(B + STEP, after=a)
     await holder.wait(lambda row: row.get("event") == "after" and row["job"] == a)
+    departing = await world.start(B + STEP)
+    await departing.wait(lambda row: row.get("event") == "standing_by")
+    departing.process.send_signal(sig)
+    await departing.exit(0)
+    assert not departing.events("job_run")
+
     standby = await world.start(B + STEP)
     await standby.wait(lambda row: row.get("event") == "standing_by")
     assert (await world.state(a))[:2] == (0, B)
