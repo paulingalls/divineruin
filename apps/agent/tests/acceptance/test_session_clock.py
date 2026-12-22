@@ -14,6 +14,12 @@ from movement_tools import move_player
 
 pytestmark = [pytest.mark.pack_acceptance, pytest.mark.asyncio]
 
+
+@pytest.fixture
+def mock_combat_agent_factory():
+    yield
+
+
 MARKET = "accord_market_square"
 DOCK = "accord_dockside"
 
@@ -146,6 +152,7 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
     import background_process
     import db_mutations
     import game_events
+    from combat_agent import CombatAgent
 
     clock = ManualClock()
     monkeypatch.setattr(background_process, "LimitClock", lambda: clock)
@@ -191,7 +198,7 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
         if scenario == "combat":
             receipt = await run.turn("enter_mode", mode="combat", encounter_id="fragment_shadeling")
             assert not receipt.is_error, receipt.output
-            await until(lambda: sd.in_combat)
+            await until(lambda: sd.in_combat and isinstance(run.session.current_agent, CombatAgent))
         stale_arrival = None
         if scenario == "stale":
             await run.command("move_player", {"destination_id": "accord_guild_hall"})

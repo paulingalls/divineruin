@@ -27,7 +27,7 @@ def authored_clock() -> dict:
 
 
 async def migrate_legacy_clock(conn: asyncpg.Connection, expected: dict) -> None:
-    legacy = {key: expected[key] for key in ("epoch", "day_start_hour")}
+    legacy = {key: value for key, value in expected.items() if key not in ("day_length_hours", "periods")}
     await conn.execute("UPDATE world_clock SET data = $1::jsonb", json.dumps(legacy))
     await conn.execute(MIGRATION.read_text())
     stored = await conn.fetchval("SELECT data FROM world_clock")

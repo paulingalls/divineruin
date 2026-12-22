@@ -1,64 +1,22 @@
 from contextlib import AsyncExitStack
-from pathlib import Path
-from unittest.mock import AsyncMock, patch
-from uuid import uuid4
+from unittest.mock import patch
 
 import pytest
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _d20
+from aethos_clock_fixture import season_clock
 from combat.test_spell_damage_lands import spell_fight as spell_fight
 from sample_fixtures import published_payloads
 from test_aelora_gift import _live_party
 from voice_condition_fixtures import participant
 
-import world_season
 from check_tools import check
 from rules_engine import SKILLS
 
 # Requires the shipped thyra_seasonal_attunement row.
 pytestmark = pytest.mark.pack_acceptance
-
-MIGRATIONS = Path(__file__).resolve().parents[3] / "scripts" / "migrations"
-
-
-@pytest.mark.parametrize("upgrade", [False, True])
-async def test_world_season_migration(dev_db_pool, upgrade):
-    files = sorted(MIGRATIONS.glob("*.sql"))
-    season_migration = MIGRATIONS / "066_world_season.sql"
-    schema = f"season_{uuid4().hex}"
-    async with dev_db_pool.acquire() as conn:
-        transaction = conn.transaction()
-        await transaction.start()
-        try:
-            await conn.execute(f'CREATE SCHEMA "{schema}"')
-            await conn.execute(f'SET LOCAL search_path TO "{schema}"')
-            for path in files:
-                if upgrade and path == season_migration:
-                    with pytest.raises(ValueError, match="season"):
-                        await world_season.current_season(conn=conn)
-                    await conn.execute("INSERT INTO world_flags (flag_name, data) VALUES ('unrelated', '{}')")
-                await conn.execute(path.read_text())
-            assert await world_season.current_season(conn=conn) == "spring"
-            if upgrade:
-                assert await conn.fetchval("SELECT data::text FROM world_flags WHERE flag_name = 'unrelated'") == "{}"
-            for season in ("summer", "autumn", "winter", "spring"):
-                await conn.execute(
-                    "UPDATE world_flags SET data = jsonb_build_object('value', $1::text) WHERE flag_name = 'season'",
-                    season,
-                )
-                assert await world_season.current_season(conn=conn) == season
-            for invalid in ("{}", '{"value":null}', '{"value":"monsoon"}'):
-                await conn.execute("UPDATE world_flags SET data = $1::jsonb WHERE flag_name = 'season'", invalid)
-                with pytest.raises(ValueError, match="season"):
-                    await world_season.current_season(conn=conn)
-            await conn.execute("DELETE FROM world_flags WHERE flag_name = 'season'")
-            with pytest.raises(ValueError, match="season"):
-                await world_season.current_season(conn=conn)
-        finally:
-            await transaction.rollback()
-
 
 THYRA = {"patron": "thyra", "level": 0, "max": 100}
 
@@ -72,10 +30,7 @@ async def seasonal_skill(world, season, skill, patron, bonus):
             stack.push_async_callback(_live_party(session, *world.ids).aclose)
             assert session.allies_present_for(world.ids[0]) == 1
         call = game_tools(session, check)
-        with (
-            patch.object(world_season, "current_season", new=AsyncMock(return_value=season)),
-            patch("check_resolution.dice_roll", return_value=_d20(11)),
-        ):
+        with season_clock(season), world.rolls({20: [11]}):
             packet = await call(
                 "check",
                 roll={
@@ -119,7 +74,14 @@ async def test_patron_query_reports_active_season(dev_db_pool):
             "winter": "+1 to Stealth checks.",
         }
         for season, bonus in bonuses.items():
-            with patch.object(world_season, "current_season", new=AsyncMock(return_value=season)):
+            with season_clock(season):
+                if season == "summer":
+                    assert (
+                        await dev_db_pool.fetchval(
+                            "SELECT data->>'value' FROM world_flags WHERE flag_name = $1", "season"
+                        )
+                        == "spring"
+                    )
                 receipt = await walk.command("query_info", {"kind": "patron"})
             assert receipt["seasonal_attunement"] == {
                 "id": "thyra_seasonal_attunement",
@@ -161,7 +123,7 @@ async def test_spring_healing_lands_on_the_recipient(dev_db_pool, source, combat
             await walk.patch(divine_favor=THYRA)
         if combat:
             await walk.fight()
-        with patch.object(world_season, "current_season", new=AsyncMock(return_value=season)), heal_roll(5):
+        with season_clock(season), heal_roll(5):
             if source == "spell":
                 result = await walk.cast(WOUNDS, targets=[ally], combat=combat)
             elif combat:
@@ -191,7 +153,7 @@ async def test_spring_regenerate_surge_tick_and_settle(dev_db_pool):
         await walk.patch_row(ally, divine_favor=THYRA)
         state = await walk.fight()
         participant(state, ally).initiative = participant(state, walk.player).initiative + 1
-        with patch.object(world_season, "current_season", new=AsyncMock(return_value="spring")), heal_die(1, 1, 1, 1):
+        with season_clock("spring"), heal_die(1, 1, 1, 1):
             cast = await walk.cast(REGENERATE, targets=[ally], combat=True)
             assert cast["healing_results"][0]["healed"] == 20
             await declare_defend(walk, walk.player, ally)
@@ -259,7 +221,7 @@ async def test_summer_spell_damage(
     get_spell = spells.get_spell
     with (
         patch.object(spells, "get_spell", side_effect=lambda key: replacement if key == spell_id else get_spell(key)),
-        patch.object(world_season, "current_season", new=AsyncMock(return_value=season)),
+        season_clock(season),
         patch("check_resolution.dice_roll", return_value=_d20(face)),
         patch("dice.roll", return_value=SimpleNamespace(total=rolled)),
         patch("check_resolution_attack.dice_roll", return_value=SimpleNamespace(total=rolled)),
@@ -292,7 +254,7 @@ async def test_spring_dawns_embrace_restores_the_recipient(world):
     async with embrace_fight(world, patron="thyra", archetype="rogue") as call:
         await aim(world, call, world.ids[0])
         with (
-            patch.object(world_season, "current_season", new=AsyncMock(return_value="spring")),
+            season_clock("spring"),
             patch.object(
                 combat_hold_windows,
                 "build_attack_dice_roll_payload",
@@ -312,7 +274,7 @@ async def test_autumn_discovery_uses_insight_modifier(dev_db_pool):
     async with MilestoneWalk(dev_db_pool) as walk:
         await walk.patch(divine_favor=THYRA, attributes={}, skill_proficiencies=[])
         with (
-            patch.object(world_season, "current_season", new=AsyncMock(return_value="autumn")),
+            season_clock("autumn"),
             patch("check_resolution.dice_roll", return_value=_d20(11)),
         ):
             receipt = await walk.command(
@@ -361,7 +323,7 @@ async def test_seasonal_martial_ability(dev_db_pool, kind):
         args = {"declarations": [declaration, defend("foe")]}
         await walk.command("declare_phase", args)
         with (
-            patch.object(world_season, "current_season", new=AsyncMock(return_value="spring" if healing else "winter")),
+            season_clock("spring" if healing else "winter"),
             patch("check_resolution.dice_roll", side_effect=[_d20(15), _d20(9)]),
             patch("dice.roll", return_value=_damage_die(7)),
             patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
@@ -382,7 +344,7 @@ async def test_spring_respects_rest_hp_rules(dev_db_pool):
 
     async with AbilityWalk(dev_db_pool) as walk:
         await walk.patch(divine_favor=THYRA, hp={"current": 3, "max": 20})
-        with patch.object(world_season, "current_season", new=AsyncMock(return_value="spring")):
+        with season_clock("spring"):
             for rest_type, hp in [("short", 3), ("long", 20)]:
                 await walk.command("rest", {"rest_type": rest_type, "use_song_of_rest": False})
                 assert (await walk.row())["hp"] == {"current": hp, "max": 20}
@@ -399,7 +361,7 @@ async def test_spring_preserves_one_hp_transitions(dev_db_pool, revival):
         state = await walk.fight()
         participant(state, walk.player).is_fallen = True
         await walk.save()
-        with patch.object(world_season, "current_season", new=AsyncMock(return_value="spring")):
+        with season_clock("spring"):
             if revival == "natural_20":
                 call = game_tools(walk.sd, request_death_save)
                 with patch("combat_resolution.dice_roll", return_value=_d20(20)):
@@ -419,7 +381,7 @@ async def test_summer_does_not_change_the_physical_weapon_component(world, criti
 
     await configure(world, "thyra", "warrior")
     async with fight(world, ac=10) as state:
-        with patch.object(world_season, "current_season", new=AsyncMock(return_value="summer")):
+        with season_clock("summer"):
             packet, _ = await weapon_round(
                 world, face=20 if critical else 15, damage=[_damage_die(5)] * 2 + [_damage_die(3)]
             )
@@ -459,9 +421,8 @@ async def test_summer_attack_roll_survives_fate_checkpoint(world, cast):
         )
         try:
             await call("declare_phase", declarations=[strike, defend(guest), defend("foe")])
-            season = AsyncMock(return_value="summer")
             with (
-                patch.object(world_season, "current_season", new=season),
+                season_clock("summer"),
                 patch("check_resolution.dice_roll", return_value=_d20(15 if cast else 20)),
                 patch("check_resolution_attack.dice_roll", return_value=_damage_die(7)),
                 patch("patron_synergy_combat.dice_roll", return_value=_damage_die(3)),
@@ -470,8 +431,7 @@ async def test_summer_attack_roll_survives_fate_checkpoint(world, cast):
                 assert offer["roller_id"] == host and guest in offer["eligible_followers"]
                 assert await saved_hp(state) == 100
                 session.combat_state = await db_mutations.load_combat_state(state.combat_id)
-                season.return_value = "spring"
-                with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
+                with season_clock("autumn"), session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
                     result = await call(
                         "activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original"
                     )
@@ -490,7 +450,7 @@ async def test_summer_inner_fire_counts_the_casters_fire_roll(world):
     from test_patron_engine_death_ward import saved_target
 
     async with embrace_fight(world, patron="thyra", hp=20) as call:
-        with patch.object(world_season, "current_season", new=AsyncMock(return_value="summer")):
+        with season_clock("summer"):
             receipt = await damage_ally(world, call, inner=True, damage=7)
         assert (receipt["fire_damage"], receipt["hp_remaining"]) == (8, 12)
         assert (await row(world, 0))["hp"]["current"] == 12

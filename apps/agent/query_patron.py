@@ -168,7 +168,7 @@ async def query_patron(
         senses["deaths_awareness"] = await patron_senses.deaths_awareness(session, player, queries=queries)
     elif patron_id == "nythera":
         senses["horizon_sense"] = await patron_senses.horizon_sense(session, player)
-    if (season := await thyra_seasons.season_for(player)) is not None:
+    if (season := thyra_seasons.season_for(player)) is not None:
         senses["seasonal_attunement"] = {
             "id": thyra_seasons.GIFT,
             "season": season,
