@@ -47,7 +47,9 @@ async def test_one_holder_across_boundaries_and_kill_takeover(world: Harness) ->
     holder.process.kill()
     await holder.exit(-signal.SIGKILL)
     await completed(other, job, B + 3 * STEP)
-    await world.state(job, ticks=3, boundary=B + 3 * STEP)
+    latest = await world.state(job, ticks=3, boundary=B + 3 * STEP)
+    assert latest[2] is not None and previous[2] is not None
+    assert latest[2] > previous[2]
     assert len(other.events("standing_by")) == 1
 
 
