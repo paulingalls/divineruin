@@ -163,7 +163,7 @@ def capture_statistics(path: Path, device_uid: str) -> dict[str, str | int]:
         level = max(abs(left), abs(right))
         peak = max(peak, level)
         loud_frames += level > noise_floor
-    return {
+    statistics: dict[str, str | int] = {
         "device_uid": device_uid,
         "sample_rate": 48000,
         "channels": 2,
@@ -173,6 +173,9 @@ def capture_statistics(path: Path, device_uid: str) -> dict[str, str | int]:
         "loud_frames": loud_frames,
         "frames": len(pcm) // stereo_frame.size,
     }
+    if peak == 0:
+        statistics["diagnostic"] = "recorder heard digital silence; macOS refuses the microphone to launchd runs"
+    return statistics
 
 
 def play_and_capture(playback: list[str], artifacts: Path, device_uid: str, duration: float) -> dict[str, str | int]:
@@ -391,8 +394,9 @@ def main():
     pending.write_text(json.dumps(receipt) + "\n")
     pending.replace(playback)
     if capture is not None:
+        diagnostic = f"{capture['diagnostic']} " if "diagnostic" in capture else ""
         print(
-            f"Native stimulus loopback capture: peak={capture['peak_pcm']} "
+            f"Native stimulus loopback capture: {diagnostic}peak={capture['peak_pcm']} "
             f"loud_frames={capture['loud_frames']} of {capture['frames']}",
             flush=True,
         )
