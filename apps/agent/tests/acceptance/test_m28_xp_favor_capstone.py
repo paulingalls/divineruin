@@ -9,6 +9,7 @@ import pytest
 from _retired_tools import RETIRED_TOOL_REPLACEMENTS
 from acceptance.seeds import seed_player
 from agent_tool_profiles import AGENT_TOOL_LISTS
+from quest_fixtures import stored_quest_progress
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
 import db
@@ -126,7 +127,7 @@ async def test_quest_completion_splits_xp_and_pays_favor_undivided(reset_db_pool
         await _seed_hero(pool, second, level=9, xp=_SECOND_SEED_XP, patron=_PATRON)
         await milestones.load_milestones()
         await db_mutations.set_player_quest(
-            primary, _QUEST_ID, {"current_stage": _FINAL_STAGE - 1, "quest_name": "The Lamp Rounds"}
+            primary, _QUEST_ID, await stored_quest_progress(_QUEST_ID, _FINAL_STAGE - 1, quest_name="The Lamp Rounds")
         )
 
         ctx = make_context(player_id=primary, room=make_mock_room(), party_member_ids=[second])
@@ -219,7 +220,7 @@ async def test_a_member_without_a_patron_is_skipped_not_fatal(reset_db_pool: str
         await _seed_hero(pool, godless, level=9, xp=_SECOND_SEED_XP, patron=None)
         await milestones.load_milestones()
         await db_mutations.set_player_quest(
-            primary, _QUEST_ID, {"current_stage": _FINAL_STAGE - 1, "quest_name": "The Lamp Rounds"}
+            primary, _QUEST_ID, await stored_quest_progress(_QUEST_ID, _FINAL_STAGE - 1, quest_name="The Lamp Rounds")
         )
 
         ctx = make_context(player_id=primary, room=make_mock_room(), party_member_ids=[godless])
@@ -247,7 +248,7 @@ async def test_a_rolled_back_stage_grants_and_publishes_nothing(reset_db_pool: s
         await _seed_hero(pool, primary, level=11, xp=4450, patron=_PATRON)
         await milestones.load_milestones()
         await db_mutations.set_player_quest(
-            primary, _QUEST_ID, {"current_stage": _FINAL_STAGE - 1, "quest_name": "The Lamp Rounds"}
+            primary, _QUEST_ID, await stored_quest_progress(_QUEST_ID, _FINAL_STAGE - 1, quest_name="The Lamp Rounds")
         )
 
         before = await db_queries.get_player(primary)

@@ -242,10 +242,15 @@ async def live_capture(reset_db_pool, material_rooms, tmp_path):
     await pool.execute(
         "INSERT INTO quests (id, data) VALUES ($1, $2::jsonb)",
         quest_id,
-        json.dumps({"name": "Material Quest", "stages": [{"on_complete": {"rewards": [{"item": "crystal_flask"}]}}]}),
+        json.dumps(
+            {
+                "name": "Material Quest",
+                "stages": [{"id": "material_reward", "on_complete": {"rewards": [{"item": "crystal_flask"}]}}],
+            }
+        ),
     )
     for pid in [owner, guest]:
-        await db_mutations.set_player_quest(pid, quest_id, {"current_stage": 0})
+        await db_mutations.set_player_quest(pid, quest_id, {"stage_id": "material_reward", "completed_stages": []})
     await observe("quest_party", _update_quest_impl(context, quest_id, 1), [owner, guest])
     fixture = {
         "runId": os.environ.get("LIVE_MATERIAL_INVENTORY_RUN_ID"),

@@ -2,6 +2,7 @@
 
 from acceptance.quest_decision_walk import assert_choice, command, decision_walk, snapshot
 from pytest_bdd import given, parsers, then, when
+from quest_fixtures import stored_quest_progress
 
 import db_quest_queries
 
@@ -80,7 +81,7 @@ def party_choice(harness, progress):
         advanced = progress == "advanced"
         decisions = {"earlier": "guest", **({"artifact_choice": "keep_artifact"} if advanced else {})}
         await db_mutations.set_player_quest(
-            guest, arc.quest, {"current_stage": 7 if advanced else 6, "decisions": decisions}
+            guest, arc.quest, await stored_quest_progress(arc.quest, 7 if advanced else 6, decisions=decisions)
         )
         await db_mutations.set_player_flag(guest, "player_has_veythar_artifact", True)
         await db_mutations.set_npc_disposition(arc.sd.companion.id, guest, "hostile", "setup")

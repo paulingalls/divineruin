@@ -76,7 +76,7 @@ async def completed(arc):
     player = json.loads(after[0])
     assert player["xp"] == json.loads(before[0])["xp"] + 200
     assert player["divine_favor"]["level"] == (10 if patron == "none" else 15)
-    assert after[1]["current_stage"] == 8 and after[1]["status"] == "completed"
+    assert after[1]["status"] == "completed"
     assert after[1]["decisions"] == {"artifact_choice": "show_companion"}
     assert after[2] == "trusted" and after[3] == (before[3] or 0) + 5
     assert response["completed"] and response["objective"] == ""

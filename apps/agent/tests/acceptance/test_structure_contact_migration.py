@@ -11,7 +11,7 @@ from _patron_engine_fixtures import configure
 from _thyra_wrath_fixtures import fighter, saved
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import attack
-from acceptance.test_encounter_participant_marks_migration import run_migration
+from acceptance.migration_fixtures import run_migration
 from creature_combat_helpers import family_row, translate_creature
 from test_patron_engine_thyra_thornwall import CLAW, GIFT, SEGMENT, battlefield, declare, move
 from voice_condition_fixtures import participant, spatial_record

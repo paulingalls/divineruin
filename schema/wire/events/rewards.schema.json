@@ -261,6 +261,28 @@
         "new_stage": {
           "type": "number"
         },
+        "members": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["stage_id", "objective"],
+                "properties": {
+                  "stage_id": { "type": "string" },
+                  "objective": { "type": "string" }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": ["completed"],
+                "properties": { "completed": { "const": true } },
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
         "completed": {
           "type": "boolean"
         }

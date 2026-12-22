@@ -9,6 +9,7 @@ from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import attack, defend, game_tools
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.seeds import seed_player_with_pools
+from quest_fixtures import stored_quest_progress
 from test_aelora_gift import _live_party
 from voice_condition_fixtures import participant, place_actors
 
@@ -69,7 +70,7 @@ async def weapon_round(
     if earn_extra_attack:
         await milestones.load_milestones()
         quest = "greyvale_anomaly"
-        await db_mutations.set_player_quest(host, quest, {"current_stage": 1})
+        await db_mutations.set_player_quest(host, quest, await stored_quest_progress(quest, 1))
         result = await game_tools(session, update_quest)("update_quest", quest_id=quest, new_stage_id=2)
         earned = await row(world, index=0)
         assert earned["level"] == 10, result

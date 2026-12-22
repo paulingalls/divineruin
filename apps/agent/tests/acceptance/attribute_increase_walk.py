@@ -21,7 +21,7 @@ from session_data import SessionData
 
 
 class IncreaseWalk(ArcWalk):
-    async def setup(self, harness, *, tools=(), quest=QUEST, stage=7, location="millhaven_inn"):
+    async def setup(self, harness, *, tools=(), quest=QUEST, stage: int | None = 7, location="millhaven_inn"):
         self.location = location
         self.tools = [update_quest, select, query_info, rest, *tools]
         await self.start(

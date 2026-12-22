@@ -19,6 +19,7 @@ import milestones
 import progression_tools
 from combat_events import EventSink
 from companion_refusal import get_companion_refusal
+from quest_path import project_quest, record_stage
 from quest_world_effects import COMPANION_SHARE, _apply_world_effects, decision_option, quests_for_player
 from session_data import SessionData
 from skill_fate import SkillScope
@@ -35,12 +36,6 @@ class PendingQuest:
     party_ids: tuple[str, ...]
     item_recipients: list[tuple[str, str]]
     xp: combat_rewards.XpGrant | None
-
-
-def _is_unpaid_for_stage(player_quest: dict | None, new_stage_id: int) -> bool:
-    """A marker N records payment through stage N-1; a missing row is unpaid."""
-    current_stage = player_quest.get("current_stage", -1) if player_quest else -1
-    return current_stage < new_stage_id
 
 
 async def _advance_one(
@@ -75,13 +70,6 @@ async def _advance_one(
     if quest is None:
         raise ToolError(f"Quest '{quest_id}' not found.")
 
-    stages = quest.get("stages", [])
-    if new_stage_id < 0 or new_stage_id > len(stages):
-        raise ToolError(
-            f"Invalid stage {new_stage_id} for quest '{quest_id}'. Valid: 0-{len(stages)} ({len(stages)} completes)."
-        )
-    is_completion = new_stage_id == len(stages)
-
     rewards_applied = []
     item_recipients: list[tuple[str, str]] = []
     pending_events: list[tuple[str, dict]] = []
@@ -99,12 +87,23 @@ async def _advance_one(
     }
     player_quest = party_quests[primary_id]
 
-    if player_quest is None:
-        if new_stage_id != 0:
-            raise ToolError("Must start quest at stage 0.")
-        current_stage = -1
-    else:
-        current_stage = player_quest.get("current_stage", -1)
+    authored_quest = quest
+    current_stage = -1
+    if player_quest is not None:
+        if player_quest.get("status") == "completed":
+            raise ToolError(f"Cannot go backward. Quest '{quest_id}' is completed.")
+        quest = project_quest(quest, player_quest, player_id=primary_id, quest_id=quest_id)
+        current_stage = quest["current_stage"]
+
+    stages = quest.get("stages", [])
+    if new_stage_id < 0 or new_stage_id > len(stages):
+        raise ToolError(
+            f"Invalid stage {new_stage_id} for quest '{quest_id}'. Valid: 0-{len(stages)} ({len(stages)} completes)."
+        )
+    is_completion = new_stage_id == len(stages)
+
+    if player_quest is None and new_stage_id != 0:
+        raise ToolError("Must start quest at stage 0.")
 
     if new_stage_id <= current_stage:
         raise ToolError(f"Cannot go backward. Current stage: {current_stage}, requested: {new_stage_id}.")
@@ -127,11 +126,16 @@ async def _advance_one(
         for pid in party_ids:
             await queries.get_player(pid, conn=conn, for_update=True)
 
+    finished_id = None
+    eligible_ids = []
     if current_stage >= 0:
         completing_stage = stages[current_stage]
         on_complete = completing_stage.get("on_complete", {})
 
-        eligible_ids = [pid for pid in party_ids if _is_unpaid_for_stage(party_quests[pid], new_stage_id)]
+        finished_id = completing_stage["id"]
+        eligible_ids = [
+            pid for pid in party_ids if finished_id not in (party_quests[pid] or {}).get("completed_stages", [])
+        ]
 
         if selection is not None:
             await _apply_world_effects(
@@ -235,28 +239,41 @@ async def _advance_one(
 
     if not is_completion and player is not None:
         new_stage = quests_for_player(player, [quest])[0]["stages"][new_stage_id]
-    quest_data: dict = {
-        "current_stage": new_stage_id,
-        "quest_name": quest.get("name", quest_id),
-    }
-    if is_completion:
-        quest_data["status"] = "completed"
     validate()
-    for pid in sorted(paid_ids | {primary_id}):
-        if _is_unpaid_for_stage(party_quests[pid], new_stage_id):
-            decisions = dict((party_quests[pid] or {}).get("decisions", {}))
-            if selection is not None:
-                decisions[condition["decision"]] = option_id
-            data = dict(quest_data)
-            if decisions:
-                data["decisions"] = decisions
+    members: dict[str, dict] = {}
+    for pid, previous in party_quests.items():
+        if previous is None and pid not in paid_ids and pid != primary_id:
+            continue
+        data = record_stage(
+            authored_quest,
+            previous,
+            player_id=pid,
+            quest_id=quest_id,
+            finished_id=finished_id,
+            primary_next=None if is_completion else new_stage["id"],
+        )
+        if selection is not None and pid in eligible_ids:
+            data["decisions"] = {**data.get("decisions", {}), condition["decision"]: option_id}
+        if data != previous:
             await mutations.set_player_quest(pid, quest_id, data, conn=conn)
+        place = data.get("stage_id")
+        if previous is not None and place == previous.get("stage_id"):
+            continue
+        members[pid] = (
+            {"completed": True}
+            if place is None
+            else {
+                "stage_id": place,
+                "objective": await _own_objective(authored_quest, quest_id, place, pid, queries, conn),
+            }
+        )
 
     quest_updated_payload: dict = {
         "quest_id": quest_id,
         "quest_name": quest.get("name", quest_id),
         "new_stage": new_stage_id,
         "objective": new_stage.get("objective", ""),
+        "members": members,
     }
     if is_completion:
         quest_updated_payload["completed"] = True
@@ -292,6 +309,15 @@ async def _advance_one(
 
     await _scene_transition(response, quest, current_stage, content)
     return PendingQuest(response, pending_events, pending_notes, tuple(party_ids), item_recipients, outcome), quest
+
+
+async def _own_objective(quest: dict, quest_id: str, stage_id: str, player_id: str, queries, conn) -> str:
+    stage = next(stage for stage in quest["stages"] if stage["id"] == stage_id)
+    if COMPANION_SHARE in stage.get("completion_conditions", {}).get("options", {}):
+        player = await queries.get_player(player_id, conn=conn)
+        (own,) = quests_for_player(player, [{**quest, "quest_id": quest_id, "stages": [stage]}])
+        stage = own["stages"][0]
+    return stage.get("objective", "")
 
 
 async def _scene_transition(response: dict, quest: dict, original_stage: int, content) -> None:
@@ -351,15 +377,14 @@ async def advance_quest_db(
         divine_mutations=divine_mutations,
     )
     pending, quest = await _advance_one(session, quest_id, new_stage_id, option_id, conn=conn, scope=scope, **deps)
-    stages = quest["stages"]
-    while pending.response["new_stage"] < len(stages):
+    while not pending.response["completed"]:
         index = pending.response["new_stage"]
-        condition = stages[index].get("completion_conditions", {})
+        condition = quest["stages"][index].get("completion_conditions", {})
         if condition.get("type") != "item_discovered":
             break
         if not await item_condition_satisfied(condition, pending.party_ids, conn=conn, queries=queries):
             break
-        following, _ = await _advance_one(session, quest_id, index + 1, None, conn=conn, scope=scope, **deps)
+        following, quest = await _advance_one(session, quest_id, index + 1, None, conn=conn, scope=scope, **deps)
         following.response["rewards_applied"] = (
             pending.response["rewards_applied"] + following.response["rewards_applied"]
         )
@@ -383,6 +408,10 @@ async def advance_quest_db(
         following.response["elective_choices"] = following.xp.elective_choices if following.xp else []
         following.response["milestone_grants"] = following.xp.milestone_grants if following.xp else []
         following.response["specialization_fork"] = following.xp.specialization_fork if following.xp else False
+        (earlier,) = (p["members"] for t, p in pending.events if t == E.QUEST_UPDATED)
+        for event_type, payload in following.events:
+            if event_type == E.QUEST_UPDATED:
+                payload["members"] = {**earlier, **payload["members"]}
         following.events = [(t, p) for t, p in pending.events if t != E.QUEST_UPDATED] + following.events
         following.notes = pending.notes + following.notes
         following.item_recipients = pending.item_recipients + following.item_recipients

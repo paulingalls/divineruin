@@ -37,7 +37,7 @@ def test_journal_rollback_and_retry(harness, entry):
 
         async def fail_after_marker(player, quest, data, *, conn=None):
             await original(player, quest, data, conn=conn)
-            if quest == QUEST and data["current_stage"] == 4:
+            if quest == QUEST and data["stage_id"] == "stage_ruins_fight":
                 assert await arc.quantity(conn=conn) == 1
                 row = await db_queries.get_player(arc.player, conn=conn)
                 assert row is not None

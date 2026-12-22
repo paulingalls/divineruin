@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from inventory_snapshot_fixture import inventory_item, snapshot_query
+from quest_fixtures import quest_progress
 from sample_fixtures import fake_location_content, make_context, mock_txn
 from session_lifecycle._helpers import _make_context
 
@@ -80,8 +81,8 @@ SAMPLE_QUEST = {
     "id": "greyvale_anomaly",
     "name": "The Greyvale Anomaly",
     "stages": [
-        {"id": 0, "objective": "Investigate the strange lights near Greyvale.", "on_complete": {"xp": 50}},
-        {"id": 1, "objective": "Find the source of the anomaly.", "on_complete": {"xp": 100}},
+        {"id": "investigate", "objective": "Investigate the strange lights near Greyvale.", "on_complete": {"xp": 50}},
+        {"id": "find", "objective": "Find the source of the anomaly.", "on_complete": {"xp": 100}},
     ],
 }
 
@@ -107,8 +108,8 @@ class TestMetricsAccumulation:
             "id": "test_errand",
             "name": "A Test Errand",
             "stages": [
-                {"objective": "Do the thing", "on_complete": {"xp": 50}},
-                {"objective": "Do the other thing", "on_complete": {"xp": 30}},
+                {"id": "first", "objective": "Do the thing", "on_complete": {"xp": 50}},
+                {"id": "second", "objective": "Do the other thing", "on_complete": {"xp": 30}},
             ],
         }
 
@@ -120,7 +121,7 @@ class TestMetricsAccumulation:
         mock_mutations.update_player_xp = AsyncMock()
         mock_queries = MagicMock()
         mock_queries.get_player = AsyncMock(return_value=SAMPLE_PLAYER)
-        mock_queries.get_player_quest = AsyncMock(return_value={"current_stage": 0})
+        mock_queries.get_player_quest = AsyncMock(return_value=quest_progress(quest["stages"], 0))
         mock_content = MagicMock()
         mock_content.get_quest = AsyncMock(return_value=quest)
         mock_content.get_item = AsyncMock(return_value=None)
@@ -139,7 +140,7 @@ class TestMetricsAccumulation:
         )
         assert ctx.userdata.session_xp_earned == 50
 
-        mock_queries.get_player_quest = AsyncMock(return_value={"current_stage": 1})
+        mock_queries.get_player_quest = AsyncMock(return_value=quest_progress(quest["stages"], 1))
         await _update_quest_impl(
             ctx,
             "test_errand",
@@ -290,8 +291,8 @@ class TestSessionLifecycleIntegration:
             "id": "test_errand",
             "name": "A Test Errand",
             "stages": [
-                {"objective": "First", "on_complete": {"xp": 50}},
-                {"objective": "Second", "on_complete": {"xp": 25}},
+                {"id": "first", "objective": "First", "on_complete": {"xp": 50}},
+                {"id": "second", "objective": "Second", "on_complete": {"xp": 25}},
             ],
         }
 
@@ -306,7 +307,7 @@ class TestSessionLifecycleIntegration:
         mock_queries.get_player = AsyncMock(return_value=SAMPLE_PLAYER)
         mock_queries.get_player_inventory = AsyncMock(return_value=[SAMPLE_ITEM])
         mock_queries.get_inventory_snapshot = snapshot_query([inventory_item(**SAMPLE_ITEM)])
-        mock_queries.get_player_quest = AsyncMock(return_value={"current_stage": 0})
+        mock_queries.get_player_quest = AsyncMock(return_value=quest_progress(quest["stages"], 0))
         mock_content = MagicMock()
         mock_content.get_item = AsyncMock(return_value=SAMPLE_ITEM)
         mock_content.get_quest = AsyncMock(return_value=quest)
@@ -334,7 +335,7 @@ class TestSessionLifecycleIntegration:
             queries=mock_queries,
             content=mock_content,
         )
-        mock_queries.get_player_quest = AsyncMock(return_value={"current_stage": 1})
+        mock_queries.get_player_quest = AsyncMock(return_value=quest_progress(quest["stages"], 1))
         await _update_quest_impl(
             ctx,
             "test_errand",

@@ -72,6 +72,7 @@ async def capture_world() -> dict[str, Any]:
                     "name": "The Tide Report",
                     "stages": [
                         {
+                            "id": "report",
                             "objective": "Report to Neri",
                             "completion_conditions": {
                                 "type": "npc_interaction",
@@ -85,7 +86,7 @@ async def capture_world() -> dict[str, Any]:
             ),
         )
         sd.party.primary.patron_id = "kaelen"
-        await db_mutations.set_player_quest(pid, quest_id, {"current_stage": 0})
+        await db_mutations.set_player_quest(pid, quest_id, {"stage_id": "report", "completed_stages": []})
         sd.event_bus.drain()
         await walk.command("update_quest", {"quest_id": quest_id, "new_stage_id": 1})
         speech = []

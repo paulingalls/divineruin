@@ -81,7 +81,7 @@ async def assert_choice(arc, option):
     player = await db_queries.get_player(arc.player)
     row = await db_quest_queries.get_player_quest(arc.player, arc.quest)
     assert player is not None and row is not None
-    assert row["current_stage"] == arc.stage + 1
+    assert len(row["completed_stages"]) == arc.stage + 1
     assert row["decisions"] == {decision: option}
     flags = player["flags"]
     if decision == "artifact_choice":

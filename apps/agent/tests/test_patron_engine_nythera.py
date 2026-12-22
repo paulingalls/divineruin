@@ -178,7 +178,7 @@ async def gateway_scenario(world):
     session = world.ctx.userdata
     host, follower = world.ids
     await world.pool.execute(
-        "INSERT INTO player_quests (player_id, quest_id, data) VALUES ($1, 'greyvale_anomaly', jsonb_build_object('current_stage', 0))",
+        'INSERT INTO player_quests (player_id, quest_id, data) VALUES ($1, \'greyvale_anomaly\', \'{"stage_id":"stage_1_investigate","completed_stages":[]}\'::jsonb)',
         host,
     )
     gift = await offer(world, agent)
@@ -198,7 +198,7 @@ async def gateway_scenario(world):
         target["npc_id"] for target in await db_queries.get_targets_at_location(MILL)
     ]
     quest = await db_quest_queries.get_player_quest(host, "greyvale_anomaly")
-    assert quest is not None and quest["current_stage"] == 1
+    assert quest is not None and quest["stage_id"] == "stage_2_gather_intel"
     assert len(result["quest_updates"]) == 1
     assert session.recent_events[-1] == f"Opened Beyond the Horizon to {MILL}"
     assert "quieter" in result["quest_updates"][0]["narrative_beat"]

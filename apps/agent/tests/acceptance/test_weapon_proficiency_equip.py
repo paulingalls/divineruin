@@ -38,7 +38,7 @@ SOURCE = "weapon_proficiency"
 
 
 async def setup(harness: SimpleNamespace, archetype: str, level: int = 3) -> IncreaseWalk:
-    walk = await IncreaseWalk().setup(harness, tools=[transact, enter_mode], location=inn_location())
+    walk = await IncreaseWalk().setup(harness, tools=[transact, enter_mode], stage=None, location=inn_location())
     await walk.seed(level, archetype)
     return walk
 

@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from inventory_snapshot_fixture import snapshot_query
 from livekit.agents.llm import ToolError
+from quest_fixtures import quest_progress
 from sample_fixtures import (
     GUILD_PLAYER as SAMPLE_PLAYER,
 )
@@ -33,17 +34,17 @@ SAMPLE_QUEST = {
     "name": "The Greyvale Anomaly",
     "stages": [
         {
-            "id": 0,
+            "id": "s0",
             "objective": "Investigate the strange lights near Greyvale.",
             "on_complete": {"xp": 50},
         },
         {
-            "id": 1,
+            "id": "s1",
             "objective": "Find the source of the anomaly.",
             "on_complete": {"xp": 100, "rewards": [{"item": "research_tablet", "quantity": 1}]},
         },
         {
-            "id": 2,
+            "id": "s2",
             "objective": "Report findings to the Guildmaster.",
             "on_complete": {"xp": 150},
         },
@@ -257,7 +258,7 @@ class TestUpdateQuest:
 
     @pytest.mark.asyncio
     async def test_advance_with_rewards(self):
-        mocks = self._mocks(player_quest={"current_stage": 1})
+        mocks = self._mocks(player_quest=quest_progress(SAMPLE_QUEST["stages"], 1))
         _, mock_content, _, mock_mutations, mock_conn = mocks
         mock_content.get_item = AsyncMock(return_value={"id": "research_tablet", "name": "Research Tablet"})
         ctx = _make_context()
@@ -278,14 +279,14 @@ class TestUpdateQuest:
 
     @pytest.mark.asyncio
     async def test_backward_blocked(self):
-        mocks = self._mocks(player_quest={"current_stage": 1})
+        mocks = self._mocks(player_quest=quest_progress(SAMPLE_QUEST["stages"], 1))
         ctx = _make_context()
         with pytest.raises(ToolError, match="backward"):
             await self._call(ctx, "greyvale_anomaly", 0, mocks)
 
     @pytest.mark.asyncio
     async def test_skip_stage_blocked(self):
-        mocks = self._mocks(player_quest={"current_stage": 0})
+        mocks = self._mocks(player_quest=quest_progress(SAMPLE_QUEST["stages"], 0))
         ctx = _make_context()
         with pytest.raises(ToolError, match="skip"):
             await self._call(ctx, "greyvale_anomaly", 2, mocks)

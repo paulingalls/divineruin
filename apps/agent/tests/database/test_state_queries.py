@@ -78,13 +78,13 @@ class TestStateQueries:
                 {
                     "quest_id": "q1",
                     "updated_at": datetime(2026, 11, 28, tzinfo=UTC),
-                    "pq_data": json.dumps({"current_stage": 2}),
+                    "pq_data": json.dumps({"stage_id": "stage3", "completed_stages": ["stage1", "stage2"]}),
                     "q_data": json.dumps(
                         {
                             "name": "The Quest",
                             "type": "main",
                             "global_hints": {"stage3": ["nudge", "suggestion", "direction"]},
-                            "stages": ["stage1", "stage2", "stage3"],
+                            "stages": [{"id": "stage1"}, {"id": "stage2"}, {"id": "stage3"}],
                         }
                     ),
                 }
@@ -113,7 +113,7 @@ class TestStateQueries:
                 {
                     "quest_id": "q1",
                     "updated_at": None,
-                    "pq_data": json.dumps({"current_stage": 0}),
+                    "pq_data": json.dumps({"stage_id": "s0", "completed_stages": []}),
                     "q_data": json.dumps(
                         {
                             "name": "Quest With Graph",

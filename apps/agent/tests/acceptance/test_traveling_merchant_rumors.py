@@ -4,6 +4,7 @@ import pytest
 from acceptance.merchant_harness import merchant_session, rows
 from acceptance.test_buy_from_merchant import result, sink_rows, snapshot
 from acceptance.test_traveling_merchant import BROWSE, FIRST_CART, FIRST_DAY, TOWN, TRAVELER, visit_morning
+from quest_fixtures import stored_quest_progress
 
 import db
 import traveling_merchant
@@ -21,7 +22,7 @@ async def test_stage_rumor_browse_and_repeat_purchase(
     async with merchant_session(location=TOWN, npc=TRAVELER, gold=100, held=0) as trade:
         assert result(await trade.browse(TRAVELER))["rumors"] == []
         assert result(await trade.purchase(item, TRAVELER, 1))["status"] == "refused"
-        await set_player_quest(trade.player_id, quest, {"current_stage": index, "status": "active"})
+        await set_player_quest(trade.player_id, quest, await stored_quest_progress(quest, index, status="active"))
         # Eligibility alone produces a quote, including before an eligible browse.
         quote = result(await trade.purchase(item, TRAVELER, 2))
         assert quote["status"] == "offer"
@@ -63,8 +64,8 @@ async def test_party_rumors_scope_and_confirm_against_current_stage(
         guest, primary = trade.player_id, trade.primary_id
         bell, _, index, item = BELL
         watch, _, beacon_index, beacon_item = BEACON
-        await set_player_quest(primary, bell, {"current_stage": index})
-        await set_player_quest(guest, watch, {"current_stage": beacon_index})
+        await set_player_quest(primary, bell, await stored_quest_progress(bell, index))
+        await set_player_quest(guest, watch, await stored_quest_progress(watch, beacon_index))
         guest_receipt = result(await trade.browse(TRAVELER))
         primary_receipt = result(await trade.command(BROWSE, actor=primary, npc_id=TRAVELER))
         assert [entry["item_id"] for entry in guest_receipt["rumors"]] == [beacon_item]
@@ -75,7 +76,7 @@ async def test_party_rumors_scope_and_confirm_against_current_stage(
         inquiry = await trade.browse(TRAVELER, rumor["name"])
         assert inquiry.is_error and rumor["hook"] not in inquiry.output
 
-        await set_player_quest(guest, bell, {"current_stage": index})
+        await set_player_quest(guest, bell, await stored_quest_progress(bell, index))
         args = {"npc_id": TRAVELER, "item_id": item, "quantity": 1}
         primary_quote = result(await trade.command("purchase_item", actor=primary, **args))
         guest_quote = result(await trade.purchase(item, TRAVELER, 1))
@@ -83,16 +84,16 @@ async def test_party_rumors_scope_and_confirm_against_current_stage(
         other = result(await trade.purchase(item, TRAVELER, 1, primary_quote["offer_id"]))
         assert other["status"] == "offer" and other["offer_id"] == guest_quote["offer_id"]
 
-        await set_player_quest(guest, bell, {"current_stage": index - 1})
+        await set_player_quest(guest, bell, await stored_quest_progress(bell, index - 1))
         stale = result(await trade.purchase(item, TRAVELER, 1, guest_quote["offer_id"]))
         assert stale["status"] == "refused" and rumor["hook"] not in str(stale)
         assert result(await trade.browse(TRAVELER)) == guest_receipt
-        await set_player_quest(guest, bell, {"current_stage": index, "status": "completed"})
+        await set_player_quest(guest, bell, await stored_quest_progress(bell, index, status="completed"))
         assert result(await trade.purchase(item, TRAVELER, 1, guest_quote["offer_id"]))["status"] == "refused"
         assert result(await trade.browse(TRAVELER)) == guest_receipt
         assert (await snapshot(trade, TRAVELER), await rows(primary), await sink_rows(primary)) == before
 
-        await set_player_quest(guest, bell, {"current_stage": index})
+        await set_player_quest(guest, bell, await stored_quest_progress(bell, index))
         assert result(await trade.purchase(item, TRAVELER, 1, guest_quote["offer_id"]))["status"] == "purchased"
         assert (await rows(primary), await sink_rows(primary)) == before[1:]
         assert (
