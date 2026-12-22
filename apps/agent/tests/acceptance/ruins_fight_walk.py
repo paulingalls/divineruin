@@ -66,9 +66,15 @@ class RuinsFightWalk(FirstBloodWalk):
                 player = await db_queries.get_player(self.player, conn=conn)
                 assert marker is not None and player is not None
                 if event["type"] == E.QUEST_UPDATED:
-                    assert marker["current_stage"] == event["new_stage"]
+                    place = (
+                        {"completed": True} if marker.get("status") == "completed" else {"stage_id": marker["stage_id"]}
+                    )
+                    assert event["members"][self.player] == place
                     if self.expected_reward:
-                        assert marker["current_stage"] == 5 and marker.get("status", "active") == "active", marker
+                        assert (
+                            marker["stage_id"] == "stage_inner_chamber_artifact"
+                            and marker.get("status", "active") == "active"
+                        ), marker
                         assert player["xp"] == self.expected_reward
                 else:
                     # Combat and quest XP commit together; early receipts describe an intermediate total.
@@ -133,7 +139,7 @@ class RuinsFightWalk(FirstBloodWalk):
         state = await self.surfaced("ruins_mawling_pair")
         marker = await db_quest_queries.get_player_quest(self.player, QUEST)
         assert marker is not None
-        assert marker["current_stage"] == 4
+        assert marker["stage_id"] == "stage_ruins_fight"
         participant = state.get_participant(self.player)
         assert participant is not None and participant.level == player["level"] == 3
         companion = self.sd.companion
@@ -173,7 +179,9 @@ class RuinsFightWalk(FirstBloodWalk):
         assert marker is not None
         player = await db_queries.get_player(self.player)
         assert player is not None
-        assert marker["current_stage"] == 5 and marker.get("status", "active") == "active", marker
+        assert marker["stage_id"] == "stage_inner_chamber_artifact" and marker.get("status", "active") == "active", (
+            marker
+        )
         assert player["xp"] == 575 + self.patrol_xp + self.combat_xp
         assert self.sd.session_xp_earned == player["xp"]
         quest = json.loads(await self.pool.fetchval("SELECT data FROM quests WHERE id=$1", QUEST))
@@ -227,7 +235,7 @@ class RuinsFightWalk(FirstBloodWalk):
         assert again["quest_updates"] == []
         marker = await db_quest_queries.get_player_quest(self.player, QUEST)
         artifact = await db_queries.get_inventory_item(self.player, "veythar_sealed_artifact")
-        assert marker is not None and marker["current_stage"] == 6
+        assert marker is not None and marker["stage_id"] == "stage_artifact_choice"
         assert artifact is not None and artifact["quantity"] == 1
         assert not [e for e in self.events if e["type"] in {E.QUEST_UPDATED, E.INVENTORY_UPDATED, E.XP_AWARDED}]
         await self.arrive(PLACE)

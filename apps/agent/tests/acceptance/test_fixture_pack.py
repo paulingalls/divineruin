@@ -15,6 +15,7 @@ from acceptance.still_action_exemplar import shipped_rejection
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
 from pack_files import pack_file
+from quest_fixtures import stored_quest_progress
 from sample_fixtures import make_context, published_payloads
 
 import combat_agent
@@ -360,7 +361,9 @@ async def test_fixture_session_and_worker_load_no_episode_roles(
     async def prepare(player_id: str) -> None:
         await prepare_persisted_player(player_id, location="fixture_quay", companion="fixture_rook")
         await db_mutations.set_player_flag(player_id, "first_episode", "complete")
-        await db_mutations.set_player_quest(player_id, "fixture_bell", {"status": "active", "current_stage": 0})
+        await db_mutations.set_player_quest(
+            player_id, "fixture_bell", await stored_quest_progress("fixture_bell", 0, status="active")
+        )
 
     scene_player = f"fixture-scene-{uuid4()}"
     favor_player = f"fixture-favor-{uuid4()}"

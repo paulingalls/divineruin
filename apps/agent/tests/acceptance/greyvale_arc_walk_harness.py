@@ -8,6 +8,7 @@ import asyncpg
 from acceptance.seeds import seed_player
 from acceptance.voice_condition_harness import ScenarioModel
 from livekit.agents import Agent, AgentSession
+from quest_fixtures import stored_quest_progress
 from sample_fixtures import make_mock_room
 
 import db
@@ -44,6 +45,7 @@ class ArcWalk:
         self.player = f"arc_{uuid4().hex}"
         self.events = []
         self.tool = tool
+        self.quest = quest
         await seed_player(self.pool, player_id=self.player, class_="warrior", location_id=origin)
         await self.pool.execute("UPDATE players SET data=data || '{\"xp\":0}'::jsonb WHERE player_id=$1", self.player)
         if stage is not None:
@@ -65,7 +67,7 @@ class ArcWalk:
             "INSERT INTO player_quests (player_id,quest_id,data) VALUES ($1,$2,$3::jsonb)",
             self.player,
             quest,
-            json.dumps({"current_stage": stage, "status": status}),
+            json.dumps(await stored_quest_progress(quest, stage, conn=self.pool, status=status)),
         )
 
     async def snapshot(self):
@@ -91,7 +93,7 @@ class ArcWalk:
                 assert player["location_id"] == self.sd.location_id
             if event["type"] in REWARDS:
                 stage = await conn.fetchval(
-                    "SELECT max((data->>'current_stage')::int) FROM player_quests WHERE player_id=$1",
+                    "SELECT max(jsonb_array_length(data->'completed_stages')) FROM player_quests WHERE player_id=$1",
                     self.player,
                 )
                 assert stage is not None and stage >= 1
@@ -106,7 +108,12 @@ class ArcWalk:
             if event["type"] == E.QUEST_UPDATED:
                 persisted = await db_quest_queries.get_player_quest(self.player, event["quest_id"], conn=conn)
                 assert persisted is not None
-                assert persisted["current_stage"] == event["new_stage"]
+                expected = (
+                    {"completed": True}
+                    if persisted.get("status") == "completed"
+                    else {"stage_id": persisted["stage_id"]}
+                )
+                assert event["members"][self.player] == expected
         self.events.append(event)
 
     async def arrive(self, destination=TOWN):
@@ -124,7 +131,7 @@ class ArcWalk:
 
     async def rewarded(self, result):
         rows, xp, disposition = await self.snapshot()
-        assert json.loads(rows[0]["data"])["current_stage"] == 1
+        assert json.loads(rows[0]["data"])["stage_id"] == "stage_2_gather_intel"
         assert xp == 50 and disposition == "friendly"
         quest = await db_content_queries.get_quest(QUEST)
         assert quest is not None
@@ -155,12 +162,13 @@ class ArcWalk:
         quest = f"arc_quest_{uuid4().hex}"
         stages = [
             {
+                "id": "reach",
                 "objective": "Reach the condition",
                 "target_location_id": target,
                 "completion_conditions": condition,
                 "on_complete": {"xp": 50},
             },
-            {"objective": "Next", "completion_conditions": {"type": "decision_made"}},
+            {"id": "next", "objective": "Next", "completion_conditions": {"type": "decision_made"}},
         ]
         await self.pool.execute(
             "INSERT INTO quests(id,data) VALUES($1,$2::jsonb)", quest, json.dumps({"name": quest, "stages": stages})

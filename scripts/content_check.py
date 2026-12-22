@@ -4,6 +4,7 @@
 import json
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -268,7 +269,11 @@ class ReferenceCheck:
                     "scenes",
                     "scene",
                 )
-            stages = {stage["id"] for stage in row["stages"]}
+            stage_counts = Counter(stage["id"] for stage in row["stages"])
+            for stage_id, count in stage_counts.items():
+                if count > 1:
+                    self.error(name, entity, "stages", f"duplicate stage id {stage_id!r}")
+            stages = stage_counts.keys()
             hints = row["global_hints"].keys()
             for stage_id in sorted(hints - stages):
                 self.error(

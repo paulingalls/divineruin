@@ -6,6 +6,7 @@ from datetime import UTC
 import asyncpg
 
 import db
+from quest_path import project_quest
 
 
 async def get_player_quest(
@@ -41,17 +42,16 @@ async def get_active_player_quests(
     )
     results = []
     for row in rows:
-        pq = json.loads(row["pq_data"])
-        quest = json.loads(row["q_data"])
-        current_stage = pq.get("current_stage", 0)
-        stages = quest.get("stages", [])
+        quest = project_quest(
+            json.loads(row["q_data"]), json.loads(row["pq_data"]), player_id=player_id, quest_id=row["quest_id"]
+        )
         updated_at = row["updated_at"]
         results.append(
             {
                 "quest_id": row["quest_id"],
                 "quest_name": quest.get("name", row["quest_id"]),
-                "current_stage": current_stage,
-                "stages": stages,
+                "current_stage": quest["current_stage"],
+                "stages": quest["stages"],
                 "scene_graph": quest.get("scene_graph", []),
                 "global_hints": quest.get("global_hints", {}),
                 "type": quest.get("type"),

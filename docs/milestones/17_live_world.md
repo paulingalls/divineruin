@@ -40,7 +40,7 @@
 4. **Scripted moments are Python.** `games/divineruin/content/events.json` is seeded and never read. There is no trigger evaluator. The opening hour and the lost-scout scene are about 816 lines of code. `scene_tools.py:109-116` calls four boss and scene modules on every `enter_location`.
 5. **Unlocking is nearly absent.** Exit `requires` accepts a flag or an item and 1 of 54 exits uses it. Location conditions other than `time_night` are dead data. In-session time of day is the constant `"evening"`.
 6. **There is no world to run.** No `world_id`, season record or global story stage. State is per-player except merchant shelves, gathering nodes (which never respawn) and location wards. The event bus is in-process, so nothing crosses sessions.
-7. **Live content cannot be changed safely.** Seeding is upsert-only and never deletes. Quest progress is a stage index, so editing a live quest shifts players in progress. A production reseed overwrites `npc_state` and `god_agent_state`.
+7. **Live content cannot be changed safely.** Seeding is upsert-only and never deletes. A production reseed overwrites `npc_state` and `god_agent_state`.
 8. **Validation has holes.** Schemas live in Python parsers, TypeScript parsers and about 35 test files. `location.region`, ambience ids, scene ids and NPC schedules are unchecked. Tests pin the corpus (`LOCATION_COUNT = 28`), so each addition breaks them.
 9. **An operator is blind.** Token counts and latency are log lines. No cost figure exists anywhere. Transcripts are files inside a container, lost on redeploy and named without a player id. Deaths carry no encounter. Combat rows are deleted. Of "what happened in X's session", "what did it cost", "which fights kill players" and "where do players stall", only the first is partly answerable.
 10. **An operator has no hands.** The only tool is `bun run allow`. No admin role, kill switch, ban, token revocation (JWTs last 30 days), broadcast, state edit, spend cap or daily cap. No staging stack, no backup script, no restore drill.
@@ -105,7 +105,7 @@ The first-share offers, default race and calling patrons come from the seeded cr
 - [ ] `content plan <release>` prints a diff against the target world: entities added, changed and retired, and which live player state each change touches. It writes nothing.
 - [ ] Applying a release needs no image build and no process restart. Server, agent and worker pick it up at a session boundary; live sessions finish on the release they started with.
 - [ ] Retiring an entity is explicit. Players holding or standing in a retired entity are handled by a stated rule, never silently.
-- [ ] Quest progress is keyed by stage id. Editing a live quest cannot shift a player in progress.
+- [x] Quest progress is keyed by stage id. Editing a live quest cannot shift a player in progress.
 - [ ] Applying a release never overwrites world state (`npc_state`, `god_agent_state`, merchant shelves, node quantities).
 - [ ] Every session record carries the content version and code version it ran on.
 - [ ] The previous release can be re-applied as a rollback, exercised against a world with live player state.

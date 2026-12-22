@@ -148,15 +148,17 @@ async def test_update_quest_crossing_milestone_applies_grant(reset_db_pool: str)
     pid = "cap_quest_l10"
     await _seed_warrior(pool, pid, level=9, xp=2900)
     await milestones.load_milestones()
-    await db_mutations.set_player_quest(pid, "q1", {"current_stage": 0, "quest_name": "Cap Quest"})
+    await db_mutations.set_player_quest(
+        pid, "q1", {"stage_id": "begin", "completed_stages": [], "quest_name": "Cap Quest"}
+    )
 
     content = MagicMock()
     content.get_quest = AsyncMock(
         return_value={
             "name": "Cap Quest",
             "stages": [
-                {"id": 0, "objective": "begin", "on_complete": {"xp": 550}},
-                {"id": 1, "objective": "next", "on_complete": {}},
+                {"id": "begin", "objective": "begin", "on_complete": {"xp": 550}},
+                {"id": "next", "objective": "next", "on_complete": {}},
             ],
         }
     )

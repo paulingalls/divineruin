@@ -112,7 +112,7 @@ async def finish_first_episode(run):
     assert player["flags"]["first_episode"] == "complete"
     quest = await db_quest_queries.get_player_quest(run.player_id, "greyvale_anomaly")
     assert quest is not None
-    assert (quest.get("status", "active"), quest["current_stage"]) == ("active", 0)
+    assert (quest.get("status", "active"), quest["stage_id"]) == ("active", "stage_1_investigate")
     assert player["xp"] < 75 and sd.session_xp_earned < 75 and player["level"] == 1
     inventory = await db_queries.get_player_inventory(run.player_id)
     fragments = [r for r in inventory if r["id"] == "greyvale_veil_fragment"]

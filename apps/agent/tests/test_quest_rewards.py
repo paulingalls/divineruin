@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from livekit.agents.llm import ToolError
+from quest_fixtures import quest_progress
 from sample_fixtures import (
     GUILD_PLAYER,
     make_context,
@@ -23,10 +24,15 @@ def committed_snapshots(monkeypatch):
 
 def _marker_store(member_ids, progress=None):
     """A stand-in for the `player_quests` table: player_id -> stored blob. `progress` maps a
-    player_id to the `current_stage` their row already carries; None means NO row at all (the
+    player_id to the position their row already carries; None means NO row at all (the
     absent-row case the replay hole rides on). Members not named default to stage 0."""
     progress = {**{pid: 0 for pid in member_ids}, **(progress or {})}
-    return {pid: {"current_stage": stage} for pid, stage in progress.items() if stage is not None}
+    stages = [{"id": "s0"}, {"id": "s1"}]
+    return {
+        pid: quest_progress(stages, stage, **({"status": "completed"} if stage == len(stages) else {}))
+        for pid, stage in progress.items()
+        if stage is not None
+    }
 
 
 async def _complete_stage_for_party(
@@ -45,8 +51,8 @@ async def _complete_stage_for_party(
         "id": "q1",
         "name": "Party Quest",
         "stages": [
-            {"id": 0, "objective": "begin", "on_complete": {"xp": xp_reward}},
-            {"id": 1, "objective": "next", "on_complete": {}},
+            {"id": "s0", "objective": "begin", "on_complete": {"xp": xp_reward}},
+            {"id": "s1", "objective": "next", "on_complete": {}},
         ],
     }
     store = _marker_store(member_ids) if store is None else store
@@ -129,8 +135,8 @@ async def _complete_favor_stage(
         "id": "fq",
         "name": "Favor Quest",
         "stages": [
-            {"id": 0, "objective": "begin", "on_complete": {"favor": favor_amount, "xp": xp_amount}},
-            {"id": 1, "objective": "next", "on_complete": {}},
+            {"id": "s0", "objective": "begin", "on_complete": {"favor": favor_amount, "xp": xp_amount}},
+            {"id": "s1", "objective": "next", "on_complete": {}},
         ],
     }
     room = room or make_mock_room()
@@ -245,21 +251,23 @@ async def test_a_member_who_joins_mid_call_is_not_paid_off_an_unlocked_row():
 
     assert "player_9" not in [call.args[0] for call in queries.get_player_quest.await_args_list]
     assert {call.args[0] for call in mutations.update_player_xp.await_args_list} == {"player_1", "player_2"}
-    assert store["player_9"] == {"current_stage": 2}
+    assert store["player_9"] == {"status": "completed", "completed_stages": ["s0", "s1"]}
 
 
 @pytest.mark.asyncio
 async def test_a_completed_stage_marks_every_paid_member():
     mutations, _, _ = await _complete_stage_for_party(["player_1", "player_2"], 200)
 
-    marked = {call.args[0]: call.args[2]["current_stage"] for call in mutations.set_player_quest.await_args_list}
-    assert marked == {"player_1": 1, "player_2": 1}
+    marked = {call.args[0]: call.args[2]["stage_id"] for call in mutations.set_player_quest.await_args_list}
+    assert marked == {"player_1": "s1", "player_2": "s1"}
 
 
 @pytest.mark.asyncio
 async def test_a_member_the_xp_pass_skipped_is_not_marked():
     """Reward markers derive from actual payouts rather than a second eligibility predicate."""
-    mutations, _, _ = await _complete_stage_for_party(["player_1", "player_2"], 200, unregistered={"player_2"})
+    mutations, _, _ = await _complete_stage_for_party(
+        ["player_1", "player_2"], 200, unregistered={"player_2"}, store=_marker_store(["player_1"])
+    )
 
     marked = {call.args[0] for call in mutations.set_player_quest.await_args_list}
     assert marked == {"player_1"}
@@ -306,7 +314,7 @@ async def test_a_member_further_along_in_their_own_run_is_not_written_backward()
 
     marked = {call.args[0] for call in mutations.set_player_quest.await_args_list}
     assert marked == {"player_1"}
-    assert store["player_2"] == {"current_stage": 2}
+    assert store["player_2"] == {"status": "completed", "completed_stages": ["s0", "s1"]}
 
 
 @pytest.mark.asyncio
@@ -335,19 +343,17 @@ async def test_a_member_further_along_in_their_own_run_is_not_paid_favor():
 
 
 @pytest.mark.asyncio
-async def test_a_member_behind_the_host_is_locked_out_of_the_stages_they_skipped():
-    """The stage marker deliberately replaces a per-stage reward ledger.
-    A replay forfeits items and world effects as well as repeat grants."""
+async def test_a_paid_member_without_a_row_completes_with_the_host():
     quest = {
         "id": "q3",
         "name": "Long Quest",
         "stages": [
-            {"id": 0, "objective": "one", "on_complete": {}},
-            {"id": 1, "objective": "two", "on_complete": {}},
-            {"id": 2, "objective": "three", "on_complete": {"xp": 200}},
+            {"id": "s0", "objective": "one", "on_complete": {}},
+            {"id": "s1", "objective": "two", "on_complete": {}},
+            {"id": "s2", "objective": "three", "on_complete": {"xp": 200}},
         ],
     }
-    store = {"player_1": {"current_stage": 2}}
+    store = {"player_1": quest_progress(quest["stages"], 2)}
     mock_db, _ = make_db_mod()
     content = MagicMock()
     content.get_quest = AsyncMock(return_value=quest)
@@ -375,7 +381,7 @@ async def test_a_member_behind_the_host_is_locked_out_of_the_stages_they_skipped
     )
 
     assert [c.args[0] for c in mutations.update_player_xp.await_args_list].count("player_2") == 1
-    assert store["player_2"] == {"current_stage": 3, "quest_name": "Long Quest", "status": "completed"}
+    assert store["player_2"] == {"completed_stages": ["s2"], "quest_name": "Long Quest", "status": "completed"}
 
 
 @pytest.mark.asyncio

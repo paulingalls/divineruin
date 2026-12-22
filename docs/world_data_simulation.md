@@ -918,7 +918,7 @@ These hold the current game state. Written by mutation tools (async), simulation
 |---|---|---|
 | `players` | `player_id` | Character sheet, stats, current location, session status |
 | `player_inventory` | `player_id, item_id` | Items held, equipped status, quantity |
-| `player_quests` | `player_id, quest_id` | Active quests, current stage, progress flags |
+| `player_quests` | `player_id, quest_id` | Quest status, current stage ID, ordered completed stage IDs, decisions |
 | `player_reputation` | `player_id, faction_id` | Per-faction reputation scores |
 | `npc_dispositions` | `npc_id, player_id` | Per-player disposition overrides |
 | `npc_state` | `npc_id` | Current location (schedule-driven), revealed knowledge |

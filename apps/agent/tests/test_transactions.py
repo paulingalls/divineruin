@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from quest_fixtures import quest_progress
 
 from inventory_tools import _transact_impl
 from movement_tools import _move_player_impl
@@ -53,13 +54,13 @@ SAMPLE_QUEST = {
     "id": "greyvale_anomaly",
     "name": "The Greyvale Anomaly",
     "stages": [
-        {"id": 0, "objective": "Investigate.", "on_complete": {"xp": 50}},
+        {"id": "s0", "objective": "Investigate.", "on_complete": {"xp": 50}},
         {
-            "id": 1,
+            "id": "s1",
             "objective": "Find source.",
             "on_complete": {"xp": 100, "rewards": [{"item": "research_tablet", "quantity": 1}]},
         },
-        {"id": 2, "objective": "Report.", "on_complete": {"xp": 150}},
+        {"id": "s2", "objective": "Report.", "on_complete": {"xp": 150}},
     ],
 }
 
@@ -186,7 +187,7 @@ class TestUpdateQuestAtomicity:
         mock_content.get_quest = AsyncMock(return_value=SAMPLE_QUEST)
         mock_content.get_item = AsyncMock(return_value=None)
         mock_queries = MagicMock()
-        mock_queries.get_player_quest = AsyncMock(return_value={"current_stage": 0})
+        mock_queries.get_player_quest = AsyncMock(return_value=quest_progress(SAMPLE_QUEST["stages"], 0))
         mock_queries.get_player = AsyncMock(return_value=SAMPLE_PLAYER)
         mock_mutations = MagicMock()
         mock_mutations.update_player_xp = AsyncMock()

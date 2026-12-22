@@ -17,7 +17,6 @@ import milestones
 from db_errors import db_tool
 from game_events import publish_game_event
 from inventory_refresh import publish_inventory
-from quest_authority import _is_unpaid_for_stage as _is_unpaid_for_stage
 from quest_authority import advance_quest_db
 from quest_completion import finish_quest
 from quest_world_effects import _apply_world_effects as _apply_world_effects

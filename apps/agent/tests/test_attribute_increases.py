@@ -55,10 +55,14 @@ async def character(dev_db_pool):
         quests.append(quest)
         data = {
             "name": "Increase",
-            "stages": [{"objective": "Finish", "on_complete": {"xp": max(1, XP_FOR_LEVEL[level] - row["xp"])}}],
+            "stages": [
+                {"id": "finish", "objective": "Finish", "on_complete": {"xp": max(1, XP_FOR_LEVEL[level] - row["xp"])}}
+            ],
         }
         await pool.execute("INSERT INTO quests(id,data) VALUES($1,$2::jsonb)", quest, json.dumps(data))
-        await db_mutations.set_player_quest(pid, quest, {"current_stage": 0, "status": "active"})
+        await db_mutations.set_player_quest(
+            pid, quest, {"stage_id": "finish", "completed_stages": [], "status": "active"}
+        )
         result = json.loads(await _update_quest_impl(ctx, quest, 1))
         updated = await db_queries.get_player(pid)
         assert updated is not None

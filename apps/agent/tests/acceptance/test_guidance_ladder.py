@@ -241,7 +241,7 @@ async def test_stage_advance_restarts_ladder_after_its_reply(livekit_server, res
         receipt = next(iter(run.model.receipts.values()))
         assert not receipt.is_error and json.loads(receipt.output)["new_stage"] == 1
         progress = await db_quest_queries.get_player_quest(run.player_id, QUEST)
-        assert progress is not None and progress["current_stage"] == 1
+        assert progress is not None and len(progress["completed_stages"]) == 1
         await until(lambda: run.session.current_speech is None and clock.waiting is not None)
         await step(run, clock, 36, NEXT_NUDGE)
         assert not queued(run, SUGGESTION)

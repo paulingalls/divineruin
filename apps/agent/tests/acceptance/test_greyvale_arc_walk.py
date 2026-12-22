@@ -150,7 +150,7 @@ def matching(harness):
         ids = harness.state["private"]
         before = {row["quest_id"]: row["data"] for row in harness.state["before"][0]}
         for row in rows:
-            assert json.loads(row["data"])["current_stage"] == (1 if row["quest_id"] == ids["control"] else 0)
+            assert json.loads(row["data"])["stage_id"] == ("next" if row["quest_id"] == ids["control"] else "reach")
             if row["quest_id"] != ids["control"]:
                 assert row["data"] == before[row["quest_id"]]
         assert xp == 50 and disposition is None
@@ -288,7 +288,7 @@ def first_blood_unpaid(harness):
 
         arc = harness.state["blood"]
         marker = await db_quest_queries.get_player_quest(arc.player, "greyvale_anomaly")
-        assert marker is not None and marker["current_stage"] == harness.state["blood_stage"]
+        assert marker is not None and len(marker["completed_stages"]) == harness.state["blood_stage"]
         assert not [e for e in arc.events if e["type"] in {E.QUEST_UPDATED, E.WORLD_EVENT}]
         assert not [e for e in arc.events if e["type"] == E.XP_AWARDED and "Quest" in e["reason"]]
         assert await db_relationship_queries.get_npc_disposition("elder_yanna", arc.player) is None

@@ -21,6 +21,7 @@ from acceptance._catalog_cutover_helpers import cold_catalog_reads as cold_catal
 from acceptance._catalog_cutover_helpers import started as started
 from creature_combat_helpers import translate_creature
 from pack_files import pack_file
+from quest_fixtures import stored_quest_progress
 from sample_fixtures import make_context, make_mock_room
 
 import combat_init
@@ -209,12 +210,14 @@ async def test_ashmark_stance_and_quest_identity(started):
     pid = victorious.userdata.player_id
     before = await db_queries.get_player(pid)
     assert before is not None
-    await db_mutations.set_player_quest(pid, quest["id"], {"current_stage": index, "status": "active"}, conn=pool)
+    await db_mutations.set_player_quest(
+        pid, quest["id"], await stored_quest_progress(quest["id"], index, conn=pool, status="active"), conn=pool
+    )
     result = json.loads(await _update_quest_impl(victorious, quest["id"], index + 1))
     assert result["quest_id"] == quest["id"]
     advanced = await db_quest_queries.get_player_quest(pid, quest["id"])
     assert advanced is not None
-    assert advanced["current_stage"] == index + 1
+    assert advanced["stage_id"] == quest["stages"][index + 1]["id"]
     rewarded = await db_queries.get_player(pid)
     assert rewarded is not None
     assert rewarded["xp"] - before["xp"] == quest["stages"][index]["on_complete"]["xp"]

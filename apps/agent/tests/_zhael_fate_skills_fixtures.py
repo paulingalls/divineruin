@@ -7,6 +7,7 @@ from _patron_engine_fixtures import configure
 from _zhael_fate_fixtures import defend, fate_party, game_tools, seat_follower
 from acceptance._capstone_helpers import _build_state, _enemy, _player
 from livekit.agents.llm import ToolError
+from quest_fixtures import stored_quest_progress
 from sample_fixtures import published_payloads
 from voice_condition_fixtures import place_actors
 
@@ -81,7 +82,12 @@ async def place_party(world, location):
 
 async def prepare_discovery(world):
     await place_party(world, "greyvale_ruins_entrance")
-    await db_mutations.set_player_quest(world.ids[0], "greyvale_anomaly", {"current_stage": 3}, conn=world.pool)
+    await db_mutations.set_player_quest(
+        world.ids[0],
+        "greyvale_anomaly",
+        await stored_quest_progress("greyvale_anomaly", 3, conn=world.pool),
+        conn=world.pool,
+    )
 
 
 @pytest.fixture
@@ -103,7 +109,9 @@ async def travel_quest(world):
         ],
     }
     await world.pool.execute("INSERT INTO quests (id,data) VALUES ($1,$2::jsonb)", quest_id, json.dumps(data))
-    await db_mutations.set_player_quest(world.ids[0], quest_id, {"current_stage": 0}, conn=world.pool)
+    await db_mutations.set_player_quest(
+        world.ids[0], quest_id, await stored_quest_progress(quest_id, 0, conn=world.pool), conn=world.pool
+    )
     try:
         yield quest_id
     finally:
@@ -173,7 +181,7 @@ def declarations(state, *allies):
 async def quest_stage(player_id, quest_id):
     quest = await db_quest_queries.get_player_quest(player_id, quest_id)
     assert quest is not None
-    return quest["current_stage"]
+    return len(quest["completed_stages"])
 
 
 async def quantity(player_id, item_id):

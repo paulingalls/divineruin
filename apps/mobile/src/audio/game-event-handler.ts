@@ -48,9 +48,12 @@ export function handleGameEventMessage(msg: ReceivedDataMessage): void {
   }
 }
 
+function getLocalPlayerId() {
+  return authStore.getState().playerId ?? characterStore.getState().character?.playerId;
+}
+
 function targetsLocalPlayer(playerId: string): boolean {
-  const localPlayerId =
-    authStore.getState().playerId ?? characterStore.getState().character?.playerId;
+  const localPlayerId = getLocalPlayerId();
   return !localPlayerId || playerId === localPlayerId;
 }
 
@@ -244,31 +247,47 @@ export function handleGameEvent(event: DataChannelEvent): void {
 
     case E.QUEST_UPDATED: {
       const questHud = hudStore.getState();
-      // Completion transition: the server sends completed:true (not a `status` field) with an
-      // empty objective. Show a "completed" overlay, drop the tracked HUD objective (never blank
-      // it via setActiveObjective("")), and mark the quest done in the panel so it moves to the
-      // COMPLETED section instead of lingering as an active quest with no objective.
-      const isCompleted = event.completed === true;
+      const panel = panelStore.getState();
+      let isCompleted = event.completed === true;
+      let objective = event.objective;
+      let newStage = event.new_stage;
+      if (event.members !== undefined) {
+        const localPlayerId = getLocalPlayerId();
+        if (!localPlayerId || !Object.hasOwn(event.members, localPlayerId)) return;
+        const place = event.members[localPlayerId];
+        isCompleted = "completed" in place;
+        if ("stage_id" in place) {
+          const quest = panel.quests.find(({ questId }) => questId === event.quest_id);
+          const index = quest?.stages.findIndex(({ id }) => id === place.stage_id) ?? -1;
+          if (quest && index >= 0) {
+            newStage = index;
+            objective = quest.stages[index].objective;
+          } else if (quest || event.new_stage !== 0 || Object.keys(event.members).length !== 1) {
+            return;
+          }
+        } else {
+          objective = "";
+        }
+      }
       questHud.pushOverlay("quest_update", {
         questName: event.quest_name,
-        objective: event.objective,
+        objective,
         status: isCompleted ? "completed" : event.status,
         stageName: event.stage_name,
       });
       if (isCompleted) {
         questHud.clearActiveObjective();
         if (event.quest_id !== undefined) {
-          panelStore.getState().completeQuest(event.quest_id);
+          panel.completeQuest(event.quest_id);
         }
       } else {
         questHud.setActiveObjective({
           questName: event.quest_name,
-          objective: event.objective,
+          objective,
           updatedAt: Date.now(),
         });
-        // Advance the quest in the panel store so the map target updates
-        if (event.quest_id !== undefined && event.new_stage !== undefined) {
-          panelStore.getState().advanceQuest(event.quest_id, event.new_stage);
+        if (event.quest_id !== undefined && newStage !== undefined) {
+          panel.advanceQuest(event.quest_id, newStage);
         }
       }
       playSfx("quest_sting");

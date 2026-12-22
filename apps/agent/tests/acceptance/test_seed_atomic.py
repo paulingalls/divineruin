@@ -18,6 +18,7 @@ from world_schema import row_errors
 @pytest.mark.parametrize(
     "kind",
     [
+        "duplicate_quest_stage",
         "creature",
         "creature_condition",
         "seed_unregistered_rejection",
@@ -48,7 +49,17 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     if kind == "production":
         monkeypatch.setenv("SEED_PRODUCTION", "1")
-    if kind == "creature":
+    if kind == "duplicate_quest_stage":
+        path = pack / "quests.json"
+        quests = json.loads(path.read_text())
+        quest = quests[0]
+        stage = quest["stages"][0]
+        quest["stages"].append(stage)
+        path.write_text(json.dumps(quests))
+        expected = f"quests.json: {quest['id']}: stages: duplicate stage id {stage['id']!r}"
+        assert importlib.import_module("content_check").main() == 1
+        assert expected in capsys.readouterr().out
+    elif kind == "creature":
         path = pack / "creatures.json"
         rows = json.loads(path.read_text())
         rows[0]["level"] = "8"
