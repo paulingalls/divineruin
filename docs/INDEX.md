@@ -835,22 +835,23 @@ Additional topics: When to use: The "reverted N times" worker warning + why the 
 
 ---
 
-## ops/production-deployment-architecture.md (133 lines)
+## ops/production-deployment-architecture.md (151 lines)
 
-Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, all-managed** — managed Postgres + Valkey, LiveKit Cloud, DO Spaces for assets; agent + server as containers. Local infra maps to this target on unique dev ports (Postgres 55432, Valkey 56379). Resolves the AWS/GCP-vs-DO and LiveKit Cloud-vs-self-hosted contradictions.
+Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, all-managed** — managed Postgres + Valkey, LiveKit Cloud, DO Spaces for assets; server, voice agent, activity worker and world scheduler as containers. Local infra maps to this target on unique dev ports (Postgres 55432, Valkey 56379). Resolves the AWS/GCP-vs-DO and LiveKit Cloud-vs-self-hosted contradictions.
 
 | Section | Lines | What's There |
 |---|---|---|
 | Summary | 5-10 | DigitalOcean all-managed; cost-conscious/low-ops principle |
-| Target architecture | 11-32 | Topology diagram + per-component prod hosting table |
-| Local → production mapping | 33-47 | Containerized stand-ins; unique dev ports; env-only difference |
-| Environment & secrets | 48-55 | Canonical required env set; platform secrets in prod |
-| Deploy checklist | 56-64 |  |
-| Migrations & seed on deploy | 65-94 | migrate.ts + seed_content.py as deploy steps |
-| Asset storage | 95-98 | Defers to the object-storage migration spec (DO Spaces) |
-| Contradictions this doc resolves | 99-106 | Provider, LiveKit hosting, cost-model follow-up |
-| Finding process errors | 107-128 |  |
-| Open follow-ups | 129-133 | cost_model recompute, asset migration, Dockerfiles |
+| Target architecture | 11-34 | Topology diagram + per-component prod hosting table |
+| Local → production mapping | 35-49 | Containerized stand-ins; unique dev ports; env-only difference |
+| Environment & secrets | 50-57 | Canonical required env set; platform secrets in prod |
+| Deploy checklist | 58-66 |  |
+| Migrations & seed on deploy | 67-96 | migrate.ts + seed_content.py as deploy steps |
+| Stop writers for one-way releases | 97-111 | Writer shutdown before migration, reseed and restore |
+| Asset storage | 112-115 | Defers to the object-storage migration spec (DO Spaces) |
+| Contradictions this doc resolves | 116-123 | Provider, LiveKit hosting, cost-model follow-up |
+| Finding process errors | 124-146 |  |
+| Open follow-ups | 147-151 | cost_model recompute, asset migration, Dockerfiles |
 
 ---
 
@@ -866,6 +867,20 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 | Native plugin release review | 201-221 |  |
 | Credential-free generation evidence | 222-241 |  |
 | Expo SDK 58 update (2026-11-26) | 242-258 |  |
+
+---
+
+## ops/world-tick.md (102 lines)
+
+Operate the world scheduler using Compose logs, Postgres watermarks and targeted repair SQL.
+
+| Section | Lines | What's There |
+|---|---|---|
+| Read startup and tick logs | 7-29 | Preflight, lock and job receipts |
+| Inspect job watermarks | 30-44 | Watermark age and future instants |
+| Recover a lagging or failing job | 45-56 | Restart and verify catch-up |
+| Correct a future watermark | 57-95 | Clock correction, targeted reset and gathering timestamp cleanup |
+| Identify a second instance | 96-102 | Lock holder and standby |
 
 ---
 

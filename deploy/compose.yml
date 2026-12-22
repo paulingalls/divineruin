@@ -56,5 +56,10 @@ services:
     <<: *agent
     command: ["python", "async_worker.py"]
 
+  world:
+    <<: *agent
+    command: ["python", "world_loop_worker.py"]
+    stop_grace_period: 1m
+
 volumes:
   media:

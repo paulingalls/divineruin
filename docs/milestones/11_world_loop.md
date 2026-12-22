@@ -96,7 +96,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - [x] Sub-job exception does not abort the tick or corrupt the watermark
 - [x] Tests cover lock contention, watermark idempotency, catch-up scaling, mid-tick crash recovery
 
-**Key references:** draft milestone constraints (single-instance, placement); existing async-worker claim/revert pattern (`apps/agent/async_worker_claim.py`, `docs/runbooks/async-activity-reset.md`) as the in-repo precedent for claim semantics and operator runbooks — ship a matching runbook for stuck/lagging world ticks.
+**Key references:** draft milestone constraints (single-instance, placement); existing async-worker claim/revert pattern (`apps/agent/async_worker_claim.py`, `docs/ops/async-activity-reset.md`) as the in-repo precedent for claim semantics and operator runbooks — see the [world tick runbook](../ops/world-tick.md) for stuck or lagging jobs.
 
 ---
 
