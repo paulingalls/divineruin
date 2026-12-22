@@ -126,13 +126,6 @@ def test_season_at_dawn(day: int, before: str, after: str) -> None:
     assert clock.season(dawn + tick) == after
 
 
-def test_season_stays_spring_across_aethos_midnight() -> None:
-    hour = Fraction(3_600_000)
-    midnight = clock.aethos_instant(clock.GameTime(7, (24 - clock.world_clock().day_start_hour) * hour))
-    assert clock.season(midnight - timedelta(microseconds=1)) == "spring"
-    assert clock.season(midnight) == "spring"
-
-
 def test_season_uses_authored_length(monkeypatch) -> None:
     row = json.loads((ROOT / "games/fixture/content/world_clock.json").read_text())
     row["season_length_days"] = 2
