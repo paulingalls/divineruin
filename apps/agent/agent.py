@@ -170,19 +170,21 @@ async def dm_session(ctx: agents.JobContext) -> None:
     player_id = _extract_player_id(ctx)
     # Like _extract_player_id, a job-less console session (development) falls back to the room.
     room_name = ctx.job.room.name if ctx.job else ctx.room.name
+    already_pinned = db.pinned_content_release() is not None
     versions = await session_versions.capture(on_failure=lambda reason: ctx.shutdown(reason=reason))
+    reload_catalogs = not already_pinned and versions.content_release_id is not None
     async with session_outcome.startup(player_id, room_name) as (session_id, predecessor):
         if session_id is None:
             return
-        await _start_dm_session(ctx, player_id, session_id, predecessor, versions)
+        await _start_dm_session(ctx, player_id, session_id, predecessor, versions, reload_catalogs=reload_catalogs)
 
 
 async def _start_dm_session(
-    ctx, player_id, session_id, predecessor, versions: session_versions.SessionVersions
+    ctx, player_id, session_id, predecessor, versions: session_versions.SessionVersions, *, reload_catalogs: bool
 ) -> None:
     for name, loader in CATALOGS:
         catalog = importlib.import_module(name)
-        if versions.content_release_id is not None or not catalog.is_loaded():
+        if reload_catalogs or not catalog.is_loaded():
             await load_catalog(name, loader, require_nonempty=is_production())
 
     # Determine session type: new player (creation) vs returning
