@@ -334,7 +334,8 @@ async def main() -> None:
     if is_production():
         await production_preflight("worker")
     else:
-        await db.get_pool()
+        pool = await db.get_pool()
+        await pool.fetchval("SELECT public.admit_content_release()")
         logger.info("Database connection established")
         await load_catalogs("worker")
 

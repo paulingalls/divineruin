@@ -258,6 +258,7 @@ export async function handleRequest(req: Request, ip: string): Promise<Response>
 
 export async function startServer() {
   await validateMediaDir();
+  await sql`SELECT public.admit_content_release()`;
   // Spell-backed abilities parse against the spell catalog.
   await loadLocations();
   await loadSpells();

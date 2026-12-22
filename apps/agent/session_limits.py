@@ -7,13 +7,13 @@ import logging
 import time
 from typing import TYPE_CHECKING
 
+from session_cap import SESSION_CAP_SECONDS
 from session_end import ensure_session_end
 from speech_delivery import deliver_speech
 
 if TYPE_CHECKING:
     from livekit.agents import AgentSession
 
-SESSION_CAP_SECONDS = 3600
 STEER_SECONDS = 3300
 IDLE_CHECK_IN_SECONDS = 300
 IDLE_END_SECONDS = 600

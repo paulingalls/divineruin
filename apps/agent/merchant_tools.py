@@ -126,10 +126,23 @@ async def merchant_visit(
             visit_feature = None
             if cart is not None:
                 saved = require_visit_feature(merchant.state)
-                stock_pool = traveling_merchant.cart_pool(pool, cart.exotics, saved)
                 item_id = saved["item_id"]
-                name = await conn.fetchval("SELECT data->>'name' FROM items WHERE id = $1", item_id)
-                visit_feature = saved, parse_str(name, f"items[{item_id}].name")
+                names = await conn.fetchrow(
+                    """
+                    SELECT live.data->>'name' AS live_name, items.data->>'name' AS pinned_name
+                    FROM public.items AS live LEFT JOIN items USING (id) WHERE live.id = $1
+                    """,
+                    item_id,
+                )
+                if names is None:
+                    raise ValueError(f"Untracked inventory item {item_id!r} for pool {pool['id']}")
+                parse_str(names["live_name"], f"public.items[{item_id}].name")
+                pinned_name = names["pinned_name"]
+                stock_pool = traveling_merchant.cart_pool(
+                    pool, cart.exotics, saved if pinned_name is not None else None
+                )
+                if pinned_name is not None:
+                    visit_feature = saved, parse_str(pinned_name, f"items[{item_id}].name")
             visit = MerchantVisit(
                 conn,
                 npc,

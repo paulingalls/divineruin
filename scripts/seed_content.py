@@ -14,6 +14,7 @@ import asyncpg
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "apps" / "agent"))
 
+import release_snapshot
 import seed_policy
 from content_check import (
     WORLD_CATALOGS,
@@ -31,6 +32,7 @@ from merchant_stock_reseed import drop_stale_merchant_stock
 from player_projections import stamp_player_projections
 from quest_stage_reseed import (
     PassedStageEdit,
+    live_quest_refusals,
     lock_quest_progress,
     passed_stage_edits,
     quest_stage_refusal,
@@ -148,6 +150,8 @@ async def seed_refusals(
             refusals.append(refusal)
     if refusal := quest_stage_refusal(edits):
         refusals.append(refusal)
+    quests = dict(seed_policy.catalog_rows(snapshot, "quests.json", "quests"))
+    refusals.extend(await live_quest_refusals(conn, quests))
     return refusals
 
 
@@ -295,6 +299,7 @@ async def main() -> None:
 
     try:
         async with conn.transaction():
+            await conn.execute("SELECT public.content_release_gate(true)")
             print("Seeding content...")
             try:
                 counts = await seed(conn, production=production, snapshot=snapshot)
@@ -324,16 +329,12 @@ async def main() -> None:
             except ContentSchemaError as error:
                 print(f"Validation FAILED: {error}")
                 sys.exit(1)
-            await conn.execute(
-                "INSERT INTO content_releases (version, hash, applied_by) VALUES ($1, $2, $3)",
-                release.version,
-                release.hash,
-                operator,
-            )
+            await release_snapshot.record(conn, release, operator)
         if production:
             from seed_catalogs import invalidate_content_cache
 
             await invalidate_content_cache()
+        await release_snapshot.retire_superseded(conn)
         total = sum(counts.values())
         print(f"\nDone: {total} entities seeded to {target}, all validations passed.")
     finally:

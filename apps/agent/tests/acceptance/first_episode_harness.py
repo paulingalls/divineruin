@@ -39,6 +39,7 @@ import db
 import db_queries
 import event_types as E
 from session_data import SessionData
+from session_versions import latest_content_release
 
 
 class EpisodeStream(llm.LLMStream):
@@ -108,6 +109,11 @@ class EpisodeModel(ScenarioModel):
         return EpisodeStream(
             self, no_tools=tool_choice == "none", chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options
         )
+
+
+async def close_setup_clients() -> None:
+    if db.pinned_content_release() is None and await latest_content_release(await db.get_pool()) is not None:
+        await db.close_all()
 
 
 async def until(predicate, describe: Callable[[], str] | None = None):
@@ -263,13 +269,11 @@ async def episode(
     run.model.fragment_narration = fragment_narration
     if player_id is not None:
         run.player_id = player_id
-    # The acceptance fixture opens a new event loop per case; initialize before
-    # dm_session starts concurrent readers of the process-scoped pool.
-    await db.get_pool()
     if player_id is None:
         assert await db_queries.get_player(run.player_id) is None
     if prepare is not None:
         await prepare(run.player_id)
+    await close_setup_clients()
     if reload_companions:
         from companion_profiles import set_companion_profiles
 

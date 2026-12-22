@@ -11,7 +11,7 @@ from types import TracebackType
 from unittest.mock import patch
 
 from acceptance._livekit_client import aclose_room, connect_room, mint_access_token
-from acceptance.first_episode_harness import Episode
+from acceptance.first_episode_harness import Episode, close_setup_clients
 from acceptance.multiplayer_voice.test_guest_leaves import ToneTTS
 from livekit import api
 from livekit.agents.ipc.channel import arecv_message, asend_message, send_message
@@ -55,6 +55,7 @@ class Job:
         self.player = await connect_room(server["ws_url"], token(self.player_id))
         if self.prepare_player is not None:
             await self.prepare_player(self)
+        await close_setup_clients()
 
         async def entry(ctx):
             try:

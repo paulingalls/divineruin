@@ -16,7 +16,6 @@ PK_COLUMN = {
 }
 
 MUTABLE_SEED_TABLES = frozenset({"players", "npc_state", "player_map_progress"})
-GATHERING_STATE_KEYS = ("quantity", "discovered")
 
 OBSOLETE_SEED_IDS = {"inventory_pools": ("market_general", "grimjaw_weapons", "millhaven_supplies")}
 REPLACE_SEED_TABLES = frozenset({"action_sounds", "combat_sounds", "regions", "cultures", "voice_registry"})
@@ -36,6 +35,8 @@ def catalog_insert_only(table: str, production: bool) -> bool:
 
 def catalog_update_data(table: str, production: bool, stored: str, incoming: str) -> str:
     if production and table == "gathering_nodes":
+        from gathering_state_fields import GATHERING_STATE_KEYS
+
         state = ", ".join(f"'{key}', {stored}->'{key}'" for key in GATHERING_STATE_KEYS)
         return f"{incoming} || jsonb_build_object({state})"
     return incoming

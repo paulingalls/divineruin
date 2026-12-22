@@ -63,11 +63,13 @@ test("real requests retain Bun's response and report abandoned errors privately 
     const fail = () => { const e = new Error(${JSON.stringify(secret)}); e.stack += "\\n    at leak (https://user:private-key@example.com/file.ts:1:2)"; throw e; };
     mock.module("./apps/server/src/health.ts", () => ({handleHealth: () => { healthCalls++; if (healthCalls === 2) throw 'untrusted speech'; if (healthCalls === 3) {const e=new Error(${JSON.stringify(secret)});e.stack=${JSON.stringify(secret)};throw e;} return fail(); }}));
     mock.module("./apps/server/src/auth.ts", () => ({requireAuth: async () => ({playerId: "synthetic"}), handleRequestCode() {}, handleVerifyCode() {}, handleGetMe() {}, signJwt() {}, verifyJwt() {}}));
-    mock.module("./apps/server/src/db.ts", () => ({sql: fail}));
+    let serverStarted = false;
+    mock.module("./apps/server/src/db.ts", () => ({sql: () => serverStarted ? fail() : Promise.resolve([])}));
     mock.module("./apps/server/src/media-dir.ts", () => ({mediaDir: () => "/tmp/synthetic-media", validateMediaDir: async () => {}}));
     for (const [file, names] of Object.entries({locations:["loadLocations"],spells:["loadSpells"],training_state_machine:["loadTrainingActivityTypes"],activity_templates:["loadTrainingPrograms","loadErrandTemplates"],recipes:["loadRecipes"],items:["loadItems"],"materials-catalog":["loadMaterialsCatalog"],archetypes:["loadArchetypes"],abilities:["loadAbilities"],mentor_variants:["loadMentorVariants"],role_archetypes:["loadRoleArchetypes"],milestones:["loadMilestones"],pricing:["loadPricing"]})) { const path="./apps/server/src/"+file+".ts"; const original=await import(path); mock.module(path, () => ({...original,...Object.fromEntries(names.map(n => [n, async () => []]))})); }
     const {startServer} = await import("./apps/server/src/index.ts");
     const server = await startServer();
+    serverStarted = true;
     const baseline = Bun.serve({port:0, hostname:"127.0.0.1",fetch:fail});
     const read = async (url, init) => {const r=await fetch(url, init); return [r.status, r.headers.get("content-type"), await r.text(), Object.fromEntries([...r.headers].filter(([key]) => key !== "date"))];};
     console.log(JSON.stringify({responses:[await read(baseline.url), await read(new URL("/api/health",server.url)), await read(new URL("/missing",server.url)), await read(new URL("/api/god-whispers/test/played",server.url),{method:"POST",headers:{Authorization:${JSON.stringify(secret.split("\n")[0])}}})]}));

@@ -411,7 +411,13 @@ await s.close();
         h.command([*h.compose, "stop", *SERVICES])
         h.bun("""
 const s = new Bun.SQL(process.env.DATABASE_URL);
-await s.unsafe("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
+await s.begin(async (tx) => {
+  const schemas = await tx`SELECT public.content_release_schema(id) AS name FROM public.content_releases`;
+  for (const { name } of schemas) {
+    await tx`DROP SCHEMA IF EXISTS ${tx(name)} CASCADE`;
+  }
+  await tx.unsafe("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
+});
 await s.close();
 """)
         deploy(True)

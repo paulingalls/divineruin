@@ -182,6 +182,17 @@ def content_receipts(h, corpus, *, revised=False):
         )
 
 
+def mutate_catalog_views(h, command):
+    h.bun(
+        "const s = new Bun.SQL(process.env.DATABASE_URL);"
+        "const [latest] = await s`SELECT public.content_release_schema(id) AS schema "
+        "FROM public.content_releases ORDER BY id DESC LIMIT 1`;"
+        "try {"
+        f"  for (const schema of ['public', latest.schema]) await s.unsafe({json.dumps(command)}.replaceAll('@', schema));"
+        "} finally {await s.close();}"
+    )
+
+
 def missing_catalogs(h):
     tables = (
         "creation_offer",
@@ -198,12 +209,9 @@ def missing_catalogs(h):
         ("world_clock", True),
         ("creation_offer", True),
     ]:
-        rename = f"ALTER TABLE {table} RENAME TO smoke_saved_catalog;"
-        replacement = "" if absent else f"CREATE TABLE {table} (LIKE smoke_saved_catalog);"
-        h.bun(
-            "const s = new Bun.SQL(process.env.DATABASE_URL);"
-            f"await s.unsafe({json.dumps(rename + replacement)}); await s.close();"
-        )
+        rename = f"ALTER TABLE @.{table} RENAME TO smoke_saved_catalog;"
+        replacement = "" if absent else f"CREATE TABLE @.{table} (LIKE @.smoke_saved_catalog);"
+        mutate_catalog_views(h, rename + replacement)
         try:
             for service in ("agent",) if absent else ("agent", "worker"):
                 source = (
@@ -234,10 +242,8 @@ def missing_catalogs(h):
                     flush=True,
                 )
         finally:
-            restore = f"DROP TABLE IF EXISTS {table}; ALTER TABLE smoke_saved_catalog RENAME TO {table};"
-            h.bun(
-                f"const s = new Bun.SQL(process.env.DATABASE_URL); await s.unsafe({json.dumps(restore)}); await s.close();"
-            )
+            restore = f"DROP TABLE IF EXISTS @.{table}; ALTER TABLE @.smoke_saved_catalog RENAME TO {table};"
+            mutate_catalog_views(h, restore)
 
 
 def run(h, proxy, image):
@@ -302,6 +308,6 @@ console.log(JSON.stringify(r)); await s.close();""")
     assert h.http(path, {"enabled": False})[0] == 200
     case("worker", "Postgres preflight failed", failure=True)
     assert h.http(path, {"enabled": True})[0] == 200
-    h.bun("const s = new Bun.SQL(process.env.DATABASE_URL); await s`DELETE FROM npcs`; await s.close();")
+    mutate_catalog_views(h, "DELETE FROM @.npcs")
     case("agent", "Content preflight failed: npcs", failure=True)
     case("worker", "Content preflight failed: npcs", failure=True)

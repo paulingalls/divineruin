@@ -144,7 +144,10 @@ async def lock_equipment_stacks(
     rows = await conn.fetch(
         """
         SELECT inv.item_id, inv.stolen_from, inv.data
-        FROM player_inventory inv JOIN items item ON item.id = inv.item_id
+        FROM player_inventory inv
+        JOIN public.items live ON live.id = inv.item_id
+        LEFT JOIN items pinned ON pinned.id = inv.item_id
+        CROSS JOIN LATERAL (SELECT COALESCE(pinned.data, live.data) AS data) item
         WHERE inv.player_id = $1 AND NOT inv.tainted
           AND (inv.item_id = $2 OR (
               item.data->>'type' = $3

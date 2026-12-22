@@ -276,7 +276,10 @@
       "apps/agent/world_row_catalog.py",
       "scripts/loot_validation.py",
       "scripts/seed_content.py",
-      "scripts/seed_policy.py"
+      "scripts/seed_policy.py",
+      "scripts/release_snapshot.py",
+      "apps/agent/session_cap.py",
+      "apps/agent/gathering_state_fields.py"
     ],
     "stack-shared": [
       "scripts/content_check.py",
@@ -291,7 +294,10 @@
       "apps/agent/tests/_db_lifecycle.py",
       "scripts/loot_validation.py",
       "scripts/seed_content.py",
-      "scripts/seed_policy.py"
+      "scripts/seed_policy.py",
+      "scripts/release_snapshot.py",
+      "apps/agent/session_cap.py",
+      "apps/agent/gathering_state_fields.py"
     ],
     "stack": [
       "$stack-shared",

@@ -4,8 +4,9 @@ import asyncio
 import json
 import logging
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from functools import partial
 
 import asyncpg
 import redis.asyncio as aioredis
@@ -15,6 +16,7 @@ from asset_utils import slug_asset_url
 from companion_profiles import get_companion_profile
 from companion_refusal import assigned_companion_id
 from db_transactions import write_transaction
+from release_pin import ReleasePin, take_snapshot
 
 logger = logging.getLogger("divineruin.db")
 
@@ -22,6 +24,7 @@ CACHE_TTL = 300  # 5 minutes
 
 _pool: asyncpg.Pool | None = None
 _pool_lock = asyncio.Lock()
+_release_pin: ReleasePin | None = None
 _redis: aioredis.Redis | None = None
 _redis_lock = asyncio.Lock()
 
@@ -69,21 +72,60 @@ async def _connect_with_retry(*args: object, **kwargs: object) -> asyncpg.Connec
     raise AssertionError("unreachable")
 
 
+def _database_url() -> str:
+    database_url = os.environ.get("DATABASE_URL")
+    if not database_url:
+        raise RuntimeError("DATABASE_URL is not set")
+    return database_url
+
+
+async def _open_pool(database_url: str, schema: str | None = None) -> asyncpg.Pool:
+    settings = {"search_path": f"{schema},public"} if schema is not None else None
+    return await asyncpg.create_pool(
+        database_url,
+        min_size=2,
+        max_size=5,
+        connect=_connect_with_retry,
+        server_settings=settings,
+    )
+
+
+async def pin_content_release(on_failure: Callable[[str], None] | None = None) -> int | None:
+    global _pool, _release_pin
+    async with _pool_lock:
+        if _release_pin is not None:
+            _release_pin.check()
+            return _release_pin.release_id
+        database_url = _database_url()
+        connect = partial(_connect_with_retry, database_url)
+        conn = await connect()
+        try:
+            async with conn.transaction():
+                await conn.execute("SELECT public.content_release_gate(false)")
+                release_id = await conn.fetchval("SELECT public.admit_content_release()")
+                if release_id is None:
+                    return None
+                if _pool is not None:
+                    raise RuntimeError(f"Content release {release_id} must be pinned before opening the database pool")
+                schema = await take_snapshot(conn, release_id)
+            pool = await _open_pool(database_url, schema)
+            _release_pin = ReleasePin(release_id, conn, connect, on_failure)
+            _pool = pool
+            return release_id
+        finally:
+            if _release_pin is None:
+                await conn.close()
+
+
 async def get_pool() -> asyncpg.Pool:
     global _pool
+    if _release_pin is not None:
+        _release_pin.check()
     if _pool is not None:
         return _pool
     async with _pool_lock:
         if _pool is None:
-            database_url = os.environ.get("DATABASE_URL")
-            if not database_url:
-                raise RuntimeError("DATABASE_URL is not set")
-            _pool = await asyncpg.create_pool(
-                database_url,
-                min_size=2,
-                max_size=5,
-                connect=_connect_with_retry,
-            )
+            _pool = await _open_pool(_database_url())
         return _pool
 
 
@@ -104,10 +146,16 @@ async def get_redis() -> aioredis.Redis:
 
 
 async def close_all() -> None:
-    global _pool, _redis
-    if _pool is not None:
-        await _pool.close()
-        _pool = None
+    global _pool, _redis, _release_pin
+    async with _pool_lock:
+        try:
+            if _pool is not None:
+                await _pool.close()
+        finally:
+            _pool = None
+            if _release_pin is not None:
+                pin, _release_pin = _release_pin, None
+                await pin.close()
     if _redis is not None:
         await _redis.aclose()
         _redis = None
@@ -127,8 +175,22 @@ async def transaction() -> AsyncIterator[asyncpg.Connection]:
 DESYNCED_REPLY_LOG = "Redis GET %s answered %r, not a string: discarding the desynced client (pool %r, loop %#x)"
 
 
+def pinned_content_release() -> int | None:
+    if _release_pin is not None:
+        _release_pin.check()
+        return _release_pin.release_id
+    return None
+
+
+def content_cache_key(key: str) -> str:
+    prefix = os.environ.get("CONTENT_CACHE_PREFIX", "")
+    if (release_id := pinned_content_release()) is not None:
+        prefix += f"r{release_id}:"
+    return prefix + key
+
+
 async def _cache_get(key: str) -> str | None:
-    key = os.environ.get("CONTENT_CACHE_PREFIX", "") + key
+    key = content_cache_key(key)
     try:
         r = await get_redis()
         value = await r.get(key)
@@ -160,7 +222,7 @@ async def _discard_desynced_redis(r: aioredis.Redis, key: str, reply: object) ->
 
 
 async def _cache_set(key: str, value: str) -> None:
-    key = os.environ.get("CONTENT_CACHE_PREFIX", "") + key
+    key = content_cache_key(key)
     try:
         r = await get_redis()
         await r.set(key, value, ex=CACHE_TTL)
