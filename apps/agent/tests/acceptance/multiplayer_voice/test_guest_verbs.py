@@ -269,7 +269,6 @@ async def test_guest_verbs_reach_persisted_party_rows(
                 "SELECT data FROM player_quests WHERE player_id = $1 AND quest_id = 'fixture_lamp_rounds'", player_id
             )
             assert json.loads(quest)["status"] == "completed"
-            assert json.loads(quest)["status"] == "completed"
             assert (await _player(pool, player_id))["xp"] == before_player["xp"] + 150
 
         enemy = CombatParticipant(
