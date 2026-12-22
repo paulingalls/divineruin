@@ -52,12 +52,13 @@ export async function launch(overrides: Record<string, string | undefined> = {})
       headers: Record<string, string> = {},
       body?: unknown,
       method?: string,
+      deadline = 10000,
     ) =>
       fetch(new URL(path, url), {
         method: method ?? (body ? "POST" : "GET"),
         headers: { "Content-Type": "application/json", ...headers },
         body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(deadline),
       }),
     async stop() {
       proc.kill();
