@@ -20,6 +20,7 @@ from world_schema import row_errors
     [
         "creature",
         "world_clock",
+        "zero_season",
         "creature_condition",
         "seed_unregistered_rejection",
         "check_unregistered_rejection",
@@ -133,6 +134,14 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
             del rook[kind]
             expected = f"companions.json: fixture_rook: /{kind}: required property is missing"
         path.write_text(json.dumps(rows))
+        assert importlib.import_module("content_check").main() == 1
+        assert expected in capsys.readouterr().out
+    elif kind == "zero_season":
+        path = pack / "world_clock.json"
+        clock = json.loads(path.read_text())
+        clock["season_length_days"] = 0
+        path.write_text(json.dumps(clock))
+        expected = "world_clock.json: world_clock: /season_length_days:"
         assert importlib.import_module("content_check").main() == 1
         assert expected in capsys.readouterr().out
     elif kind == "world_clock":

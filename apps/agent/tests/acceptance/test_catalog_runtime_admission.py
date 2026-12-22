@@ -70,6 +70,7 @@ from world_schema import ContentSchemaError
         ("world_clock", "world_clock", -1, "/day_start_hour", None),
         ("world_clock", "world_clock", 24, "/day_start_hour", None),
         ("world_clock", "world_clock", 0, "/day_length_hours", None),
+        ("world_clock", "world_clock", 0, "/season_length_days", None),
         ("world_clock", "world_clock", "48", "/day_length_hours", None),
         ("world_clock", "world_clock", 5, "/periods/dawn", None),
         ("world_clock", "world_clock", MISSING, "/periods/night", None),

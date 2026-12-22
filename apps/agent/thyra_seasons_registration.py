@@ -10,15 +10,15 @@ from ability_roll_registry import DamageBonus
 if TYPE_CHECKING:
     from asyncpg import Connection, Pool
 
-    from world_season import Season
+    from aethos_clock import Season
 
 
 async def _load(player: dict | None, *, conn: Connection | Pool | None, skill: str | None) -> Season | None:
     import thyra_seasons
 
     if skill is None:
-        return await thyra_seasons.season_for(player, conn=conn)
-    return await thyra_seasons.skill_season(player, skill, conn=conn)
+        return thyra_seasons.season_for(player)
+    return thyra_seasons.skill_season(player, skill)
 
 
 def _accepts_damage(damage_type: str | None) -> bool:

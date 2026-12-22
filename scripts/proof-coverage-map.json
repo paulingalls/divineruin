@@ -303482,21 +303482,6 @@
       "agent-acceptance:test_zhael_promised_hour_transitions"
     ]
   },
-  "apps/agent/world_season.py": {
-    "<defined-functions>": [
-      "current_season"
-    ],
-    "current_season": [
-      "agent-acceptance:test_m83_patrons_playable_capstone",
-      "agent-acceptance:test_nythera_vessel",
-      "agent-acceptance:test_orenthel_guardian_ward",
-      "agent-acceptance:test_skill_check_context",
-      "agent-acceptance:test_valdris_justice_at_stake_guards",
-      "agent-acceptance:test_valdris_oath_breach",
-      "agent-acceptance:test_valdris_party_yield_guards",
-      "agent-acceptance:test_zhael_promised_hour_transitions"
-    ]
-  },
   "apps/agent/zhael_fate.py": {
     "<defined-functions>": [
       "_activate_lucky",

@@ -1,12 +1,13 @@
 """Seasonal Attunement through each registered skill roll route."""
 
 import json
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager
 from copy import deepcopy
 from unittest.mock import patch
 
 import pytest
+from _season_clock import season_clock
 from _zhael_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy
 from acceptance._catalog_cutover_helpers import started as started
@@ -44,15 +45,9 @@ FAVOR = {"patron": "thyra", "level": 0, "max": 100}
 
 
 @pytest.fixture(autouse=True)
-async def autumn(reset_db_pool: str) -> AsyncIterator[None]:
-    pool = await db.get_pool()
-    previous = await pool.fetchval("SELECT data FROM world_flags WHERE flag_name='season'")
-    assert previous is not None
-    await pool.execute("""UPDATE world_flags SET data='{"value":"autumn"}' WHERE flag_name='season'""")
-    try:
+def autumn(reset_db_pool: str) -> Iterator[None]:
+    with season_clock("autumn"):
         yield
-    finally:
-        await pool.execute("UPDATE world_flags SET data=$1::jsonb WHERE flag_name='season'", previous)
 
 
 @pytest.fixture

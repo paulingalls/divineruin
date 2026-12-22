@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from _item_heal_fixtures import ItemHealWalk
+from _season_clock import season_clock
 from _spell_heal_fixtures import LOCATION, MASS, WOUNDS
 from acceptance.seeds import seed_known_spells
 from test_dawns_resilience import ORENTHEL, assert_hp
@@ -151,7 +152,7 @@ async def thyra_mass(walk: ItemHealWalk, combat: bool) -> None:
         await walk.fight()
     with (
         patch("db_content_queries.get_location_terrain", AsyncMock(return_value="forest")),
-        patch("world_season.current_season", AsyncMock(return_value="spring")),
+        season_clock("spring"),
         rolls(**{"2d8": 5, "1d4": 2}) as roll,
     ):
         if combat:
