@@ -58,7 +58,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - World epoch constant (the wall-clock instant that is Day 1, 00:00 Aethos time) stored in the seeded `world_clock` row, never recomputed
 - `location_for_schedule(schedule, instant) -> location_id | None` evaluates NPC schedules on the Aethos dial. A location is open when its id matches the result. M11.3 first uses the result to update live state.
 - Period boundary table (dawn 06:00, morning 08:00, afternoon 12:00, dusk 16:00, night 18:00)
-- Publish clock-derived values from the agent for mobile display
+- The agent publishes the clock-derived period in session snapshots and arrivals for mobile display.
 
 **Acceptance criteria:**
 - [ ] `game_time` is bijective with wall-clock time at whole-millisecond precision using the seeded calendar

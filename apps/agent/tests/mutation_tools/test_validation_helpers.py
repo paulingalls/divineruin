@@ -15,24 +15,12 @@ from tool_support import _cap_str, _resolve_ambient_sounds
 
 
 class TestResolveAmbientSounds:
-    def test_daytime_returns_ambient_sounds(self):
-        loc = {"ambient_sounds": "market_bustle", "ambient_sounds_night": "harbor_quiet"}
-        assert _resolve_ambient_sounds(loc, "evening") == "market_bustle"
-
-    def test_night_returns_night_variant(self):
-        loc = {"ambient_sounds": "market_bustle", "ambient_sounds_night": "harbor_quiet"}
-        assert _resolve_ambient_sounds(loc, "night") == "harbor_quiet"
-
-    def test_night_without_night_field_falls_back(self):
-        loc = {"ambient_sounds": "market_bustle"}
-        assert _resolve_ambient_sounds(loc, "night") == "market_bustle"
-
     def test_missing_ambient_sounds_returns_empty(self):
         loc = {"name": "Some Place"}
-        assert _resolve_ambient_sounds(loc, "evening") == ""
+        assert _resolve_ambient_sounds(loc, "morning") == ""
 
     def test_none_location_returns_empty(self):
-        assert _resolve_ambient_sounds(None, "evening") == ""
+        assert _resolve_ambient_sounds(None, "morning") == ""
 
     def test_empty_night_variant_falls_back(self):
         loc = {"ambient_sounds": "market_bustle", "ambient_sounds_night": ""}

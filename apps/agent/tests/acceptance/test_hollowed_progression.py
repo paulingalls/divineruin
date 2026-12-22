@@ -27,7 +27,7 @@ async def patch_player(walk: RestWalk, player_id: str, **fields: object) -> None
     )
 
 
-def test_long_rest_progression_reaches_current_gameplay_agent(harness: SimpleNamespace) -> None:
+def test_long_rest_progression_reaches_current_gameplay_agent(harness: SimpleNamespace, set_aethos_clock) -> None:
     async def check() -> None:
         walk = await RestWalk().setup(
             harness,
@@ -137,8 +137,8 @@ def test_long_rest_progression_reaches_current_gameplay_agent(harness: SimpleNam
             await rebuild({host: second, guest: first})
             await rest("long", [transition(host, 2, 3), transition(guest, 3, 3)], drained, guest_wisdom=11)
             await rebuild({host: second, guest: first})
-            walk.sd.world_time = "evening"
-            assert "evening" in await rebuild({host: second, guest: first})
+            set_aethos_clock(16)
+            assert "dusk" in await rebuild({host: second, guest: first})
 
             await patch_player(walk, guest, location_id="fixture_outer_quay")
             await rebuild({host: second})

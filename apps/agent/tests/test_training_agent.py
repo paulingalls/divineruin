@@ -95,8 +95,10 @@ class TestMovePlayerActivityHandoff:
         assert isinstance(result[0], DispatchAgent)
 
     @pytest.mark.asyncio
-    async def test_out_of_training_location_returns_region_agent(self):
-        mock_db, mock_mutations, mock_queries, mock_content = _move_mocks(_TRAINING_LOC, _CITY_LOC)
+    async def test_out_of_training_location_returns_region_agent(self, set_aethos_clock):
+        set_aethos_clock(21)
+        guild = {**_CITY_LOC, "conditions": {"time_night": {"atmosphere": "subdued"}}}
+        mock_db, mock_mutations, mock_queries, mock_content = _move_mocks(_TRAINING_LOC, guild)
         ctx = _make_context("accord_training_hall", current_agent=MagicMock(spec=DispatchAgent))
         with patch("movement_tools.publish_game_event", new_callable=AsyncMock):
             result = await _move_player_impl(
@@ -112,6 +114,10 @@ class TestMovePlayerActivityHandoff:
         assert isinstance(result, tuple), "leaving a training location should hand back"
         assert isinstance(result[0], ExplorationAgent)
         assert result[0]._agent_type == "city"
+        assert any(
+            "The atmosphere is subdued." in (getattr(item, "text_content", None) or "")
+            for item in result[0].chat_ctx.items
+        )
 
     @pytest.mark.asyncio
     async def test_out_of_training_across_region_returns_region_agent(self):

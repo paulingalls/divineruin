@@ -67,9 +67,7 @@ async def _warm(location: dict) -> str:
     """Assemble the warm layer for one pre-fetched Stage — no NPCs, no quests, so no DB."""
     from warm_prompts import build_warm_layer
 
-    return await build_warm_layer(
-        location["id"], _PLAYER_ID, "evening", location=dict(location), npcs_raw=[], quests=[]
-    )
+    return await build_warm_layer(location["id"], _PLAYER_ID, "dusk", location=dict(location), npcs_raw=[], quests=[])
 
 
 # --- AC1: region register sourced from the Stage (pure) ---------------------------------

@@ -808,6 +808,10 @@
     "links": ["node_modules", ".env", "apps/agent/.venv"],
     "inputs": [
       "$mobile-wire-db",
+      {
+        "imports-of": "apps/agent/tests/wire_event_refusals.py",
+        "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
+      },
       "packages/shared/fixtures/event_wire.json",
       {
         "imports-of": "apps/agent/choir_capstone_probe.py",

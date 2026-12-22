@@ -84,7 +84,6 @@ class SessionData:
         compare=False,
     )
     event_bus: EventBus = field(default_factory=EventBus)
-    world_time: str = "evening"
     combat_state: CombatState | None = None
     # HUD MIRROR of the location-scoped Veil Ward (M24 story-004): the dict read_active_ward last
     # returned for this session's location, or None. Refreshed at hydration, on tool raise/dismiss,

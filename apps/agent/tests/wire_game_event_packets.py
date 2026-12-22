@@ -63,7 +63,7 @@ async def capture_events() -> tuple[list[str], str, dict[str, str]]:
             "atmosphere": "",
             "region": "",
             "ambient_sounds": "",
-            "time_of_day": "",
+            "time_of_day": "dusk",
             "connections": [],
             "tags": [],
             "map_locations": [],

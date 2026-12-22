@@ -206,13 +206,11 @@ async def run_creation(ctx, failure=None):
         if failure == "companion":
             raise RuntimeError("companion failed")
 
-    async def payload(player_id: str, *, world_time: str):
+    async def payload(player_id: str):
         log.append("payload")
         if failure == "payload":
             raise RuntimeError("payload failed")
-        snapshot = session_init_hydration(player_id, name="Aric")
-        snapshot["world_state"]["time"] = world_time
-        return snapshot
+        return session_init_hydration(player_id, name="Aric")
 
     original_publish = ctx.userdata.room.local_participant.publish_data
 

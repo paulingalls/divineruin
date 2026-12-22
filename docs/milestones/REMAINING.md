@@ -92,11 +92,10 @@ can Riposte in a separate reaction window for that strike.
   that source. Crafted permanent anchors retain `artificer` provenance.
 - **Node respawn:** `compute_node_respawn` has no production call site in the
   scoped inventory. Its definition and a persistence docstring are present.
-- **World time:** constructing `SessionData` yields `world_time="evening"`;
-  the production inventory finds no assignment advancing it. Existing scene
-  tests exercise supplied day/night values. Time-conditioned scene and ambient
-  consumers exist; a running world clock and complete Layer-1 behavior are
-  **unverified**, not established by those consumer tests.
+- **World time:** session start, reconnect and arrival read the Aethos clock.
+  The published period, description, atmosphere and ambience use the same
+  reading for each snapshot or arrival. Layer-1 scheduling and boundary event
+  delivery remain under [M11.3](11_world_loop.md#milestone-113--layer-1-time-driven-deterministic-state).
 - **Redis is used:** `db.py` cache read/write paths call `get_redis`; the real
   Valkey acceptance read passed.
 - **Events:** the inventory finds a `world_events_log` read in `world_news.py`,

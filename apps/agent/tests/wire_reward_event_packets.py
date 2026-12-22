@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 from _paid_tests import install_paid_call_guard
 from acceptance.loot_harness import LootHarness
 from acceptance.merchant_harness import EBB, EXCHANGE, fund_merchant, merchant_session, stock
+from aethos_clock_fixture import fixed_clock
 from catalog_fixtures import install_session_catalogs, install_test_catalogs
 from livekit.agents import Agent, AgentSession
 from sample_fixtures import make_mock_room
@@ -240,7 +241,6 @@ async def legacy_item() -> str:
 
 async def main() -> None:
     install_paid_call_guard()
-    install_session_catalogs()
     install_test_catalogs()
     try:
         print(
@@ -251,4 +251,6 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    install_session_catalogs()
+    with fixed_clock():
+        asyncio.run(main())

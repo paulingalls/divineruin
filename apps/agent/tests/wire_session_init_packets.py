@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from _paid_tests import install_paid_call_guard
 from acceptance.seeds import seed_player
+from aethos_clock_fixture import fixed_clock
 from catalog_fixtures import install_session_catalogs, install_test_catalogs
 from livekit.agents import RunContext
 from pack_files import town_location
@@ -60,9 +61,12 @@ async def seeded_session_inits() -> AsyncIterator[dict[str, dict]]:
         await db_mutations.add_inventory_item(caster, "shortsword_basic", 1, tainted=False)
         await db_mutations.upsert_map_progress(caster, location, [])
         await db_mutations.set_player_quest(caster, "fixture_bell", {"current_stage": 0})
+        with fixed_clock(21):
+            night = await get_session_init_payload(caster)
         yield {
-            "caster": await get_session_init_payload(caster, world_time="evening"),
-            "wanderer": await get_session_init_payload(wanderer, world_time="morning"),
+            "night": night,
+            "caster": await get_session_init_payload(caster),
+            "wanderer": await get_session_init_payload(wanderer),
         }
     finally:
         await pool.execute("DELETE FROM players WHERE player_id = ANY($1::text[])", [caster, wanderer])
@@ -87,16 +91,21 @@ async def main() -> None:
     install_session_catalogs()
     install_test_catalogs()
     try:
-        async with seeded_session_inits() as payloads:
-            caster = payloads["caster"]["character"]
-            packets = {
-                **payloads,
-                "native": session_init_hydration("native-replay"),
-                "choir": await choir_session_init(caster["player_id"]),
-            }
-            print(json.dumps({case: await capture(payload) for case, payload in packets.items()}))
+        with fixed_clock():
+            await capture_session_packets()
     finally:
         await db.close_all()
+
+
+async def capture_session_packets() -> None:
+    async with seeded_session_inits() as payloads:
+        caster = payloads["caster"]["character"]
+        packets = {
+            **payloads,
+            "native": session_init_hydration("native-replay"),
+            "choir": await choir_session_init(caster["player_id"]),
+        }
+        print(json.dumps({case: await capture(payload) for case, payload in packets.items()}))
 
 
 if __name__ == "__main__":

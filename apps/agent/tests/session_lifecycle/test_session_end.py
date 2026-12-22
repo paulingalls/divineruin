@@ -45,7 +45,7 @@ def _quiet_session(*, real_background: bool):
         patch(
             "exploration_agent.db_session_queries.get_session_init_payload",
             new_callable=AsyncMock,
-            side_effect=lambda player_id, *, world_time: session_init_hydration(player_id),
+            side_effect=session_init_hydration,
         ),
         patch("session_summary._call_llm_summary", new_callable=AsyncMock, return_value=None) as mock_llm,
         patch("db_activity_queries.get_session_story_moments", new_callable=AsyncMock, return_value=[]),

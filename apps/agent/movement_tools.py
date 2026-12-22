@@ -7,6 +7,7 @@ from collections.abc import Mapping, Sequence
 from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
 
+import aethos_clock
 import db
 import db_content_queries
 import db_mutations
@@ -26,7 +27,7 @@ from player_rows import lock_players
 from region_types import REGION_CITY
 from session_data import SessionData
 from session_map import map_locations
-from tool_support import _resolve_ambient_sounds, _validate_id
+from tool_support import _validate_id, location_for_period
 from veil_ward_events import veil_ward_payload
 
 logger = logging.getLogger("divineruin.tools")
@@ -111,6 +112,7 @@ async def apply_arrival(
     mutations=db_mutations,
     travel_mutations=db_mutations_travel,
     check_departure: bool = False,
+    period: str | None = None,
 ) -> str:
     """Apply party arrival at `destination_id`: persist location, map progress and travel state atomically,
     emit LOCATION_CHANGED + corruption tracking, sync session location/corruption, and record the
@@ -131,6 +133,7 @@ async def apply_arrival(
             previous_location_id,
             member_ids,
             conn=conn,
+            period=period,
             content=content,
             queries=queries,
             db_mod=db_mod,
@@ -150,6 +153,7 @@ async def write_arrival(
     member_ids: tuple[str, ...],
     *,
     conn,
+    period: str | None = None,
     content=db_content_queries,
     queries=db_queries,
     db_mod=db,
@@ -158,6 +162,9 @@ async def write_arrival(
 ):
     if destination_location is None:
         raise ToolError(f"Destination '{destination_id}' not found.")
+    if period is None:
+        period = aethos_clock.period(aethos_clock.now())
+    presentation = location_for_period(destination_location, period)
     new_corruption = destination_location["corruption_level"]
     positions = map_locations(await content.get_all_locations(conn=conn))
     destination_exits = destination_location.get("exits", {})
@@ -205,13 +212,13 @@ async def write_arrival(
                 "previous_location": previous_location_id,
                 "new_location": destination_id,
                 "location_name": destination_location.get("name", destination_id),
-                "atmosphere": destination_location.get("atmosphere", ""),
+                "atmosphere": presentation.get("atmosphere", ""),
                 "region": destination_location.get("region", ""),
                 "connections": exit_connections,
-                "ambient_sounds": _resolve_ambient_sounds(destination_location, session.world_time),
+                "ambient_sounds": presentation["ambient_sounds"],
                 "tags": destination_location.get("tags", []),
                 "map_locations": list(positions.values()),
-                "time_of_day": session.world_time,
+                "time_of_day": period,
             },
         )
     )
@@ -345,6 +352,7 @@ async def _move_player_locked(
     warning = await party_level_warning(destination_location, session.party.member_ids, queries=queries)
 
     # Shared arrival side-effects (location + map progress + LOCATION_CHANGED + corruption + visit).
+    period = aethos_clock.period(aethos_clock.now())
     previous_location_id = await apply_arrival(
         session,
         destination_id,
@@ -354,6 +362,7 @@ async def _move_player_locked(
         mutations=mutations,
         travel_mutations=travel_mutations,
         check_departure=True,
+        period=period,
         content=content,
     )
     quest_updates = await quest_progress.advance_on_arrival(
@@ -375,6 +384,7 @@ async def _move_player_locked(
         destination_id,
         session,
         location=destination_location,
+        period=period,
         content=content,
         queries=queries,
         relationship_queries=relationship_queries,
@@ -424,7 +434,7 @@ def arrival_result(
         from gameplay_agent import create_gameplay_agent
 
         dest_name = destination_location.get("name", destination_id) if destination_location else destination_id
-        atmosphere = destination_location.get("atmosphere", "") if destination_location else ""
+        atmosphere = result["location"].get("atmosphere", "")
 
         if dest_is_training:
             parts = [f"The player has entered the training hall at {dest_name}."]

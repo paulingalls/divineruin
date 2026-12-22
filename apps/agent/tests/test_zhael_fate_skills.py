@@ -176,13 +176,14 @@ async def test_ally_discovery_waits_before_granting_and_advances_primary_quest(w
 
 
 @pytest.mark.parametrize("kept_face", [20, 1, None], ids=["arrival", "lost", "established-road"])
-async def test_ally_navigation_waits_before_party_writes(world, party, travel_quest, kept_face):
+async def test_ally_navigation_waits_before_party_writes(world, party, travel_quest, kept_face, set_aethos_clock):
     call, agent = party
     host, guest = world.ids
     session = world.ctx.userdata
     original_players = [await row(world, i) for i in range(2)]
     location = DESTINATION if kept_face else "greyvale_south_road"
     hours = 4 if kept_face != 1 else 12
+    set_aethos_clock(10 if kept_face else 21)
     with world.rolls({20: [21 - kept_face, kept_face] if kept_face else [], 4: [1] if kept_face else []}):
         result = await call(
             1,
@@ -198,6 +199,7 @@ async def test_ally_navigation_waits_before_party_writes(world, party, travel_qu
             assert session.location_id == ORIGIN
             assert not event_types(session)
             assert await quest_stage(host, travel_quest) == 0
+            set_aethos_clock(21)
             result = await keep(call, result["fate_offer"])
         else:
             assert "fate_offer" not in result
@@ -219,7 +221,8 @@ async def test_ally_navigation_waits_before_party_writes(world, party, travel_qu
         )
         assert ("inspired" in {c["type"] for c in player["conditions"]}) == (i == 0 or kept_face is None)
         assert [c["stacks"] for c in player["conditions"] if c["type"] == "exhausted"] == ([] if arrived else [1])
-    assert event_types(session).count("location_changed") == int(arrived)
+    arrivals = [packet for packet in published_payloads(session.room) if packet["type"] == "location_changed"]
+    assert [packet["time_of_day"] for packet in arrivals] == (["night"] if arrived else [])
     navigation = [e for e in published_payloads(session.room) if e.get("roll_type") == "navigation_check"]
     assert [event["skill"] for event in navigation] == ([] if kept_face is None else ["survival"])
     if kept_face is not None:

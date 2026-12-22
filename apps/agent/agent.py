@@ -328,8 +328,6 @@ async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
                     "Do NOT tell the player you are looking anything up or setting a scene. "
                     "Do NOT use meta-language like 'setting the scene' or 'let me describe'. "
                     "Just BE the narrator — start directly with what the player experiences. "
-                    "The player steps into the market square of the Accord of Tides. It's evening. "
-                    "The market is winding down — vendors packing stalls, the smell of salt and fried fish. "
                     f"Describe the atmosphere with one vivid sensory detail.{favor_instruction} "
                     "End with something that invites the player to look around or explore."
                 ),

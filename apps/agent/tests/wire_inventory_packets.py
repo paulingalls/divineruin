@@ -10,6 +10,7 @@ import httpx
 from _paid_tests import install_paid_call_guard
 from acceptance._server import mint_server_jwt, start_server
 from acceptance.seeds import seed_player
+from aethos_clock_fixture import fixed_clock
 from catalog_fixtures import install_session_catalogs
 from pack_files import town_location
 from sample_fixtures import make_mock_room
@@ -29,7 +30,6 @@ from session_data import SessionData
 
 async def main() -> None:
     install_paid_call_guard()
-    install_session_catalogs()
     pool = await db.get_pool()
     owner = f"wire-inventory-{uuid4()}"
     location = town_location()
@@ -65,7 +65,7 @@ async def main() -> None:
         snapshot = await get_inventory_snapshot(owner)
         await publish_inventory(session, owner)
         update = publish.await_args.args[0].decode()
-        initial = await get_session_init_payload(owner, world_time="morning")
+        initial = await get_session_init_payload(owner)
         await publish_game_event(room, E.SESSION_INIT, initial, destination_identities=[owner])
         hydration = publish.await_args.args[0].decode()
         with contextmanager(start_server)(os.environ["DATABASE_URL"]) as server:
@@ -94,4 +94,6 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    install_session_catalogs()
+    with fixed_clock():
+        asyncio.run(main())
