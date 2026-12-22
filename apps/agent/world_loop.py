@@ -165,6 +165,7 @@ async def run_world_loop(
         else:
             try:
                 if await _acquire(conn, stop):
+                    _log("loop_running", jobs=[job.name for job in jobs])
                     await _run_locked(conn, jobs, stop, clock, failures)
                 return
             except Exception as exc:

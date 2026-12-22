@@ -8,7 +8,7 @@ import subprocess
 import time
 
 from content_release import build
-from deploy_smoke_agent import content_receipts, image_checks
+from deploy_smoke_agent import WORLD_RUNNING, content_receipts, image_checks, world_receipt
 from deploy_smoke_images import image_sources
 from deploy_smoke_server import fixture
 from game_pack import pack_file
@@ -16,7 +16,7 @@ from game_pack import pack_file
 PACK_MOUNT = "/review/game-pack"
 REVIEW_LOCATION = "Deployment smoke pack location"
 
-SERVICES = ("server", "agent", "worker")
+SERVICES = ("server", "agent", "worker", "world")
 
 
 def revise_unbound(row):
@@ -273,7 +273,7 @@ await s.close();
         locations_path.write_text(valid_locations)
         job, _ = deploy(True)
         state = serving()
-        assert set(state) == set(SERVICES)
+        assert set(state) == set(SERVICES), (set(state), set(SERVICES))
         recorded = all_events()
         starts = [
             e
@@ -282,7 +282,7 @@ await s.close();
         ]
         assert {e["Actor"]["Attributes"]["com.docker.compose.service"] for e in starts} == set(SERVICES)
         assert all(e["timeNano"] > job["timeNano"] for e in starts), "serving started before migration completed"
-        print("successful migrate die precedes all three serving starts", flush=True)
+        print("successful migrate die precedes all serving starts", flush=True)
         h.ready(url)
         h.health(url)
         image_sources(h, state["server"][1])
@@ -290,11 +290,14 @@ await s.close();
         for service, marker in (
             ("agent", "failed to connect to livekit"),
             ("worker", "Polling pass complete"),
+            ("world", WORLD_RUNNING),
         ):
             for _ in range(240):
                 output = h.command(["docker", "logs", state[service][0]], capture=True, merged=True)
                 if marker in output:
                     assert "Preflight resources closed; preflight complete" in output
+                    if service == "world":
+                        world_receipt(output)
                     break
                 time.sleep(0.5)
             else:
@@ -303,6 +306,7 @@ await s.close();
         assert any(entry["row"]["data"]["name"] == REVIEW_LOCATION for entry in baseline["locations"])
         print(f"alternate pack persisted location: {REVIEW_LOCATION}", flush=True)
         agent_image = state["agent"][1]
+        assert state["world"][1] == agent_image
         agent_uid = h.command(
             ["docker", "run", "--rm", "--entrypoint", "id", agent_image, "-u"],
             capture=True,
@@ -349,7 +353,7 @@ await s.close();
         )
         assert h.inspect(h.project + "-migrate")["Id"] == migrate_image
         changed = {
-            service: h.inspect(h.project + "-" + ("agent" if service == "worker" else service))["Id"]
+            service: h.inspect(h.project + "-" + ("agent" if service in ("worker", "world") else service))["Id"]
             for service in SERVICES
         }
         assert all(changed[service] != state[service][1] for service in SERVICES)
