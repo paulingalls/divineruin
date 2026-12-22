@@ -267,7 +267,9 @@ async def run_probe(
         async def receive_microphone() -> int:
             nonlocal marker
             if require_marker:
-                frames, marker = await receive_marker(room, mobile_identity, run_id, state.set_microphone_frames)
+                frames, marker = await receive_marker(
+                    room, mobile_identity, run_id, state.set_microphone_frames, artifact_dir=result_path.parent
+                )
                 return frames
             if microphone_receiver is not None:
                 return await microphone_receiver(room, mobile_identity, state)

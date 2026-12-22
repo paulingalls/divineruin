@@ -11,9 +11,11 @@ test("an interrupted first caller leaves an expiring bucket after its first comm
       "--eval",
       `
     const { checkRateLimit } = await import(${JSON.stringify(new URL("./rate-limit.ts", import.meta.url).pathname)});
-    const send = Bun.redis.send.bind(Bun.redis);
-    Bun.redis.send = async (command, args) => {
-      const result = await send(command, args);
+    const { RedisClient } = await import("bun");
+    const send = RedisClient.prototype.send;
+    RedisClient.prototype.send = async function(command, args) {
+      const result = await send.call(this, command, args);
+      if (command !== "EVAL") return result;
       process.stdout.write("committed\\n");
       await new Promise(() => {});
       return result;

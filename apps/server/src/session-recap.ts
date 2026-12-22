@@ -1,7 +1,7 @@
 import sessionKeys from "../../../schema/valkey/session_keys.schema.json";
 import { validateContentRow } from "./content-schema.ts";
 import { sql } from "./db.ts";
-import { requireEnv } from "./env.ts";
+import { withSessionValkey } from "./session-valkey.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
 
 function recapResponse(body: Record<string, unknown>, status: number): Response {
@@ -9,8 +9,9 @@ function recapResponse(body: Record<string, unknown>, status: number): Response 
 }
 
 export async function handleGetSessionRecap(playerId: string): Promise<Response> {
-  requireEnv("REDIS_URL");
-  const raw = await Bun.redis.get(sessionKeys.$defs.outcomeKey.const + playerId);
+  const raw = await withSessionValkey((client) =>
+    client.get(sessionKeys.$defs.outcomeKey.const + playerId),
+  );
   if (raw === null) return recapResponse({ error: "Recap not found" }, 404);
 
   const outcome = await validateContentRow<Record<string, unknown>>(

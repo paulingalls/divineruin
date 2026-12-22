@@ -1,3 +1,4 @@
+import { RedisClient } from "bun";
 import { isIP } from "node:net";
 import { requireEnv } from "./env.ts";
 import { withCors } from "./middleware.ts";
@@ -50,20 +51,51 @@ local count = redis.call('INCR', KEYS[1])
 if count == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
 return {count, redis.call('PTTL', KEYS[1])}
 `;
+export class RateLimiterUnavailable extends Error {
+  override name = "RateLimiterUnavailable";
+}
+
+async function hit(key: string): Promise<number[]> {
+  const url = new URL(requireEnv("REDIS_URL"));
+  const client = new RedisClient(url.href, {
+    autoReconnect: false,
+    maxRetries: 0,
+    enableOfflineQueue: false,
+  });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      (async () => {
+        // A stalled handshake must never queue a hit for later delivery.
+        await client.connect();
+        return (await client.send("EVAL", [HIT, "1", key, String(WINDOW_MS)])) as number[];
+      })(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new RateLimiterUnavailable("Valkey deadline exceeded")),
+          400,
+        );
+      }),
+    ]);
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ERR_REDIS_CONNECTION_CLOSED") {
+      throw new RateLimiterUnavailable("Valkey connection closed", { cause: error });
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    client.close();
+  }
+}
+
 export async function checkRateLimit(
   kind: "player" | "ip",
   identity: string,
   path: string,
 ): Promise<Response | null> {
   if (process.env.RATE_LIMIT_BYPASS === "1") return null;
-  requireEnv("REDIS_URL");
   const key = `rate-limit:${JSON.stringify([kind, identity, path])}`;
-  const [count, ttl] = (await Bun.redis.send("EVAL", [
-    HIT,
-    "1",
-    key,
-    String(WINDOW_MS),
-  ])) as number[];
+  const [count, ttl] = await hit(key);
   if (count! <= (RATE_LIMITS[path] ?? DEFAULT_RATE_LIMIT)) return null;
   return withCors(
     Response.json(

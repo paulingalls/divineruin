@@ -1,6 +1,7 @@
 import { ServerError, type AgentDispatchClient, type RoomServiceClient } from "livekit-server-sdk";
 import sessionKeys from "../../../schema/valkey/session_keys.schema.json";
-import { logError, requireEnv } from "./env.ts";
+import { logError } from "./env.ts";
+import { withSessionValkey } from "./session-valkey.ts";
 
 const OWNERSHIP_SECONDS = 7200;
 // Four bounded RPCs include dispatch-failure cleanup after a takeover.
@@ -14,8 +15,9 @@ const playerLock = (player: string) => prefixes.playerLock.const + player;
 const roomLock = (room: string) => prefixes.roomLock.const + room;
 
 async function evalLua(script: string, keys: string[], args: string[] = []): Promise<unknown> {
-  requireEnv("REDIS_URL");
-  return Bun.redis.send("EVAL", [script, String(keys.length), ...keys, ...args]);
+  return withSessionValkey((client) =>
+    client.send("EVAL", [script, String(keys.length), ...keys, ...args]),
+  );
 }
 
 const CLAIM = `

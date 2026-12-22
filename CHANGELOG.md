@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.125.2
+
+API requests now fail promptly during a Valkey outage. The health endpoint reports Valkey and PostgreSQL status, and session requests recover when Valkey returns.
+
+Release steps: none.
+
+## 0.125.1
+
+Native voice checks save the microphone audio when a marker fails to decode and identify silent loopback recordings in the playback receipt.
+
+Release steps: none.
+
 ## 0.125.0
 
 An Aethos day now lasts 48 real hours, with dawn, morning, afternoon, dusk and night. The DM's narration, background sounds and the HUD follow that clock when you join, reconnect or arrive, and change during play when night falls. At night the scene can describe closed stalls while their keepers are still present; keeper schedules come with M11.3.

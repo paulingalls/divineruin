@@ -10,7 +10,7 @@ import { handleGetCharacter } from "./character.ts";
 import { handleRequestCode, handleVerifyCode, handleGetMe, requireAuth } from "./auth.ts";
 import { handleJoinWaitlist } from "./waitlist.ts";
 import { handlePreflight, withCors } from "./middleware.ts";
-import { checkRateLimit, clientIP } from "./rate-limit.ts";
+import { checkRateLimit, clientIP, RateLimiterUnavailable } from "./rate-limit.ts";
 import { handleCreateActivity } from "./activity_create.ts";
 import {
   handleListActivities,
@@ -60,13 +60,18 @@ export async function handleRequest(req: Request, ip: string): Promise<Response>
 
   console.log(`[${req.method}] ${path}`);
   const identity = await requireAuth(req);
-  const rateLimited =
-    identity instanceof Response
-      ? await checkRateLimit("ip", clientIP(req, ip), path)
-      : await checkRateLimit("player", identity.playerId, path);
-  if (rateLimited) return rateLimited;
+  const isHealth = path === "/api/health" && req.method === "GET";
+  try {
+    const rateLimited =
+      identity instanceof Response
+        ? await checkRateLimit("ip", clientIP(req, ip), path)
+        : await checkRateLimit("player", identity.playerId, path);
+    if (rateLimited) return rateLimited;
+  } catch (error) {
+    if (!isHealth || !(error instanceof RateLimiterUnavailable)) throw error;
+  }
 
-  if (path === "/api/health" && req.method === "GET") {
+  if (isHealth) {
     return withCors(await handleHealth());
   }
 
