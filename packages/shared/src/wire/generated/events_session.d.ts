@@ -8,7 +8,7 @@ export type SessionInit = HttpsSchemasDivineruinInvalidWireInventorySnapshotSche
   map_progress: MapProgress[];
   map_locations: MapLocation[];
   world_state: {
-    time: string;
+    time: "dawn" | "morning" | "afternoon" | "dusk" | "night";
   };
   portraits: Portraits;
   spells: {

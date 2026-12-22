@@ -200,7 +200,7 @@
       ]
     },
     "schedule": {
-      "00:00-23:59": "accord_market_square"
+      "00:00-24:00": "accord_market_square"
     },
     "default_disposition": "neutral",
     "disposition_modifiers": {
@@ -684,7 +684,7 @@
       ]
     },
     "schedule": {
-      "00:00-23:59": "accord_hearthstone_tavern"
+      "00:00-24:00": "accord_hearthstone_tavern"
     },
     "default_disposition": "unfriendly",
     "disposition_modifiers": {

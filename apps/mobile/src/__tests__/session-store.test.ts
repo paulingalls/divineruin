@@ -8,7 +8,7 @@ const SAMPLE_LOCATION: LocationContext = {
   region: "Accord",
   tags: ["guild"],
   ambientSounds: "guild_hall_bustle",
-  timeOfDay: "evening",
+  timeOfDay: "dusk",
 };
 
 const SAMPLE_SUMMARY: SessionSummary = {

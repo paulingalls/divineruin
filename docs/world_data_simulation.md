@@ -695,16 +695,16 @@ The first version gives the DM freedom to adapt to the player's situation while 
 
 ## World Simulation Rules
 
-The world changes over time through four simulation layers, each operating at a different frequency. The simulation runs on a real-time clock — one game-minute equals one real minute, 24/7, even when no players are online.
+The world changes over time through four simulation layers, each operating at a different frequency. The simulation runs on a real-time clock — one Aethos minute takes two real minutes, even when no players are online.
 
 ### The World Clock
 
-Real-time, always running. The server maintains a canonical game clock synchronized to wall-clock time. This means:
+The Python agent derives one shared calendar from the seeded epoch, day length, and period starts. An Aethos day takes 48 real hours. The shipped periods begin at 06:00 (dawn), 08:00 (morning), 12:00 (afternoon), 16:00 (dusk), and 18:00 (night). Night spans midnight.
 
-- The world has a real circadian rhythm. Players who play in the evening experience nighttime gameplay; morning players get daytime.
-- NPC schedules are real. The market opens at 6 AM and closes at 8 PM. If you log in at midnight, the stalls are shuttered.
-- Quest deadlines are real. "Find the survivor within 7 days" means 7 real days.
-- The async loop between sessions uses the same clock. Log off for 8 hours, 8 hours pass in-world.
+- Aethos midnight and noon both fall at midnight Eastern Standard Time, on alternating dates. Day and night swap at noon Eastern Standard Time. Local daylight saving shifts those wall-clock readings by an hour.
+- NPC schedules use Aethos time. A market open from 06:00 to 20:00 stays open for 28 real hours.
+- Quest deadlines use real elapsed time. "Find the survivor within 7 days" means 7 real days.
+- Eight real hours away advances the calendar by four Aethos hours. Async activity timers continue to use real elapsed time.
 
 ### Simulation Layer 1: Time-Driven (every game-minute, deterministic)
 

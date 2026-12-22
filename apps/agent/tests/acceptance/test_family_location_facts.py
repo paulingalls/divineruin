@@ -2,12 +2,13 @@ import pytest
 from acceptance._encounter_registry_helpers import replace_family
 from acceptance.mawling_harness import MawlingHarness
 
+import aethos_clock
 import architect_scene
 import choir_scene
 import db_content_queries
 import db_queries
 import still_scene
-from tool_support import apply_time_conditions
+from tool_support import location_for_period
 
 pytestmark = pytest.mark.pack_acceptance
 
@@ -36,7 +37,7 @@ async def test_location_receipt_uses_registered_family_facts(reset_db_pool, monk
 
         location = await db_content_queries.get_location(location_id)
         assert location is not None
-        location = apply_time_conditions(location, walk.sd.world_time)
+        location = location_for_period(location, aethos_clock.period(aethos_clock.now()))
         for key, facts in FAMILY_FACTS.items():
             expected = await facts(
                 walk.sd, queries=db_queries, content=db_content_queries, location_id=location_id, location=location

@@ -19,10 +19,13 @@ from world_schema import row_errors
     "kind",
     [
         "creature",
+        "world_clock",
+        "zero_season",
         "creature_condition",
         "seed_unregistered_rejection",
         "check_unregistered_rejection",
         "npc_default_disposition",
+        "npc_schedule",
         "unbound_pack_file",
         "prompt_world",
         "idle_chatter",
@@ -75,6 +78,13 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         expected = (
             "creatures.json: hollow_veilrender: /attacks/1/applies_condition: 'unimplemented_condition' is not one of"
         )
+    elif kind == "npc_schedule":
+        path = pack / "npcs.json"
+        rows = json.loads(path.read_text())
+        npc = next(row for row in rows if row["id"] == "fixture_guide")
+        npc["schedule"] = {"07:60-22:00": "fixture_quay"}
+        path.write_text(json.dumps(rows))
+        expected = "npcs.json: fixture_guide: /schedule: '07:60-22:00': invalid start minute"
     elif kind == "npc_default_disposition":
         path = pack / "npcs.json"
         rows = json.loads(path.read_text())
@@ -132,6 +142,22 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
             del rook[kind]
             expected = f"companions.json: fixture_rook: /{kind}: required property is missing"
         path.write_text(json.dumps(rows))
+        assert importlib.import_module("content_check").main() == 1
+        assert expected in capsys.readouterr().out
+    elif kind == "zero_season":
+        path = pack / "world_clock.json"
+        clock = json.loads(path.read_text())
+        clock["season_length_days"] = 0
+        path.write_text(json.dumps(clock))
+        expected = "world_clock.json: world_clock: /season_length_days:"
+        assert importlib.import_module("content_check").main() == 1
+        assert expected in capsys.readouterr().out
+    elif kind == "world_clock":
+        path = pack / "world_clock.json"
+        clock = json.loads(path.read_text())
+        clock["periods"]["dusk"] = clock["periods"]["afternoon"]
+        path.write_text(json.dumps(clock))
+        expected = "world_clock.json: world_clock: /periods/dusk: must start after"
         assert importlib.import_module("content_check").main() == 1
         assert expected in capsys.readouterr().out
     elif kind == "unbound_pack_file":

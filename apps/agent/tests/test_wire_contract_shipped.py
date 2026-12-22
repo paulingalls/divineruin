@@ -42,7 +42,7 @@ async def test_session_init_builder_publishes_shared_world_state(dev_db_pool) ->
     await seed_player(dev_db_pool, player_id=player_id, class_="warrior", location_id=location_id)
     try:
         raw_location = await dev_db_pool.fetchval("SELECT data FROM locations WHERE id = $1", location_id)
-        payload = await db_session_queries.get_session_init_payload(player_id, world_time="morning")
+        payload = await db_session_queries.get_session_init_payload(player_id)
         wire = json.loads(await capture(payload))
         assert wire["world_state"] == {"time": "morning"}
         assert wire["location"] == json.loads(raw_location)

@@ -144,6 +144,7 @@ def audit_launches(modules):
 def runtime_inputs(inventory, runtime):
     readers = {
         "schema/wire/game_event.schema.json": {"apps/agent/event_types.py"},
+        "schema/wire/events/world.schema.json": {"apps/agent/aethos_clock.py"},
         "schema/wire/player_hints.schema.json": {"apps/agent/event_types.py"},
     }
     audit_launches({module for meta in inventory.values() for module in meta["closure"] if module.endswith(".py")})
@@ -156,6 +157,7 @@ def runtime_inputs(inventory, runtime):
                 ACCEPTANCE + "test_seed_atomic.py",
                 ACCEPTANCE + "test_seed_reseed_rollback.py",
                 ACCEPTANCE + "test_seed_production_atomic.py",
+                ACCEPTANCE + "test_epoch_guard.py",
                 ACCEPTANCE + "test_seed_voice_replacement.py",
                 ACCEPTANCE + "test_pack_voice_session.py",
                 ACCEPTANCE + "test_creature_catalog.py",

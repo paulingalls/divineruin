@@ -178,7 +178,7 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
   <h2>Location</h2>
   <h3>Time of Day</h3>
   <div class="grid">
-    <button class="btn small active" id="tod-day" onclick="setTimeOfDay('day')">day</button>
+    <button class="btn small active" id="tod-morning" onclick="setTimeOfDay('morning')">morning</button>
     <button class="btn small" id="tod-dusk" onclick="setTimeOfDay('dusk')">dusk</button>
     <button class="btn small" id="tod-night" onclick="setTimeOfDay('night')">night</button>
     <button class="btn small" id="tod-dawn" onclick="setTimeOfDay('dawn')">dawn</button>
@@ -327,7 +327,7 @@ const roomSel = document.getElementById('rooms');
 const statusEl = document.getElementById('status');
 const logEl = document.getElementById('log');
 
-let currentTimeOfDay = 'day';
+let currentTimeOfDay = 'morning';
 let lastLocation = {id: 'accord_market_square', name: 'Market Square', atmosphere: '', region: '', connections: []};
 
 function setStatus(text, ok) {

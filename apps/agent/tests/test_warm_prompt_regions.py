@@ -20,7 +20,7 @@ class TestRegionTypeWarmLayer:
         result = await build_warm_layer(
             "accord_guild_hall",
             "p1",
-            "evening",
+            "dusk",
             quests=[SAMPLE_QUEST],
             location=city_loc,
             npcs_raw=[SAMPLE_NPC_RAW],
@@ -36,7 +36,7 @@ class TestRegionTypeWarmLayer:
         result = await build_warm_layer(
             "greyvale_south_road",
             "p1",
-            "evening",
+            "dusk",
             quests=[],
             location=wild_loc,
             npcs_raw=[SAMPLE_NPC_RAW],
@@ -52,7 +52,7 @@ class TestRegionTypeWarmLayer:
         result = await build_warm_layer(
             "greyvale_ruins_entrance",
             "p1",
-            "evening",
+            "dusk",
             quests=[],
             location=dungeon_loc,
             npcs_raw=[SAMPLE_NPC_RAW],
@@ -68,7 +68,7 @@ class TestRegionTypeWarmLayer:
         result = await build_warm_layer(
             "greyvale_ruins_inner",
             "p1",
-            "evening",
+            "dusk",
             quests=[],
             location=dungeon_loc,
             npcs_raw=[],
@@ -92,7 +92,7 @@ class TestGatedExitEvaluationCount:
                 "east": {"destination": "c"},
             },
         }
-        await build_warm_layer("loc", "p1", "evening", quests=[], location=loc, npcs_raw=[])
+        await build_warm_layer("loc", "p1", "dusk", quests=[], location=loc, npcs_raw=[])
         assert mock_check.await_count == 2
 
     @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={})
@@ -103,7 +103,7 @@ class TestGatedExitEvaluationCount:
             "region_type": "city",
             "exits": {"east": {"destination": "c"}, "west": {"destination": "d"}},
         }
-        await build_warm_layer("loc", "p1", "evening", quests=[], location=loc, npcs_raw=[])
+        await build_warm_layer("loc", "p1", "dusk", quests=[], location=loc, npcs_raw=[])
         assert mock_check.await_count == 0
 
 

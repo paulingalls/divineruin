@@ -1,6 +1,13 @@
 {
   "_doc": "Shared Python and TypeScript wire samples. Events are flat wire objects. Overlay each named session_init_deltas entry on events.temp_hp_session_clear, merging objects and replacing arrays and scalar values.",
   "events": {
+    "time_of_day_changed": {
+      "type": "time_of_day_changed",
+      "location_id": "fixture_quay",
+      "time_of_day": "night",
+      "atmosphere": "windswept and still",
+      "ambient_sounds": "wind_ruins"
+    },
     "currency_gained": {
       "type": "currency_gained",
       "player_id": "player_1",
@@ -80,7 +87,7 @@
       },
       "player_id": "player_1",
       "world_state": {
-        "time": "evening"
+        "time": "dusk"
       },
       "inventory_revision": "0",
       "inventory": [],
