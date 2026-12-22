@@ -7,6 +7,7 @@ export const DICE_ROLL = types.diceRoll;
 export const SESSION_INIT = types.sessionInit;
 export const SESSION_END = types.sessionEnd;
 export const LOCATION_CHANGED = types.locationChanged;
+export const TIME_OF_DAY_CHANGED = types.timeOfDayChanged;
 export const COMBAT_STARTED = types.combatStarted;
 export const COMBAT_ENDED = types.combatEnded;
 export const COMBAT_UI_UPDATE = types.combatUiUpdate;

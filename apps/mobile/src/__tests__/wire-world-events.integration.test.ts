@@ -44,11 +44,13 @@ if (music === undefined) throw new Error("Creation music was not published");
 const invalidMusic = { ...music.packet, music_state: "wire_unknown" };
 const arrivalForRefusal = packetsOf("location_changed")[0];
 const invalidPeriod = { ...arrivalForRefusal.packet, time_of_day: "invalid-period" };
-const [musicRefusal, periodRefusal] = checkPacketClosure(
+const nightfall = packetsOf("time_of_day_changed")[0];
+const invalidNightfall = { ...nightfall.packet, time_of_day: "invalid-period" };
+const [musicRefusal, periodRefusal, nightfallRefusal] = checkPacketClosure(
   eventGroup("world"),
   world.packets,
   world.playerId,
-  [invalidMusic, invalidPeriod],
+  [invalidMusic, invalidPeriod, invalidNightfall],
 );
 
 test("the schema refuses unknown music before replacing an active track", () => {
@@ -252,6 +254,37 @@ test("replays a night arrival at the quay and replaces it with a morning arrival
       atmosphere: "windworn",
       ambientSounds: "harbor_quiet",
     });
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test("replays the room's nightfall at the quay, including after a delayed morning arrival", () => {
+  jest.useFakeTimers();
+  try {
+    startReplay(world.playerId);
+    const morning = packetsOf("location_changed").at(-3)!;
+    replay(morning.raw);
+    const scene = sessionStore.getState().locationContext;
+    if (!scene) throw new Error("Quay arrival did not initialize the scene");
+    expect(scene).toMatchObject({ locationId: "fixture_quay", timeOfDay: "morning" });
+
+    for (const raw of [nightfall.raw, morning.raw, nightfall.raw]) replay(raw);
+    expect(sessionStore.getState().locationContext).toEqual({
+      ...scene,
+      timeOfDay: "night",
+      atmosphere: "windswept and still",
+      ambientSounds: "wind_ruins",
+    });
+    expectReceiptRefusal(
+      "time_of_day_changed",
+      JSON.stringify(invalidNightfall),
+      "wire/events/world.schema.json#/$defs/timeOfDayChanged: /time_of_day: must be equal to one of the allowed values",
+    );
+    expect(nightfallRefusal.error).toMatch(
+      /^wire\/events\/world\.schema\.json#\/\$defs\/timeOfDayChanged: \/time_of_day:/,
+    );
+    expect(nightfallRefusal).toMatchObject({ room: 0, bus: 0 });
   } finally {
     jest.useRealTimers();
   }

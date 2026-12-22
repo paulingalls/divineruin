@@ -14,6 +14,12 @@ from movement_tools import move_player
 
 pytestmark = [pytest.mark.pack_acceptance, pytest.mark.asyncio]
 
+
+@pytest.fixture
+def mock_combat_agent_factory():
+    yield
+
+
 MARKET = "accord_market_square"
 DOCK = "accord_dockside"
 
@@ -132,3 +138,138 @@ async def test_arrival_keeps_first_period_across_nightfall(reset_db_pool, monkey
         )
     finally:
         await walk.close()
+
+
+@pytest.mark.parametrize("scenario", ["ordinary", "first_pass", "paused", "combat", "fallback", "retry", "stale"])
+async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_aethos_clock, monkeypatch, scenario):
+    import asyncio
+    import json
+
+    from acceptance.rider_reentry_walk import saved_rider
+    from acceptance.session_limits_harness import ManualClock
+    from livekit.rtc.participant import PublishDataError
+
+    import background_process
+    import db_mutations
+    import game_events
+    from combat_agent import CombatAgent
+
+    clock = ManualClock()
+    monkeypatch.setattr(background_process, "LimitClock", lambda: clock)
+    start = asyncio.Event()
+    original_run = background_process.BackgroundProcess._run
+
+    async def delay_first_pass(background):
+        await start.wait()
+        await original_run(background)
+
+    if scenario == "first_pass":
+        monkeypatch.setattr(background_process.BackgroundProcess, "_run", delay_first_pass)
+
+    location_id = "accord_guild_hall" if scenario == "fallback" else MARKET
+
+    async def prepare(player_id):
+        if scenario == "combat":
+            await saved_rider(player_id)
+            await db_mutations.set_player_flag(player_id, "first_episode", "complete")
+        else:
+            await prepare_persisted_player(player_id, location=location_id)
+
+    async def maintenance():
+        await until(lambda: clock.waiting is not None)
+        deadline = clock.now() + background_process.encounter_state.maintenance_interval()
+        await clock.advance_to(deadline)
+        await until(lambda: clock.waiting is not None and clock.waiting > deadline)
+
+    set_aethos_clock(dial_instant(17, minute=59))
+    async with episode(livekit_server, tmp_path, prepare=prepare, initial_agent="ExplorationAgent") as run:
+        sd = run.session.userdata
+        await until(lambda: run.packets(E.SESSION_INIT))
+        assert run.packets(E.SESSION_INIT)[-1]["world_state"]["time"] == "dusk"
+        room = sd.room
+        assert room is not None and sd.background is not None
+        event_type = "time_of_day_changed"
+
+        if scenario != "first_pass":
+            await maintenance()
+            assert not run.packets(event_type)
+        if scenario == "paused":
+            sd.background.pause()
+        if scenario == "combat":
+            receipt = await run.turn("enter_mode", mode="combat", encounter_id="fragment_shadeling")
+            assert not receipt.is_error, receipt.output
+            await until(lambda: sd.in_combat and isinstance(run.session.current_agent, CombatAgent))
+        stale_arrival = None
+        if scenario == "stale":
+            await run.command("move_player", {"destination_id": "accord_guild_hall"})
+            await run.command("move_player", {"destination_id": MARKET})
+            await until(lambda: len(run.packets(E.LOCATION_CHANGED)) == 2)
+            stale_arrival = run.packets(E.LOCATION_CHANGED)[-1]
+            assert stale_arrival["time_of_day"] == "dusk"
+
+        set_aethos_clock(18)
+        start.set()
+        if scenario == "retry":
+            publish = room.local_participant.publish_data
+
+            async def fail_period(data, **kwargs):
+                if json.loads(data)["type"] == event_type:
+                    raise PublishDataError("period send failed")
+                await publish(data, **kwargs)
+
+            with monkeypatch.context() as patch:
+                patch.setattr(room.local_participant, "publish_data", fail_period)
+                await maintenance()
+            assert not run.packets(event_type)
+
+            async def disconnected(_room):
+                raise RuntimeError("test room disconnected")
+
+            with monkeypatch.context() as patch:
+                patch.setattr(room, "isconnected", lambda: False)
+                patch.setattr(game_events, "_wait_for_connection", disconnected)
+                await maintenance()
+            assert not run.packets(event_type)
+
+        speech_count = len(run.speeches)
+        await maintenance()
+        async with asyncio.timeout(5):
+            await until(lambda: run.packets(event_type))
+        location = await db_content_queries.get_location(location_id)
+        assert location is not None
+        expected = {
+            "type": event_type,
+            "location_id": location_id,
+            "time_of_day": "night",
+            "atmosphere": location["conditions"]["time_night"]["atmosphere"],
+            "ambient_sounds": "guild_hall_bustle" if scenario == "fallback" else "harbor_quiet",
+        }
+        assert run.packets(event_type) == [expected]
+        await maintenance()
+        assert run.packets(event_type) == [expected]
+        if scenario == "ordinary":
+            assert len(run.speeches) == speech_count
+
+        if stale_arrival is not None:
+            for old_scene in (stale_arrival, run.packets(E.SESSION_INIT)[0]):
+                kind = old_scene["type"]
+                recipients = [run.player_id] if kind == E.SESSION_INIT else None
+                count = len(run.packets(event_type))
+                receipt_start = len(run.events)
+                await game_events.publish_game_event(
+                    room,
+                    kind,
+                    {key: value for key, value in old_scene.items() if key != "type"},
+                    sd.event_bus,
+                    destination_identities=recipients,
+                )
+                await maintenance()
+                async with asyncio.timeout(5):
+                    await until(lambda count=count: len(run.packets(event_type)) > count)
+                assert run.packets(event_type)[count:] == [expected]
+                scene_updates = [
+                    packet["type"]
+                    for packet, sender in run.events[receipt_start:]
+                    if sender == "episode-agent" and packet["type"] in (kind, event_type)
+                ]
+                assert scene_updates == [kind, event_type]

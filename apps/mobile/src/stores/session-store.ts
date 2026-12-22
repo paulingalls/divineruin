@@ -41,6 +41,10 @@ interface SessionState {
   combatDifficulty: CombatDifficulty;
   setPhase: (phase: SessionPhase) => void;
   setLocationContext: (ctx: LocationContext) => void;
+  setLocationPeriod: (
+    locationId: string,
+    scene: Pick<LocationContext, "timeOfDay" | "atmosphere" | "ambientSounds">,
+  ) => void;
   setCombat: (inCombat: boolean) => void;
   setReconnecting: (reconnecting: boolean) => void;
   setSessionSummary: (summary: SessionSummary | null) => void;
@@ -72,6 +76,12 @@ export const sessionStore = createStore<SessionState>((set) => ({
   ...INITIAL,
   setPhase: (phase) => set({ phase }),
   setLocationContext: (ctx) => set({ locationContext: ctx }),
+  setLocationPeriod: (locationId, scene) =>
+    set((state) => {
+      const context = state.locationContext;
+      if (!context || context.locationId !== locationId) return state;
+      return { locationContext: { ...context, ...scene } };
+    }),
   setCombat: (inCombat) =>
     set(inCombat ? { inCombat } : { inCombat, combatDifficulty: "moderate" }),
   setReconnecting: (reconnecting) => set({ reconnecting }),

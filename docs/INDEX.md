@@ -364,7 +364,7 @@ Narrative fiction piece. Demonstrates Hollow creature taxonomy in action and the
 
 ---
 
-## technical_architecture.md (1675 lines)
+## technical_architecture.md (1676 lines)
 
 Implementation blueprint. The second largest doc.
 
@@ -375,19 +375,19 @@ Additional topics: Transport (LiveKit): SFU model, room capacity, multiple agent
 | About This Document | 3-10 | Scope of the MVP technical architecture; last research update |
 | Architecture Overview | 11-25 | Eight major layers |
 | Language Architecture — Python + TypeScript Hybrid | 26-144 | Python (agent) + Bun/TS (everything else), monorepo structure |
-| Client Architecture — Expo React Native | 145-325 | Expo screens, HUD layers, data flow, audio mixing, performance targets |
-| The Voice Pipeline — End to End | 326-453 | STT (Deepgram), VAD (Silero + semantic), TTS (Inworld), LLM (Claude) |
-| DM Agent Architecture | 454-725 | Layer 1: Voice Agent, Layer 2: Background Process, Layer 3: Toolset. Prompt architecture (static/warm/hot) |
-| Orchestration Design | 726-970 | tts_node voice router, tag format, multi-player input arbitration, error recovery, session lifecycle |
-| Game Engine Layer | 971-1006 | Rules engine (pure functions), world state manager |
-| Agent Layer — Autonomous NPCs and World Simulation | 1007-1056 | How alive NPCs should be: NPC tiers from ambient to autonomous |
-| Multiplayer Architecture | 1057-1227 | Ventriloquism, multi-player input, room structure, DM merge/fork |
-| Authentication | 1228-1260 | Email + 6-digit verification code. No passwords, no OAuth. |
-| Infrastructure | 1261-1361 | MVP infrastructure, cloud platform, cost |
-| Development Priorities (Ordered by Dependency) | 1362-1384 | 18 ordered priorities |
-| Testing and Quality Strategy | 1385-1630 | Five test tiers. Python defaults to the fixture pack. Module-level `pack_acceptance` selects the shipped pack in isolated processes and storage. The pack census audits file selections and Proof ownership. TypeScript engine tests use `fixturePackFile`. Shipped-pack acceptance may name real ids and checks row properties. |
-| Open Technical Questions | 1631-1657 | Questions resolved by LiveKit research and those still open |
-| Document Relationships | 1658-1675 | Table of the design documents, their purpose and status |
+| Client Architecture — Expo React Native | 145-326 | Expo screens, HUD layers, data flow, audio mixing, performance targets |
+| The Voice Pipeline — End to End | 327-454 | STT (Deepgram), VAD (Silero + semantic), TTS (Inworld), LLM (Claude) |
+| DM Agent Architecture | 455-726 | Layer 1: Voice Agent, Layer 2: Background Process, Layer 3: Toolset. Prompt architecture (static/warm/hot) |
+| Orchestration Design | 727-971 | tts_node voice router, tag format, multi-player input arbitration, error recovery, session lifecycle |
+| Game Engine Layer | 972-1007 | Rules engine (pure functions), world state manager |
+| Agent Layer — Autonomous NPCs and World Simulation | 1008-1057 | How alive NPCs should be: NPC tiers from ambient to autonomous |
+| Multiplayer Architecture | 1058-1228 | Ventriloquism, multi-player input, room structure, DM merge/fork |
+| Authentication | 1229-1261 | Email + 6-digit verification code. No passwords, no OAuth. |
+| Infrastructure | 1262-1362 | MVP infrastructure, cloud platform, cost |
+| Development Priorities (Ordered by Dependency) | 1363-1385 | 18 ordered priorities |
+| Testing and Quality Strategy | 1386-1631 | Five test tiers. Python defaults to the fixture pack. Module-level `pack_acceptance` selects the shipped pack in isolated processes and storage. The pack census audits file selections and Proof ownership. TypeScript engine tests use `fixturePackFile`. Shipped-pack acceptance may name real ids and checks row properties. |
+| Open Technical Questions | 1632-1658 | Questions resolved by LiveKit research and those still open |
+| Document Relationships | 1659-1676 | Table of the design documents, their purpose and status |
 
 ---
 

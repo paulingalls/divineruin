@@ -39,6 +39,7 @@ UNOWNED = {
     "SESSION_END": "Session recap contract.",
     "LEAVE_REQUESTED": "Incoming schema-owned departure request.",
     "LOCATION_CHANGED": "Location transition contract.",
+    "TIME_OF_DAY_CHANGED": "Single time_of_day_events room publisher using the shared scene projection.",
     "COMBAT_STARTED": "Combat entry contract.",
     "COMBAT_ENDED": "Combat exit contract.",
     "SKILL_TIER_ADVANCED": "Skill progression notification.",

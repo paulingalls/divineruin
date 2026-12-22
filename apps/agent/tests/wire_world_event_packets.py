@@ -40,6 +40,7 @@ async def capture_at_clock() -> dict[str, Any]:
     from quest_tools import update_quest
     from session_data import CreationState
     from session_tools import update_npc_disposition
+    from time_of_day_events import TimeOfDayEvents
     from transcript import TranscriptLogger
 
     walk = MawlingHarness()
@@ -109,6 +110,10 @@ async def capture_at_clock() -> dict[str, Any]:
         player = await db_queries.get_player(pid)
         assert player is not None and player["location_id"] == "fixture_path"
         await walk.command("move_player", {"destination_id": "fixture_quay"})
+        period_events = TimeOfDayEvents(sd)
+        await period_events.maybe_publish([])
+        with fixed_clock(21):
+            await period_events.maybe_publish([])
         await walk.command("move_player", {"destination_id": "fixture_path"})
         with fixed_clock(21):
             await walk.command("move_player", {"destination_id": "fixture_quay"})

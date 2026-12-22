@@ -24,6 +24,24 @@
         }
       }
     },
+    "timeOfDayChanged": {
+      "type": "object",
+      "required": ["location_id", "time_of_day", "atmosphere", "ambient_sounds"],
+      "properties": {
+        "location_id": {
+          "type": "string"
+        },
+        "time_of_day": {
+          "$ref": "#/$defs/aethosPeriod"
+        },
+        "atmosphere": {
+          "type": "string"
+        },
+        "ambient_sounds": {
+          "type": "string"
+        }
+      }
+    },
     "locationChanged": {
       "type": "object",
       "required": [
