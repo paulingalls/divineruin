@@ -1,6 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "aethosPeriod": {
+      "type": "string",
+      "enum": ["dawn", "morning", "afternoon", "dusk", "night"]
+    },
     "playSound": {
       "type": "object",
       "required": ["sound_name"],
@@ -54,7 +58,7 @@
           "type": "string"
         },
         "time_of_day": {
-          "type": "string"
+          "$ref": "#/$defs/aethosPeriod"
         },
         "connections": {
           "type": "array",

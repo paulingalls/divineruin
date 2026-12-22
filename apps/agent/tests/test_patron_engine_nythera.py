@@ -24,6 +24,7 @@ from _patron_gateway_fixtures import (
 from _unbound_path_fixtures import encounter
 from _unbound_path_fixtures import world as world
 from acceptance._capstone_helpers import _d20
+from aethos_clock_fixture import fixed_clock
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
 from test_unbound_alone_bonus import check
@@ -186,12 +187,15 @@ async def gateway_scenario(world):
     assert "target_id" in gift["activation_hint"]
     assert gift["destinations"] == [{"id": MILL, "name": "Millhaven"}]
     destination = gift["destinations"][0]["id"]
-    result = await call(world, agent, id=gift["id"], target_id=destination)
+    with fixed_clock(21):
+        result = await call(world, agent, id=gift["id"], target_id=destination)
     location = await db_content_queries.get_location(MILL)
     assert location is not None
     assert result["location"]["id"] == MILL
     assert result["location"]["name"] == location["name"]
-    assert result["location"]["description"] == location["description"]
+    night = location["conditions"]["time_night"]
+    assert result["location"]["description"] == night["description_override"]
+    assert result["location"]["atmosphere"] == night["atmosphere"]
     assert result["player"]["name"] == "Follower"
     assert [npc["id"] for npc in result["npcs"]] == [npc["id"] for npc in await db_queries.get_npcs_at_location(MILL)]
     assert [target["id"] for target in result["targets"]] == [
@@ -221,9 +225,10 @@ async def gateway_scenario(world):
     assert arrival["previous_location"] == MARKET and arrival["new_location"] == MILL
     assert arrival["location_name"] == location["name"]
     assert arrival["region"] == location["region"] and arrival["tags"] == location["tags"]
-    assert arrival["atmosphere"] == location["atmosphere"]
+    assert arrival["atmosphere"] == night["atmosphere"]
     assert arrival["connections"] == db.extract_exit_connections(location["exits"])
-    assert "ambient_sounds" in arrival and arrival["time_of_day"] == session.world_time
+    assert arrival["ambient_sounds"] == location["ambient_sounds"]
+    assert arrival["time_of_day"] == "night"
     assert [event["caster_id"] for event in events if event["type"] == E.RESONANCE_CHANGED] == [follower]
     (patron,) = [event for event in events if event["type"] == E.PATRON_ABILITIES_UPDATED]
     assert patron["player_id"] == follower

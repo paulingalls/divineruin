@@ -58,7 +58,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - World epoch constant (the wall-clock instant that is Day 1, 00:00 Aethos time) stored in the seeded `world_clock` row, never recomputed
 - Schedule evaluation helper: `location_for_schedule(schedule: dict, game_time) -> location_id` and `is_open(schedule, game_time) -> bool` against the NPC `schedule` field format (`"06:00-20:00": "wailing_market"`)
 - Period boundary table (dawn 06:00, morning 08:00, afternoon 12:00, dusk 16:00, night 18:00)
-- Publish clock-derived values from the agent for mobile display
+- The agent publishes the clock-derived period in session snapshots and arrivals for mobile display.
 
 **Acceptance criteria:**
 - [ ] `game_time` is bijective with wall-clock time at whole-millisecond precision using the seeded calendar

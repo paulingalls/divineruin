@@ -44,7 +44,6 @@ class RestWalk(ArcWalk):
         self.road = road
         await self.start(harness, "rest", stage=None, destination=self.anchor)
         self.sd.location_id = location
-        self.sd.world_time = "morning"
         self.ids = [self.player + suffix for suffix in ("", "_guest", "_remote", "_offline", "_hp")]
         for i, pid in enumerate(self.ids):
             if i:

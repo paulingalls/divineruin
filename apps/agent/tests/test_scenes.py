@@ -174,7 +174,7 @@ class TestWarmLayerSceneInjection:
         mock_loc.return_value = SAMPLE_LOCATION
         mock_npcs.return_value = []
         mock_quests.return_value = []
-        result = await build_warm_layer("accord_guild_hall", "player_1", "evening")
+        result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
         assert "ACTIVE SCENE" not in result
 
     @pytest.mark.asyncio
@@ -208,7 +208,7 @@ class TestWarmLayerSceneInjection:
         result = await build_warm_layer(
             "accord_guild_hall",
             "player_1",
-            "evening",
+            "dusk",
             quests=[quest_with_graph],
             scene_cache=scene_cache,
         )

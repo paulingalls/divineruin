@@ -100,7 +100,7 @@ async def _warm(location_id: str) -> str:
     return await build_warm_layer(
         location_id,
         _PLAYER_ID,
-        "evening",
+        "dusk",
         location=dict(_M6_LOCATION),
         npcs_raw=[],
         quests=[],

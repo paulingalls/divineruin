@@ -10,6 +10,7 @@ from livekit.agents.voice import RunContext
 
 import abilities
 import ability_persistence
+import aethos_clock
 import attribute_increases
 import character_spells
 import combat_spatial
@@ -273,7 +274,7 @@ async def _query_location_impl(
         raise ToolError(f"Location '{location_id}' not found.")
 
     session: SessionData = context.userdata
-    location = apply_time_conditions(location, session.world_time)
+    location = apply_time_conditions(location, aethos_clock.period(aethos_clock.now()))
     narration = _location_for_narration(location)
     current_id = session.combat_state.location_id if session.combat_state is not None else session.location_id
     if location_id == current_id:

@@ -123,7 +123,7 @@ test.describe("Session HUD overlays", () => {
       connections: [],
       tags: [],
       map_locations: [],
-      time_of_day: "day",
+      time_of_day: "morning",
       new_location: "ashen_weald_entrance",
       location_name: "Ashen Weald Entrance",
       region: "Ashen Weald",

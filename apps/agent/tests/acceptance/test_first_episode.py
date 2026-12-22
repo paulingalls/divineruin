@@ -53,7 +53,6 @@ async def test_volunteered_creation(livekit_server, reset_db_pool, tmp_path):
             assert not receipt.is_error, receipt.output
             progress = json.loads(receipt.output)["progress"]
             assert progress["phase"] == ("calling" if category == "race" else "identity")
-        run.session.userdata.world_time = "morning"
         receipt = await run.turn("finalize_character")
         assert not receipt.is_error, receipt.output
         await until(

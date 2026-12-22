@@ -109,7 +109,7 @@ def filter_knowledge(knowledge: dict, disposition: str) -> list[str]:
     return result
 
 
-def apply_time_conditions(location: dict, time_of_day: str = "day") -> dict:
+def apply_time_conditions(location: dict, time_of_day: str) -> dict:
     """Apply time-of-day condition overrides to a location dict.
 
     Returns a new dict with overrides applied. Does not mutate the original.
@@ -211,6 +211,13 @@ def _resolve_ambient_sounds(location: dict | None, world_time: str) -> str:
     if world_time == "night" and location.get("ambient_sounds_night"):
         return location["ambient_sounds_night"]
     return location.get("ambient_sounds", "")
+
+
+def location_for_period(location: dict, period: str) -> dict:
+    return {
+        **apply_time_conditions(location, period),
+        "ambient_sounds": _resolve_ambient_sounds(location, period),
+    }
 
 
 # --- Combat sound constants ---

@@ -174,7 +174,7 @@ test("revisiting refreshes positions and a new snapshot clears the previous map"
     atmosphere: "",
     region: "",
     ambient_sounds: "",
-    time_of_day: "day",
+    time_of_day: "morning",
     connections: [],
     tags: [],
     new_location: "market",

@@ -10,7 +10,6 @@ import event_types as E
 def test_award_commits_attributes_and_produces_redirect(harness):
     async def check():
         walk = await IncreaseWalk().setup(harness, quest="fixture_beacon_watch", stage=0, location="fixture_inn")
-        walk.sd.world_time = "morning"
         before = await walk.row()
         receipt = await walk.command("update_quest", {"quest_id": "fixture_beacon_watch", "new_stage_id": 1})
         assert not receipt.is_error, receipt.output

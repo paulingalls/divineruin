@@ -297,7 +297,7 @@ describe("handleDebugPage", () => {
 
   test("location section includes time of day controls", () => {
     expect(html).toContain("setTimeOfDay");
-    expect(html).toContain("tod-day");
+    expect(html).toContain("tod-morning");
     expect(html).toContain("tod-dusk");
     expect(html).toContain("tod-night");
     expect(html).toContain("tod-dawn");
