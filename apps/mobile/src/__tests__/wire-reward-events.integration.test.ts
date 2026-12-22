@@ -294,6 +294,32 @@ test("a projected log can advance at a shorter index than the room packet", () =
   expect(hudStore.getState().activeObjective?.objective).toBe(place.objective);
 });
 
+test("a quest update for a stage missing from the local log preserves the log", () => {
+  const { raw, event } = roomPacket(captured.quest, "quest_updated");
+  const log = [
+    {
+      questId: event.quest_id!,
+      questName: event.quest_name,
+      currentStage: 0,
+      stages: [
+        {
+          id: "fixture_lamp_round_7",
+          name: "Round 7",
+          objective: "Check the seventh lamp",
+          completed: false,
+        },
+      ],
+      hints: [],
+      status: "active" as const,
+    },
+  ];
+  panelStore.getState().setQuests(log);
+
+  replay(raw);
+
+  expect(panelStore.getState().quests).toEqual(log);
+});
+
 test("legacy XP and favor without recipients and quest updates without panel metadata still display", () => {
   const { event: xp } = roomPacket(captured.victory, "xp_awarded", captured.hero);
   const { event: favor } = roomPacket(captured.victory, "divine_favor_changed", captured.hero);
