@@ -5,6 +5,7 @@ import json
 
 import asyncpg
 import pytest
+from acceptance._seed_snapshot import production_mode
 from acceptance.merchant_harness import fund_merchant, merchant_row, merchant_session
 from acceptance.test_creature_catalog import seed_content
 from pack_files import scratch_pack
@@ -42,7 +43,7 @@ async def test_reseed_preserves_sold_out_stock_when_the_pool_drops_another_item(
     fresh_migrated_db: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    monkeypatch.setenv("SEED_PRODUCTION", "1")
+    production_mode(monkeypatch)
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: 9)
     await seed_content.main()
     spear = "spear_common"
@@ -78,7 +79,7 @@ async def test_reseed_preserves_sold_out_stock_when_the_pool_drops_another_item(
 def test_reseed_after_rebinding_keeps_new_pool_tier_3_stock(fresh_migrated_db, tmp_path, monkeypatch):
     pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    monkeypatch.setenv("SEED_PRODUCTION", "1")
+    production_mode(monkeypatch)
     asyncio.run(seed_content.main())
     asyncio.run(
         store_shelves(

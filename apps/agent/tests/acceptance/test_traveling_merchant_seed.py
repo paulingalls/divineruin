@@ -4,7 +4,7 @@ from pathlib import Path
 
 import asyncpg
 import pytest
-from acceptance._seed_snapshot import rows
+from acceptance._seed_snapshot import production_mode, rows
 from acceptance.merchant_harness import merchant_session
 from acceptance.test_buy_from_merchant import result
 from acceptance.test_creature_catalog import seed_content
@@ -40,7 +40,7 @@ FIRST_CART = dict.fromkeys(
 def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, capfd):
     pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    monkeypatch.setenv("SEED_PRODUCTION", "1")
+    production_mode(monkeypatch)
     asyncio.run(seed_content.main())
     before = asyncio.run(rows(fresh_migrated_db))
     capfd.readouterr()
@@ -136,7 +136,7 @@ async def test_reseed_preserves_depleted_exotic_cart(
 ) -> None:
     pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    monkeypatch.setenv("SEED_PRODUCTION", "1")
+    production_mode(monkeypatch)
     set_aethos_clock(aethos_dawn(329))
     await seed_content.main()
     try:
@@ -195,7 +195,7 @@ def test_production_reseed_rejects_sale_catalog(
 ):
     pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    monkeypatch.setenv("SEED_PRODUCTION", "1")
+    production_mode(monkeypatch)
 
     asyncio.run(seed_content.main())
     if path[0] == "tier_2_items":
@@ -252,7 +252,7 @@ async def install_legacy_pools(dsn: str) -> None:
 
 def test_production_reseed_upgrades_flat_inventory_pools(fresh_migrated_db, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    monkeypatch.setenv("SEED_PRODUCTION", "1")
+    production_mode(monkeypatch)
     asyncio.run(seed_content.main())
     asyncio.run(install_legacy_pools(fresh_migrated_db))
     asyncio.run(seed_content.main())

@@ -101,7 +101,7 @@ The first-share offers, default race and calling patrons come from the seeded cr
 
 **Goal:** Content reaches a running world as a versioned, reviewable, reversible release.
 
-- [ ] A release is a built artifact with a version and a content hash, recorded in a `content_releases` table with who applied it and when.
+- [x] A release is a built artifact with a version and a content hash, recorded in a `content_releases` table with who applied it and when.
 - [ ] `content plan <release>` prints a diff against the target world: entities added, changed and retired, and which live player state each change touches. It writes nothing.
 - [ ] Applying a release needs no image build and no process restart. Server, agent and worker pick it up at a session boundary; live sessions finish on the release they started with.
 - [ ] Retiring an entity is explicit. Players holding or standing in a retired entity are handled by a stated rule, never silently.

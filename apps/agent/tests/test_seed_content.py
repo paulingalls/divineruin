@@ -83,6 +83,9 @@ async def test_success_names_target_and_closes_connection(monkeypatch, capsys):
         def transaction(self):
             return contextlib.nullcontext()
 
+        async def execute(self, *_args):
+            return None
+
         async def close(self):
             self.closed = True
 

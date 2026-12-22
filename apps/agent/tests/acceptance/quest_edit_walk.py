@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
+from acceptance._seed_snapshot import production_mode
 from acceptance.greyvale_arc_walk_harness import ArcWalk
 from acceptance.quest_decision_walk import command
 from pack_files import scratch_pack
@@ -54,7 +55,7 @@ async def reseed() -> None:
 @pytest.fixture(name="quest_pack")
 def quest_pack_fixture(tmp_path, monkeypatch):
     pack = scratch_pack(tmp_path, monkeypatch)
-    monkeypatch.setenv("SEED_PRODUCTION", "1")
+    production_mode(monkeypatch)
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[4] / "scripts"))
     fixtures = pack / "players.json"
     fixture_rows = json.loads(fixtures.read_text())

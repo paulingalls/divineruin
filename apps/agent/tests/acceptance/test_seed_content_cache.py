@@ -6,6 +6,7 @@ import os
 import uuid
 
 import redis.asyncio as aioredis
+from acceptance._seed_snapshot import production_mode
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
 from pack_files import pack_file, scratch_pack
@@ -19,7 +20,7 @@ def test_production_seed_retires_cached_content(fresh_migrated_db, tmp_path, mon
     prefix = "seed-cache-" + uuid.uuid4().hex + ":"
     location_id = "seed_cache_" + uuid.uuid4().hex
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    monkeypatch.setenv("SEED_PRODUCTION", "1")
+    production_mode(monkeypatch)
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", prefix)
     scratch_pack(tmp_path, monkeypatch)
     path = pack_file("locations.json")

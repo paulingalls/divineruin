@@ -28,11 +28,14 @@ async def run_seed(dsn: str, content: Path) -> tuple[int, str]:
         "DATABASE_URL": dsn,
         "GAME_PACK_DIR": str(content.parent),
         "SEED_PRODUCTION": "1",
+        "RELEASE_VERSION": "test-release",
+        "CONTENT_APPLIED_BY": "test@localhost",
         "REDIS_URL": os.environ["REDIS_URL"],
         "CONTENT_CACHE_PREFIX": f"epoch-guard-{uuid4().hex}:",
         "ALLOW_PAID_TESTS": "",
         "REQUIRE_REAL_LLM": "",
     }
+    env.pop("CONTENT_RELEASE", None)
     child = await asyncio.create_subprocess_exec(
         sys.executable,
         "scripts/seed_content.py",

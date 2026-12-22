@@ -7,6 +7,7 @@ import socket
 import subprocess
 import time
 
+from content_release import build
 from deploy_smoke_agent import content_receipts, image_checks
 from deploy_smoke_images import image_sources
 from deploy_smoke_server import fixture
@@ -128,6 +129,16 @@ console.log(JSON.stringify(result)); await s.close();
         )
         return {t: state[t] for t in set(tables.values()) | {"player_map_progress", "_migrations"}}
 
+    def receipt():
+        (record,) = json.loads(
+            h.bun("""
+const s = new Bun.SQL(process.env.DATABASE_URL);
+console.log(JSON.stringify(await s`SELECT version, hash, applied_by FROM content_releases`));
+await s.close();
+""")
+        )
+        return record
+
     def no_listener():
         try:
             h.http(url + "/api/health")
@@ -151,7 +162,7 @@ console.log(JSON.stringify(result)); await s.close();
                     "-f",
                     str(h.tmp / "override.json"),
                 ],
-                env=h.env,
+                env=dict(h.env, RELEASE_VERSION="inherited-version", CONTENT_APPLIED_BY="inherited-operator"),
                 stdout=output,
                 stderr=subprocess.STDOUT,
                 start_new_session=True,
@@ -301,6 +312,17 @@ await s.close();
         print(f"runtime images {state['server'][1]} and {agent_image}", flush=True)
         content_receipts(h, corpus, revised=True)
         migrate_image = h.inspect(h.project + "-migrate")["Id"]
+        version = h.command(["git", "-C", str(h.root), "describe", "--tags", "--always", "--dirty"], capture=True)
+        for image in (migrate_image, state["server"][1], agent_image):
+            versions = [value for value in h.inspect(image)["Config"]["Env"] if value.startswith("RELEASE_VERSION=")]
+            assert versions == [f"RELEASE_VERSION={version}"], versions
+        user = h.command(["id", "-un"], capture=True)
+        host = h.command(["hostname", "-s"], capture=True)
+        operator = f"{user}@{host}"
+        alternate = receipt()
+        assert alternate == {"version": version, "hash": build(scratch_pack, version).hash, "applied_by": operator}
+        print(f"alternate pack release recorded with image version {version} and hash {alternate['hash']}", flush=True)
+
         _, output = deploy(True)
         assert "No new migrations to apply." in output
         assert h.inspect(h.project + "-migrate")["Id"] == migrate_image
@@ -389,6 +411,28 @@ await s.close();
         assert snapshot() == accepted_rows
         h.health(url)
         print("cache invalidation failure preserves serving containers", flush=True)
+
+        del override["services"]["migrate"]
+        configure()
+        h.command([*h.compose, "stop", *SERVICES])
+        h.bun("""
+const s = new Bun.SQL(process.env.DATABASE_URL);
+await s.unsafe("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
+await s.close();
+""")
+        deploy(True)
+        h.ready(url)
+        artifact = json.loads(
+            h.command(
+                ["docker", "run", "--rm", "--entrypoint", "cat", migrate_image, "/app/content-release.json"],
+                capture=True,
+            )
+        )
+        shipped = receipt()
+        assert shipped == {"version": artifact["version"], "hash": artifact["hash"], "applied_by": operator}
+        assert shipped["version"] == version
+        assert shipped["hash"] != alternate["hash"]
+        print(f"shipped artifact release recorded with image version {version} and hash {shipped['hash']}", flush=True)
     finally:
         h.stop(events)
         stream.close()
