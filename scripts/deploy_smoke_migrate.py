@@ -433,6 +433,12 @@ await s.close();
         assert shipped["version"] == version
         assert shipped["hash"] != alternate["hash"]
         print(f"shipped artifact release recorded with image version {version} and hash {shipped['hash']}", flush=True)
+
+        missing_release = "/app/missing-smoke-release.json"
+        override["services"]["migrate"] = {"environment": {"CONTENT_RELEASE": missing_release}}
+        configure()
+        deploy(False, keep_healthy=True, error=f"No such file or directory: '{missing_release}'")
+        assert receipt() == shipped
     finally:
         h.stop(events)
         stream.close()
