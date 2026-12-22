@@ -443,11 +443,11 @@ def main():
     audit_content(tasks, inventory, families, content)
     add_registration_task_inputs(tasks, inventory)
     fixture_content = {path for path in content if path.startswith(f"{FIXTURE}/")}
-    receipt_schema = {"scripts/migrations/110_content_releases.sql"}
+    receipt_schema = {"scripts/migrations/**"}
     for name, paths in (
         ("test_fixture_pack", fixture_content),
         ("test_content_release", fixture_content | receipt_schema),
-        ("test_session_versions", fixture_content | receipt_schema | {"scripts/migrations/111_session_versions.sql"}),
+        ("test_session_versions", fixture_content | receipt_schema),
         ("test_content_plan", fixture_content | receipt_schema),
         ("test_seed_reseed_rollback", receipt_schema),
     ):
