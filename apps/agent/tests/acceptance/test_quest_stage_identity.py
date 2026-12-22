@@ -280,5 +280,10 @@ async def test_migration_preserves_decisions_and_objective_recency(fresh_migrate
                 **({"status": "completed"} if completed else {"stage_id": stages[index]}),
             }
             assert await conn.fetchval("SELECT updated_at = '2026-01-01' FROM player_quests WHERE player_id=$1", player)
+
+        assert await conn.fetchval(
+            "UPDATE player_quests SET data = data WHERE player_id=$1 RETURNING updated_at > '2026-01-01'",
+            "legacy_0",
+        )
     finally:
         await conn.close()
