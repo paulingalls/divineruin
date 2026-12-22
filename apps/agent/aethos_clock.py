@@ -118,6 +118,13 @@ def aethos_instant(game: GameTime) -> datetime:
     return clock.epoch.astimezone(UTC) + clock.elapsed(offset)
 
 
+def dial_instant(day: int, minute: int) -> datetime:
+    """Convert dial minutes to an instant relative to the civil day's dawn."""
+    dawn_minute = world_clock().day_start_hour * 60
+    offset = Fraction((minute - dawn_minute) * 60_000)
+    return aethos_instant(GameTime(day, offset))
+
+
 def aethos_day(instant: datetime) -> int:
     """Return the civil day number of the most recent Aethos dawn."""
     return game_time(instant).day

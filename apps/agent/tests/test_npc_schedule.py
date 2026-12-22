@@ -2,14 +2,13 @@ import json
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
-from fractions import Fraction
 from pathlib import Path
 from re import escape
 
 import pytest
 from pack_files import ROOT, pack_file, scratch_pack
 
-from aethos_clock import GameTime, aethos_instant, world_clock
+from aethos_clock import dial_instant, world_clock
 from npc_schedule import location_for_schedule
 from npcs import parse_npc_row
 from world_schema import ContentSchemaError
@@ -23,8 +22,9 @@ def npc_rows() -> dict[str, dict]:
 
 
 def at(hour: int, minute: int, *, day: int = 2) -> datetime:
-    since_dawn = ((hour - world_clock().day_start_hour) * 60 + minute) % (24 * 60)
-    return aethos_instant(GameTime(day, Fraction(since_dawn * 60_000)))
+    if hour < world_clock().day_start_hour:
+        hour += 24
+    return dial_instant(day, hour * 60 + minute)
 
 
 def test_torin_changes_location_at_adjacent_schedule_boundaries(npc_rows: dict[str, dict]) -> None:

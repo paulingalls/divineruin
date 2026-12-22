@@ -5,18 +5,18 @@ import importlib
 import json
 import sys
 from datetime import datetime, timedelta
-from fractions import Fraction
 from types import SimpleNamespace
 
 import db
 import event_types as E
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
 from aethos_clock import (
-    GameTime,
     aethos_dawn,
     aethos_day,
     aethos_instant,
+    dial_instant,
     game_time,
+    minute_of_day,
     period,
     world_clock,
 )
@@ -75,8 +75,7 @@ async def probe(command: str, expected: dict) -> None:
         assert aethos_dawn(2) - dawn == timedelta(hours=48)
         assert period(dawn) == "dawn"
         night_hour = dict(world_clock().periods)["night"]
-        night_offset = Fraction((night_hour - world_clock().day_start_hour) * 3_600_000)
-        assert period(aethos_instant(GameTime(1, night_offset))) == "night"
+        assert period(dial_instant(1, night_hour * 60)) == "night"
         instant = dawn - timedelta(milliseconds=1)
         assert aethos_instant(game_time(instant)) == instant
         traveler = next(npc for npc in all_npcs() if "itinerary" in npc)
@@ -85,9 +84,8 @@ async def probe(command: str, expected: dict) -> None:
         assert not is_present(itinerary, slot, itinerary.location_id, slot.opens_at - timedelta(seconds=1))
         assert is_present(itinerary, slot, itinerary.location_id, slot.opens_at)
         assert aethos_day(slot.opens_at) == slot.today
-        dawn_minute = world_clock().day_start_hour * 60
-        assert game_time(slot.opens_at).milliseconds_since_dawn == (itinerary.opens_minute - dawn_minute) * 60_000
-        assert game_time(slot.closes_at).milliseconds_since_dawn == (itinerary.closes_minute - dawn_minute) * 60_000
+        assert minute_of_day(slot.opens_at) == itinerary.opens_minute
+        assert minute_of_day(slot.closes_at) == itinerary.closes_minute % (24 * 60)
         assert slot.closes_at - slot.opens_at == timedelta(hours=28)
 
         await publish_action_sound(session, ACTION_SOUND_EXPORTS["ACTION_TRAVEL"])

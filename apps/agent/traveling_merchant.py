@@ -4,12 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from fractions import Fraction
 from random import Random
 from typing import TYPE_CHECKING, TypedDict
 
 import aethos_clock
-from aethos_clock import GameTime, aethos_day, aethos_instant, world_clock
+from aethos_clock import aethos_day, dial_instant, world_clock
 from catalog_parse import parse_int
 from npc_schedule import ParsedSchedule, parse_schedule
 from world_schema import validate_world_row
@@ -122,9 +121,7 @@ def visits_for_week(npc_id: str, itinerary: Itinerary, week: int) -> tuple[Visit
 
 
 def _at_minute(day: int, minute: int) -> datetime:
-    clock = world_clock()
-    offset = Fraction((minute - clock.day_start_hour * 60) * 60_000)
-    return aethos_instant(GameTime(day, offset)).astimezone(clock.epoch.tzinfo)
+    return dial_instant(day, minute).astimezone(world_clock().epoch.tzinfo)
 
 
 def opening(npc_id: str, itinerary: Itinerary, instant: datetime) -> Opening:
