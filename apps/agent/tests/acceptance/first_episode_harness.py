@@ -106,8 +106,7 @@ class Episode:
     reconnect: Callable[[], Awaitable[None]]
     connect_member: Callable[[str], Awaitable[tuple[rtc.Room, list]]]
 
-    def __init__(self, world_time: str | None = None) -> None:
-        self.world_time = world_time
+    def __init__(self) -> None:
         self.player_id = f"episode-{uuid.uuid4().hex}"
         self.model = EpisodeModel([])
         self.requests = []
@@ -116,8 +115,6 @@ class Episode:
         self.speeches = []
 
     def make_session(self, _model, userdata: SessionData, **session_options):
-        if self.world_time is not None:
-            userdata.world_time = self.world_time
         if self.model.fragment_narration:
             session_options.setdefault("tts_text_transforms", None)
         self.session = AgentSession(
@@ -213,9 +210,7 @@ async def assert_episode_guest_join_snapshot(server: dict[str, str], tmp_path: P
     guest = f"episode-{uuid.uuid4().hex}"
     async with CleanupStack() as cleanup:
         await cleanup.defer_async(_delete_saved_player, guest)
-        async with episode(
-            server, tmp_path, prepare=prepare_persisted_player, initial_agent="ExplorationAgent", world_time="morning"
-        ) as run:
+        async with episode(server, tmp_path, prepare=prepare_persisted_player, initial_agent="ExplorationAgent") as run:
             await prepare_persisted_player(guest)
             _, packets = await run.connect_member(guest)
             await until(lambda: any(event["type"] == E.SESSION_INIT for event, _ in packets))
@@ -238,11 +233,10 @@ async def episode(
     player_id=None,
     room_name=None,
     preserve=False,
-    world_time: str | None = None,
     tts_factory: Callable[..., ToneTTS] | None = None,
     fragment_narration: bool = False,
 ):
-    run = Episode(world_time)
+    run = Episode()
     run.model.fragment_narration = fragment_narration
     if player_id is not None:
         run.player_id = player_id
@@ -424,7 +418,7 @@ async def assert_persisted_onboarding_startup(livekit_server: dict[str, str], tm
             await pool.execute("UPDATE players SET data=data-'companion' WHERE player_id=$1", player_id)
 
     expected = "OnboardingAgent" if beat == 3 else "ExplorationAgent"
-    async with episode(livekit_server, tmp_path, prepare=prepare, initial_agent=expected, world_time="morning") as run:
+    async with episode(livekit_server, tmp_path, prepare=prepare, initial_agent=expected) as run:
         # Gameplay startup also sends a host snapshot through PartyLifecycle.
         snapshot_count = 1 if beat == 3 else 2
         await until(lambda: len(run.packets(E.SESSION_INIT)) >= snapshot_count)

@@ -157,7 +157,7 @@ Phase-based, not turn-by-turn. All players declare intent simultaneously, dice r
 
 ### Synchronous + Asynchronous Play
 
-**Sync sessions** (30-90 min) are the main event: real-time voice RPG with your party and the AI DM, in the shared world. **Async activities** are the connective tissue between sessions: crafting timers, training, side quests, god whispers, faction management, guild coordination, trade. Every async check-in is AI-narrated. The world runs on a real-time clock (1 game-minute = 1 real minute), so it evolves whether you're playing or not — and so does everyone else's activity.
+**Sync sessions** (30-90 min) are the main event: real-time voice RPG with your party and the AI DM, in the shared world. **Async activities** are the connective tissue between sessions: crafting timers, training, side quests, god whispers, faction management, guild coordination, trade. Every async check-in is AI-narrated. The world runs on a real-time clock (48 real hours per Aethos day), so it evolves whether you're playing or not — and so does everyone else's activity.
 
 ### Multiplayer at Every Scale
 

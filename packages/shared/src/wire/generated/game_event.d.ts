@@ -10,6 +10,7 @@ export declare const types: {
   readonly sessionInit: "session_init";
   readonly sessionEnd: "session_end";
   readonly locationChanged: "location_changed";
+  readonly timeOfDayChanged: "time_of_day_changed";
   readonly combatStarted: "combat_started";
   readonly combatEnded: "combat_ended";
   readonly combatUiUpdate: "combat_ui_update";
@@ -52,6 +53,7 @@ export type ClientEvent =
   | SessionInit
   | SessionEnd
   | LocationChanged
+  | TimeOfDayChanged
   | CombatStarted
   | CombatEnded
   | CombatUiUpdate
@@ -115,6 +117,10 @@ export type SessionEnd = {
   };
 export type LocationChanged = import("./events_world").EventsWorld["locationChanged"] & {
   type: "location_changed";
+  [k: string]: unknown;
+};
+export type TimeOfDayChanged = import("./events_world").EventsWorld["timeOfDayChanged"] & {
+  type: "time_of_day_changed";
   [k: string]: unknown;
 };
 export type CombatStarted = import("./events_combat").EventsCombat["combatStarted"] & {

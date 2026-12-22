@@ -8,6 +8,7 @@ import asyncio
 import logging
 
 import abilities
+import aethos_clock
 import character_spells
 import db
 import db_activity_queries
@@ -22,6 +23,7 @@ from companion_profiles import get_companion_profile
 from companion_refusal import get_companion_refusal
 from patron_passives import effective_hp
 from session_map import map_locations
+from tool_support import location_for_period
 
 logger = logging.getLogger("divineruin.db")
 
@@ -144,8 +146,9 @@ def _character_projection(player_id: str, player: dict, favor: dict | None, loca
     return character
 
 
-async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
+async def get_session_init_payload(player_id: str) -> dict:
     """Build the full session_init payload for a player."""
+    period = aethos_clock.period(aethos_clock.now())
     # Fetch player first (need location_id), then parallelize the rest
     player, revision = await db_queries.get_player_at_patron_revision(player_id)
     from patron_ability_events import snapshot
@@ -160,6 +163,9 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
         db_activity_queries.get_player_map_progress(player_id),
         db_content_queries.get_all_locations(),
     )
+
+    if location is not None:
+        location = location_for_period(location, period)
 
     # The companion's identity: resolved ONCE and passed into the portrait builder so the
     # payload and the portrait can never name two different companions. Nothing shipped a
@@ -198,7 +204,7 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
         **inventory,
         "map_progress": map_progress,
         "map_locations": list(map_locations(locations).values()),
-        "world_state": {"time": world_time},
+        "world_state": {"time": period},
         "portraits": portraits,
         "spells": spell_list,
         "companion": companion,

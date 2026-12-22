@@ -4,6 +4,7 @@ import json
 
 import asyncpg
 
+import aethos_clock
 import traveling_merchant
 from companion_profiles import get_companion_profile
 from companion_prompts import companion_voice_direction
@@ -23,7 +24,7 @@ async def npcs_at_location(location_id: str, conn: asyncpg.Connection | asyncpg.
         """,
         location_id,
     )
-    instant = traveling_merchant.now()
+    instant = aethos_clock.now()
     present = []
     for row in rows:
         npc_id = row["id"]

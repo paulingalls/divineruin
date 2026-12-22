@@ -28,8 +28,14 @@
         "attaches_to": "piling"
       }
     ],
-    "conditions": {},
+    "conditions": {
+      "time_night": {
+        "description_override": "Wind whistles between the shuttered booths. The pilings creak in the dark.",
+        "atmosphere": "windswept and still"
+      }
+    },
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "wind_ruins",
     "exits": {
       "east": {
         "destination": "fixture_path"

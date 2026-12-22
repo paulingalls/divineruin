@@ -5,13 +5,14 @@ import json
 from uuid import uuid4
 
 from _paid_tests import install_paid_call_guard
+from aethos_clock_fixture import fixed_clock
+from catalog_fixtures import install_session_catalogs
 
 
 async def main() -> None:
     install_paid_call_guard()
 
     from acceptance.seeds import seed_player
-    from catalog_fixtures import install_session_catalogs
     from pack_files import town_location
     from sample_fixtures import make_mock_room
 
@@ -26,7 +27,6 @@ async def main() -> None:
     from patron_gift_tools import write_state
     from world_schema import schema_row_errors, schema_validator
 
-    install_session_catalogs()
     pool = await db.get_pool()
     follower, patronless = (f"wire-patron-{uuid4()}" for _ in range(2))
     room = make_mock_room()
@@ -53,7 +53,7 @@ async def main() -> None:
         await update_divine_favor(follower, 25)
 
         for label, player_id in (("initial", follower), ("patronless", patronless)):
-            payload = await get_session_init_payload(player_id, world_time="morning")
+            payload = await get_session_init_payload(player_id)
             await publish_game_event(room, E.SESSION_INIT, payload, destination_identities=[player_id])
             serialized = capture(player_id)
             packet = json.loads(serialized)
@@ -83,4 +83,6 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    install_session_catalogs()
+    with fixed_clock():
+        asyncio.run(main())

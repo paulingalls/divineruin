@@ -230,7 +230,7 @@ async def test_arcana_grant_does_not_mask_missing_proficiencies(dev_db_pool: asy
     async with MilestoneWalk(dev_db_pool) as walk:
         await _setup(walk)
         await dev_db_pool.execute("UPDATE players SET data = data - 'proficiencies' WHERE player_id = $1", walk.player)
-        payload = await get_session_init_payload(walk.player, world_time="morning")
+        payload = await get_session_init_payload(walk.player)
         room = cast(MagicMock, walk.sd.room)
         with pytest.raises(
             ValueError, match=r"session.schema.json.*/character/proficiencies: required property is missing"

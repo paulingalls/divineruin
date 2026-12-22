@@ -124,6 +124,21 @@
       ],
       "unevaluatedProperties": false
     },
+    "timeOfDayChanged": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "time_of_day_changed"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "events/world.schema.json#/$defs/timeOfDayChanged"
+        }
+      ],
+      "unevaluatedProperties": false
+    },
     "combatStarted": {
       "type": "object",
       "required": ["type"],
@@ -586,6 +601,9 @@
         },
         {
           "$ref": "#/$defs/locationChanged"
+        },
+        {
+          "$ref": "#/$defs/timeOfDayChanged"
         },
         {
           "$ref": "#/$defs/combatStarted"

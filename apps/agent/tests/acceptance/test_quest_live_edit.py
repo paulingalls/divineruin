@@ -9,6 +9,7 @@ import pytest
 from acceptance.greyvale_arc_walk_harness import ArcWalk
 from acceptance.quest_edit_walk import QUAY, QUEST, quest_pack_fixture, quest_walk_fixture, reseed, step  # noqa: F401
 
+import aethos_clock
 import db_content_queries
 import db_mutations
 import db_quest_queries
@@ -98,7 +99,7 @@ def test_passed_stages_follow_the_authors_order(harness, quest_walk, quest_pack,
 
         _, quest = await init_quest(arc)
         assert quest["stages"][quest["current_stage"]]["id"] == b["id"]
-        warm = await build_warm_layer(QUAY, arc.player, arc.sd.world_time)
+        warm = await build_warm_layer(QUAY, arc.player, aethos_clock.period(aethos_clock.now()))
         assert b["objective"] in warm
         assert "when_passed" not in warm
 
@@ -111,7 +112,7 @@ def test_passed_stages_follow_the_authors_order(harness, quest_walk, quest_pack,
         assert "when_passed" not in json.dumps(packet)
         assert quest["scene_graph"] == [{"scene_id": "fixture_lookout_scene", "stage_refs": [quest["current_stage"]]}]
         scenes = await db_content_queries.get_scenes_batch(["fixture_lookout_scene"])
-        warm = await build_warm_layer(QUAY, arc.player, arc.sd.world_time, scene_cache=scenes)
+        warm = await build_warm_layer(QUAY, arc.player, aethos_clock.period(aethos_clock.now()), scene_cache=scenes)
         assert "The Quiet Lookout" in warm
         assert "when_passed" not in warm
         receipt = await step(arc, 3)

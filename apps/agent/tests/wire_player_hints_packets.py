@@ -11,6 +11,7 @@ from _paid_tests import install_paid_call_guard
 
 install_paid_call_guard()
 
+from aethos_clock_fixture import fixed_clock  # noqa: E402
 from catalog_fixtures import install_session_catalogs, install_test_catalogs  # noqa: E402
 from livekit import rtc  # noqa: E402
 from livekit.agents import AgentSession  # noqa: E402
@@ -107,7 +108,6 @@ async def deliver(case: dict[str, Any], warnings: Warnings) -> dict[str, Any]:
 
 
 async def main() -> None:
-    install_session_catalogs()
     install_test_catalogs()
     warnings = Warnings()
     logging.getLogger().addHandler(warnings)
@@ -115,4 +115,6 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    install_session_catalogs()
+    with fixed_clock():
+        asyncio.run(main())

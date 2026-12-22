@@ -2,15 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-import world_season
+import aethos_clock
+from aethos_clock import Season
 from patron_passives import acknowledged_passive
-
-if TYPE_CHECKING:
-    import asyncpg
-
-    from world_season import Season
 
 GIFT = "thyra_seasonal_attunement"
 ACTIVE_BONUS: dict[Season, str] = {
@@ -27,14 +21,12 @@ def eligible(player: dict | None) -> bool:
     return player is not None and acknowledged_passive(player, "thyra", GIFT)
 
 
-async def season_for(player: dict | None, *, conn: asyncpg.Connection | asyncpg.Pool | None = None) -> Season | None:
-    return await world_season.current_season(conn=conn) if eligible(player) else None
+def season_for(player: dict | None) -> Season | None:
+    return aethos_clock.season(aethos_clock.now()) if eligible(player) else None
 
 
-async def skill_season(
-    player: dict | None, skill: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
-) -> Season | None:
-    return await season_for(player, conn=conn) if skill.lower() in SKILL_SEASONS else None
+def skill_season(player: dict | None, skill: str) -> Season | None:
+    return season_for(player) if skill.lower() in SKILL_SEASONS else None
 
 
 def healing_bonus(season: Season | None, heals: int = 1) -> int:

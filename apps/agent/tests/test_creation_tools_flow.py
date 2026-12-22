@@ -50,7 +50,7 @@ class TestFinalizeCharacter:
             "quests": [],
             "inventory": [],
             "map_progress": [],
-            "world_state": {"time": "evening"},
+            "world_state": {"time": "dusk"},
         }
 
         cs = CreationState(

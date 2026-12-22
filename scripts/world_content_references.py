@@ -1,6 +1,7 @@
 """Cross-references specific to the traveling merchant's authored itinerary."""
 
 from inventory_pools import parse_inventory_pools
+from npc_schedule import parse_schedule
 from sale_pricing import economy_size
 from traveling_merchant import EXOTIC_POOL, itinerary_from_validated_npc
 from voices import admit_voices
@@ -18,7 +19,12 @@ def itinerary_errors(
     day_start_hour: int,
 ) -> list[tuple[str, str]]:
     try:
-        itinerary = itinerary_from_validated_npc(entity, npc, day_start_hour=day_start_hour)
+        itinerary = itinerary_from_validated_npc(
+            entity,
+            npc,
+            day_start_hour=day_start_hour,
+            schedule=parse_schedule(npc["schedule"]),
+        )
     except ValueError as error:
         return [("itinerary", str(error))]
     errors = []

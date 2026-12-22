@@ -230,6 +230,7 @@ Server → Client (push):
     ├── quest_updated     → Quest toast + quest log cache
     ├── xp_awarded        → XP toast (+ level-up overlay)
     ├── location_changed  → Map update + ambience crossfade
+    ├── time_of_day_changed → Current scene lighting, atmosphere and ambience
     ├── status_effect     → Persistent bar icon update
     ├── sound_effect      → Sound effect playback
     ├── creation_cards    → Character creation option cards
@@ -253,7 +254,7 @@ The client manages four independent audio channels, mixed locally:
 | Channel | Source | Volume Control | Notes |
 |---|---|---|---|
 | **Voice** | LiveKit audio track | Master + voice slider | DM narration, NPC dialogue, all character voices. Always highest priority. |
-| **Ambience** | Local audio files | Master + ambience slider | Environmental soundscapes: tavern bustle, forest wind, rain, combat tension layer. Triggered by `location_changed` and `sound_effect` events. Crossfades on transitions (1-2 second linear fade). |
+| **Ambience** | Local audio files | Master + ambience slider | Environmental soundscapes: tavern bustle, forest wind, rain, combat tension layer. Triggered by `location_changed`, `time_of_day_changed` and `sound_effect` events. Crossfades on transitions (1-2 second linear fade). |
 | **Effects** | Local audio files | Master + effects slider | One-shot sounds: sword clash, spell cast, door creak, divine presence. Triggered by game-state events. Fire-and-forget, can overlap. |
 | **UI Audio** | Local audio files | Master + UI slider | Dice roll sounds, notification chimes, level-up fanfare, menu interactions. Triggered by client-side events (overlay appearance, user actions). |
 
@@ -261,7 +262,7 @@ The client manages four independent audio channels, mixed locally:
 
 **The critical constraint:** Voice is a WebRTC audio track from LiveKit. Ambience, Effects, and UI Audio are local playback. These are separate audio systems on the device. The audio session category on iOS must be configured for `.playAndRecord` with `.mixWithOthers` and `.duckOthers` options. On Android, the AudioManager focus strategy must allow concurrent streams. This is well-trodden territory for podcast and music apps, but it needs to be configured correctly from the start or it creates hard-to-debug audio issues.
 
-**Ambient sound library:** A set of loopable audio files bundled with the app (or downloaded on first launch). Organized by environment tag matching the location schema's `ambient_sounds` field. Examples: `tavern_busy.mp3`, `forest_calm.mp3`, `rain_heavy.mp3`, `combat_tension.mp3`, `hollow_wrongness.mp3`. The server's `location_changed` event includes the ambient sound tag; the client crossfades to the matching file.
+**Ambient sound library:** A set of loopable audio files bundled with the app (or downloaded on first launch). Organized by environment tag matching the location schema's `ambient_sounds` field. Examples: `tavern_busy.mp3`, `forest_calm.mp3`, `rain_heavy.mp3`, `combat_tension.mp3`, `hollow_wrongness.mp3`. The server sends the ambient sound tag in `location_changed` and `time_of_day_changed`. The client crossfades when the tag changes.
 
 **Sound effect library:** One-shot audio files, also bundled or downloaded. Named to match the client effect IDs: `sword_clash.mp3`, `critical_hit_sting.mp3`, `spell_cast_fire.mp3`, `divine_presence.mp3`, `door_creak.mp3`, etc. The server sends the effect name and intensity; the client looks up the file and plays it at the scaled volume.
 

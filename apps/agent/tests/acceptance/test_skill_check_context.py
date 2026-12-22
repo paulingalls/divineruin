@@ -1,7 +1,7 @@
 """Seasonal Attunement through each registered skill roll route."""
 
 import json
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager
 from copy import deepcopy
 from unittest.mock import patch
@@ -22,6 +22,7 @@ from acceptance.test_still_anchors import enter, search_round
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_vanish import walk as walk
 from acceptance.veythar_walk import CALL, GIFT, favor
+from aethos_clock_fixture import season_clock
 from sample_fixtures import make_mock_room, published_payloads
 from weapon_fixtures import DAGGER
 
@@ -44,15 +45,9 @@ FAVOR = {"patron": "thyra", "level": 0, "max": 100}
 
 
 @pytest.fixture(autouse=True)
-async def autumn(reset_db_pool: str) -> AsyncIterator[None]:
-    pool = await db.get_pool()
-    previous = await pool.fetchval("SELECT data FROM world_flags WHERE flag_name='season'")
-    assert previous is not None
-    await pool.execute("""UPDATE world_flags SET data='{"value":"autumn"}' WHERE flag_name='season'""")
-    try:
+def autumn(reset_db_pool: str) -> Iterator[None]:
+    with season_clock("autumn"):
         yield
-    finally:
-        await pool.execute("UPDATE world_flags SET data=$1::jsonb WHERE flag_name='season'", previous)
 
 
 @pytest.fixture

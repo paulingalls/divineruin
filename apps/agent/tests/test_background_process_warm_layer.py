@@ -83,7 +83,6 @@ class TestWarmLayerRebuild:
         mock_sd.location_id = "tavern"
         mock_sd.player_id = "p1"
         mock_sd.primary_player_id = "p1"
-        mock_sd.world_time = "evening"
         mock_sd.combat_state = None
         # A real CompanionState, not a MagicMock: the static layer renders the companion
         # section from the catalog profile, so a mock id raises "Unknown companion".
@@ -105,7 +104,7 @@ class TestWarmLayerRebuild:
                     mock_build.assert_awaited_once_with(
                         "tavern",
                         "p1",
-                        "evening",
+                        "morning",
                         companion=mock_sd.companion,
                         quests=[],
                         corruption_level=mock_sd.corruption_level,
@@ -133,7 +132,6 @@ class TestWarmLayerRebuild:
         mock_sd = MagicMock()
         mock_sd.location_id = "tavern"
         mock_sd.player_id = "p1"
-        mock_sd.world_time = "evening"
         mock_sd.combat_state = None
 
         bp = BackgroundProcess(mock_session, mock_sd)
@@ -157,7 +155,6 @@ class TestWarmLayerRebuild:
         mock_sd = MagicMock()
         mock_sd.location_id = "tavern"
         mock_sd.player_id = "p1"
-        mock_sd.world_time = "evening"
         mock_sd.combat_state = None
         mock_sd.companion = None
 
@@ -186,7 +183,6 @@ class TestWarmLayerRebuild:
         mock_sd = MagicMock()
         mock_sd.location_id = "tavern"
         mock_sd.player_id = "p1"
-        mock_sd.world_time = "evening"
         mock_sd.combat_state = None
 
         bp = BackgroundProcess(mock_session, mock_sd)

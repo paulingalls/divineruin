@@ -221,7 +221,7 @@ async def test_session_init_uses_host_during_guest_handback():
         with sd._bind_authenticated_actor("guest", 1, lambda *_: None):
             task = asyncio.create_task(ExplorationAgent()._publish_session_init(sd))
             await task
-    query.assert_awaited_once_with("host", world_time=sd.world_time)
+    query.assert_awaited_once_with("host")
     assert publish.await_args is not None
     assert publish.await_args.args[1] == E.SESSION_INIT
 
@@ -293,7 +293,7 @@ async def test_warm_facts_belong_to_host_during_guest_turn():
             warm = await build_warm_layer(
                 "hall",
                 sd.primary_player_id,
-                "evening",
+                "dusk",
                 companion=sd.companion,
                 quests=quests,
                 location=location,

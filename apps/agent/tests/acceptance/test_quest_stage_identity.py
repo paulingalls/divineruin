@@ -12,6 +12,7 @@ from acceptance.quest_decision_walk import command
 from acceptance.quest_edit_walk import QUAY, QUEST, quest_pack_fixture, quest_walk_fixture, reseed, step  # noqa: F401
 from pack_files import pack_file
 
+import aethos_clock
 import db
 import db_mutations
 import db_queries
@@ -85,7 +86,7 @@ def test_reseed_retains_live_stage(harness, quest_walk, quest_pack, edit):
             {"scene_id": "fixture_lookout_scene", "stage_refs": [index]},
             {"scene_id": "fixture_bell_scene", "stage_refs": [index + 1]},
         ]
-        warm = await build_warm_layer(QUAY, arc.player, arc.sd.world_time)
+        warm = await build_warm_layer(QUAY, arc.player, aethos_clock.period(aethos_clock.now()))
         assert current["objective"] in warm
         assert f"new_stage_id={index + 1}" in warm
         result = await step(arc, index + 1)

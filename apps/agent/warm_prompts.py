@@ -247,7 +247,7 @@ async def build_warm_layer(
     from errand_risk import numeric_to_danger
     from npc_presence import reinvitation_facts
     from quest_world_effects import quests_for_player
-    from tool_support import _location_for_narration, _npc_summary, _resolve_ambient_sounds, apply_time_conditions
+    from tool_support import _location_for_narration, _npc_summary, location_for_period
 
     sections: list[str] = []
     for quest_id, decisions in (quest_decisions or {}).items():
@@ -287,7 +287,7 @@ async def build_warm_layer(
 
     # The Stage (§7): narration + register + affordances-grouped-by-verb + scene band.
     if location:
-        location = apply_time_conditions(location, world_time)
+        location = location_for_period(location, world_time)
         narr = _location_for_narration(location)
         sections.append(
             f"CURRENT SCENE — {narr.get('name', location_id)} ({world_time})\n"
@@ -396,7 +396,7 @@ async def build_warm_layer(
 
         # SCENE — ambient audio | time-of-day | danger BAND (the integer stays in engine/HUD).
         scene_bits = [world_time, f"danger: {numeric_to_danger(location.get('danger_level'))}"]
-        ambient = _resolve_ambient_sounds(location, world_time)
+        ambient = location["ambient_sounds"]
         if ambient:
             scene_bits.insert(1, f"ambient: {ambient}")
         sections.append("SCENE — " + " | ".join(scene_bits))

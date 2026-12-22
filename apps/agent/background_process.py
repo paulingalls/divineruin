@@ -8,6 +8,7 @@ import time
 from functools import partial
 from typing import TYPE_CHECKING, cast
 
+import aethos_clock
 import db_activity_queries
 import db_content_queries
 import db_queries
@@ -34,6 +35,7 @@ from session_limits import LimitClock
 from speaker_context import build_speaker_context
 from speech_delivery import deliver_speech
 from task_logging import log_task_failure
+from time_of_day_events import TimeOfDayEvents
 from warm_prompts import build_full_prompt, build_warm_layer
 
 if TYPE_CHECKING:
@@ -71,6 +73,7 @@ class BackgroundProcess:
         self._encounter_generations: dict[str, int | None] = {}
         self._warm_lock = asyncio.Lock()
         self._alignment = AlignmentHeartbeat(session_data)
+        self._time_of_day = TimeOfDayEvents(session_data)
         self._hallucinations = HallucinationSelections()
         self._guidance = GuidanceSession(session, session_data, clock or LimitClock())
 
@@ -161,6 +164,7 @@ class BackgroundProcess:
                         checkpoint_only=any(e.event_type == E.COMBAT_ENDED for e in events)
                     )
                 await self._process_events(events, timed_out=maintenance_due, encounter_changed=encounter_changed)
+                await self._time_of_day.maybe_publish(events)
                 if not self.paused:
                     await self._alignment.maybe_tick()
 
@@ -402,7 +406,7 @@ class BackgroundProcess:
             base = await build_warm_layer(
                 self._sd.location_id,
                 self._sd.primary_player_id,
-                self._sd.world_time,
+                aethos_clock.period(aethos_clock.now()),
                 companion=self._sd.companion,
                 quests=quests,
                 corruption_level=self._sd.corruption_level,

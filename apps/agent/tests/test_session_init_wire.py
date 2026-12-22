@@ -62,7 +62,7 @@ async def test_session_init_schema_refuses_before_delivery(dev_db_pool) -> None:
         del time["world_state"]["time"]
         player_id = valid["character"]["player_id"]
         await dev_db_pool.execute("UPDATE players SET data = data - 'hp' WHERE player_id = $1", player_id)
-        missing_hp = await get_session_init_payload(player_id, world_time="evening")
+        missing_hp = await get_session_init_payload(player_id)
         for payload, schema, diagnostic in (
             (extra, "session", "/character/wire_extra_probe: unknown property"),
             (tier, "session", "/spells/core/0/spell_tier:"),

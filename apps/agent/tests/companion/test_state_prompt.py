@@ -117,7 +117,7 @@ class TestCompanionPrompt:
             session_memories=["Traveled to the outer quay", "Fought goblins"],
         )
 
-        result = await build_warm_layer("test_loc", "p1", "evening", companion=companion)
+        result = await build_warm_layer("test_loc", "p1", "dusk", companion=companion)
         assert "COMPANION — Rook" in result
         assert "alert" in result
         assert "Relationship tier: trusted" in result
@@ -142,7 +142,7 @@ class TestCompanionPrompt:
 
         companion = CompanionState(id="fixture_rook", name="Rook", is_conscious=False)
 
-        result = await build_warm_layer("test_loc", "p1", "evening", companion=companion)
+        result = await build_warm_layer("test_loc", "p1", "dusk", companion=companion)
         assert "Conscious: no" in result
 
     @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
@@ -162,7 +162,7 @@ class TestCompanionPrompt:
         mock_npcs.return_value = []
         mock_quests.return_value = []
 
-        result = await build_warm_layer("test_loc", "p1", "evening", companion=None)
+        result = await build_warm_layer("test_loc", "p1", "dusk", companion=None)
         assert "COMPANION" not in result
 
 
