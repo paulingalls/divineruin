@@ -63,11 +63,15 @@ def record_stage(
             next_id = remaining[0]["id"] if remaining else None
             data.pop("passed_over", None)
             if next_id is not None:
-                authored = quest["stages"]
-                next_index = next(index for index, stage in enumerate(authored) if stage["id"] == next_id)
-                on_path = set(completed) | {stage["id"] for stage in remaining}
-                # A detour can put previously passed stages ahead of the new current stage.
-                passed_over = [stage["id"] for stage in authored[next_index + 1 :] if stage["id"] not in on_path]
+                authored_ids = [stage["id"] for stage in quest["stages"]]
+                passed = {*authored_ids[: authored_ids.index(finished_id)], *progress.get("passed_over", [])}
+                # A detour can put previously passed stages ahead of the new current stage. Queued play
+                # stages are kept too, so an author can still change their mark.
+                passed_over = [
+                    stage_id
+                    for stage_id in authored_ids[authored_ids.index(next_id) + 1 :]
+                    if stage_id in passed and stage_id not in completed
+                ]
                 if passed_over:
                     data["passed_over"] = passed_over
 

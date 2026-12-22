@@ -134,7 +134,7 @@ def test_passed_stages_follow_the_authors_order(harness, quest_walk, quest_pack,
     harness.run_sync(walk())
 
 
-def test_edit_can_requeue_a_skipped_stage_during_a_detour(harness, quest_walk, quest_pack):
+def test_edit_can_change_passed_stage_marks_during_a_detour(harness, quest_walk, quest_pack, capsys):
     arc = quest_walk
     (a, b, c, x, y, z), write = quest_editor(quest_pack)
     x["when_passed"] = z["when_passed"] = "play"
@@ -147,10 +147,16 @@ def test_edit_can_requeue_a_skipped_stage_during_a_detour(harness, quest_walk, q
         write(a, x, y, z, b, c)
         await reseed()
         assert (await step(arc, 2))["objective"] == x["objective"]
+        del z["when_passed"]
+        write(a, x, y, z, b, c)
+        with pytest.raises(AssertionError, match="Quest reseed failed"):
+            await reseed()
+        assert f"{QUEST}/{z['id']}: unanswered (1 player)" in capsys.readouterr().out
         y["when_passed"] = "play"
+        z["when_passed"] = "skip"
         write(a, x, y, z, b, c)
         await reseed()
-        for index, stage in enumerate((y, z, c), 3):
+        for index, stage in enumerate((y, c), 3):
             assert (await step(arc, index))["objective"] == stage["objective"]
 
     harness.run_sync(walk())

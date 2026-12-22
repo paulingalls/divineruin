@@ -50,13 +50,19 @@ async def passed_stage_edits(conn: asyncpg.Connection, quests: dict[str, dict]) 
             continue
 
         old = previous[quest_id]
-        path = project_quest(old, progress, player_id=row["player_id"], quest_id=quest_id)
-        old_remaining = {stage["id"] for stage in path["stages"][path["current_stage"] + 1 :]}
         old_ids = {stage["id"] for stage in old["stages"]}
+        old_remaining = old_ids
+        # A start that raced a removal can stand on a stage the stored quest lacks; a reseed may restore it.
+        if current in old_ids:
+            path = project_quest(old, progress, player_id=row["player_id"], quest_id=quest_id)
+            old_remaining = {stage["id"] for stage in path["stages"][path["current_stage"] + 1 :]}
         done = set(progress["completed_stages"])
-        for stage in quests[quest_id]["stages"][: positions[current]]:
+        passed_over = set(progress.get("passed_over", []))
+        for index, stage in enumerate(quests[quest_id]["stages"]):
             stage_id = stage["id"]
-            if stage_id in done:
+            if stage_id == current or stage_id in done:
+                continue
+            if index > positions[current] and stage_id not in passed_over:
                 continue
             outcome = stage.get("when_passed")
             if outcome is None and (stage_id not in old_ids or stage_id in old_remaining):
