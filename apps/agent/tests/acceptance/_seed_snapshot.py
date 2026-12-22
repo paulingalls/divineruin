@@ -5,7 +5,7 @@ import uuid
 
 import asyncpg
 import pytest
-from acceptance.test_creature_catalog import seed_content as seed_content
+from acceptance.test_creature_catalog import seed_content  # noqa: F401
 
 # isort: split
 import seed_policy  # type: ignore[import-not-found]
