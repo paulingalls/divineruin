@@ -12,6 +12,7 @@ from uuid import uuid4
 
 import asyncpg
 import pytest
+from pack_files import pack_file
 
 ROOT = Path(__file__).resolve().parents[4]
 AGENT = ROOT / "apps/agent"
@@ -83,6 +84,19 @@ class Child:
         await self.drain
 
 
+async def completed(child: Child, job: str, end: datetime, *, ticks: int = 1) -> dict:
+    row = await child.wait(
+        lambda row: (
+            row.get("event") == "job_run"
+            and row["job"] == job
+            and row["span_end"] == end.isoformat()
+            and row["outcome"] == "completed"
+        )
+    )
+    assert row["ticks_elapsed"] == ticks
+    return row
+
+
 class Harness:
     def __init__(self, dsn: str, db: asyncpg.Connection, logs: Path) -> None:
         self.dsn, self.db, self.logs = dsn, db, logs
@@ -90,17 +104,21 @@ class Harness:
         self.prefix = uuid4().hex
         self.jobs = [f"{self.prefix}_{suffix}" for suffix in ("a", "b")]
 
-    async def start(self, at: datetime, *, jobs: list[str] | None = None, **settings: object) -> Child:
+    async def start(
+        self, at: datetime, *, jobs: list[str] | None = None, production_jobs: bool = False, **settings: object
+    ) -> Child:
         env = {
             **os.environ,
             "DATABASE_URL": self.dsn,
             "REDIS_URL": os.environ["REDIS_URL"],
-            "GAME_PACK_DIR": str(ROOT / "games/fixture"),
+            "GAME_PACK_DIR": str(pack_file("").parent if production_jobs else ROOT / "games/fixture"),
             "AGENT_ENV": "development",
             "ALLOW_PAID_TESTS": "",
             "REQUIRE_REAL_LLM": "",
             "PYTHONPATH": str(AGENT),
-            "WORLD_LOOP_PROBE": json.dumps({"now": at.isoformat(), "jobs": jobs or self.jobs, **settings}),
+            "WORLD_LOOP_PROBE": json.dumps(
+                {"now": at.isoformat(), "jobs": None if production_jobs else jobs or self.jobs, **settings}
+            ),
         }
         process = await asyncio.create_subprocess_exec(
             sys.executable,

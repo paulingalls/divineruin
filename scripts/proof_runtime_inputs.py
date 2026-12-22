@@ -142,9 +142,12 @@ def audit_launches(modules):
 
 
 def runtime_inputs(inventory, runtime):
+    node_respawn = ACCEPTANCE + "test_node_respawn.py"
     readers = {
+        "games/divineruin/content/world_clock.json": {node_respawn},
+        "games/divineruin/content/gathering_nodes.json": {node_respawn},
         "games/fixture/content/world_clock.json": {ACCEPTANCE + "test_world_loop.py"},
-        "scripts/migrations/118_world_tick_watermarks.sql": {ACCEPTANCE + "test_world_loop.py"},
+        "scripts/migrations/118_world_tick_watermarks.sql": {ACCEPTANCE + "test_world_loop.py", node_respawn},
         "schema/wire/game_event.schema.json": {"apps/agent/event_types.py"},
         "schema/wire/events/world.schema.json": {"apps/agent/aethos_clock.py"},
         "schema/wire/player_hints.schema.json": {"apps/agent/event_types.py"},
@@ -155,6 +158,7 @@ def runtime_inputs(inventory, runtime):
         for path in paths:
             # Fixtures call seed(), but only main() launches the Bun validators.
             callers = {
+                node_respawn,
                 ACCEPTANCE + "test_quest_hints_seed.py",
                 ACCEPTANCE + "test_seed_atomic.py",
                 ACCEPTANCE + "test_seed_reseed_rollback.py",

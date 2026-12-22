@@ -5,21 +5,8 @@ import signal
 from datetime import datetime, timedelta
 
 import pytest
-from acceptance._world_loop_harness import STEP, B, Child, Harness
+from acceptance._world_loop_harness import STEP, B, Child, Harness, completed
 from acceptance._world_loop_harness import world as world
-
-
-async def completed(child: Child, job: str, end: datetime, *, ticks: int = 1) -> dict:
-    row = await child.wait(
-        lambda row: (
-            row.get("event") == "job_run"
-            and row["job"] == job
-            and row["span_end"] == end.isoformat()
-            and row["outcome"] == "completed"
-        )
-    )
-    assert row["ticks_elapsed"] == ticks
-    return row
 
 
 async def compete(

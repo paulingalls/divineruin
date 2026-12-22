@@ -64,7 +64,10 @@ async def run_child() -> None:
 
     control_task = asyncio.create_task(controls())
     try:
-        await main(tuple(make_job(name) for name in settings["jobs"]), clock)
+        if settings["jobs"] is None:
+            await main(clock=clock)
+        else:
+            await main(tuple(make_job(name) for name in settings["jobs"]), clock)
     finally:
         control_task.cancel()
         await asyncio.gather(control_task, return_exceptions=True)

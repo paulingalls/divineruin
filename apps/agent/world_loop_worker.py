@@ -5,14 +5,15 @@ import logging
 import os
 import signal
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import aethos_clock
 import error_line
 from production_preflight import production_preflight
 from world_loop import Job, run_world_loop
+from world_loop_gathering import run_gathering_respawn
 
-JOBS: tuple[Job, ...] = ()
+JOBS = (Job("gathering_respawn", timedelta(minutes=10), run_gathering_respawn),)
 
 
 async def main(
