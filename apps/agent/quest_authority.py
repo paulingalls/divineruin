@@ -252,7 +252,7 @@ async def _advance_one(
             finished_id=finished_id,
             primary_next=None if is_completion else new_stage["id"],
         )
-        if selection is not None and (pid in paid_ids or pid == primary_id) and pid in eligible_ids:
+        if selection is not None and pid in eligible_ids:
             data["decisions"] = {**data.get("decisions", {}), condition["decision"]: option_id}
         if data != previous:
             await mutations.set_player_quest(pid, quest_id, data, conn=conn)

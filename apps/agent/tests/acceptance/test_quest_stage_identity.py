@@ -221,6 +221,57 @@ def test_party_completion_keeps_a_behind_guest_and_never_pays_twice(harness, que
     harness.run_sync(walk())
 
 
+def test_party_members_follow_their_own_paths_from_a_shared_stage(harness, quest_walk):
+    arc = quest_walk
+
+    async def walk():
+        authored = json.loads(await arc.pool.fetchval("SELECT data FROM quests WHERE id=$1", QUEST))
+        first, shared, last = deepcopy(authored["stages"][:3])
+        shared["on_complete"]["xp"] = 90
+
+        async def member():
+            joined = await ArcWalk().start(
+                harness, "move_player", stage=None, origin=QUAY, destination=QUAY, quest=QUEST
+            )
+            cast(MagicMock, joined.sd.room).local_participant.publish_data.side_effect = None
+            return joined
+
+        beside, finished, newcomer = [await member() for _ in range(3)]
+        await edited_quest(arc, [first, shared, last])
+        await step(arc, 0)
+        await step(arc, 1)
+        await edited_quest(arc, [last])
+        await step(finished, 0)
+        assert (await step(finished, 1))["completed"]
+        await edited_quest(arc, [shared, first, last])
+        await step(beside, 0)
+
+        room = cast(MagicMock, arc.sd.room)
+        guests = [beside.player, finished.player, newcomer.player]
+        room.remote_participants = {pid: MagicMock(identity=pid) for pid in guests}
+        lifecycle = _setup_party_join(room, arc.sd)
+        arc.sd.multiplayer_owner = GameplayInputOwner(lifecycle, MagicMock(), MagicMock())
+        harness.stack.callback(lambda: harness.run_sync(lifecycle.aclose()))
+        for pid in guests:
+            assert await lifecycle.authorize(pid) is not None
+
+        assert (await step(arc, 2))["objective"] == last["objective"]
+        update = [event for event in arc.events if event["type"] == E.QUEST_UPDATED][-1]
+        assert update["members"] == {
+            arc.player: {"stage_id": last["id"]},
+            beside.player: {"stage_id": first["id"]},
+            finished.player: {"completed": True},
+            newcomer.player: {"stage_id": last["id"]},
+        }
+        paid = [event["player_id"] for event in arc.events if event["type"] == E.XP_AWARDED]
+        assert sorted(paid) == sorted([arc.player, *guests])
+        done = await db_quest_queries.get_player_quest(finished.player, QUEST)
+        assert done is not None and done["status"] == "completed"
+        assert done["completed_stages"] == [last["id"], shared["id"]]
+
+    harness.run_sync(walk())
+
+
 @pytest.mark.parametrize("bad", [None, -1, 8, 90, 1.5, "missing quest"])
 async def test_migration_refuses_unresolvable_active_row(fresh_migrated_db, bad):
     conn = await asyncpg.connect(fresh_migrated_db)
