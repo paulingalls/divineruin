@@ -18,15 +18,18 @@ roles:               # harness/model[/effort]; a card's Executor: line overrides
   # leg that wrote it.
   # Executor and fixer run GPT-6.2 Sol (trials: patron-fate-and-facts v0.50.0 and
   # patron-combat-edges v0.51.0: honest handbacks, 6.1-level cost, every fix shown red then green).
-  # The planner stays on GPT-6.1 Sol (a reported 6.2 codebase-Q&A regression; no trial yet).
+  # The planner runs GPT-6.3 Astra at medium (human 2026-12-22). Blind trial, three landed cards,
+  # one plan each: 1 serious finding against 4 for GPT-6.1 Sol high and 2 for Astra high, at about
+  # 2x Sol's list price and half its time. No trial plan was executed, and Astra's were half as
+  # long: if executor handbacks show gaps the plan should have closed, go back to Sol high.
   # The slate-reviewer runs GPT-6.3 Astra at high (human 2026-12-22): a miss there reaches every
   # card in the sprint, and it runs about once per sprint. Astra lists at 4x Sol on input, cached
   # input and output. In 2026-11 it was 10x on cached input, which dominates, and came off all seats.
-  # Effort buys back judgment where a miss is silent: planner and angle-reviewer at high.
+  # Effort buys back judgment where a miss is silent: angle-reviewer at high.
   # Medium elsewhere; low effort on executor/fixer cuts corners that surface only at land.
   # Terra loses on long multi-step coding (needs xhigh to near Sol, then costs more).
   lead: claude/claude-opus-5-6
-  planner: codex/gpt-6.1-sol/high
+  planner: codex/gpt-6.3-astra/medium
   executor: codex/gpt-6.2-sol/medium
   # claude, so the story diff review is the cross-family look at a codex executor.
   reviewer: claude/claude-opus-5-6/medium
