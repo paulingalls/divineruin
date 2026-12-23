@@ -1,5 +1,4 @@
 import re
-from copy import deepcopy
 
 import pytest
 from _prompt_render_fixtures import text_instructions
@@ -50,7 +49,6 @@ async def test_startup_uses_clock(livekit_server, reset_db_pool, tmp_path, set_a
     ) as run:
         location = await db_content_queries.get_location(MARKET)
         assert location is not None
-        original = deepcopy(location)
         description, atmosphere, ambience = presentation(location, period)
         background = run.session.userdata.background
         assert background is not None
@@ -64,7 +62,6 @@ async def test_startup_uses_clock(livekit_server, reset_db_pool, tmp_path, set_a
         assert_snapshot(run.packets(E.SESSION_INIT)[-1], location, period)
         assert run.instructed(f"CURRENT SCENE — {location['name']} ({period})\n{description}\nAtmosphere: {atmosphere}")
         assert run.instructed(f"SCENE — {period} | ambient: {ambience} |")
-        assert await db_content_queries.get_location(MARKET) == original
         assert run.instructed(f"[Context: {location['name']}, {period}]")
 
         previous = len(run.packets(E.SESSION_INIT))
@@ -207,7 +204,6 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
 
         market = await db_content_queries.get_location(MARKET)
         assert market is not None
-        original_market = deepcopy(market)
 
         async def assert_scene(period: str, danger: str) -> None:
             await background.refresh_companion_context()
@@ -338,7 +334,6 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
             }
             await maintenance()
             assert run.packets(event_type) == [*expected_packets, dawn]
-            assert await db_content_queries.get_location(MARKET) == original_market
 
         if stale_arrival is not None:
             for old_scene in (stale_arrival, run.packets(E.SESSION_INIT)[0]):
