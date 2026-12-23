@@ -16,11 +16,12 @@ roles:               # harness/model[/effort]; a card's Executor: line overrides
   # THE DIVERSITY ARGUMENT: a reviewer sharing the implementer's priors agrees with them for
   # the same reasons, so each leg that argues with work sits in the other family from the
   # leg that wrote it.
-  # Executor, fixer and slate-reviewer run GPT-6.2 Sol (trials: patron-fate-and-facts v0.50.0 and
+  # Executor and fixer run GPT-6.2 Sol (trials: patron-fate-and-facts v0.50.0 and
   # patron-combat-edges v0.51.0: honest handbacks, 6.1-level cost, every fix shown red then green).
   # The planner stays on GPT-6.1 Sol (a reported 6.2 codebase-Q&A regression; no trial yet).
-  # Astra cost ~6-7x Sol on these seats (10x on cached
-  # input, which dominates) and was 77% of a sprint's codex spend at 21% of its tokens.
+  # The slate-reviewer runs GPT-6.3 Astra at high (human 2026-12-22): a miss there reaches every
+  # card in the sprint, and it runs about once per sprint. Astra lists at 4x Sol on input, cached
+  # input and output. In 2026-11 it was 10x on cached input, which dominates, and came off all seats.
   # Effort buys back judgment where a miss is silent: planner and angle-reviewer at high.
   # Medium elsewhere; low effort on executor/fixer cuts corners that surface only at land.
   # Terra loses on long multi-step coding (needs xhigh to near Sol, then costs more).
@@ -32,7 +33,7 @@ roles:               # harness/model[/effort]; a card's Executor: line overrides
   # /high: a plan review is cheap relative to a story built on a plan nobody argued with.
   plan-reviewer: claude/claude-opus-5-6/high
   # codex: the lead authors the slate on claude.
-  slate-reviewer: codex/gpt-6.2-sol/medium
+  slate-reviewer: codex/gpt-6.3-astra/high
   # claude: in the patron-combat-edges side-by-side (same range), Opus found 5 real issues and
   # GPT 6.1 found 1, with no overlap (human 2026-11-18). The code it reviews is written by codex,
   # so it stays cross-family. It reads the whole sprint diff; the fixer reads the findings.
