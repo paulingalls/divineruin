@@ -3,6 +3,7 @@
 import json
 from collections.abc import AsyncIterator
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from acceptance._seed_snapshot import production_mode, release_history, seed_content
@@ -17,6 +18,8 @@ async def authored_release(
 ) -> AsyncIterator[Path]:
     pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
+    # Independent databases allocate the same release ids but share the test Valkey.
+    monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"release-test-{uuid4().hex}:")
     production_mode(monkeypatch)
     try:
         yield pack

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from lost_scout_registration_ids import ENTRANCE, INNER, SCENE, SCOUT, TORIN
 from scene_encounter_registry import SceneEncounter, deferred
 
 if TYPE_CHECKING:
@@ -20,6 +21,15 @@ def register() -> SceneEncounter:
     return SceneEncounter(
         "lost_scout",
         owns,
+        {
+            "locations": (
+                ENTRANCE,
+                INNER,
+            ),
+            "scenes": (SCENE,),
+            "encounter_templates": (SCOUT,),
+            "npcs": (TORIN,),
+        },
         start=start,
         residue=residue,
         end=end,
@@ -32,9 +42,7 @@ def register() -> SceneEncounter:
 
 
 def owns(state: CombatState) -> bool:
-    import lost_scout_scene as scene
-
-    return state.encounter_id == scene.SCOUT and state.location_id == scene.INNER
+    return state.encounter_id == SCOUT and state.location_id == INNER
 
 
 async def locked_record(session: SessionData, *, queries: ModuleType, conn: Connection) -> Record:

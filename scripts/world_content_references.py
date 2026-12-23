@@ -1,11 +1,139 @@
-"""Cross-references specific to the traveling merchant's authored itinerary."""
+"""Resolve cross-references in authored world content."""
 
+from collections.abc import Callable
+
+from content_retirement import is_retired
 from inventory_pools import parse_inventory_pools
 from npc_schedule import parse_schedule
 from sale_pricing import economy_size
+from scene_encounter_registry import admit_scene_encounters
 from traveling_merchant import EXOTIC_POOL, itinerary_from_validated_npc
 from voices import admit_voices
 from world_schema import ContentSchemaError
+
+RETIRABLE_CATALOGS = frozenset({"items", "spells", "recipes", "quests", "npcs", "locations"})
+
+
+def admit_reference(
+    indexes: dict,
+    report: Callable[[str, str, str, str], None],
+    kind: str,
+    entity: str,
+    field: str,
+    value: str,
+    target: str,
+    label: str,
+) -> bool:
+    index = indexes[target]
+    if index is None:
+        return False
+    if value not in index:
+        report(kind, entity, field, f"unknown {label} {value!r}")
+        return False
+    source_retired = kind in RETIRABLE_CATALOGS and is_retired((indexes[kind] or {}).get(entity, {}))
+    if (
+        target in RETIRABLE_CATALOGS
+        and is_retired(index[value])
+        and (
+            not source_retired
+            or field == "retired.successor"
+            or (kind == "quests" and not (target == "items" and label == "reward item"))
+            or (kind == "spells" and field == "creates_item.item_id")
+        )
+    ):
+        report(kind, entity, field, f"retired {label} {value!r}")
+        return False
+    return True
+
+
+def check_retirement_references(
+    indexes: dict, report: Callable[[str, str, str, str], None], *, scene_manifest: object
+) -> None:
+    def entities(kind: str) -> dict:
+        return indexes[kind] or {}
+
+    def reference(kind: str, identity: str, field: str, target: str, value: str) -> None:
+        admit_reference(indexes, report, kind, identity, field, value, target, f"{target} reference")
+
+    for kind, field, target in (
+        ("mentor_variants", "mentor_id", "npcs"),
+        ("archetype_abilities", "spell_id", "spells"),
+    ):
+        for identity, row in entities(kind).items():
+            if value := row.get(field):
+                reference(kind, identity, field, target, value)
+
+    for kind, field in (("errand_templates", "valid_destinations"), ("gods", "temple_locations")):
+        for identity, row in entities(kind).items():
+            for value in row.get(field, []):
+                reference(kind, identity, field, "locations", value)
+
+    for identity, row in entities("factions").items():
+        for value in row["territory"]:
+            if value in entities("locations"):
+                reference("factions", identity, "territory", "locations", value)
+
+    for identity, row in entities("scenes").items():
+        if location := row.get("entry_conditions", {}).get("location"):
+            reference("scenes", identity, "entry_conditions.location", "locations", location)
+
+    for identity, row in entities("npcs").items():
+        if trigger := row["knowledge"].get("quest_triggered"):
+            reference("npcs", identity, "knowledge.quest_triggered.quest", "quests", trigger["quest"])
+
+    for identity, row in entities("encounter_templates").items():
+        if (witness := row.get("witness")) in entities("npcs"):
+            reference("encounter_templates", identity, "witness", "npcs", witness)
+
+    for identity, row in entities("locations").items():
+        for hidden in row.get("hidden_elements", []):
+            if hidden["id"] in entities("items"):
+                reference("locations", identity, "hidden_elements.id", "items", hidden["id"])
+
+    for identity, row in entities("inventory_pools").items():
+        for field in ("tier_1_items", "tier_2_items", "tier_3_items"):
+            for entry in row[field]:
+                item_id = entry if field == "tier_1_items" else entry["item_id"]
+                reference("inventory_pools", identity, field, "items", item_id)
+
+    for identity, row in entities("spells").items():
+        if creation := row.get("creates_item"):
+            reference("spells", identity, "creates_item.item_id", "items", creation["item_id"])
+
+    for identity, row in entities("quests").items():
+        for index, stage in enumerate(row["stages"]):
+            conditions = stage["completion_conditions"]
+            prefix = f"stages[{index}].completion_conditions"
+            if npc := conditions.get("npc"):
+                reference("quests", identity, f"{prefix}.npc", "npcs", npc)
+            for source in conditions.get("sources", []):
+                if source in entities("npcs"):
+                    reference("quests", identity, f"{prefix}.sources", "npcs", source)
+
+    for identity, row in entities("recipes").items():
+        for source in row["discovery_sources"]:
+            if source in entities("npcs"):
+                reference("recipes", identity, "discovery_sources", "npcs", source)
+
+    if indexes["spells"] is not None:
+        live_tiers = {(row["source"], row["spell_tier"]) for row in entities("spells").values() if not is_retired(row)}
+        for identity, row in entities("archetypes").items():
+            source = row.get("magic_source")
+            if source in ("arcane", "divine", "primal"):
+                for tier in row["starting_spell_tiers"]:
+                    if (source, tier) not in live_tiers:
+                        report("archetypes", identity, "starting_spell_tiers", f"no live {source} {tier} spell")
+
+    if scene_manifest is not None:
+        try:
+            registrations = admit_scene_encounters(scene_manifest)
+        except ContentSchemaError as error:
+            report("scene_encounters", "scene_encounters", "/", str(error))
+        else:
+            for registration in registrations.values():
+                for kind, ids in registration.content_ids.items():
+                    for identity in ids:
+                        reference("scene_encounters", registration.key, kind, kind, identity)
 
 
 def itinerary_errors(
@@ -64,6 +192,8 @@ def itinerary_errors(
         item_id = feature["item_id"]
         if items is not None and item_id not in items:
             errors.append(("itinerary.feature_rotation", f"references unknown item {item_id!r}"))
+        elif items is not None and not is_retired(npc) and is_retired(items[item_id]):
+            errors.append(("itinerary.feature_rotation", f"references retired item {item_id!r}"))
         if item_id in ordinary_stock:
             errors.append(
                 (
@@ -81,11 +211,15 @@ def itinerary_errors(
         field = "itinerary.rumors"
         if items is not None and item_id not in items:
             errors.append((field, f"references unknown item {item_id!r}"))
+        elif items is not None and not is_retired(npc) and is_retired(items[item_id]):
+            errors.append((field, f"references retired item {item_id!r}"))
         if item_id in cart_stock:
             errors.append((field, f"item {item_id!r} overlaps shared cart stock"))
         if quests is not None:
             if quest_id not in quests:
                 errors.append((field, f"references unknown quest {quest_id!r}"))
+            elif not is_retired(npc) and is_retired(quests[quest_id]):
+                errors.append((field, f"references retired quest {quest_id!r}"))
             elif not any(stage["id"] == stage_id for stage in quests[quest_id]["stages"]):
                 errors.append(
                     (

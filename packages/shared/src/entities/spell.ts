@@ -21,6 +21,7 @@ export interface WildShapeProfile {
 }
 
 export interface Spell {
+  retired?: Record<string, never>;
   id: string;
   name: string;
   source: SpellSource;

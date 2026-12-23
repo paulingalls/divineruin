@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from first_episode_registration_ids import ENCOUNTER, FRAGMENT, INFIRMARY, MARKET, QUEST, SCENE
 from scene_encounter_registry import SceneEncounter, deferred
 
 if TYPE_CHECKING:
@@ -14,6 +15,16 @@ def register() -> SceneEncounter:
     return SceneEncounter(
         "first_episode",
         owns,
+        {
+            "items": (FRAGMENT,),
+            "locations": (
+                MARKET,
+                INFIRMARY,
+            ),
+            "scenes": (SCENE,),
+            "encounter_templates": (ENCOUNTER,),
+            "quests": (QUEST,),
+        },
         settle=deferred("first_episode", "settle"),
         finish=deferred("first_episode", "finish"),
         arrival=deferred("first_episode", "enter"),
@@ -25,6 +36,4 @@ def register() -> SceneEncounter:
 
 
 def owns(state: CombatState) -> bool:
-    from first_episode import ENCOUNTER, INFIRMARY
-
     return state.encounter_id == ENCOUNTER and state.location_id == INFIRMARY

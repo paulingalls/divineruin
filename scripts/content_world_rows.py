@@ -2,6 +2,21 @@
 
 from typing import Any
 
+WORLD_CATALOGS = (
+    "locations",
+    "npcs",
+    "scenes",
+    "quests",
+    "items",
+    "encounter_templates",
+    "creatures",
+    "companions",
+    "factions",
+    "loot_tables",
+    "gathering_nodes",
+    "materials_catalog",
+)
+
 WORLD_SCHEMAS: dict[str, tuple[str, str | None]] = {
     "prompt_world.json": ("prompt_world.schema.json", None),
     "creatures.json": ("creatures.schema.json", "id"),

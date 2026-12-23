@@ -415,7 +415,7 @@
   {
     "name": "catalog-seeding",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:catalog_runtime_admission|ward_source_runtime_admission|epoch_guard|content_release|release_pickup|content_plan|combat_sound_collision|content_catalog_endpoint|encounter_templates_surface_entry|creature_catalog(?:_admission)?|creature_terrains|fixture_pack|pack_selection|merchant_stock_reseed|quest_hints_seed|pack_(?:prompt|voice)_session|seed_atomic|seed_reseed_rollback|seed_production_atomic|seed_voice_replacement|seed_content_cache|traveling_merchant_seed)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:catalog_runtime_admission|ward_source_runtime_admission|epoch_guard|content_release|release_pickup|content_plan|content_retirement|retirement_checks|combat_sound_collision|content_catalog_endpoint|encounter_templates_surface_entry|creature_catalog(?:_admission)?|creature_terrains|fixture_pack|pack_selection|merchant_stock_reseed|quest_hints_seed|pack_(?:prompt|voice)_session|seed_atomic|seed_reseed_rollback|seed_production_atomic|seed_voice_replacement|seed_content_cache|traveling_merchant_seed)\\.py"
     ],
     "owns": [
       "scripts/(?:seed[^/]*|catalog[^/]*|content_plan[^/]*)\\.py",

@@ -35,6 +35,7 @@ import materials as materials_module
 import recipe_validation
 import recipes
 from check_skill_modifier import CRAFTING_ACTIVITY_SKILL
+from content_retirement import is_retired
 from inventory_refresh import publish_inventory
 from session_data import SessionData
 from tool_support import _validate_id
@@ -83,7 +84,11 @@ async def _experiment_with_materials_impl(
         # Prefer an UNKNOWN recipe the player can legitimately discover (so a known recipe
         # sharing the output doesn't shadow a distinct unknown one).
         match = experimentation.find_matching_recipe(
-            all_recipes, intended_output, materials, catalog, exclude_ids=known
+            [recipe for recipe in all_recipes if not is_retired(recipe)],
+            intended_output,
+            materials,
+            catalog,
+            exclude_ids=known,
         )
 
         available = await crafting_queries_mod.get_player_materials(
@@ -95,6 +100,17 @@ async def _experiment_with_materials_impl(
             # this output (whether or not the offered materials satisfy it) — that's "craft it
             # with the right materials", never a fruitless experiment. Don't consume or record.
             raise ToolError(f"You already know how to make {intended_output}; just craft it with the right materials.")
+
+        if match is None:
+            retired = experimentation.find_matching_recipe(
+                [recipe for recipe in all_recipes if is_retired(recipe)],
+                intended_output,
+                materials,
+                catalog,
+                exclude_ids=known,
+            )
+            if retired is not None:
+                raise ToolError(f"Recipe {retired['id']} is retired and cannot be discovered.")
 
         if match is not None:
             alloc = validation_mod.allocate_materials(match["materials"], available, catalog)

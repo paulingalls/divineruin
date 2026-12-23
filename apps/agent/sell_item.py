@@ -228,6 +228,10 @@ async def sell_item(
                 return receipt(visit, response)
             total_sp = chosen["total_price_sp"]
             if chosen["kind"] == "consignment":
+                # The visit holds the merchant write lock while checking the current release.
+                retired = await conn.fetchval("SELECT data ? 'retired' FROM public.npcs WHERE id = $1", npc_id)
+                if retired:
+                    raise ToolError(f"Merchant {npc_id} is retired and cannot take consignments.")
                 entry = place(player_id, item_id, quantity, total_sp, merchant.today)
                 merchant.state["consigned_items"].append(entry)
                 await db_mutations_merchant.record_sale(npc_id, merchant.state, item_id, quantity, 0, conn=conn)

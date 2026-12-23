@@ -39,7 +39,7 @@ def select_starting_spells(archetype_id: str, magic_source: str | None) -> list[
     by_source = get_spells_by_source(magic_source)
     chosen: list[str] = []
     for tier in tiers:
-        ids = sorted(s.id for s in by_source if s.spell_tier == tier)
+        ids = sorted(s.id for s in by_source if s.spell_tier == tier and s.retired is None)
         if not ids:
             raise ValueError(f"spell catalog has no {tier!r} spell for source {magic_source!r}")
         chosen.append(ids[0])

@@ -57,22 +57,18 @@ async def test_guest_learns_spell_using_own_class():
     context, actor = guest_context()
     queries = module(get_player=None)
     queries.get_player.side_effect = player_by_id
-    spells = seam(
-        get_spell=lambda _: seam(id="arcane_missile", name="Arcane Missile", source="arcane", spell_tier="cantrip")
-    )
     library = module(record_learned=None)
     with actor:
         result = json.loads(
             await _learn_spell_impl(
                 context,
-                "arcane_missile",
+                "arcane_bolt",
                 "discovery",
                 queries_mod=queries,
-                spells_mod=spells,
                 character_spells_mod=library,
             )
         )
-    assert result["learned"] == "arcane_missile"
+    assert result["learned"] == "arcane_bolt"
     assert library.record_learned.await_args.args[0] == "player_2"
 
 
@@ -175,18 +171,14 @@ async def test_stale_spell_record_learned():
     context, actor, revocation = revocable_context()
     queries = module(get_player=None)
     queries.get_player.side_effect = player_by_id
-    spells = seam(
-        get_spell=lambda _: seam(id="arcane_missile", name="Arcane Missile", source="arcane", spell_tier="cantrip")
-    )
     library = module(record_learned=None)
     revoke_after(queries.get_player, revocation)
     with actor, pytest.raises(RuntimeError, match="stale generation"):
         await _learn_spell_impl(
             context,
-            "arcane_missile",
+            "arcane_bolt",
             "discovery",
             queries_mod=queries,
-            spells_mod=spells,
             character_spells_mod=library,
         )
     library.record_learned.assert_not_awaited()

@@ -15,6 +15,7 @@ import db_mutations_death
 import db_mutations_resurrection
 from archetypes import get_archetype_chassis, is_known
 from catalog_parse import ATTRIBUTE_KEYS
+from content_retirement import is_retired
 from death_cost import DeathCost, determine_death_cost
 from hollowed_progression import cleanse_hollowed
 from patron_passives import effective_max_hp
@@ -71,13 +72,14 @@ def resolve_resurrection_anchor(
     3. Last-rested settlement: player.last_rested_settlement_id.
     4. Starter zone: a location tagged "starting_area" (fallback accord_market_square).
     """
+    live_locations = {identity: loc for identity, loc in locations.items() if not is_retired(loc)}
     death = locations.get(death_location, {})
-    if combat_cleared and death.get("danger_level", 99) <= 1:
+    if combat_cleared and death_location in live_locations and death.get("danger_level", 99) <= 1:
         return death_location
 
     region = death.get("region")
     settlements = (
-        [loc_id for loc_id, loc in locations.items() if loc.get("settlement_tier") and loc.get("region") == region]
+        [loc_id for loc_id, loc in live_locations.items() if loc.get("settlement_tier") and loc.get("region") == region]
         if region is not None
         else []
     )
@@ -85,10 +87,13 @@ def resolve_resurrection_anchor(
         return min(settlements, key=lambda i: (locations[i].get("danger_level", 99), i))
 
     last_rested = player.get("last_rested_settlement_id")
-    if last_rested and last_rested in locations:
+    if last_rested and last_rested in live_locations:
         return last_rested
 
-    return get_starter_zone_id(locations)
+    starter = get_starter_zone_id(live_locations)
+    if is_retired(locations.get(starter, {})):
+        return locations[starter]["retired"]["successor"]
+    return starter
 
 
 def apply_death_cost(player: dict, cost: DeathCost) -> dict:

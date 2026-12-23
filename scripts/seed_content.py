@@ -17,18 +17,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "apps" / "agent"))
 import release_snapshot
 import seed_policy
 from content_check import (
-    WORLD_CATALOGS,
     Snapshot,
     check_tree,
     load_tree,
     validate_rows,
 )
 from content_release import selected_release
+from content_world_rows import WORLD_CATALOGS
 from game_pack import game_pack_dir
 
 from _gods_content import install_gods, parse_engine_implementations
+from content_retirement import is_retired
 from db_transactions import write_transaction
-from merchant_stock_reseed import drop_stale_merchant_stock
+from merchant_stock_reseed import drop_stale_merchant_stock, retired_merchant_refusals
 from player_projections import stamp_player_projections
 from quest_stage_reseed import (
     PassedStageEdit,
@@ -152,6 +153,8 @@ async def seed_refusals(
         refusals.append(refusal)
     quests = dict(seed_policy.catalog_rows(snapshot, "quests.json", "quests"))
     refusals.extend(await live_quest_refusals(conn, quests))
+    npcs = dict(seed_policy.catalog_rows(snapshot, "npcs.json", "npcs"))
+    refusals.extend(await retired_merchant_refusals(conn, npcs))
     return refusals
 
 
@@ -171,6 +174,9 @@ async def seed(
     if quests:
         await lock_quest_progress(conn, list(quests))
     edits = await passed_stage_edits(conn, quests) if quests else []
+    if any(is_retired(npc) for _, npc in seed_policy.catalog_rows(snapshot, "npcs.json", "npcs")):
+        # A row lock would miss a merchant's first consignment.
+        await conn.execute("LOCK TABLE merchant_state IN SHARE ROW EXCLUSIVE MODE")
     if refusals := await seed_refusals(conn, snapshot, edits, production=production):
         raise seed_policy.InvalidContent("\n".join(refusals))
 
@@ -227,7 +233,8 @@ def validate_world_rows(snapshot: Snapshot, catalogs: dict[str, list[dict]]) -> 
     for name in WORLD_CATALOGS:
         filename = f"{name}.json"
         merged[filename] = [dict(row["data"], id=row["id"]) for row in catalogs[seed_policy.TABLE_MAP[filename]]]
-    errors, _ = validate_rows(merged, check_assets=False)
+    # The runtime validators admit the other catalog rows before checking their kept references.
+    errors, _ = validate_rows(merged, check_assets=False, check_retirement=False)
     return errors
 
 
