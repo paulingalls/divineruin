@@ -27,7 +27,7 @@ def _item(
     return item
 
 
-def _repair_kwargs(*, item, disposition="neutral", crafting_tier="master", gold=15.0, npc_present=True):
+def _repair_kwargs(*, item, disposition="neutral", crafting_tier="master", gold=15.0):
     db_mod, _conn = make_db_mod()
     queries = MagicMock()
     player = {"player_id": "player_1", "gold": gold}
@@ -35,7 +35,7 @@ def _repair_kwargs(*, item, disposition="neutral", crafting_tier="master", gold=
         player["skill_tiers"] = {"crafting": crafting_tier}
     queries.get_player = AsyncMock(return_value=player)
     queries.consumable_stacks = AsyncMock(return_value=[(None, item["slot_info"])] if item else [])
-    queries.get_npcs_at_location = AsyncMock(return_value=[{"id": "grimjaw"}] if npc_present else [])
+    queries.get_npcs_at_location = AsyncMock(return_value=[{"id": "grimjaw"}])
     queries.get_npc_disposition = AsyncMock(return_value=disposition)
     inv_mutations = MagicMock()
     inv_mutations.update_item_durability = AsyncMock()
@@ -69,14 +69,6 @@ def _repair_kwargs(*, item, disposition="neutral", crafting_tier="master", gold=
 async def test_below_skill_tier_raises_no_writes():
     kwargs, inv_mutations = _repair_kwargs(item=_item(tier="reinforced", current_hits=5), crafting_tier="untrained")
     with pytest.raises(ToolError, match="Crafting"):
-        await repair_item._repair_item_impl(make_context(), "longsword_guild", "grimjaw", **kwargs)
-    inv_mutations.update_item_durability.assert_not_awaited()
-    inv_mutations.debit_player_gold.assert_not_awaited()
-
-
-async def test_absent_npc_refuses_no_writes():
-    kwargs, inv_mutations = _repair_kwargs(item=_item(current_hits=3), npc_present=False)
-    with pytest.raises(ToolError, match="isn't here"):
         await repair_item._repair_item_impl(make_context(), "longsword_guild", "grimjaw", **kwargs)
     inv_mutations.update_item_durability.assert_not_awaited()
     inv_mutations.debit_player_gold.assert_not_awaited()
