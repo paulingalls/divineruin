@@ -120,6 +120,7 @@ export interface QuestUpdated {
       | {
           stage_id: string;
           objective: string;
+          target_location_id?: string;
         }
       | {
           completed: true;

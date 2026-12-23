@@ -48,14 +48,18 @@ def stage_target_location(stage: dict, npc_locations: dict[str, str | None]) -> 
     return stage.get("target_location_id")
 
 
+def current_stage(quest: dict) -> dict | None:
+    stages = quest.get("stages", [])
+    index = quest.get("current_stage", 0)
+    return stages[index] if 0 <= index < len(stages) else None
+
+
 def current_objectives(quests: list[dict]) -> list[QuestObjective]:
-    objectives = []
-    for quest in quests:
-        stages = quest.get("stages", [])
-        index = quest.get("current_stage", 0)
-        if 0 <= index < len(stages) and stages[index].get("objective"):
-            objectives.append(QuestObjective(quest, stages[index]))
-    return objectives
+    return [
+        QuestObjective(quest, stage)
+        for quest in quests
+        if (stage := current_stage(quest)) is not None and stage.get("objective")
+    ]
 
 
 def rank_objectives(quests: list[dict], location_id: str, npc_locations: dict[str, str | None]) -> list[QuestObjective]:

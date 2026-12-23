@@ -94,7 +94,7 @@ interface PanelState {
 
   setCharacterDetail: (detail: CharacterDetail) => void;
   setQuests: (quests: QuestView[]) => void;
-  advanceQuest: (questId: string, newStage: number) => void;
+  advanceQuest: (questId: string, newStage: number, targetLocationId?: string) => void;
   completeQuest: (questId: string) => void;
   setMapProgress: (nodes: MapNode[]) => void;
   setMapLocations: (positions: ReadonlyMap<string, MapPosition>) => void;
@@ -158,14 +158,21 @@ export function createPanelStore() {
 
     setQuests: (quests) => set({ quests }),
 
-    advanceQuest: (questId, newStage) =>
+    advanceQuest: (questId, newStage, targetLocationId) =>
       set((s) => ({
         quests: s.quests.map((q) =>
           q.questId === questId
             ? {
                 ...q,
                 currentStage: newStage,
-                stages: q.stages.map((st, i) => (i < newStage ? { ...st, completed: true } : st)),
+                stages: q.stages.map((st, i) => {
+                  if (i < newStage) return { ...st, completed: true };
+                  if (i !== newStage) return st;
+                  const stage = { ...st };
+                  if (targetLocationId === undefined) delete stage.targetLocationId;
+                  else stage.targetLocationId = targetLocationId;
+                  return stage;
+                }),
               }
             : q,
         ),

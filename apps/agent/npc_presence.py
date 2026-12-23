@@ -118,10 +118,12 @@ async def quest_npc_locations(
     known: dict[str, str | None] | None = None,
 ) -> dict[str, str | None]:
     import db_content_queries
-    from guidance_ladder import current_objectives, stage_npc
+    from guidance_ladder import current_stage, stage_npc
 
     ids = dict.fromkeys(
-        npc_id for objective in current_objectives(quests) if (npc_id := stage_npc(objective.stage)) is not None
+        npc_id
+        for quest in quests
+        if (stage := current_stage(quest)) is not None and (npc_id := stage_npc(stage)) is not None
     )
     known = known or {}
     missing = [npc_id for npc_id in ids if npc_id not in known]
