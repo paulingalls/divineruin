@@ -301,6 +301,66 @@ def test_retirement_rejects_catalog_edges(
     assert diagnostic in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("edge", ["witness", "feature", "rumor_item", "rumor_quest", "disposition", "starting_spell"])
+def test_indirect_references_refuse_retired_rows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], edge: str
+) -> None:
+    import content_check  # type: ignore[import-not-found]
+
+    pack = scratch_pack(tmp_path, monkeypatch)
+    npcs = json.loads((pack / "npcs.json").read_text())
+    traveler = next(row for row in npcs if "itinerary" in row)
+    itinerary = traveler["itinerary"]
+    rumor = itinerary["rumors"][0]
+    if edge == "witness":
+        replace_row(pack, "npcs", "fixture_lamplighter", retired={})
+        diagnostic = "witness: retired npcs reference 'fixture_lamplighter'"
+    elif edge == "disposition":
+        replace_row(pack, "npcs", "fixture_artisan", retired={})
+        diagnostic = "effects[0]: retired disposition target 'fixture_artisan'"
+    elif edge == "rumor_quest":
+        replace_row(pack, "quests", rumor["quest_id"], retired={})
+        diagnostic = f"npcs.json: {traveler['id']}: itinerary.rumors: references retired quest '{rumor['quest_id']}'"
+    elif edge == "starting_spell":
+        spells = json.loads((pack / "spells.json").read_text())
+        for spell in spells:
+            if (spell["source"], spell["spell_tier"]) == ("arcane", "cantrip"):
+                spell["retired"] = {}
+        (pack / "spells.json").write_text(json.dumps(spells))
+        diagnostic = "archetypes.json: mage: starting_spell_tiers: no live arcane cantrip spell"
+    else:
+        field, item = (
+            ("feature_rotation", itinerary["feature_rotation"][0]["item_id"])
+            if edge == "feature"
+            else ("rumors", rumor["item_id"])
+        )
+        replace_row(pack, "items", item, retired={})
+        diagnostic = f"npcs.json: {traveler['id']}: itinerary.{field}: references retired item '{item}'"
+    assert content_check.main() == 1
+    assert diagnostic in capsys.readouterr().out
+
+
+def test_registered_scene_refuses_retired_and_missing_content(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import content_check  # type: ignore[import-not-found]
+
+    pack = scratch_pack(tmp_path, monkeypatch)
+    (tmp_path / "retirement_scene_registration.py").write_text(
+        "from scene_encounter_registry import SceneEncounter\n"
+        "def register():\n"
+        "    ids = {'npcs': ('fixture_pip',), 'items': ('missing_relic',)}\n"
+        "    return SceneEncounter('bell_scene', lambda state: False, ids)\n"
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+    (pack / "scene_encounters.json").write_text(json.dumps({"bell_scene": "retirement_scene_registration"}))
+    replace_row(pack, "npcs", "fixture_pip", retired={})
+    assert content_check.main() == 1
+    output = capsys.readouterr().out
+    assert "scene_encounters.json: bell_scene: npcs: retired npcs reference 'fixture_pip'" in output
+    assert "scene_encounters.json: bell_scene: items: unknown items reference 'missing_relic'" in output
+
+
 @pytest.mark.parametrize("key", ["item", "item_id"])
 def test_any_quest_reward_key_refuses_a_live_source(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], key: str

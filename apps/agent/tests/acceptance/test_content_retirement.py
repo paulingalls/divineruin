@@ -390,6 +390,8 @@ async def test_study_keeps_running_then_reopens_remaining_cycles(
         await tools(STRANGER)("begin_activity", activity={"kind": "training", **STUDY})
     await finish(started["activity_id"])
     assert (await character_spells.list_learning_progress(HOLDER))[0]["cycles_completed"] == 1
+    with pytest.raises(ToolError, match=f"Spell {SPELL} is retired"):
+        await tools(STRANGER)("begin_activity", activity={"kind": "training", **STUDY})
 
     another = await start_program(HOLDER, **STUDY)
     await finish(another["activity_id"])
@@ -450,7 +452,7 @@ async def test_defeat_does_not_return_player_to_retired_battlefield(retired_rele
     player = await db_queries.get_player(STRANGER)
     assert player is not None
     assert context["anchor"] == player["location_id"]
-    assert player["location_id"] != "fixture_fallow"
+    assert player["location_id"] == "fixture_inn"
     assert player["hp"]["current"] > 0
 
 

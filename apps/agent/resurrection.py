@@ -73,8 +73,8 @@ def resolve_resurrection_anchor(
     4. Starter zone: a location tagged "starting_area" (fallback accord_market_square).
     """
     live_locations = {identity: loc for identity, loc in locations.items() if not is_retired(loc)}
-    death = live_locations.get(death_location, {})
-    if combat_cleared and death.get("danger_level", 99) <= 1:
+    death = locations.get(death_location, {})
+    if combat_cleared and death_location in live_locations and death.get("danger_level", 99) <= 1:
         return death_location
 
     region = death.get("region")

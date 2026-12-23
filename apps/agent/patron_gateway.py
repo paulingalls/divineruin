@@ -11,6 +11,7 @@ import db_content_queries
 import db_mutations_resonance
 import db_queries
 import encounter_registry
+from content_retirement import is_retired
 from player_rows import lock_players
 from region_types import REGION_CITY
 from resonance_events import publish_resonance_changed
@@ -30,6 +31,8 @@ async def destinations(player_id: str, origin_id: str) -> list[dict[str, str]]:
         location = await db_content_queries.get_location(location_id)
         if location is None:
             raise ToolError(f"Visited location '{location_id}' no longer exists.")
+        if is_retired(location):
+            continue
         choices.append({"id": location_id, "name": location["name"]})
     return choices
 
@@ -63,6 +66,8 @@ async def activate_locked(context: RunContext[SessionData], actor: str, *, targe
         destination = await db_content_queries.get_location(target_id, conn=conn)
         if destination is None:
             raise ToolError(f"Unknown gateway destination '{target_id}'.")
+        if is_retired(destination):
+            raise ToolError(f"Destination '{target_id}' is retired and cannot be reached.")
         if target_id not in await _visited(actor, conn=conn):
             raise ToolError(f"You have never visited '{target_id}'.")
         origin = await db_content_queries.get_location(origin_id, conn=conn)
