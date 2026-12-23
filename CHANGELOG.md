@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.129.1
+
+The voice recognizer now gets pack-authored names for places and characters. If the DM chooses an unavailable travel destination, it gets the reachable names and IDs so it can retry the journey.
+
+Release steps: Standard deployment seeds the target database before the agent restarts. For a local checkout, run `bun run seed` from the repository root before restarting the agent. This writes the local database and makes no paid calls.
+
 ## 0.129.0
 
 A content release now goes live without a restart. New sessions start on the new content. A session already in progress keeps the release it started with until it ends, even if the player reconnects. The server and the activity worker switch over by themselves, and stay on the last good release if a new one fails to load.
