@@ -10,13 +10,14 @@ import pytest
 from acceptance._enemy_opportunity_helpers import attack, declare, move
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import pos
-from test_encounter_facts_damage import dice
+from acceptance.test_npc_hours_authored import at
 from voice_condition_fixtures import participant
 
 import db_queries
 from combat_agent import CombatAgent, create_combat_agent
 from combat_spatial import require_spatial
 from combat_state import CombatState
+from dice import scripted_rolls
 
 pytestmark = pytest.mark.pack_acceptance
 
@@ -73,7 +74,7 @@ async def strike(
     dagger = next(action for action in cultist.action_pool if action["name"] == "Ritual Dagger")
     face = hero.ac - dagger["to_hit"]
     assert 1 < face < 20
-    with dice(face):
+    with scripted_rolls({20: [face], 4: 3}):
         if fate_follower is None:
             packets = await h.drain()
         else:
@@ -84,6 +85,7 @@ async def strike(
                 enemy,
                 [fate_follower],
             )
+            await h.reload()
             kept = await h.command("query_info", {"kind": "patron"})
             packets = kept["settled_fate"]["packets"] if "settled_fate" in kept else kept["packets"] + await h.drain()
     strikes = [packet for packet in packets if packet.get("actor_id") == enemy and "attack_total" in packet]
@@ -99,9 +101,14 @@ async def strike(
     assert (saved.ac, saved.hp_current, row["hp"]["current"]) == (hero.ac, hp - packet["damage"], hp - packet["damage"])
 
 
-async def witness_shield(_world: SimpleNamespace | None = None) -> None:
+async def witness_shield(_world: SimpleNamespace | None = None, *, set_clock=None) -> None:
+    if set_clock is not None:
+        set_clock(at(19, 59))
     async with entered() as (h, receipt, context):
         profile = (await h.command("query_info", {"kind": "patron"}))["synergy"]
+        if set_clock is not None:
+            set_clock(at(20))
+            await h.reload()
         await strike(h, 1)
         persisted = await h.reload()
         checkpoint = persisted.round_checkpoints[-1]["combat"]
@@ -109,6 +116,8 @@ async def witness_shield(_world: SimpleNamespace | None = None) -> None:
         await strike(h, 1, opportunity=True)
         assert receipt["testimony"] == TESTIMONY
         assert json.dumps(TESTIMONY) in context
+        assert "Witness was present when combat began." in context
+        assert "use the Stage for current presence" not in context
         state = await h.reload()
         witness_id = TESTIMONY["witness"]["id"]
         assert witness_id not in {p.id for p in state.participants}
@@ -121,11 +130,12 @@ async def witness_shield(_world: SimpleNamespace | None = None) -> None:
 SCENARIOS = {CLAUSE: ("patron_synergy_combat:witness_defense", witness_shield, [()])}
 
 
-async def test_witness_shield(reset_db_pool: str) -> None:
-    await witness_shield()
+async def test_witness_shield(reset_db_pool: str, set_aethos_clock) -> None:
+    await witness_shield(set_clock=set_aethos_clock)
 
 
-async def test_witness_shield_on_fate_held_attack(reset_db_pool: str) -> None:
+async def test_witness_shield_on_fate_held_attack(reset_db_pool: str, set_aethos_clock) -> None:
+    set_aethos_clock(at(19, 59))
     async with entered(ally=True) as (h, _, _):
         follower = h.players[1]
         await h.pool.execute(
@@ -133,6 +143,8 @@ async def test_witness_shield_on_fate_held_attack(reset_db_pool: str) -> None:
             follower,
             '{"divine_favor":{"patron":"zhael","level":0,"max":100}}',
         )
+        set_aethos_clock(at(20))
+        await h.reload()
         lifecycle = SimpleNamespace(is_live=h.players.__contains__)
         with patch.object(h.sd, "multiplayer_owner", SimpleNamespace(lifecycle=lifecycle)):
             await strike(h, 1, fate_follower=follower)
@@ -150,3 +162,12 @@ async def test_witness_shield_on_fate_held_attack(reset_db_pool: str) -> None:
 async def test_witness_shield_eligibility(reset_db_pool: str, options: dict, enemy: str) -> None:
     async with entered(**options) as (h, _, _):
         await strike(h, 0, enemy=enemy)
+
+
+async def test_witness_arriving_after_combat_entry_stays_ineligible(reset_db_pool: str, set_aethos_clock) -> None:
+    set_aethos_clock(at(20))
+    async with entered() as (h, _, context):
+        set_aethos_clock(at(5))
+        await h.reload()
+        await strike(h, 0)
+        assert "Witness was away when combat began." in context

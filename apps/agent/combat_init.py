@@ -11,6 +11,7 @@ import uuid
 from livekit.agents.llm import ToolError
 from livekit.agents.voice import RunContext
 
+import aethos_clock
 import combat_resolution as combat_resolution
 import combat_round_checkpoint
 import combat_spatial
@@ -21,6 +22,7 @@ import db_mutations
 import db_queries
 import db_relationship_queries
 import encounter_registry
+import encounter_testimony
 import event_types as E
 import scene_encounter_registry
 from combat_entry import generated_encounter, load_party_players, validate_entry_form
@@ -164,7 +166,15 @@ async def _start_combat_locked(
     )
 
     testimony_receipt = None
+    testimony_instant = None
+    witness_verdict = None
+    location_id = session.location_id
     if testimony is not None and witness is not None:
+        testimony_instant = aethos_clock.now()
+        present = await encounter_testimony.witness_present_at(
+            testimony.witness, location_id, testimony_instant, queries=queries
+        )
+        witness_verdict = "present" if present else "away"
         names = {p.id: p.name for p in participants}
         testimony_receipt = {
             "witness": {"id": testimony.witness, "name": witness["name"]},
@@ -196,10 +206,11 @@ async def _start_combat_locked(
         initiative_order=[entry.participant_id for entry in initiative_entries],
         round_number=1,
         current_turn_index=0,
-        location_id=session.location_id,
+        location_id=location_id,
         terrain=terrain,
         faction_id=combat_faction_id,
         testimony=testimony,
+        testimony_entry_instant=testimony_instant.isoformat() if testimony_instant is not None else None,
         vessel=encounter.get("vessel"),
         spatial=spatial,
     )
@@ -287,7 +298,7 @@ async def _start_combat_locked(
         parts.append(f"Initiative bonuses by participant: {json.dumps(initiative_awards)}")
 
     if testimony_receipt is not None:
-        parts.append(f"Witness testimony (use the Stage for current presence): {json.dumps(testimony_receipt)}")
+        parts.append(f"Witness was {witness_verdict} when combat began. Testimony: {json.dumps(testimony_receipt)}")
 
     parts.extend(encounter_registry.entry_summary(response))
     parts.append(f"Spatial facts: {json.dumps(response['spatial'])}")

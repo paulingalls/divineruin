@@ -6,10 +6,16 @@ from acceptance.merchant_harness import (
     EBB,
     EBB_ROOM,
     EXCHANGE,
+    PIP,
+    SUPPLY_LANE,
     SaleSession,
+    catalog_override,
+    fund_merchant,
     merchant_row,
+    merchant_scope,
     merchant_session,
     rows,
+    stock,
 )
 from acceptance.npc_schedule_harness import npc_schedule_override
 from acceptance.seeds import seed_mentor_training_gates, seed_warrior_owning_base
@@ -199,3 +205,73 @@ async def test_trade_refuses_a_quote_in_a_new_session_after_departure(reset_db_p
             assert inventory[SWORD, False]["quantity"] == 1
         finally:
             await evening.session.aclose()
+
+
+@pytest.mark.parametrize("npc,location,closing", [(EBB, EXCHANGE, 21), (PIP, SUPPLY_LANE, 12)])
+async def test_trade_keeps_entry_merchants_until_exit(reset_db_pool, set_aethos_clock, npc, location, closing):
+    walk = MawlingHarness()
+    async with merchant_scope(npc):
+        try:
+            await walk.prepare(location=location, companion=None)
+            pid = walk.players[0]
+            await _set_gold_and_crafting(walk.pool, pid, 100, "expert")
+            set_aethos_clock(aethos_clock.dial_instant(2, closing * 60 - 1))
+            await fund_merchant(npc, 100 if npc == EBB else 0, current_inventory={SWORD: 1} if npc == EBB else {})
+            if npc == PIP:
+                await db_mutations.set_npc_disposition(npc, pid, "friendly", "setup")
+                await stock(pid, SWORD, 1)
+            entry = await walk.command("enter_mode", {"mode": "trade", "encounter_id": ""})
+            assert npc in {row["id"] for row in entry["present_npcs"]}
+            request = {"npc_id": npc, "item_id": SWORD, "quantity": 1}
+            if npc == EBB:
+                quote = await walk.command("purchase_item", request)
+            set_aethos_clock(aethos_clock.dial_instant(2, closing * 60))
+
+            if npc == PIP:
+                async with catalog_override(SWORD, value_base=90):
+                    offer = await walk.command("sell_item", request)
+                    option = next(option for option in offer["options"] if option["kind"] == "consignment")
+                    consigned = await walk.command("sell_item", {**request, "offer_id": option["offer_id"]})
+                    assert consigned["status"] == "consigned"
+                    ledger = await walk.command("query_merchant_ledger", {"npc_id": npc})
+                    [pending] = ledger["entries"]
+                    assert (pending["consignment_id"], pending["status"]) == (consigned["consignment_id"], "pending")
+                    refusal = await walk.command(
+                        "collect_consignment", {"npc_id": npc, "consignment_id": pending["consignment_id"]}, error=True
+                    )
+                    assert "That consignment has not sold yet." in refusal
+                return
+
+            bought = await walk.command("purchase_item", {**request, "offer_id": quote["offer_id"]})
+            assert bought["status"] == "purchased"
+            player, inventory = await rows(pid)
+            assert player["gold"] < 100
+            assert inventory[SWORD, False]["quantity"] == 1
+            browse = await walk.command("query_merchant_inventory", {"npc_id": npc, "item_name": ""})
+            assert browse["npc_id"] == npc
+            sold = await walk.command("sell_item", request)
+            assert sold["status"] == "sold"
+            assert (SWORD, False) not in (await rows(pid))[1]
+
+            before = await rows(pid), await merchant_row(npc), await merchant_row(PIP)
+            other = await walk.command("purchase_item", {**request, "npc_id": PIP}, error=True)
+            assert f"{PIP} isn't here to trade" in other
+            for room in (SMITHY, EXCHANGE):
+                await walk.pool.execute(
+                    "UPDATE players SET data=jsonb_set(data, '{location_id}', to_jsonb($1::text)) WHERE player_id=$2",
+                    room,
+                    pid,
+                )
+                walk.sd.location_id = room
+                if room == SMITHY:
+                    remote = await walk.command("purchase_item", request, error=True)
+                    assert f"{npc} isn't here to trade" in remote
+
+            assert (await walk.command("conclude_trade", {}))["status"] == "concluded_trade"
+            reopened = await walk.command("enter_mode", {"mode": "trade", "encounter_id": ""})
+            assert npc not in {row["id"] for row in reopened["present_npcs"]}
+            closed = await walk.command("purchase_item", {**request, "offer_id": quote["offer_id"]}, error=True)
+            assert f"{npc} isn't here to trade" in closed
+            assert (await rows(pid), await merchant_row(npc), await merchant_row(PIP)) == before
+        finally:
+            await walk.close()

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from livekit.agents.llm import ToolError
 
 import combat_wrongdoing
+import encounter_testimony
 import oath_breach
 from oaths import JusticeOath, OathBook
 from patron_synergy import has_engine_synergy
@@ -58,11 +59,8 @@ async def wrongdoer(
         return evidence["source"]
     if subject_id in state.encounter_facts["yielded_ally_attackers"]:
         return "yielded_ally"
-    testimony = state.testimony
-    if testimony is not None and subject_id in testimony.accused:
-        present = await queries.get_npcs_at_location(state.location_id, conn=conn)
-        if any(npc["id"] == testimony.witness for npc in present):
-            return "testimony"
+    if await encounter_testimony.witnessed_accusation(state, subject_id, queries=queries, conn=conn):
+        return "testimony"
     return None
 
 
