@@ -21,7 +21,11 @@ from content_agent_catalogs import (
 )
 from content_world_rows import WORLD_SCHEMAS, world_indexes
 from loot_validation import loot_table_errors
-from world_content_references import itinerary_errors, voice_reference_errors
+from world_content_references import (
+    admit_reference,
+    itinerary_errors,
+    voice_reference_errors,
+)
 
 from aethos_clock import parse_world_clock
 from creation_subset import admit_creation_offer
@@ -79,13 +83,7 @@ class ReferenceCheck:
         return self.indexes[name] or {}
 
     def reference(self, name: str, entity: str, field: str, value: str, target: str, label: str) -> bool:
-        index = self.indexes[target]
-        if index is None:
-            return False
-        if value not in index:
-            self.error(name, entity, field, f"unknown {label} {value!r}")
-            return False
-        return True
+        return admit_reference(self.indexes, self.error, name, entity, field, value, target, label)
 
     def errand_frames(self) -> None:
         templates = self.entities("errand_templates")

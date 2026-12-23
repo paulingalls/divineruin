@@ -3,6 +3,8 @@
 from collections.abc import Callable
 from pathlib import Path
 
+from world_content_references import admit_reference
+
 import ability_registry
 import scene_encounter_registry
 import spells
@@ -139,8 +141,7 @@ def catalog_references(
         )
 
     def reference(kind: str, identity: str, field: str, target: str, value: str) -> None:
-        if indexes.get(target) is not None and value not in indexes[target]:
-            report(kind, identity, field, f"unknown {target} reference {value!r}")
+        admit_reference(indexes, report, kind, identity, field, value, target, f"{target} reference")
 
     for identity, row in (indexes["recipes"] or {}).items():
         reference("recipes", identity, "/output_item", "items", row["output_item"])

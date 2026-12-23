@@ -1,4 +1,6 @@
-"""Cross-references specific to the traveling merchant's authored itinerary."""
+"""Resolve cross-references in authored world content."""
+
+from collections.abc import Callable
 
 from inventory_pools import parse_inventory_pools
 from npc_schedule import parse_schedule
@@ -6,6 +8,25 @@ from sale_pricing import economy_size
 from traveling_merchant import EXOTIC_POOL, itinerary_from_validated_npc
 from voices import admit_voices
 from world_schema import ContentSchemaError
+
+
+def admit_reference(
+    indexes: dict,
+    report: Callable[[str, str, str, str], None],
+    kind: str,
+    entity: str,
+    field: str,
+    value: str,
+    target: str,
+    label: str,
+) -> bool:
+    index = indexes[target]
+    if index is None:
+        return False
+    if value not in index:
+        report(kind, entity, field, f"unknown {label} {value!r}")
+        return False
+    return True
 
 
 def itinerary_errors(
