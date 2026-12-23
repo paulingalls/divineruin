@@ -174,3 +174,30 @@ async def test_m46a_diplomat_deescalation_ends_combat(reset_db_pool: str) -> Non
         assert await pool.fetchrow("SELECT 1 FROM combat_instances WHERE combat_id = $1", state.combat_id) is None
     finally:
         await db_mutations.delete_combat_state(state.combat_id, conn=pool)
+
+
+async def test_social_check_can_address_the_assigned_companion_without_an_npc_row(reset_db_pool, rolls):
+    pool = await db.get_pool()
+    player_id = "cap_m46a_companion"
+    await seed_player(pool, player_id=player_id, class_="diplomat", location_id="fixture_quay")
+    ctx = make_context(player_id, location_id="fixture_quay", room=make_mock_room())
+    companion = CompanionState(id="fixture_kite", name="Kite")
+    bus = listen(ctx.userdata, companion=companion)
+    assert not await pool.fetchval("SELECT 1 FROM npcs WHERE id=$1", companion.id)
+    check = next(tool for tool in EXPLORATION_TOOLS if tool.__name__ == "check")
+    roll = SocialCheck(
+        kind="social", npc_id=companion.id, skill="persuasion", difficulty="easy", synergy_context="none"
+    )
+    with rolls({20: 20}):
+        result = json.loads(await check(ctx, roll))
+    assert result["outcome"] == "success"
+    assert_named_disposition(
+        BackgroundProcess(ctx.session, ctx.userdata),
+        bus,
+        published_payloads(ctx.userdata.room),
+        npc_id=companion.id,
+        npc_name=companion.name,
+        previous="neutral",
+        new=result["new_disposition"],
+        reason="social_check: persuasion",
+    )

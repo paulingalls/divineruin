@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+from datetime import datetime
 
 from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
@@ -75,7 +76,7 @@ async def _build_scene_context(
     session: SessionData,
     location: dict | None = None,
     *,
-    period: str | None = None,
+    instant: datetime | None = None,
     content=db_content_queries,
     queries=db_queries,
     relationship_queries=db_relationship_queries,
@@ -85,13 +86,13 @@ async def _build_scene_context(
     if location is None:
         raise ToolError(f"Location '{location_id}' not found.")
 
-    if period is None:
-        period = aethos_clock.period(aethos_clock.now())
-    presentation = location_for_period(location, period)
+    if instant is None:
+        instant = aethos_clock.now()
+    presentation = location_for_period(location, aethos_clock.period(instant))
     speaker_id = session.acting_player_id
 
     npcs_raw, targets_raw, player = await asyncio.gather(
-        queries.get_npcs_at_location(location_id),
+        queries.get_npcs_at_location(location_id, instant=instant),
         queries.get_targets_at_location(location_id),
         queries.get_player(speaker_id),
     )

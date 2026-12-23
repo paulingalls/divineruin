@@ -362,12 +362,12 @@ class BackgroundProcess:
 
     async def _build_warm_layer(self) -> bool:
         primary = self._sd.primary_player_id
-        craft_members = self._sd.present_member_ids
+        craft_members, instant = self._sd.present_member_ids, aethos_clock.now()
         try:
             quests, location, npcs_raw, training, scene_contexts, (decisions, resolved) = await asyncio.gather(
                 db_quest_queries.get_active_player_quests(primary),
                 db_content_queries.get_location(self._sd.location_id),
-                db_queries.get_npcs_at_location(self._sd.location_id),
+                db_queries.get_npcs_at_location(self._sd.location_id, instant=instant),
                 db_training.get_player_active_training_activities(self._sd.primary_player_id),
                 scenes.warm_contexts(primary, db_quest_queries),
                 asyncio.gather(
@@ -406,7 +406,7 @@ class BackgroundProcess:
             base = await build_warm_layer(
                 self._sd.location_id,
                 self._sd.primary_player_id,
-                aethos_clock.period(aethos_clock.now()),
+                aethos_clock.period(instant),
                 companion=self._sd.companion,
                 quests=quests,
                 corruption_level=self._sd.corruption_level,

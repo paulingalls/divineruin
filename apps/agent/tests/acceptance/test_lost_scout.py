@@ -128,7 +128,7 @@ async def test_any_search_reveals_token_even_when_the_journal_roll_fails(scout):
 
 
 @pytest.mark.parametrize("outcome", ["withdrew", "fled", "fought"])
-async def test_torin_reports_only_the_recorded_outcome(scout, outcome):
+async def test_torin_reports_only_the_recorded_outcome(scout, outcome, set_aethos_clock):
     await scout.stage_at(HALL)
     baseline = await scout.torin()
     other_query = {"kind": "npc", "target_id": "elder_yanna"}
@@ -159,6 +159,18 @@ async def test_torin_reports_only_the_recorded_outcome(scout, outcome):
         error = await scout.command("select", unrelated, error=True)
         assert "Unknown choice: unknown_choice" in error
         await scout.command("select", {**REPORT, "option": "fled"}, error=True)
+        before = await scout.flags()
+        set_aethos_clock(22)
+        assert "report_action" not in await scout.torin()
+        error = await scout.command("select", offer["report_action"], error=True)
+        assert "guildmaster_torin isn't here" in error
+        assert await scout.flags() == before
+        assert (await scout.enter("torin_quarters"))["moved"]
+        assert (
+            await scout.pool.fetchval("SELECT data->>'location_id' FROM players WHERE player_id=$1", scout.players[0])
+            == "torin_quarters"
+        )
+        assert (await scout.torin())["report_action"] == REPORT
     response = await scout.command("select", offer["report_action"])
     assert response["outcome"] == outcome
     assert "Ressa Corrow" in response["response"]
@@ -176,6 +188,7 @@ async def test_torin_reports_only_the_recorded_outcome(scout, outcome):
         await scout.stage_at(ENTRANCE)
         await scout.start_scout()
         await scout.command("end_combat", {"outcome": "fled"})
+        set_aethos_clock(10)
         await scout.stage_at(HALL)
         assert (await scout.torin())["knowledge"][-1] == response["response"]
         assert (await scout.command("select", REPORT))["outcome"] == "fled"

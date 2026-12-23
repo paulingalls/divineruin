@@ -2,6 +2,7 @@
 
 import json
 import logging
+from datetime import datetime
 
 import asyncpg
 
@@ -103,10 +104,14 @@ async def get_players_for_update(
 
 
 async def get_npcs_at_location(
-    location_id: str, *, player_id: str | None = None, conn: asyncpg.Connection | asyncpg.Pool | None = None
+    location_id: str,
+    *,
+    player_id: str | None = None,
+    conn: asyncpg.Connection | asyncpg.Pool | None = None,
+    instant: datetime | None = None,
 ) -> list[dict]:
     connection = conn or await db.get_pool()
-    present = await npcs_at_location(location_id, connection)
+    present = await npcs_at_location(location_id, connection, instant=instant)
     if player_id is None:
         return present
     player = await get_player(player_id, conn=connection)

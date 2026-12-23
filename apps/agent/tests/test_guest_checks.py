@@ -156,6 +156,7 @@ async def test_guest_social_reads_and_writes_own_disposition(inspired):
     conditions_mutations = MagicMock(remove_player_conditions=AsyncMock())
     db_mod, _ = make_db_mod()
     dispositions = {"player_1": "hostile", "player_2": "neutral"}
+    queries.get_npcs_at_location = AsyncMock(return_value=[{"id": "merchant"}])
     queries.get_npc_disposition = AsyncMock(side_effect=lambda _npc, pid, **_kw: dispositions[pid])
     mutations = MagicMock(
         set_npc_disposition=AsyncMock(
@@ -319,6 +320,7 @@ async def test_guest_social_consumes_inspired_without_shift():
     rows = actors()
     rows["player_2"]["conditions"] = apply_condition([], "inspired")
     ctx, queries = setup(rows)
+    queries.get_npcs_at_location = AsyncMock(return_value=[{"id": "merchant"}])
     queries.get_npc_disposition = AsyncMock(
         side_effect=lambda _npc, pid, **_kw: {"player_1": "hostile", "player_2": "neutral"}[pid]
     )

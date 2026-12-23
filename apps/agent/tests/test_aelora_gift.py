@@ -237,6 +237,7 @@ async def test_tool_response_names_bond_only_with_present_ally(producer, enhance
                     ctx, "", queries=queries, mutations=mutations, content=content, db_mod=db_mod, rng=ToolRng(10)
                 )
             elif producer == "social":
+                queries.get_npcs_at_location = AsyncMock(return_value=[{"id": "merchant"}])
                 queries.get_npc_disposition = AsyncMock(return_value="neutral")
                 content = MagicMock(
                     get_npc=AsyncMock(return_value={"name": "Merchant", "default_disposition": "neutral"})

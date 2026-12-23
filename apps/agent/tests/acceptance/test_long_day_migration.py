@@ -5,9 +5,10 @@ from pathlib import Path
 import asyncpg
 from acceptance.merchant_harness import (
     EBB,
+    EBB_ROOM,
     EXCHANGE,
     PIP,
-    SUPPLY_HOUSE,
+    SUPPLY_LANE,
     merchant_player_gold,
     merchant_row,
     merchant_session,
@@ -44,8 +45,8 @@ async def state(npc: str) -> dict:
 async def test_migration_preserves_stock_and_both_consignment_ledgers(reset_db_pool, monkeypatch, rolls) -> None:
     pool = await db.get_pool()
     async with (
-        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly") as expired_owner,
-        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", own_merchant=False) as owner,
+        merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly") as expired_owner,
+        merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", own_merchant=False) as owner,
         merchant_session(npc=EBB, location=EXCHANGE, held=0) as overdue,
     ):
         async with db.transaction() as conn:
@@ -89,6 +90,7 @@ async def test_migration_preserves_stock_and_both_consignment_ledgers(reset_db_p
 
         receipt_data(await owner.browse(PIP))
         assert await state(PIP) == before[PIP]
+        await overdue.restage(EBB_ROOM)
         receipt_data(await overdue.browse(EBB))
         refreshed = await merchant_row(EBB)
         assert refreshed is not None and refreshed[0]["last_restock_day"] == today

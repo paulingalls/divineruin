@@ -105,7 +105,14 @@ class SceneDeparture(Protocol):
 
 class SceneNpcFacts(Protocol):
     async def __call__(
-        self, session: SessionData, npc_id: str, npc: dict, narration: dict, *, queries: ModuleType
+        self,
+        session: SessionData,
+        npc_id: str,
+        npc: dict,
+        narration: dict,
+        *,
+        queries: ModuleType,
+        present: list[dict] | None,
     ) -> None: ...
 
 
@@ -351,10 +358,12 @@ async def depart(
             )
 
 
-async def npc_facts(session: SessionData, npc_id: str, npc: dict, narration: dict, *, queries: ModuleType) -> None:
+async def npc_facts(
+    session: SessionData, npc_id: str, npc: dict, narration: dict, *, queries: ModuleType, present: list[dict] | None
+) -> None:
     for registration in installed().values():
         if role := registration.npc_facts:
-            await role(session, npc_id, npc, narration, queries=queries)
+            await role(session, npc_id, npc, narration, queries=queries, present=present)
 
 
 async def scene_facts(

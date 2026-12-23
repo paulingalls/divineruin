@@ -149,7 +149,8 @@ async def test_masterwork_sales_pay_each_variant_value(reset_db_pool: str) -> No
             assert (item_id, False) not in inventory
 
 
-async def test_sale_allocates_at_actual_trade_location(reset_db_pool: str) -> None:
+async def test_sale_allocates_at_actual_trade_location(reset_db_pool: str, set_aethos_clock) -> None:
+    set_aethos_clock(23)
     location = "fixture_ebb_room"
     async with merchant_session(npc=EBB, location=location, held=1) as sale:
         receipt = await sale.sell(SWORD, EBB, 1)
@@ -181,7 +182,7 @@ async def test_fractional_sale_preserves_exact_gold(reset_db_pool: str) -> None:
         pytest.param({"disposition": "hostile"}, "hostile", 1, id="hostile"),
         pytest.param({"item": "healing_potion"}, "temple", 1, id="wrong_type"),
         pytest.param(
-            {"npc": "fixture_pip", "location": "fixture_supply_house", "item": "quality_longsword"},
+            {"npc": "fixture_pip", "location": "fixture_supply_lane", "item": "quality_longsword"},
             "blacksmith",
             1,
             id="wrong_rarity",
@@ -194,7 +195,7 @@ async def test_fractional_sale_preserves_exact_gold(reset_db_pool: str) -> None:
         pytest.param({"equipped": True}, "equipped", 1, id="equipped"),
         pytest.param({"held": 0, "tainted": 2}, "tainted", 1, id="tainted"),
         pytest.param(
-            {"npc": "fixture_pip", "location": "fixture_supply_house", "item": "fixture_tide_letter"},
+            {"npc": "fixture_pip", "location": "fixture_supply_lane", "item": "fixture_tide_letter"},
             "quest item",
             1,
             id="quest_type",

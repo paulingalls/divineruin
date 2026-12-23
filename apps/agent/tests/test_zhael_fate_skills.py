@@ -23,6 +23,7 @@ from _zhael_fate_skills_fixtures import (
 )
 from _zhael_fate_skills_fixtures import party as party
 from _zhael_fate_skills_fixtures import travel_quest as travel_quest
+from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
 
 import db_mutations
@@ -35,10 +36,30 @@ from patron_gifts import VEYTHAR_INSIGHT
 
 # Requires the shipped zhael_fates_thread row.
 pytestmark = pytest.mark.pack_acceptance
+HALL = "accord_guild_hall"
+
+
+async def test_remote_persuasion_refuses_before_offering_fate(world, party, set_aethos_clock):
+    call, _ = party
+    session = world.ctx.userdata
+    guest = world.ids[1]
+    await place_party(world, HALL)
+    set_aethos_clock(23)
+    npc = SOCIAL["npc_id"]
+    await db_mutations.set_npc_disposition(npc, guest, "neutral", "setup")
+    before = await row(world)
+    with world.rolls({20: 20, 4: 1}), pytest.raises(ToolError, match=f"{npc} isn't here"):
+        receipt = await call(1, "check", roll=SOCIAL)
+        pytest.fail(f"Remote persuasion returned {receipt}")
+    assert session.fate_offer is None
+    assert await row(world) == before
+    assert await db_relationship_queries.get_npc_disposition(npc, guest) == "neutral"
+    assert not event_types(session)
 
 
 @pytest.mark.parametrize("new_standing", [None, "unfriendly"])
-async def test_ally_social_sway_waits_and_uses_current_standing(world, party, new_standing):
+async def test_ally_social_sway_waits_and_uses_current_standing(world, party, new_standing, set_aethos_clock):
+    await place_party(world, HALL)
     call, _ = party
     host, guest = world.ids
     session = world.ctx.userdata
@@ -52,6 +73,7 @@ async def test_ally_social_sway_waits_and_uses_current_standing(world, party, ne
         assert not event_types(session)
         if new_standing:
             await db_mutations.set_npc_disposition(npc, guest, new_standing, "another session")
+        set_aethos_clock(23)
         kept = await keep(call, offer)
     expected = "friendly" if new_standing else "trusted"
     assert (kept["previous_disposition"], kept["new_disposition"]) == (new_standing or "neutral", expected)
@@ -288,6 +310,8 @@ async def test_departed_roller_cancels_the_held_operation(world, party, producer
     session = world.ctx.userdata
     if producer == "gather":
         await place_party(world, DESTINATION)
+    if producer == "social":
+        await place_party(world, HALL)
     if "discover" in producer:
         await prepare_discovery(world)
     checks = {
@@ -322,6 +346,8 @@ async def test_held_operation_surfaces_changed_precondition(world, party, change
     call, _ = party
     host, guest = world.ids
     session = world.ctx.userdata
+    if change == "origin":
+        await place_party(world, HALL)
     if change == "revealed":
         await prepare_discovery(world)
     # Millhaven has no resource_table, so its one finite node is all there is to forage.

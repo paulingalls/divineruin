@@ -6,7 +6,7 @@ from random import Random
 import pytest
 from acceptance.merchant_harness import (
     PIP,
-    SUPPLY_HOUSE,
+    SUPPLY_LANE,
     SWORD,
     catalog_override,
     fund_merchant,
@@ -33,7 +33,7 @@ async def test_ineligible_confirmation(reset_db_pool: str, change: str) -> None:
     quantity = 2 if change == "over_remaining" else 1
     async with AsyncExitStack() as stack:
         sale = await stack.enter_async_context(
-            merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=quantity)
+            merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=quantity)
         )
         await fund_merchant(PIP, 13)
         offer_id = await consignment_offer(sale, quantity)
@@ -74,9 +74,9 @@ async def test_settlement_failure_rolls_back_every_owner(
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
     monkeypatch.setattr(consignment, "roll", partial(dice.roll, rng=Random(0)))
     async with (
-        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1) as one,
-        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1, own_merchant=False) as two,
-        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1, own_merchant=False) as three,
+        merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=1) as one,
+        merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=1, own_merchant=False) as two,
+        merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=1, own_merchant=False) as three,
     ):
         actor, first, second = sorted((one, two, three), key=lambda sale: sale.player_id, reverse=True)
         await fund_merchant(PIP, 13)
@@ -151,7 +151,7 @@ async def test_settlement_failure_rolls_back_every_owner(
 
 
 async def test_changed_stack_requires_new_consignment_consent(reset_db_pool: str) -> None:
-    async with merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1) as sale:
+    async with merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=1) as sale:
         await fund_merchant(PIP, 13)
         initial = await consignment_offer(sale)
         pool = await db.get_pool()

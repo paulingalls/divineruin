@@ -59,7 +59,7 @@ _NPC = {
     "name": "Test Clerk",
     "role": "clerk",
     "default_disposition": "neutral",
-    "schedule": {"morning": _CITY_ID, "evening": _CITY_ID},
+    "schedule": {"00:00-24:00": _CITY_ID},
 }
 
 

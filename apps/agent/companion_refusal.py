@@ -39,8 +39,11 @@ def refused_companion_present(refusal: CompanionRefusal, location_id: str) -> bo
     return location_id == GUILD_HALL and refusal.get("asked_at_guild_hall", False)
 
 
-def can_seek_companion(refusal: CompanionRefusal, location_id: str) -> bool:
-    return refusal["kind"] == "hard" and location_id == GUILD_HALL
+HARD_REFUSAL_LEAD = "companion_hard_refusal"
+
+
+def can_seek_companion(refusal: CompanionRefusal, npc: dict) -> bool:
+    return refusal["kind"] == "hard" and HARD_REFUSAL_LEAD in npc.get("knowledge", {})
 
 
 def reinvitation_action(companion_id: str, option: Literal["seek", "invite"]) -> dict[str, str]:
