@@ -7,8 +7,9 @@ import os
 import sys
 from contextlib import nullcontext
 
+import asyncpg
+
 import db
-from session_versions import latest_content_release
 from world_schema import ContentSchemaError
 
 logger = logging.getLogger("divineruin.preflight")
@@ -113,11 +114,11 @@ async def _production_preflight(command: str) -> None:
     try:
         try:
             async with asyncio.timeout(DEADLINE):
-                pool = await db.get_pool()
-                async with pool.acquire() as connection:
-                    await connection.fetchval("SELECT 1")
-                    if is_production() and await latest_content_release(connection) is None:
-                        raise PreflightError("Production preflight requires a recorded release in content_releases")
+                release_id = await db.pin_content_release()
+                if is_production() and release_id is None:
+                    raise PreflightError("Production preflight requires a recorded release in content_releases")
+        except asyncpg.InvalidSchemaNameError as exc:
+            raise PreflightError(str(exc)) from exc
         except PreflightError:
             raise
         except Exception as exc:

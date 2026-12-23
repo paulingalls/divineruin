@@ -151,9 +151,10 @@ class TestExtractPlayerId:
 class TestDMSession:
     @pytest.fixture(autouse=True)
     def _stub_session_hydration(self):
-        """The gameplay path calls hydrate_session_state (story-004), which hits the DB. Stub it
-        for every test here; the wiring test requests this fixture's mock to assert the call."""
-        with patch("session_hydration.hydrate_session_state", new_callable=AsyncMock) as mock_hydrate:
+        with (
+            patch("session_hydration.admit_player_places", side_effect=lambda _id, player, **_: (player, "")),
+            patch("session_hydration.hydrate_session_state", new_callable=AsyncMock) as mock_hydrate,
+        ):
             yield mock_hydrate
 
     @pytest.mark.asyncio

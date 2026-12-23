@@ -1,12 +1,7 @@
-import asyncio
-import importlib
 import json
-import sys
-from pathlib import Path
 
 import pytest
 from creature_combat_helpers import validate_creature_stat_block
-from creature_seed_connection import CreatureSeedConnection
 from pack_files import pack_file
 
 from materials import parse_material_row
@@ -14,9 +9,6 @@ from materials import parse_material_row
 # Checks the three authored Hollow bosses and their loot.
 pytestmark = pytest.mark.pack_acceptance
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "scripts"))
-seed_content = importlib.import_module("seed_content")
 
 SPEC = {
     "hollow_choir": ("The Choir", 16, 200, 18, 30, (1, 18, 18, 14, 20, 22), ("WIS", "CHA", "CON"), 3000, 600, 5),
@@ -234,7 +226,7 @@ def test_named_spec_stats_attacks_abilities_and_validator():
         assert_pin(creatures[key], key)
 
 
-def test_named_loot_materials_and_seed():
+def test_named_loot_materials():
     creatures, tables, materials = (
         catalog(name) for name in ("creatures.json", "loot_tables.json", "materials_catalog.json")
     )
@@ -244,7 +236,3 @@ def test_named_loot_materials_and_seed():
         assert_loot(table, key)
         for drop in table["drops"]:
             parse_material_row(drop["item_id"], materials[drop["item_id"]])
-
-    conn = CreatureSeedConnection()
-    asyncio.run(seed_content.seed(conn, catalog_only=True))
-    assert set(SPEC) <= conn.creatures

@@ -836,7 +836,7 @@ Additional topics: When to use: The "reverted N times" worker warning + why the 
 
 ---
 
-## ops/production-deployment-architecture.md (151 lines)
+## ops/production-deployment-architecture.md (187 lines)
 
 Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, all-managed** — managed Postgres + Valkey, LiveKit Cloud, DO Spaces for assets; server, voice agent, activity worker and world scheduler as containers. Local infra maps to this target on unique dev ports (Postgres 55432, Valkey 56379). Resolves the AWS/GCP-vs-DO and LiveKit Cloud-vs-self-hosted contradictions.
 
@@ -847,12 +847,13 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 | Local → production mapping | 35-49 | Containerized stand-ins; unique dev ports; env-only difference |
 | Environment & secrets | 50-57 | Canonical required env set; platform secrets in prod |
 | Deploy checklist | 58-66 |  |
-| Migrations & seed on deploy | 67-96 | migrate.ts + seed_content.py as deploy steps |
-| Stop writers for one-way releases | 97-111 | Writer shutdown before migration, reseed and restore |
-| Asset storage | 112-115 | Defers to the object-storage migration spec (DO Spaces) |
-| Contradictions this doc resolves | 116-123 | Provider, LiveKit hosting, cost-model follow-up |
-| Finding process errors | 124-146 |  |
-| Open follow-ups | 147-151 | cost_model recompute, asset migration, Dockerfiles |
+| Migrations & seed on deploy | 67-91 | migrate.ts + seed_content.py as deploy steps |
+| Roll back a content release | 92-131 |  |
+| Stop writers for one-way releases | 132-147 | Writer shutdown before migration, reseed and restore |
+| Asset storage | 148-151 | Defers to the object-storage migration spec (DO Spaces) |
+| Contradictions this doc resolves | 152-159 | Provider, LiveKit hosting, cost-model follow-up |
+| Finding process errors | 160-182 |  |
+| Open follow-ups | 183-187 | cost_model recompute, asset migration, Dockerfiles |
 
 ---
 
@@ -997,7 +998,7 @@ Operate the world scheduler using Compose logs, Postgres watermarks and targeted
 
 ---
 
-## milestones/17_live_world.md (224 lines)
+## milestones/17_live_world.md (228 lines)
 
 ---
 

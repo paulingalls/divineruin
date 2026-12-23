@@ -30,6 +30,7 @@ import recipes
 import rules_engine
 import spell_tools
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
+from content_retirement import is_retired
 from recipe_validation import validate_recipe_slot_capacity
 from session_data import SessionData
 from tool_support import _validate_id
@@ -131,6 +132,8 @@ async def _learn_recipe_impl(
     recipe = await recipes_mod.get_recipe(recipe_id)
     if recipe is None:
         raise ToolError(f"Unknown recipe: {recipe_id}")
+    if is_retired(recipe):
+        raise ToolError(f"Recipe {recipe_id} is retired and cannot be learned.")
     slots = await slots_mod.get_recipe_slots()
 
     async with db_mod.transaction() as conn:

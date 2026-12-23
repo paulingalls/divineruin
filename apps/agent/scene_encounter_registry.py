@@ -138,6 +138,7 @@ class SceneFinish:
 class SceneEncounter:
     key: str
     owns: Callable[[CombatState], bool]
+    content_ids: Mapping[str, tuple[str, ...]]
     start: SceneStart | None = None
     residue: SceneResidue | None = None
     end: SceneEnd | None = None

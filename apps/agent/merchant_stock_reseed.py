@@ -2,7 +2,26 @@
 
 import asyncpg
 
+from content_retirement import is_retired
 from traveling_merchant import EXOTIC_POOL
+
+
+async def retired_merchant_refusals(conn: asyncpg.Connection, npcs: dict[str, dict]) -> list[str]:
+    retired_ids = sorted(identity for identity, row in npcs.items() if is_retired(row))
+    if not retired_ids:
+        return []
+    counts = await conn.fetch(
+        """
+        SELECT npc_id, jsonb_array_length(data->'consigned_items') AS count
+        FROM merchant_state
+        WHERE npc_id = ANY($1::text[]) AND jsonb_array_length(data->'consigned_items') > 0
+        ORDER BY npc_id
+        """,
+        retired_ids,
+    )
+    return [
+        f"npcs.json: {row['npc_id']}: retired: merchant still holds {row['count']} consigned entries" for row in counts
+    ]
 
 
 async def drop_stale_merchant_stock(conn: asyncpg.Connection) -> None:

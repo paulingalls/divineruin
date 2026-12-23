@@ -1,28 +1,29 @@
+import { catalogCell } from "./release-context.ts";
 import type { Ability, Cost } from "@divineruin/shared";
 import { sql } from "./db.ts";
 import { validateContentRow } from "./content-schema.ts";
 import { getSpell } from "./spells.ts";
 
-let abilities: ReadonlyMap<string, Ability> = new Map();
+const abilities = catalogCell<ReadonlyMap<string, Ability>>("abilities", new Map());
 
 // get_ability is fail-loud (raises on unknown); get_archetype_abilities is a list query
 // returning [] for unknown — constraint m22-ability-accessor-semantics, mirroring Python.
 export function getAbility(id: string): Ability {
-  const ability = abilities.get(id);
+  const ability = abilities.get().get(id);
   if (!ability) throw new Error(`Unknown ability: ${id}`);
   return ability;
 }
 
 export function getArchetypeAbilities(archetypeId: string): Ability[] {
-  return Array.from(abilities.values()).filter((a) => a.archetype_id === archetypeId);
+  return Array.from(abilities.get().values()).filter((a) => a.archetype_id === archetypeId);
 }
 
 export function setAbilities(map: ReadonlyMap<string, Ability>): void {
-  abilities = map;
+  abilities.set(map);
 }
 
 export function listAbilities(): Ability[] {
-  return Array.from(abilities.values());
+  return Array.from(abilities.get().values());
 }
 
 export async function parseAbilityRow(id: string, raw: unknown): Promise<Ability> {
@@ -80,6 +81,6 @@ export async function loadAbilities(): Promise<void> {
   for (const row of rows) {
     map.set(row.id, await parseAbilityRow(row.id, row.data));
   }
-  abilities = map;
+  abilities.set(map);
   console.log(`Loaded ${map.size} archetype abilities`);
 }

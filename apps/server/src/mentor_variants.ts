@@ -1,14 +1,15 @@
+import { catalogCell } from "./release-context.ts";
 import type { MentorVariant } from "@divineruin/shared";
 import { sql } from "./db.ts";
 import { validateContentRow } from "./content-schema.ts";
 
-let mentorVariants: ReadonlyMap<string, MentorVariant> = new Map();
+const mentorVariants = catalogCell<ReadonlyMap<string, MentorVariant>>("mentorVariants", new Map());
 
 // getMentorVariant is fail-loud (raises on unknown); getVariantsForAbility is a list
 // query returning [] for unknown — mirroring Python ability_variants.get_ability_variant /
 // get_variants_for_ability.
 export function getMentorVariant(id: string): MentorVariant {
-  const variant = mentorVariants.get(id);
+  const variant = mentorVariants.get().get(id);
   if (!variant) throw new Error(`Unknown mentor variant: ${id}`);
   return variant;
 }
@@ -27,11 +28,11 @@ export function getVariant(abilityId: string, variantId: string): MentorVariant 
 }
 
 export function getVariantsForAbility(abilityId: string): MentorVariant[] {
-  return Array.from(mentorVariants.values()).filter((v) => v.ability_id === abilityId);
+  return Array.from(mentorVariants.get().values()).filter((v) => v.ability_id === abilityId);
 }
 
 export function setMentorVariants(map: ReadonlyMap<string, MentorVariant>): void {
-  mentorVariants = map;
+  mentorVariants.set(map);
 }
 
 export async function parseMentorVariantRow(id: string, raw: unknown): Promise<MentorVariant> {
@@ -64,6 +65,6 @@ export async function loadMentorVariants(): Promise<void> {
   for (const row of rows) {
     map.set(row.id, await parseMentorVariantRow(row.id, row.data));
   }
-  mentorVariants = map;
+  mentorVariants.set(map);
   console.log(`Loaded ${map.size} mentor variants`);
 }

@@ -1,6 +1,7 @@
 import { validateAsyncActivityRow } from "./async_activity_row.ts";
 import { validateTrainingActivityRow } from "./training_activity_row.ts";
 import { getAllErrandTemplates, getAllTrainingPrograms } from "./activity_templates.ts";
+import { availableRecipes, availableSpells } from "./activity-retirement.ts";
 import { listRecipes } from "./recipes.ts";
 import { getActivityTypeConfig } from "./training_state_machine.ts";
 import { sql } from "./db.ts";
@@ -93,14 +94,24 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       SELECT spell_id FROM character_spells WHERE player_id = ${playerId}
     `;
 
-    const [[inventoryTotals], activeRows, rawTrainingRows, player, knownSpellRows] =
-      await Promise.all([
-        inventoryPromise,
-        activePromise,
-        trainingPromise,
-        playerPromise,
-        knownSpellsPromise,
-      ]);
+    const spells = listSpells();
+    const [
+      [inventoryTotals],
+      activeRows,
+      rawTrainingRows,
+      player,
+      knownSpellRows,
+      studiableSpells,
+      craftingRecipes,
+    ] = await Promise.all([
+      inventoryPromise,
+      activePromise,
+      trainingPromise,
+      playerPromise,
+      knownSpellsPromise,
+      availableSpells(playerId, spells),
+      availableRecipes(playerId, listRecipes()),
+    ]);
 
     if (!player.ok) return Response.json({ error: player.error }, { status: player.status });
 
@@ -156,7 +167,7 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       if (p.training_activity_type.startsWith("spell_")) {
         const tier = p.training_activity_type.slice("spell_".length);
         params.studiable_spell_ids = player.tiers.includes(tier)
-          ? listSpells()
+          ? studiableSpells
               .filter(
                 (spell) =>
                   spell.spell_tier === tier &&
@@ -203,7 +214,7 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       {
         type: "crafting",
         label: "Crafting",
-        items: listRecipes().map((r) => {
+        items: craftingRecipes.map((r) => {
           const owned = r.tainted_materials ? mixedMaterials : cleanMaterials;
           const materials: MaterialRequirement[] = r.materials.map((m) => ({
             itemId: m.material_id,

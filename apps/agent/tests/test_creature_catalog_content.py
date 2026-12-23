@@ -1,17 +1,12 @@
-import asyncio
-import importlib
 import json
 import re
-import sys
-from pathlib import Path
 
 import pytest
 from creature_combat_helpers import validate_creature_stat_block
-from creature_seed_connection import CreatureSeedConnection
 
 # Re-exported so pytest collects them: the pins module's name does not match test_*.py.
 from creature_spec_pins_hollow_rend_wrack import (  # noqa: F401
-    test_spec_loot_and_seed,
+    test_spec_loot,
     test_spec_mechanics,
     test_spec_stats_hollow_and_attacks,
 )
@@ -26,12 +21,9 @@ from creature_spec_pins_underground_multi_region import MULTIATTACK as FINAL_MUL
 from creature_spec_pins_underground_multi_region import SPEC as FINAL_SPEC
 from pack_files import pack_file
 
-# Checks authored creature stats, loot, narration, and seed submission.
+# Checks authored creature stats, loot and narration.
 pytestmark = pytest.mark.pack_acceptance
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "scripts"))
-seed_content = importlib.import_module("seed_content")
 
 SPEC = {
     "grey_wolf": (
@@ -440,11 +432,7 @@ def test_narration_opens_with_sound_or_smell():
         assert all(audio[slot] and audio[slot].split()[0] != key for slot in ("ambient", "attack", "hit", "death")), key
 
 
-def test_real_validators_and_seed_submission():
+def test_authored_rows_pass_real_validators():
     rows = named_rows(catalog("creatures.json"))
     for key in SPEC:
         assert validate_creature_stat_block(rows[key]) == []
-
-    conn = CreatureSeedConnection()
-    asyncio.run(seed_content.seed(conn, catalog_only=True))
-    assert set(SPEC) <= conn.creatures

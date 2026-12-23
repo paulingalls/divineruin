@@ -19,6 +19,7 @@ class ContentRelease:
     version: str
     hash: str
     catalogs: Snapshot
+    composed_against: int | None = None
 
 
 def _canonical_json(value: Snapshot) -> str:
@@ -46,22 +47,41 @@ def build(pack: Path, version: str) -> ContentRelease:
 
 def read(path: Path) -> ContentRelease:
     envelope = json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_json_constant)
-    if not isinstance(envelope, dict) or envelope.keys() != {"version", "hash", "catalogs"}:
+    required = {"version", "hash", "catalogs"}
+    if not isinstance(envelope, dict) or envelope.keys() - {"composed_against"} != required:
         raise ValueError(f"{path}: expected a content release with version, hash and catalogs")
     version, expected, catalogs = (envelope[key] for key in ("version", "hash", "catalogs"))
-    if not isinstance(version, str) or not version.strip():
-        raise ValueError(f"{path}: content release version must be nonempty")
-    if not isinstance(expected, str) or not isinstance(catalogs, dict):
+    base = envelope.get("composed_against")
+    if "composed_against" in envelope and (type(base) is not int or base <= 0):
+        raise ValueError(f"{path}: composed_against must be a positive integer release id")
+    if not isinstance(expected, str):
         raise ValueError(f"{path}: expected a string hash and a catalogs object")
-    actual = digest(catalogs)
-    if expected != actual:
-        raise ValueError(f"{path}: content release hash mismatch: expected {expected}, actual {actual}")
+    return checked_release(version, catalogs, source=str(path), composed_against=base, expected=expected)
+
+
+def checked_release(
+    version: str, catalogs: Snapshot, *, source: str, composed_against: int | None = None, expected: str | None = None
+) -> ContentRelease:
+    actual = verify_receipt(version, catalogs, source=source, expected=expected)
     _admit(*validate_rows(catalogs))
-    return ContentRelease(version, actual, catalogs)
+    return ContentRelease(version, actual, catalogs, composed_against)
+
+
+def verify_receipt(version: str, catalogs: Snapshot, *, source: str, expected: str | None) -> str:
+    if not isinstance(version, str) or not version.strip():
+        raise ValueError(f"{source}: content release version must be nonempty")
+    if not isinstance(catalogs, dict) or (expected is not None and not isinstance(expected, str)):
+        raise ValueError(f"{source}: expected a string hash and a catalogs object")
+    actual = digest(catalogs)
+    if expected is not None and expected != actual:
+        raise ValueError(f"{source}: content release hash mismatch: expected {expected}, actual {actual}")
+    return actual
 
 
 def write(release: ContentRelease, path: Path) -> None:
     envelope = {"version": release.version, "hash": release.hash, "catalogs": release.catalogs}
+    if release.composed_against is not None:
+        envelope["composed_against"] = release.composed_against
     fd, name = mkstemp(dir=path.parent)
     temporary = Path(name)
     try:
@@ -95,18 +115,30 @@ def main() -> int:
     builder = commands.add_parser("build")
     builder.add_argument("--out", type=Path, required=True)
     commands.add_parser("plan").add_argument("release", type=Path)
+    rollback = commands.add_parser("rollback")
+    rollback.add_argument("--to", type=int, required=True)
+    rollback.add_argument("--out", type=Path, required=True)
+    rollback.add_argument("--successor", action="append", default=[])
     args = parser.parse_args()
     try:
         if args.command == "plan":
             from content_plan import plan
 
             release = read(args.release)
-            print(asyncio.run(plan(release.version, release.hash, release.catalogs)))
+            print(asyncio.run(plan(release)))
             return 0
         pack = game_pack_dir()
         if (pack / "content").resolve() in args.out.resolve().parents:
             raise ValueError("Write the release artifact outside the pack content directory")
-        write(build(pack, _metadata("RELEASE_VERSION", False, "dev")), args.out)
+        if args.command == "rollback":
+            from content_rollback import compose
+
+            release, notices = asyncio.run(compose(args.to, args.out, args.successor))
+            write(release, args.out)
+            for notice in notices:
+                print(notice)
+        else:
+            write(build(pack, _metadata("RELEASE_VERSION", False, "dev")), args.out)
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1

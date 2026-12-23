@@ -11,7 +11,8 @@ import asyncpg
 import db
 from db_activity_queries import activity_data as validate_activity_data
 from player_projections import stamp_player_projections
-from session_versions import SessionVersions, latest_content_release
+from release_pin import latest_content_release
+from session_versions import SessionVersions
 
 if TYPE_CHECKING:
     from combat_state import CombatState

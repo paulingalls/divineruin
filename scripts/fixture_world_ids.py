@@ -37,7 +37,7 @@ def main() -> None:
     errors = []
     for kind, identities in fixture.items():
         filename = f"{kind}.json"
-        _, identity_field = WORLD_SCHEMAS[filename]
+        identity_field = WORLD_SCHEMAS[filename][1]
         errors.extend(
             f"{filename}: {identity}: {identity_field}: shares a shipped world id"
             for identity in sorted(identities & shipped)

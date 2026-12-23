@@ -1,4 +1,5 @@
-"""Class IDs for PostgreSQL's two-integer advisory lock key space."""
+"""Class ids for PostgreSQL two-integer advisory locks. Each owner takes its own class."""
 
-# 1 is reserved for the content release lock. Sharing it would block releases while the world loop runs.
+# Object 0 is the apply gate; any other object is a held release id. Migration 113 takes these locks.
+CONTENT_RELEASE_LOCK_CLASS = 1
 WORLD_LOOP = 2

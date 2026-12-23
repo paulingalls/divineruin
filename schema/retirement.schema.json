@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "mark": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "location": {
+      "type": "object",
+      "required": ["successor"],
+      "properties": {
+        "successor": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

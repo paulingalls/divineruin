@@ -60,13 +60,13 @@ async def test_async_worker_main_rejects_a_missing_key_before_startup():
     with (
         patch.dict(os.environ, {}, clear=True),
         patch(
-            "async_worker.db.get_pool", new_callable=AsyncMock, side_effect=AssertionError("worker started")
-        ) as get_pool,
+            "async_worker.db.open_content_handle", new_callable=AsyncMock, side_effect=AssertionError("worker started")
+        ) as open_content_handle,
     ):
         with pytest.raises(EnvironmentError, match="ANTHROPIC_API_KEY"):
             await async_worker.main()
 
-    get_pool.assert_not_awaited()
+    open_content_handle.assert_not_awaited()
 
 
 def test_agent_entrypoint_rejects_a_missing_key_before_starting_livekit(monkeypatch):

@@ -214,6 +214,7 @@ async def test_unknown_mode_raises_tool_error():
     [
         ("missing", "Destination 'missing' not found."),
         ("town", "Destination 'town' has no navigation — not a travel-reachable location."),
+        ("ghost", "Destination 'ghost' is retired and cannot be reached."),
     ],
 )
 async def test_rejected_destination_lists_reachable_places(destination_id: str, reason: str) -> None:
@@ -223,6 +224,7 @@ async def test_rejected_destination_lists_reachable_places(destination_id: str, 
         {**_location("known_trail"), "id": "woods", "name": "Deep Woods"},
         {**_location("established_road"), "id": "road", "name": "Current Road"},
         {"id": "town", "name": "Town"},
+        {**_location("known_trail"), "id": "ghost", "name": "Ghost Town", "retired": {"successor": "dest"}},
         _location("established_road"),
     )
     with pytest.raises(ToolError) as refusal:

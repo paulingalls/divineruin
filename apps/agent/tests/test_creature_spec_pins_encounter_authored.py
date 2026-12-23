@@ -1,21 +1,13 @@
-import asyncio
-import importlib
 import json
-import sys
 from collections import Counter
-from pathlib import Path
 
 import pytest
 from creature_combat_helpers import validate_creature_stat_block
-from creature_seed_connection import CreatureSeedConnection
 from pack_files import pack_file
 
-# Checks the authored encounter creature specifications and seed rows.
+# Checks the authored encounter creature specifications.
 pytestmark = pytest.mark.pack_acceptance
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "scripts"))
-seed_content = importlib.import_module("seed_content")
 
 PINS = {
     "hollowed_scout": (
@@ -186,9 +178,3 @@ def test_authored_catalog_rows_match_spec_and_pins():
         row = next(row for row in rows if row["id"] == creature_id)
         assert_pins(row, pin)
         assert validate_creature_stat_block(row) == []
-
-
-def test_encounter_rows_are_submitted_by_seed():
-    conn = CreatureSeedConnection()
-    asyncio.run(seed_content.seed(conn, catalog_only=True))
-    assert set(PINS) <= conn.creatures

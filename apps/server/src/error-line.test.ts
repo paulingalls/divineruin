@@ -64,8 +64,8 @@ test("real requests retain Bun's response and report abandoned errors privately 
     mock.module("./apps/server/src/health.ts", () => ({handleHealth: () => { healthCalls++; if (healthCalls === 2) throw 'untrusted speech'; if (healthCalls === 3) {const e=new Error(${JSON.stringify(secret)});e.stack=${JSON.stringify(secret)};throw e;} return fail(); }}));
     mock.module("./apps/server/src/auth.ts", () => ({requireAuth: async () => ({playerId: "synthetic"}), handleRequestCode() {}, handleVerifyCode() {}, handleGetMe() {}, signJwt() {}, verifyJwt() {}}));
     mock.module("./apps/server/src/db.ts", () => ({sql: fail}));
+    mock.module("./apps/server/src/content-refresh.ts", () => ({ContentRefresh: {start: async () => ({run: (dispatch) => dispatch()})}}));
     mock.module("./apps/server/src/media-dir.ts", () => ({mediaDir: () => "/tmp/synthetic-media", validateMediaDir: async () => {}}));
-    for (const [file, names] of Object.entries({locations:["loadLocations"],spells:["loadSpells"],training_state_machine:["loadTrainingActivityTypes"],activity_templates:["loadTrainingPrograms","loadErrandTemplates"],recipes:["loadRecipes"],items:["loadItems"],"materials-catalog":["loadMaterialsCatalog"],archetypes:["loadArchetypes"],abilities:["loadAbilities"],mentor_variants:["loadMentorVariants"],role_archetypes:["loadRoleArchetypes"],milestones:["loadMilestones"],pricing:["loadPricing"]})) { const path="./apps/server/src/"+file+".ts"; const original=await import(path); mock.module(path, () => ({...original,...Object.fromEntries(names.map(n => [n, async () => []]))})); }
     const {startServer} = await import("./apps/server/src/index.ts");
     const server = await startServer();
     const baseline = Bun.serve({port:0, hostname:"127.0.0.1",fetch:fail});

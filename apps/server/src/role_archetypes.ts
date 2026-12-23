@@ -1,3 +1,4 @@
+import { catalogCell } from "./release-context.ts";
 import type {
   ArchetypeService,
   CombatAction,
@@ -8,20 +9,20 @@ import type {
 import { sql } from "./db.ts";
 import { validateContentRow } from "./content-schema.ts";
 
-let roleArchetypes: ReadonlyMap<string, RoleArchetype> = new Map();
+const roleArchetypes = catalogCell<ReadonlyMap<string, RoleArchetype>>("roleArchetypes", new Map());
 
 export function getRoleArchetype(id: string): RoleArchetype {
-  const archetype = roleArchetypes.get(id);
+  const archetype = roleArchetypes.get().get(id);
   if (!archetype) throw new Error(`Unknown role archetype: ${id}`);
   return archetype;
 }
 
 export function setRoleArchetypes(map: ReadonlyMap<string, RoleArchetype>): void {
-  roleArchetypes = map;
+  roleArchetypes.set(map);
 }
 
 export function listRoleArchetypes(): RoleArchetype[] {
-  return Array.from(roleArchetypes.values());
+  return Array.from(roleArchetypes.get().values());
 }
 
 function projectAction(action: CombatAction): CombatAction {
@@ -118,6 +119,6 @@ export async function loadRoleArchetypes(): Promise<void> {
     const role = await parseRoleArchetypeRow(row.id, row.data);
     map.set(role.id, role);
   }
-  roleArchetypes = map;
+  roleArchetypes.set(map);
   console.log(`Loaded ${map.size} role archetypes`);
 }

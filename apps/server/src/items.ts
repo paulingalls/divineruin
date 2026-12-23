@@ -1,19 +1,20 @@
+import { catalogCell } from "./release-context.ts";
 import type { Item } from "@divineruin/shared";
 import { sql } from "./db.ts";
 import { validateContentRow } from "./content-schema.ts";
 
-let items: ReadonlyMap<string, Item> = new Map();
+const items = catalogCell<ReadonlyMap<string, Item>>("items", new Map());
 
 export function getItem(id: string): Item | undefined {
-  return items.get(id);
+  return items.get().get(id);
 }
 
 export function listItems(): Item[] {
-  return Array.from(items.values());
+  return Array.from(items.get().values());
 }
 
 export function setItems(map: ReadonlyMap<string, Item>): void {
-  items = map;
+  items.set(map);
 }
 
 export async function parseItemRow(id: string, raw: unknown): Promise<Item> {
@@ -72,6 +73,6 @@ export async function loadItems(): Promise<void> {
   for (const row of rows) {
     map.set(row.id, await parseItemRow(row.id, row.data));
   }
-  items = map;
+  items.set(map);
   console.log(`Loaded ${map.size} items`);
 }

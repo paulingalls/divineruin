@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import asyncpg
 
 from quest_path import passed_boundary, project_quest
+from release_pin import DM_RELEASE_LEASE, live_releases
 
 _QUEST_PROGRESS = "FROM player_quests WHERE quest_id = ANY($1::text[])"
 _ACTIVE = "COALESCE(data->>'status', 'active') = 'active'"
@@ -48,6 +49,29 @@ def decision_stages(quest: dict) -> dict[tuple[str, str], str]:
         if condition.get("type") == "decision_made":
             decisions[condition["decision"]] = (stage["id"], condition["options"])
     return {(decision, option): stage_id for decision, (stage_id, options) in decisions.items() for option in options}
+
+
+async def live_quest_refusals(conn: asyncpg.Connection, quests: dict[str, dict]) -> list[str]:
+    if not quests:
+        return []
+    refusals = []
+    for release in await live_releases(conn, lease=DM_RELEASE_LEASE):
+        stored = await conn.fetch(
+            f"SELECT id, data FROM {release['snapshot_schema']}.quests WHERE id = ANY($1::text[])",
+            list(quests),
+        )
+        for row in stored:
+            previous = json.loads(row["data"])
+            candidate = quests[row["id"]]
+            removed = {stage["id"] for stage in previous["stages"]} - {stage["id"] for stage in candidate["stages"]}
+            lost_choices = decision_stages(previous).keys() - decision_stages(candidate).keys()
+            if removed or lost_choices:
+                identities = sorted(removed) + [f"{decision}={option}" for decision, option in sorted(lost_choices)]
+                refusals.append(
+                    f"quest {row['id']} in content release {release['id']} still has a live DM session "
+                    f"that can write {', '.join(identities)}. Retry after its session cap."
+                )
+    return refusals
 
 
 async def passed_stage_edits(conn: asyncpg.Connection, quests: dict[str, dict]) -> list[PassedStageEdit]:

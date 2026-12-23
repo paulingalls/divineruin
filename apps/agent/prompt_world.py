@@ -101,8 +101,5 @@ def cleared_prompt_world() -> Iterator[None]:
 async def load_prompt_world() -> None:
     from db import fetch_catalog
 
-    if is_loaded():
-        return
     rows = await fetch_catalog("SELECT id, data FROM prompt_world")
-    if not is_loaded():
-        install_prompt_world(rows[CATALOG_TABLE])
+    install_prompt_world(rows[CATALOG_TABLE])

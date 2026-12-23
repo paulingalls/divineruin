@@ -110,7 +110,9 @@ async def test_development_worker_reaches_existing_database_startup():
 
     with (
         patch.dict(os.environ, startup_env(), clear=True),
-        patch("async_worker.db.get_pool", new_callable=AsyncMock, side_effect=RuntimeError("existing startup")),
+        patch(
+            "async_worker.db.open_content_handle", new_callable=AsyncMock, side_effect=RuntimeError("existing startup")
+        ),
     ):
         with pytest.raises(RuntimeError, match="existing startup"):
             await async_worker.main()

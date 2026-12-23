@@ -10,6 +10,7 @@ from livekit.agents.llm import ToolError
 
 from catalog_parse import parse_str
 from game_events import publish_hidden_revealed
+from lost_scout_registration_ids import ENTRANCE, INNER, SCENE, SCOUT, TORIN
 from player_rows import lock_players
 from scene_encounter_registry import DiscoveryResult
 from tool_preconditions import require_npc_present
@@ -24,12 +25,7 @@ if TYPE_CHECKING:
     from session_data import SessionData
 
 
-ENTRANCE = "greyvale_ruins_entrance"
-INNER = "greyvale_ruins_inner"
 TOKEN = "ressa_corrow_scout_token"
-SCOUT = "hollowed_scout"
-SCENE = "scene_lost_scout"
-TORIN = "guildmaster_torin"
 FLAG = "lost_scout"
 CHOICE = "lost_scout_report"
 Outcome = Literal["fought", "fled", "withdrew"]

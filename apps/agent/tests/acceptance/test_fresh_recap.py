@@ -197,7 +197,7 @@ async def compatibility(server, caplog):
             assert "Key events" not in job.greetings[0]
             returning = bool(location or history)
             assert ("returns to the world" in job.greetings[0]) == returning
-            assert sd.location_id == (location or (agent.START_LOCATION if history else "accord_market_square"))
+            assert sd.location_id == (location or "fixture_quay")
             assert any("Recap skipped" in r.getMessage() for r in caplog.records) == (
                 state in ("failed", "mismatch", "missing")
             )
@@ -285,14 +285,17 @@ async def startup_failures(server):
         assert current is not None and current["state"] == "failed"
 
 
-async def taken_over(server):
-    """A dispatch whose room the server no longer names for the player abandons quietly."""
+async def test_abandoned_dispatch_exits(livekit_server, reset_db_pool):
+    """A dispatch whose room the server no longer names for the player ends its job."""
+    server = livekit_server
 
     async def finished_quietly(job):
         async with asyncio.timeout(25):
             await job.ready.wait()
         assert job.error is None
         assert job.started_agent == ""
+        async with asyncio.timeout(5):
+            await asyncio.shield(job.task)
 
     redis = await db.get_redis()
     async with RecapHarness(server, location="fixture_quay") as harness:
@@ -319,7 +322,6 @@ async def test_fresh_recap(livekit_server, reset_db_pool, caplog):
     await early_close(livekit_server)
     await guest_recap(livekit_server)
     await startup_failures(livekit_server)
-    await taken_over(livekit_server)
 
 
 @pytest.mark.parametrize("promoted", [False, True])

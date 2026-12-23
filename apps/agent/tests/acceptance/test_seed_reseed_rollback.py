@@ -44,20 +44,24 @@ def test_reseed_rolls_back_on_invalid_persisted_row(
     before = asyncio.run(
         rows(
             fresh_migrated_db,
-            f"""
-            INSERT INTO {table} (id, data)
-            SELECT 'persisted_orphan', (data || '{patch}'::jsonb) - '{omit}' || '{{"id":"persisted_orphan"}}'
-            FROM {table} WHERE id = '{source}';
-            UPDATE locations SET data = data || '{{"description":"before reseed"}}'
-            WHERE id = 'fixture_quay';
-            """,
+            """UPDATE locations
+        SET data = data || '{"description":"before reseed"}' WHERE id = 'fixture_quay'""",
         )
     )
-    assert any(row["id"] == "persisted_orphan" for row in before[table])
+    seed = seed_content.seed
+
+    async def corrupt_retained_row(connection, **kwargs):
+        counts = await seed(connection, **kwargs)
+        await connection.execute(
+            f"UPDATE {table} SET data = (data || $2::jsonb) - $3::text WHERE id = $1", source, patch, omit
+        )
+        return counts
+
+    monkeypatch.setattr(seed_content, "seed", corrupt_retained_row)
     with pytest.raises(SystemExit) as refusal:
         asyncio.run(seed_content.main())
     assert refusal.value.code == 1
-    assert f"{table}.json: persisted_orphan: {diagnostic}" in capsys.readouterr().out
+    assert f"{table}.json: {source}: {diagnostic}" in capsys.readouterr().out
     assert asyncio.run(rows(fresh_migrated_db)) == before
     assert asyncio.run(release_history(fresh_migrated_db)) == history_before
 
@@ -90,19 +94,21 @@ def test_reseed_rolls_back_when_typescript_refuses_persisted_row(
     before = asyncio.run(
         rows(
             fresh_migrated_db,
-            f"""
-            INSERT INTO {table} (id, data)
-            SELECT 'persisted_orphan', data || '{patch}'::jsonb || '{{"id":"persisted_orphan"}}'
-            FROM {table} WHERE id = '{source}';
-            UPDATE locations SET data = data || '{{"description":"before reseed"}}'
-            WHERE id = 'fixture_quay';
-            """,
+            """UPDATE locations
+        SET data = data || '{"description":"before reseed"}' WHERE id = 'fixture_quay'""",
         )
     )
-    assert any(row["id"] == "persisted_orphan" for row in before[table])
+    seed = seed_content.seed
+
+    async def corrupt_retained_row(connection, **kwargs):
+        counts = await seed(connection, **kwargs)
+        await connection.execute(f"UPDATE {table} SET data = data || $2::jsonb WHERE id = $1", source, patch)
+        return counts
+
+    monkeypatch.setattr(seed_content, "seed", corrupt_retained_row)
     with pytest.raises(ValueError, match="TypeScript runtime catalog validation failed"):
         asyncio.run(seed_content.main())
-    assert f"{table}.json: persisted_orphan: {diagnostic}" in capfd.readouterr().err
+    assert f"{table}.json: {source}: {diagnostic}" in capfd.readouterr().err
     assert asyncio.run(rows(fresh_migrated_db)) == before
     assert asyncio.run(release_history(fresh_migrated_db)) == history_before
 

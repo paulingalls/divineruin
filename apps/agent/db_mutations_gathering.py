@@ -10,7 +10,7 @@ async def mark_node_discovered(node_id: str, *, conn: asyncpg.Connection | async
     the player's map for return visits (spec §Discovery)."""
     _conn = conn or await db.get_pool()
     await _conn.execute(
-        "UPDATE gathering_nodes SET data = jsonb_set(data, '{discovered}', 'true'::jsonb) WHERE id = $1",
+        "UPDATE public.gathering_nodes SET data = jsonb_set(data, '{discovered}', 'true'::jsonb) WHERE id = $1",
         node_id,
     )
 
@@ -21,7 +21,7 @@ async def deplete_node_quantity(
     """Decrement the node quantity, floored at zero."""
     _conn = conn or await db.get_pool()
     await _conn.execute(
-        "UPDATE gathering_nodes SET data = jsonb_set("
+        "UPDATE public.gathering_nodes SET data = jsonb_set("
         "data, '{quantity}', to_jsonb(GREATEST(0, (data->>'quantity')::int - $2))) WHERE id = $1",
         node_id,
         amount,

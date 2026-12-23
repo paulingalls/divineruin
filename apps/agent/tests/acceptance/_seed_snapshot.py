@@ -5,7 +5,10 @@ import uuid
 
 import asyncpg
 import pytest
-from acceptance.test_creature_catalog import seed_content
+from acceptance.test_creature_catalog import seed_content  # noqa: F401
+
+# isort: split
+import seed_policy  # type: ignore[import-not-found]
 
 
 async def rows(dsn, sql=None):
@@ -20,7 +23,7 @@ async def rows(dsn, sql=None):
                     f"SELECT row_to_json(t)::text AS row FROM {table} t ORDER BY row_to_json(t)::text"
                 )
             ]
-            for table in set(seed_content.TABLE_MAP.values()) | {"player_map_progress"}
+            for table in set(seed_policy.TABLE_MAP.values()) | {"player_map_progress"}
         }
     finally:
         await conn.close()
@@ -29,8 +32,14 @@ async def rows(dsn, sql=None):
 async def row_counts(dsn):
     conn = await asyncpg.connect(dsn)
     try:
-        tables = set(seed_content.TABLE_MAP.values()) | {"player_map_progress"}
-        return {table: await conn.fetchval(f"SELECT count(*) FROM {table}") for table in tables}
+        tables = set(seed_policy.TABLE_MAP.values()) | {"player_map_progress"}
+        counts = {
+            table: await conn.fetchval(f"SELECT count(*) FROM {table}") for table in tables | {"content_releases"}
+        }
+        counts["snapshot_schemas"] = await conn.fetchval(
+            "SELECT count(*) FROM pg_namespace WHERE nspname LIKE 'content_r%'"
+        )
+        return counts
     finally:
         await conn.close()
 

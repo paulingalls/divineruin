@@ -68,31 +68,66 @@ The agent validates voice/session dependencies eagerly; production agent and wor
 
 - **Schema:** `bun run scripts/migrate.ts` runs against the managed Postgres `DATABASE_URL` as a deploy step (before the new container takes traffic).
 - **Build:** `RELEASE_VERSION=<version> uv run --project scripts python scripts/content_release.py build --out <file>` checks the selected pack and writes its version, hash and catalogs. The migrate image builds `/app/content-release.json` with its image version.
-- **Plan.** Build the migrate image for the release you intend to preview. Then run the planner against the world selected by the private env file. Pass the Python command explicitly to override the service's default migration and seed.
+- **Preview and apply.** Use the already deployed migrate image with the private environment file for the target world.
 
   ```sh
   export DEPLOY_ENV_FILE=/absolute/private/production.env COMPOSE_PROJECT_NAME=divineruin
-  export RELEASE_VERSION="$(git describe --tags --always --dirty)"
-  docker compose -f deploy/compose.yml build migrate
-  docker compose -f deploy/compose.yml run --rm --no-deps migrate scripts/.venv/bin/python scripts/content_release.py plan /app/content-release.json
+  bash scripts/content-apply.sh --plan /absolute/private/candidate.json
+  bash scripts/content-apply.sh /absolute/private/candidate.json
   ```
 
-  To preview an external artifact, mount it read-only and pass its container path.
+  The command refuses when the migrate image is missing or its engine version differs from a running service. It mounts the artifact read-only and runs the planner or seed without building images or restarting services.
 
-  ```sh
-  docker compose -f deploy/compose.yml run --rm --no-deps \
-    -v /absolute/private/candidate.json:/app/candidate.json:ro \
-    migrate scripts/.venv/bin/python scripts/content_release.py plan /app/candidate.json
-  ```
-
-  The planner takes one read-only snapshot. A retirement marked `delete` is part of the proposed seed. `absent, kept` means the row remains in the world. A cascade line counts the player rows PostgreSQL would remove if the entity were deleted. The seed separately prunes merchant shelves and stamps player projections.
+  The planner takes one read-only snapshot. `retired` marks a row that stays in the release with retirement rules. `removed` marks an eligible omission, and `refused` marks an omission blocked by retirement status, live DM sessions, player holdings or a foreign-key cascade. A cascade line counts the player rows PostgreSQL would remove if the entity were deleted. The seed separately prunes merchant shelves and stamps player projections.
 
   A complete report exits zero. Read the refusals before applying. The report includes refusals for blocked quest edits, calendar changes, fixture player ids and projected catalog validation errors. The quest section counts how many players will play or skip stages that now lie behind them. A refusal makes the printed changes conditional because the production seed would write nothing. Invalid artifacts, missing release records schema and failed reads exit nonzero.
 
   Player references come from durable fields with known writers. This includes resolved activities awaiting collection, unfinished training and unexpired rentals. Composed flag keys, nested option ids, session-scoped state, history rows, prose and copied names are outside the report.
 
-- **Apply:** The seed uses a release selected by `CONTENT_RELEASE` if set. Otherwise an explicit `GAME_PACK_DIR` in the migrate container builds from that pack. The default deploy uses the image artifact. Outside the image, a seed with no artifact builds from the selected pack. Every production seed, including a manual `SEED_PRODUCTION=1 bun run seed`, requires `RELEASE_VERSION` and `CONTENT_APPLIED_BY`. Local seeds default to version `dev` and operator `local`.
-- **Record:** After the last validation, the seed appends the applied artifact's version and hash, the operator and the database time to `content_releases` in the same transaction as the content. Applying the same release again leaves the content as it was and appends another receipt. Validation or a receipt write failure rolls back the apply. Cache invalidation runs after commit, so a cache failure blocks the deploy from restarting readers and the content and receipt stay committed.
+- **Apply:** The seed uses a release selected by `CONTENT_RELEASE` if set. Otherwise an explicit `GAME_PACK_DIR` in the migrate container builds from that pack. A default deploy applies the checkout’s pack from the image artifact. See [content changes before redeploying](#roll-back-a-content-release). Outside the image, a seed with no artifact builds from the selected pack. Every production seed, including a manual `SEED_PRODUCTION=1 bun run seed`, requires `RELEASE_VERSION` and `CONTENT_APPLIED_BY`. Local seeds default to version `dev` and operator `local`.
+- **Record:** After the last validation, the seed appends the applied artifact's version and hash, the operator and the database time to `content_releases` in the same transaction as the content. Applying the same release again leaves the content as it was and appends another receipt. Validation or a receipt write failure rolls back the apply. Cache invalidation runs after commit. A cache failure returns a failed command while the content and receipt stay committed.
+
+- **Pickup.** The server checks at authenticated request admission and pins both catalogs and queries for the request. The worker checks before each polling pass. Both keep the previous release if a candidate fails to load and retry at the next boundary. The worker skips polling if it cannot restore the previous catalogs. New DM sessions take the latest release and reconnecting sessions keep their starting release. The world scheduler needs no pickup: it reads live node rows on every run, and the day length it loads at startup cannot change in production.
+
+## Roll back a content release
+
+Use a checkout of the deployed engine so composition checks the catalogs
+against the same schemas as apply. Export `DATABASE_URL` for the target world
+from the private operator environment. Find the target receipt's id with
+`SELECT id, version, applied_at FROM content_releases ORDER BY id DESC;`.
+Composition reads both receipts from PostgreSQL, including receipts whose
+session snapshots have expired.
+
+```sh
+uv run --frozen --project scripts python scripts/content_release.py rollback \
+  --to 42 --out /absolute/private/rollback.json \
+  --successor new_place=old_place
+bash scripts/content-apply.sh --plan /absolute/private/rollback.json
+bash scripts/content-apply.sh /absolute/private/rollback.json
+```
+
+Use one `--successor` per added place that will be retired. The composer lists
+missing mappings with the number of players currently there. A later session
+moves those players to the live successor and explains the move. An existing
+session continues on its pinned release. Optional mappings for added places
+that stay live are reported as unnecessary.
+
+The composer reports quests it keeps for player progress or live sessions and
+the rows required by retained content. If a place must stay open, author a
+release that removes the dependency and retires the place. If a retired
+merchant still holds consigned goods, settle them before applying. If
+composition refuses with content check errors, no artifact is written; author
+a corrective release instead. Read any
+preview refusals before applying. Recompose if a newer receipt was applied or
+a player advanced onto a stage the artifact would remove. The calendar and
+quest guards still run at apply. To reopen the retired additions, preview and
+apply the original newer artifact through the same operator command.
+
+A default run of `deploy-up.sh` applies the checkout’s pack again, even after
+a rollback or a separate content apply. This can bring back the changes you
+rolled back or overwrite the separately applied edits. Before redeploying,
+bring the checkout’s pack in line with the content you intend to keep.
+Preview the new image’s release artifact with `content-apply.sh --plan`.
 
 ## Stop writers for one-way releases
 
@@ -105,9 +140,10 @@ deployment checkout, with the deployment's `DEPLOY_ENV_FILE` and
 restore uses `docker compose -f deploy/compose.yml stop agent worker server world`.
 A first deploy may have no world container yet.
 
-For rollback, use the saved images and follow the release's restore procedure
+For an engine rollback, use the saved images and follow the release's restore procedure
 without running migrate or `deploy-up.sh`. Keep `world` stopped when rolling
-back to an image that predates `world_loop_worker.py`.
+back to an image that predates `world_loop_worker.py`. For catalogs, see
+[Roll back a content release](#roll-back-a-content-release).
 
 ## Asset storage
 

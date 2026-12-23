@@ -43,6 +43,7 @@ import travel as travel_engine
 from action_sound_content import publish_action_sound
 from caster_state import ConcentrationState
 from condition_consume import persist_combat_consumption, serialize_combat_check
+from content_retirement import is_retired
 from db_errors import db_tool, validated_player_conditions
 from dice_roll_payloads import build_skill_dice_roll_payload
 from game_events import publish_game_event
@@ -126,18 +127,19 @@ async def _travel_impl(
     validated_player_conditions(player, speaker_id)
 
     destination = await content.get_location(destination_id)
-    navigation = destination.get("navigation") if destination is not None else None
+    navigation = destination.get("navigation") if destination is not None and not is_retired(destination) else None
     if not navigation:
-        reason = (
-            f"Destination '{destination_id}' not found."
-            if destination is None
-            else f"Destination '{destination_id}' has no navigation — not a travel-reachable location."
-        )
+        if destination is None:
+            reason = f"Destination '{destination_id}' not found."
+        elif is_retired(destination):
+            reason = f"Destination '{destination_id}' is retired and cannot be reached."
+        else:
+            reason = f"Destination '{destination_id}' has no navigation — not a travel-reachable location."
         locations = await content.get_all_locations()
         choices = [
             f"{location_id}: {row['name']}"
             for location_id, row in sorted(locations.items())
-            if location_id != session.location_id and row.get("navigation")
+            if location_id != session.location_id and row.get("navigation") and not is_retired(row)
         ]
         raise ToolError(
             "\n".join(

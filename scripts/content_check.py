@@ -21,9 +21,18 @@ from content_agent_catalogs import (
 )
 from content_world_rows import WORLD_SCHEMAS, world_indexes
 from loot_validation import loot_table_errors
-from world_content_references import itinerary_errors, voice_reference_errors
+from world_content_references import (
+    RequiredRow,
+    admit_reference,
+    check_loot_drops,
+    check_retirement_references,
+    itinerary_errors,
+    record_requirement,
+    voice_reference_errors,
+)
 
 from aethos_clock import parse_world_clock
+from content_retirement import is_retired
 from creation_subset import admit_creation_offer
 from creature_schema import validate_creature_stat_block
 from encounter_family_content import CreatureRules
@@ -32,20 +41,6 @@ from terrain import region_type
 from world_effect_targets import COMPANION_SHORTHAND, disposition_aliases
 from world_schema import ContentSchemaError
 
-WORLD_CATALOGS = (
-    "locations",
-    "npcs",
-    "scenes",
-    "quests",
-    "items",
-    "encounter_templates",
-    "creatures",
-    "companions",
-    "factions",
-    "loot_tables",
-    "gathering_nodes",
-    "materials_catalog",
-)
 Snapshot = dict[str, Any]
 EntityIndex = dict[str, dict[str, Any]]
 
@@ -66,11 +61,12 @@ def load_tree(directory: Path) -> tuple[Snapshot, list[str]]:
 
 
 class ReferenceCheck:
-    def __init__(self, rows: Snapshot) -> None:
+    def __init__(self, rows: Snapshot, requirements: list[RequiredRow] | None) -> None:
         self.errors: list[str] = []
         self.notices: list[str] = []
         self.indexes = world_indexes(rows, self.errors)
         self.aliases: dict[str, str] = {}
+        self.requirements = requirements
 
     def error(self, name: str, entity: str, field: str, message: str) -> None:
         self.errors.append(f"{name}.json: {entity}: {field}: {message}")
@@ -79,13 +75,9 @@ class ReferenceCheck:
         return self.indexes[name] or {}
 
     def reference(self, name: str, entity: str, field: str, value: str, target: str, label: str) -> bool:
-        index = self.indexes[target]
-        if index is None:
-            return False
-        if value not in index:
-            self.error(name, entity, field, f"unknown {label} {value!r}")
-            return False
-        return True
+        return admit_reference(
+            self.indexes, self.error, name, entity, field, value, target, label, requirements=self.requirements
+        )
 
     def errand_frames(self) -> None:
         templates = self.entities("errand_templates")
@@ -112,6 +104,8 @@ class ReferenceCheck:
                 self.notices.append(f"{name}.json: {entity}: {field}: {message}")
 
             self.reference(name, entity, "region", row["region"], "regions", "region")
+            if is_retired(row):
+                self.reference(name, entity, "retired.successor", row["retired"]["successor"], name, "successor")
             position = row["map_position"]
             coordinates_key = (position["x"], position["y"])
             previous = coordinates.setdefault(coordinates_key, entity)
@@ -154,11 +148,11 @@ class ReferenceCheck:
                 if self.reference(name, entity, f"{field}.destination", dest, name, "destination"):
                     if route.get("one_way", False):
                         notice(f"{field}.one_way", f"explicit one-way exit to {dest!r}")
-                    elif not any(edge["destination"] == entity for edge in locations[dest]["exits"].values()):
-                        error(
-                            f"{field}.destination",
-                            f"exit to {dest!r} has no return exit",
-                        )
+                    elif not is_retired(row) and not any(
+                        edge["destination"] == entity for edge in locations[dest]["exits"].values()
+                    ):
+                        record_requirement(self.requirements, (name, entity), (name, dest), return_exit=True)
+                        error(f"{field}.destination", f"exit to {dest!r} has no return exit")
                 requires = route.get("requires", "")
                 for i, branch in enumerate(requires.split("||")):
                     if branch.strip().startswith("item:"):
@@ -363,6 +357,7 @@ class ReferenceCheck:
                     self.indexes["quests"],
                     pools,
                     day_start_hour=clock.day_start_hour,
+                    requirements=self.requirements,
                 ):
                     self.error("npcs", entity, field, message)
 
@@ -387,6 +382,10 @@ class ReferenceCheck:
                     f"{field}[{i}]",
                     f"unknown disposition target {target[1]!r}",
                 )
+            elif target and npcs is not None:
+                npc_id = self.aliases.get(target[1], target[1])
+                if npc_id in npcs:
+                    self.reference("quests", entity, f"{field}[{i}]", npc_id, "npcs", "disposition target")
 
     def loot_and_gathering(self, family_rules: dict[str, CreatureRules]) -> None:
         loot_ids = self.indexes["loot_tables"]
@@ -400,23 +399,11 @@ class ReferenceCheck:
                 ):
                     field, _, message = problem.partition(": ")
                     self.error("creatures", entity, field, message)
-        items, materials = self.indexes["items"], self.indexes["materials_catalog"]
         factions = self.indexes["factions"]
         for entity, row in self.entities("loot_tables").items():
             for field, problem in loot_table_errors(row, factions):
                 self.error("loot_tables", entity, field, problem)
-            if items is not None and materials is not None:
-                for i, drop in enumerate(row["drops"]):
-                    item = drop["item_id"]
-                    owners = int(item in items) + int(item in materials)
-                    if owners != 1:
-                        issue = "unknown" if owners == 0 else "ambiguous"
-                        self.error(
-                            "loot_tables",
-                            entity,
-                            f"drops[{i}].item_id",
-                            f"{issue} drop {item!r}",
-                        )
+        check_loot_drops(self.indexes, self.error, self.requirements)
         for entity, row in self.entities("gathering_nodes").items():
             if row["quantity"] > row["capacity"]:
                 self.error("gathering_nodes", entity, "quantity", "exceeds capacity")
@@ -438,8 +425,14 @@ class ReferenceCheck:
             )
 
 
-def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = True) -> tuple[list[str], list[str]]:
-    check = ReferenceCheck(rows)
+def validate_rows(
+    rows: Snapshot,
+    *,
+    root: Path = ROOT,
+    check_assets: bool = True,
+    requirements: list[RequiredRow] | None = None,
+) -> tuple[list[str], list[str]]:
+    check = ReferenceCheck(rows, requirements)
     if unbound := rows.keys() - WORLD_SCHEMAS.keys():
         check.errors.extend(f"unbound: {filename}" for filename in sorted(unbound))
         return check.errors, check.notices
@@ -451,8 +444,10 @@ def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = Tru
             admit_creation_offer(roster["creation_offer"], races, classes, gods)
         except ContentSchemaError as error:
             check.errors.append(str(error))
-    named_owner_ids, family_rules = catalog_references(check.indexes, check.error)
+    named_owner_ids, family_rules = catalog_references(check.indexes, check.error, requirements)
     check_economy_catalogs(check.indexes, check.error)
+    registry = check.entities("scene_encounters").get("scene_encounters")
+    check_retirement_references(check.indexes, check.error, scene_manifest=registry, requirements=requirements)
     check.errors.extend(voice_reference_errors(check.indexes))
     if check_assets:
         check_catalog_parsers(rows, check.indexes, root, check.error)

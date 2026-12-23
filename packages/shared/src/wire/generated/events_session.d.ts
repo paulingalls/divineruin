@@ -185,6 +185,7 @@ export interface ResourcePool {
   max?: number;
 }
 export interface LocationSchema {
+  retired?: Location;
   id: string;
   name: string;
   district: string;
@@ -223,6 +224,9 @@ export interface LocationSchema {
     region: string;
   };
   [k: string]: unknown;
+}
+export interface Location {
+  successor: string;
 }
 export interface Exit {
   destination: string;

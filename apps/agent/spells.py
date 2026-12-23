@@ -49,6 +49,7 @@ class Spell:
     creates_item: ItemCreationProfile | None = None
     ability_profiles: dict[str, object] = field(default_factory=dict)
     reaction_window: ReactionWindow | None = None
+    retired: dict[str, object] | None = None
 
 
 _SPELL_FIELDS = frozenset(f.name for f in fields(Spell)) - {"ability_profiles"}
@@ -111,6 +112,7 @@ def parse_spell_row(spell_id: str, data: dict) -> Spell:
         creates_item={"item_id": item["item_id"], "quantity": int(item["quantity"])} if item is not None else None,
         ability_profiles=profiles,
         reaction_window=cast("ReactionWindow | None", data.get("reaction_window")),
+        retired=data.get("retired"),
     )
 
 

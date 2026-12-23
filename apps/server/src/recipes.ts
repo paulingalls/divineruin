@@ -1,19 +1,20 @@
+import { catalogCell } from "./release-context.ts";
 import type { Recipe } from "@divineruin/shared";
 import { sql } from "./db.ts";
 import { validateContentRow } from "./content-schema.ts";
 
-let recipes: ReadonlyMap<string, Recipe> = new Map();
+const recipes = catalogCell<ReadonlyMap<string, Recipe>>("recipes", new Map());
 
 export function getRecipe(id: string): Recipe | undefined {
-  return recipes.get(id);
+  return recipes.get().get(id);
 }
 
 export function listRecipes(): Recipe[] {
-  return Array.from(recipes.values());
+  return Array.from(recipes.get().values());
 }
 
 export function setRecipes(map: ReadonlyMap<string, Recipe>): void {
-  recipes = map;
+  recipes.set(map);
 }
 
 /** Flatten a recipe's MaterialReq[] into a material-id list, repeated by quantity. */
@@ -30,6 +31,7 @@ export async function parseRecipeRow(id: string, raw: unknown): Promise<Recipe> 
   const data = await validateContentRow<Recipe>("recipes", "recipes.json", id, raw);
   return {
     id,
+    ...(data.retired === undefined ? {} : { retired: data.retired }),
     name: data.name,
     category: data.category,
     tier: data.tier,
@@ -58,6 +60,6 @@ export async function loadRecipes(): Promise<void> {
   for (const row of rows) {
     map.set(row.id, await parseRecipeRow(row.id, row.data));
   }
-  recipes = map;
+  recipes.set(map);
   console.log(`Loaded ${map.size} recipes`);
 }

@@ -21,6 +21,7 @@ import npc_presence
 import progression_tools
 from combat_events import EventSink
 from companion_refusal import get_companion_refusal
+from content_retirement import is_retired
 from guidance_ladder import stage_target_location
 from quest_path import project_quest, record_stage
 from quest_world_effects import COMPANION_SHARE, _apply_world_effects, decision_option, quests_for_player
@@ -90,6 +91,12 @@ async def _advance_one(
     quest = await content.get_quest(quest_id, uncached_conn=conn)
     if quest is None:
         raise ToolError(f"Quest '{quest_id}' not found.")
+
+    if is_retired(quest):
+        if player_quest is None:
+            raise ToolError(f"Quest '{quest_id}' is retired and cannot be started.")
+        party_quests = {pid: row for pid, row in party_quests.items() if row is not None}
+        party_ids = tuple(party_quests)
 
     authored_quest = quest
     current_stage = -1

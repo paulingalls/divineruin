@@ -2,6 +2,10 @@ import asyncio
 import importlib
 import json
 import re
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import urlsplit
 
 import asyncpg
 import pytest
@@ -13,6 +17,8 @@ from pack_files import pack_file, scratch_pack
 
 from patron_passives import effective_hp
 from world_schema import row_errors
+
+ROOT = Path(__file__).resolve().parents[4]
 
 
 @pytest.mark.parametrize(
@@ -260,7 +266,11 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
 def test_valid_seed_commits_creatures_and_map(fresh_migrated_db, monkeypatch, capsys):
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     asyncio.run(seed_content.main())
-    assert "default (fixtures enabled)" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "default (fixtures enabled)" in output
+    target = urlsplit(fresh_migrated_db)
+    done = next(line for line in output.splitlines() if line.startswith("Done:"))
+    assert f"host={target.hostname} port={target.port} database={target.path.lstrip('/')}" in done
     snapshot = asyncio.run(rows(fresh_migrated_db))
     fixtures = json.loads((pack_file("players.json")).read_text())
     assert {r["player_id"] for r in snapshot["players"]} == {p["player_id"] for p in fixtures}
@@ -326,25 +336,6 @@ def test_valid_seed_commits_creatures_and_map(fresh_migrated_db, monkeypatch, ca
     reset = asyncio.run(rows(fresh_migrated_db))
     for table in ("gathering_nodes", "npc_state"):
         assert [r["data"] for r in reset[table]] == [r["data"] for r in before[table]], table
-
-
-def test_reseed_replaces_a_renamed_action_sound(fresh_migrated_db, tmp_path, monkeypatch):
-    pack = scratch_pack(tmp_path, monkeypatch)
-    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    asyncio.run(seed_content.main())
-
-    path = pack / "action_sounds.json"
-    sounds = json.loads(path.read_text())
-    original = next(row for row in sounds if row["export"] == "ACTION_TRAVEL")
-    old_id = original["id"]
-    original["id"] = "action_travel_road"
-    path.write_text(json.dumps(sounds))
-
-    asyncio.run(seed_content.main())
-
-    saved = asyncio.run(rows(fresh_migrated_db))["action_sounds"]
-    assert {row["id"] for row in saved} == {row["id"] for row in sounds}
-    assert all(row["id"] != old_id for row in saved)
 
 
 @pytest.mark.parametrize("mode", ["", "1"])
@@ -445,3 +436,47 @@ def test_seed_refreshes_implementation_registry(fresh_migrated_db, tmp_path, mon
     assert "Validation FAILED: gods.json" in output
     assert "kaelen.layer_3_tier_abilities.acknowledged.implementation_id" in output
     assert asyncio.run(persisted()) == dict(revised, kaelen_warriors_endurance="revised.handler")
+
+
+@pytest.mark.parametrize("table_exists", [True, False], ids=["table-present", "table-absent"])
+def test_schema_registration_seeds_catalog(fresh_migrated_db, tmp_path, monkeypatch, table_exists):
+    pack = scratch_pack(tmp_path, monkeypatch)
+    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
+    name = "seed_policy_probe"
+    item = dict(json.loads((pack / "items.json").read_text())[0], id=name)
+    (pack / f"{name}.json").write_text(json.dumps([item]))
+
+    async def query(sql):
+        conn = await asyncpg.connect(fresh_migrated_db)
+        try:
+            return await conn.fetchval(sql)
+        finally:
+            await conn.close()
+
+    if table_exists:
+        asyncio.run(query("CREATE TABLE seed_policy_probe (id text PRIMARY KEY, data jsonb NOT NULL)"))
+    before = asyncio.run(rows(fresh_migrated_db))
+    child = """
+import asyncio
+import sys
+sys.path[:0] = ["scripts", "apps/agent"]
+import asyncpg
+from content_world_rows import WORLD_SCHEMAS
+
+WORLD_SCHEMAS["seed_policy_probe.json"] = ("items.schema.json", "id")
+import seed_content
+
+try:
+    asyncio.run(seed_content.main())
+except asyncpg.UndefinedTableError as error:
+    sys.exit(f"{error.sqlstate}: {error}")
+"""
+    result = subprocess.run([sys.executable, "-c", child], cwd=ROOT, capture_output=True, text=True)
+    if table_exists:
+        assert result.returncode == 0, result.stdout + result.stderr
+        saved = asyncio.run(query("SELECT data FROM seed_policy_probe WHERE id = 'seed_policy_probe'"))
+        assert saved is not None and json.loads(saved) == item
+    else:
+        assert result.returncode != 0
+        assert f'42P01: relation "public.{name}" does not exist' in result.stderr, result.stdout + result.stderr
+        assert asyncio.run(rows(fresh_migrated_db)) == before

@@ -9,6 +9,7 @@ import asyncpg
 from livekit.agents.llm import ToolError
 
 import aethos_clock
+import db
 import db_mutations
 from aethos_clock import aethos_day
 from consignment import Consignment, expires_on, read_ledger
@@ -39,15 +40,28 @@ def aethos_today() -> int:
     return aethos_day(aethos_clock.now())
 
 
-def _check_inventory(inventory: dict[str, int], pool: InventoryPool) -> None:
+async def _other_release_stock(
+    inventory: dict[str, int], pool: InventoryPool, conn: asyncpg.Connection
+) -> dict[str, int]:
     stocked_ids = {entry["item_id"] for entry in [*pool["tier_2_items"], *pool["tier_3_items"]]}
+    outside_pool = {}
     for item_id, count in inventory.items():
-        if item_id not in stocked_ids:
-            raise ValueError(f"Untracked inventory item {item_id!r} for pool {pool['id']}")
         if type(count) is not int:
             raise ValueError(f"Inventory count for {item_id!r} must be an integer: {count!r}")
         if count < 0:
             raise ValueError(f"Inventory count for {item_id!r} must be nonnegative: {count}")
+        if item_id not in stocked_ids:
+            outside_pool[item_id] = count
+    if outside_pool:
+        known = set()
+        if db.pinned_content_release() is not None:
+            known = {
+                row["id"]
+                for row in await conn.fetch("SELECT id FROM public.items WHERE id = ANY($1)", list(outside_pool))
+            }
+        if unknown := outside_pool.keys() - known:
+            raise ValueError(f"Untracked inventory item {min(unknown)!r} for pool {pool['id']}")
+    return outside_pool
 
 
 async def lock_merchant(
@@ -77,10 +91,11 @@ async def lock_merchant(
     state = cast(MerchantState, json.loads(raw))
     needs_stock = "current_inventory" not in state
     previous = None
+    other_stock = {}
     if not needs_stock:
         inventory = state["current_inventory"]
         previous_pool = cart_pool(pool, cart.exotics, require_visit_feature(state)) if cart is not None else pool
-        _check_inventory(inventory, previous_pool)
+        other_stock = await _other_release_stock(inventory, previous_pool, conn)
         previous = (state["last_restock_day"], inventory)
     entries = [] if inserted else read_ledger(state["consigned_items"])
     remaining: list[Consignment] = []
@@ -113,6 +128,8 @@ async def lock_merchant(
             state["current_inventory"] = daily_restock_at_dawn(
                 pool, size, traits, npc_id, today, previous, pricing=pricing
             )
+    if refresh_stock and other_stock:
+        state["current_inventory"] = other_stock | state["current_inventory"]
     if restock:
         state.update(current_gold_sp=allocation, max_gold_sp=allocation, last_restock_day=today, buyback_history={})
     for entry in expired:

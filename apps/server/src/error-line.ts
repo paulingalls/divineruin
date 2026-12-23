@@ -19,8 +19,9 @@ function frames(stack: string | undefined): string[] {
 }
 
 export function errorLine(
-  boundary: "Server request failed" | "Server fatal",
+  boundary: "Server request failed" | "Server fatal" | "Server content refresh failed",
   error: unknown,
+  diagnostic?: string,
 ): void {
   if (typeof error === "object" && error !== null) {
     if (reported.has(error)) return;
@@ -36,7 +37,7 @@ export function errorLine(
     JSON.stringify({
       service: "server",
       time: new Date().toISOString(),
-      message: boundary + name,
+      message: boundary + name + (diagnostic ? `: ${diagnostic}` : ""),
       stack: (origin.length ? origin : frames(new Error().stack)).join("\n"),
     }) + "\n",
   );
