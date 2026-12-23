@@ -94,15 +94,18 @@ def test_item_references_cannot_restore_acquisition(
     assert diagnostic in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("field", ["giver", "completion_conditions.npc", "completion_conditions.sources"])
-def test_retired_quest_refuses_a_retired_required_npc(
+@pytest.mark.parametrize(
+    "field", ["giver", "completion_conditions.npc", "completion_conditions.sources", "completion_conditions.items[0]"]
+)
+def test_retired_quest_refuses_a_retired_requirement(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], field: str
 ) -> None:
     import content_check  # type: ignore[import-not-found]
 
     pack = scratch_pack(tmp_path, monkeypatch)
     npc = "fixture_pip"
-    replace_row(pack, "npcs", npc, retired={})
+    if not field.endswith(".items[0]"):
+        replace_row(pack, "npcs", npc, retired={})
     path = pack / "quests.json"
     quests = json.loads(path.read_text())
     quest = next(row for row in quests if row["id"] == "fixture_lamp_rounds")
@@ -112,6 +115,16 @@ def test_retired_quest_refuses_a_retired_required_npc(
     elif field.endswith(".npc"):
         field = "stages[0]." + field
         quest["stages"][0]["completion_conditions"] = {"type": "npc_interaction", "npc": npc, "topic": "lamps"}
+    elif field.endswith(".items[0]"):
+        field = "stages[0]." + field
+        item = "ward_stone"
+        replace_row(pack, "items", item, retired={})
+        replace_row(pack, "recipes", item, retired={})
+        quest["stages"][0]["completion_conditions"] = {
+            "type": "item_discovered",
+            "items": [item],
+            "location": "fixture_quay",
+        }
     else:
         field = "stages[0]." + field
         quest["stages"][0]["completion_conditions"] = {
