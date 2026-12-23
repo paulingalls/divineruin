@@ -628,7 +628,7 @@ where the money is. Ranked by expected effect; each is independent of the schema
 
 ### 8.4 TTS, briefly
 
-Out of this doc's scope but the same principle applies to the 53%: pre-render stock
+Out of this doc's scope but the same principle applies to the 51% TTS share: pre-render stock
 lines (idle pool above, god-whisper stingers, the "threads of fate tangle" fallback)
 through the existing `tts_prerender` module, and hold the 60-word cap; the prompt's
 economy rules are the single biggest cost control in the system.

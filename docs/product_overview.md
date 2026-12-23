@@ -187,7 +187,7 @@ Higher per-user costs than a traditional MMO — every interaction involves real
 
 **Red lines:** No pay-to-win. No stat boosts for money. No pay-to-skip-grind. All purchases are lateral — cosmetic, narrative, experiential, or convenience.
 
-**Unit economics (30-min solo session):** ~$0.40 per session. At $17.50/month, even the heaviest solo player (12 sessions/month, 45 min each) runs at 52% gross margin. Party players are cheaper per-head. At 10,000 subscribers: 84% gross margin. At 100,000: 89%.
+**Unit economics (30-min solo session):** ~$0.41 per session. At $17.50/month, even the heaviest solo player (12 sessions/month, 45 min each) runs at 51% gross margin. Party players are cheaper per-head. At 10,000 subscribers: 84% gross margin. At 100,000: 89%.
 
 ---
 
