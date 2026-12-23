@@ -419,8 +419,8 @@ Additional topics: Authoring a Location: required fields, terrain/region_type ru
 | Purpose | 3-10 | Content authoring format, world simulation rules, and data model; sparse data, DM narrates |
 | Content Authoring Format | 11-534 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
 | Content Style Guide | 535-694 | Write for the ear, description limits, NPC content, Hollow wrongness |
-| World Simulation Rules | 695-909 | 48-real-hour Aethos calendar, 4 simulation layers (per-minute through event-driven) |
-| Data Model | 910-1005 | PostgreSQL + Redis: 10 content tables, 12 state tables, 7 Redis patterns |
+| World Simulation Rules | 695-909 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
+| Data Model | 910-1005 | PostgreSQL + Redis: 10 content tables, 12 state tables, 5 Redis patterns |
 | MVP Content Scope | 1006-1034 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
 | Cross-References | 1035-1046 | Where these schemas and rules connect to the other design docs |
 
@@ -652,7 +652,7 @@ Additional topics: Async Activities: Decisions 58-61: errand models, concurrency
 | World Clock (Decision 133) | 353-356 | Original shared epoch and dawn-based merchant days |
 | Carrying Capacity (Decision 134) | 357-361 | Unbounded carrying until the M14.2 carry rule ships; no purchase capacity refusal |
 | Aethos Day Length (Decision 135) | 362-366 | 48 real hours per day, five periods, and seven-day seasons |
-| Time-Driven Scene and Presence (Decision 136) | 367-369 |  |
+| Time-Driven Scene and Presence (Decision 136) | 367-369 | NPC presence and scene overlays computed on read; dispatch and resurrection use authored danger |
 
 ---
 
