@@ -181,6 +181,7 @@ def runtime_inputs(inventory, runtime):
                 ACCEPTANCE + "release_snapshot_fixtures.py",
                 ACCEPTANCE + "test_content_plan.py",
                 ACCEPTANCE + "test_content_removal.py",
+                ACCEPTANCE + "test_content_removal_races.py",
                 ACCEPTANCE + "test_traveling_merchant_seed.py",
             }
             readers.setdefault(path, set()).update(callers if module == "scripts/seed_catalogs.py" else {module})

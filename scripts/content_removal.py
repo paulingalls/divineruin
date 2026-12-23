@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 import asyncpg
 from content_holdings import (
+    REFERENCES,
     CascadeRelations,
     Impact,
     Target,
@@ -29,6 +30,7 @@ from release_pin import live_dm_releases
 
 # The rest of the seed also takes write or row locks on these live tables.
 SEED_WRITE_TABLES = frozenset({"players", "player_quests", "merchant_state", "gathering_nodes", "npc_state"})
+HELD_CATALOGS = frozenset(reference.catalog for reference in REFERENCES)
 
 
 @dataclass(frozen=True)
@@ -101,27 +103,33 @@ async def evaluate_removals(
     if relations is None:
         relations = await cascade_relations(conn, {target.table for target in candidates})
     cascades = await cascade_impacts(conn, candidates, relations)
-    retired_by_table: dict[str, list[str]] = defaultdict(list)
+    grantable: dict[str, list[str]] = defaultdict(list)
     reasons: dict[Target, list[str]] = defaultdict(list)
     for target in candidates:
         if target.table in RETIRABLE_CATALOGS:
             if is_retired(json.loads(absent[target])):
-                retired_by_table[target.table].append(target.id)
+                grantable[target.table].append(target.id)
             else:
                 reasons[target].append("must be retired before removal")
+        elif target.table in HELD_CATALOGS:
+            grantable[target.table].append(target.id)
 
-    if retired_by_table:
+    # A session's snapshot can still hand out a row after the public row is gone.
+    if grantable:
         for release in await live_dm_releases(conn):
-            for table, ids in retired_by_table.items():
+            for table, ids in grantable.items():
+                key = PK_COLUMN.get(table, "id")
                 rows = await conn.fetch(
-                    f"SELECT id, data FROM {release['snapshot_schema']}.{table} WHERE id = ANY($1::text[])",
+                    f"SELECT {key} AS id, data FROM {release['snapshot_schema']}.{table} WHERE {key} = ANY($1::text[])",
                     ids,
                 )
-                retired = {row["id"] for row in rows if is_retired(json.loads(row["data"]))}
-                for identity in sorted(set(ids) - retired):
-                    reasons[Target(table, identity)].append(
-                        f"older content release {release['id']} has a live DM session"
-                    )
+                if table in RETIRABLE_CATALOGS:
+                    retired = {row["id"] for row in rows if is_retired(json.loads(row["data"]))}
+                    blocked, reason = set(ids) - retired, "older content release {} has a live DM session"
+                else:
+                    blocked, reason = {row["id"] for row in rows}, "content release {} has a live DM session"
+                for identity in sorted(blocked):
+                    reasons[Target(table, identity)].append(reason.format(release["id"]))
 
     removals = []
     for target in candidates:
