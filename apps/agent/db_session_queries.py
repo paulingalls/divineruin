@@ -184,16 +184,10 @@ async def get_session_init_payload(player_id: str) -> dict:
     npc_locations = await npc_presence.quest_npc_locations(quests, instant)
     for index, quest in enumerate(quests):
         stage = current_stage(quest)
-        if stage is None:
+        if stage is None or (target := stage_target_location(stage, npc_locations)) is None:
             continue
-        target = stage_target_location(stage, npc_locations)
-        marker_stage = {**stage}
-        if target is None:
-            marker_stage.pop("target_location_id", None)
-        else:
-            marker_stage["target_location_id"] = target
         stages = list(quest["stages"])
-        stages[quest.get("current_stage", 0)] = marker_stage
+        stages[quest["current_stage"]] = {**stage, "target_location_id": target}
         quests[index] = {**quest, "stages": stages}
     if player is not None and get_companion_refusal(player) is not None:
         quests = [{**quest, "hints": []} for quest in quests]
