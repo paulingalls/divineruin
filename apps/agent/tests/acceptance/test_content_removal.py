@@ -303,7 +303,7 @@ async def test_holding_writer_waits_until_the_removal_transaction_finishes(
             await observer.close()
 
 
-async def test_materials_and_player_location_quest_references_hold_rows(
+async def test_player_references_and_consignments_hold_rows(
     authored_release: Path,
     fresh_migrated_db: str,
     tmp_path: Path,
@@ -330,7 +330,13 @@ async def test_materials_and_player_location_quest_references_hold_rows(
     quests = read_catalog(content, "quests")
     quest = dict(quests[-1], id="fixture_removal_quest", retired={})
     write_catalog(content, "quests", [*quests, quest])
+    append_item(content)
+    replace_row(content, "items", ITEM, retired={})
+    merchant = "fixture_pip"
+    replace_row(content, "npcs", merchant, retired={})
     await apply(fresh_migrated_db)
+    omit(content, "items", ITEM)
+    omit(content, "npcs", merchant)
     write_catalog(content, "locations", locations)
     write_catalog(content, "cultures", cultures)
     write_catalog(content, "materials_catalog", materials)
@@ -346,6 +352,13 @@ async def test_materials_and_player_location_quest_references_hold_rows(
               VALUES ('quester', 'fixture_removal_quest', '{}')"""
         )
         await db_mutations.add_inventory_item("carrier", material["id"], 1, tainted=False, conn=conn)
+        # A session older than the retirement can still leave goods with the merchant.
+        await conn.execute(
+            """INSERT INTO merchant_state (npc_id, data) VALUES ($1, jsonb_build_object('consigned_items',
+              jsonb_build_array(jsonb_build_object('item_id', $2::text, 'consignor_id', 'consignor'))))""",
+            merchant,
+            ITEM,
+        )
         await assert_refusal(
             conn,
             content,
@@ -359,6 +372,8 @@ async def test_materials_and_player_location_quest_references_hold_rows(
         assert f"{material['id']}: refused | players (1) [carrier]" in result.stdout
         assert f"{culture['id']}: refused | players (1) [local]" in result.stdout
         assert f"{quest['id']}: refused | players (1) [quester]" in result.stdout
+        assert f"{merchant}: refused | players (1) [consignor]" in result.stdout
+        assert f"{ITEM}: refused | players (1) [consignor]" in result.stdout
     finally:
         await conn.close()
 
