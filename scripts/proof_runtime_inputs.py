@@ -184,7 +184,7 @@ def runtime_inputs(inventory, runtime):
             if module == "scripts/seed_catalogs.py":
                 modules = callers
             elif module == ACCEPTANCE + "quest_marker_walk.py":
-                modules = {ACCEPTANCE + "test_greyvale_arc_walk.py", ACCEPTANCE + "test_quest_stage_identity.py"}
+                modules = {meta["path"] for meta in inventory.values() if module in meta["closure"]}
             else:
                 modules = {module}
             readers.setdefault(path, set()).update(modules)
