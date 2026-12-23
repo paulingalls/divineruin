@@ -14,7 +14,7 @@ from acceptance.test_content_release import edit_location
 import db
 from advisory_locks import CONTENT_RELEASE_LOCK_CLASS
 from db_content_queries import get_location
-from release_pin import DM_RELEASE_LEASE
+from release_pin import DM_RELEASE_LEASE, live_releases
 from session_versions import capture
 
 
@@ -109,9 +109,7 @@ async def test_supersession_age_and_recovered_lease_control_retirement(
         )
         assert await admin.fetchval("SELECT pg_terminate_backend($1, 5000)", lease_pid)
         async with asyncio.timeout(8):
-            while not await admin.fetchval(
-                "SELECT EXISTS(SELECT 1 FROM public.live_content_releases() WHERE id=$1)", held
-            ):
+            while held not in {row["id"] for row in await live_releases(admin, lease=DM_RELEASE_LEASE)}:
                 await asyncio.sleep(0.02)
         await admin.execute(
             "UPDATE content_releases SET applied_at = clock_timestamp() - make_interval(secs => $2) WHERE id=$1",

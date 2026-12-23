@@ -18,25 +18,25 @@ async def latest_content_release(conn: asyncpg.Connection | asyncpg.Pool | PoolC
     return await conn.fetchval("SELECT id FROM public.content_releases ORDER BY id DESC LIMIT 1")
 
 
-async def live_dm_releases(conn: asyncpg.Connection) -> list[asyncpg.Record]:
-    # Match the snapshot lease in migration 113, with the DM session's application name.
+async def live_releases(conn: asyncpg.Connection, *, lease: str | None = None) -> list[asyncpg.Record]:
+    """List releases with a granted lease in this database, optionally for one application."""
     return await conn.fetch(
         """
         SELECT DISTINCT r.id, public.content_release_schema(r.id) AS snapshot_schema
         FROM pg_locks AS locks
         JOIN public.content_releases AS r ON r.id = locks.objid::bigint
-        JOIN pg_stat_activity AS activity ON activity.pid = locks.pid
+        LEFT JOIN pg_stat_activity AS activity ON activity.pid = locks.pid
         WHERE locks.locktype = 'advisory'
           AND locks.classid = $1
           AND locks.database = (SELECT oid FROM pg_database WHERE datname = current_database())
           AND locks.objsubid = 2
           AND locks.mode = 'ShareLock'
           AND locks.granted
-          AND activity.application_name = $2
+          AND ($2::text IS NULL OR activity.application_name = $2)
         ORDER BY r.id
         """,
         CONTENT_RELEASE_LOCK_CLASS,
-        DM_RELEASE_LEASE,
+        lease,
     )
 
 

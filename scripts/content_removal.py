@@ -26,7 +26,7 @@ from seed_policy import (
 from world_content_references import RETIRABLE_CATALOGS
 
 from content_retirement import is_retired
-from release_pin import live_dm_releases
+from release_pin import DM_RELEASE_LEASE, live_releases
 
 # The rest of the seed also takes write or row locks on these live tables.
 SEED_WRITE_TABLES = frozenset({"players", "player_quests", "merchant_state", "gathering_nodes", "npc_state"})
@@ -116,7 +116,7 @@ async def evaluate_removals(
 
     # A session's snapshot can still hand out a row after the public row is gone.
     if grantable:
-        for release in await live_dm_releases(conn):
+        for release in await live_releases(conn, lease=DM_RELEASE_LEASE):
             for table, ids in grantable.items():
                 key = PK_COLUMN.get(table, "id")
                 rows = await conn.fetch(

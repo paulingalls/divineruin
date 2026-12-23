@@ -39,6 +39,7 @@ from sample_fixtures import make_context
 import db
 import db_mutations
 from dispatch_agent import DispatchAgent
+from release_pin import live_releases
 from training_rules import load_training_activity_types
 
 ABILITY = "mage_arcane_bolt"
@@ -265,9 +266,7 @@ async def test_failed_candidate_keeps_old_catalogs_and_queries_then_recovers(
                     assert all(
                         f"{broken}" in line and f"archetype_abilities.json: {ABILITY}: /name" in line for line in errors
                     )
-                assert await conn.fetchval("SELECT array_agg(id ORDER BY id) FROM public.live_content_releases()") == [
-                    first
-                ]
+                assert [row["id"] for row in await live_releases(conn)] == [first]
 
                 unserved = f"{player}_paused"
                 async with authenticated_client(server, unserved) as blocked:
@@ -427,17 +426,13 @@ async def test_waiting_inventory_request_keeps_its_postgres_snapshot(
                     active = await operator.apply(content, "active")
                     assert active == 100
                     assert (await item(client, "archetypes", "mage"))["hp"]["base"] == 19, "\n".join(logs)
-                    assert await conn.fetchval(
-                        "SELECT array_agg(id ORDER BY id) FROM public.live_content_releases()"
-                    ) == [
+                    assert [row["id"] for row in await live_releases(conn)] == [
                         initial,
                         active,
                     ]
                 assert await pending == "Spear of Waiting Hollow"
                 assert await inventory_name(client) == "Spear of Active Hollow"
-                assert await conn.fetchval("SELECT array_agg(id ORDER BY id) FROM public.live_content_releases()") == [
-                    active
-                ]
+                assert [row["id"] for row in await live_releases(conn)] == [active]
                 async with conn.transaction():
                     await conn.execute("LOCK TABLE public.character_spells IN ACCESS EXCLUSIVE MODE")
                     pending_templates = asyncio.create_task(templates(client))

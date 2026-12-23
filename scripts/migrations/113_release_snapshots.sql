@@ -54,19 +54,6 @@ LANGUAGE sql STRICT AS $$
     SELECT pg_try_advisory_xact_lock(1, release_id::integer);
 $$;
 
-CREATE FUNCTION public.live_content_releases() RETURNS TABLE(id bigint, snapshot_schema text)
-LANGUAGE sql AS $$
-    SELECT DISTINCT r.id, public.content_release_schema(r.id)
-    FROM pg_locks AS locks
-    JOIN public.content_releases AS r ON r.id = locks.objid::bigint
-    WHERE locks.locktype = 'advisory'
-      AND locks.classid = 1
-      AND locks.database = (SELECT oid FROM pg_database WHERE datname = current_database())
-      AND locks.objsubid = 2
-      AND locks.mode = 'ShareLock'
-      AND locks.granted;
-$$;
-
 CREATE OR REPLACE FUNCTION public.inventory_snapshot(player_id text) RETURNS jsonb
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
