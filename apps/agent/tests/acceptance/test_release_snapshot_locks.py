@@ -14,6 +14,7 @@ from acceptance.test_content_release import edit_location
 import db
 from advisory_locks import CONTENT_RELEASE_LOCK_CLASS
 from db_content_queries import get_location
+from release_pin import DM_RELEASE_LEASE
 from session_versions import capture
 
 
@@ -175,7 +176,7 @@ async def test_another_databases_lease_does_not_protect_this_release(
     )
     del quest["stages"][2]["completion_conditions"]["options"]["fixture_ring"]
     replace_row(authored_release, "quests", quest["id"], stages=quest["stages"])
-    other_database = await asyncpg.connect(postgres_container)
+    other_database = await asyncpg.connect(postgres_container, server_settings={"application_name": DM_RELEASE_LEASE})
     try:
         await other_database.execute("SELECT pg_advisory_lock_shared($1, $2)", CONTENT_RELEASE_LOCK_CLASS, first)
         assert await apply(fresh_migrated_db) > first
