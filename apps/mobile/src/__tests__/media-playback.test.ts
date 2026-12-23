@@ -1,4 +1,4 @@
-import { expect, jest, mock, test } from "bun:test";
+import { expect, jest, test } from "bun:test";
 import { mkdir, mkdtemp, realpath, rm } from "fs/promises";
 import { tmpdir } from "os";
 import { dirname, join, resolve } from "path";
@@ -60,10 +60,14 @@ if (process.env[CHILD]) {
       );
       expect(generated.stderr.toString()).toBe("");
       expect(generated.exitCode).toBe(0);
-      const registry = (await import(
-        join(scratch, "apps/mobile/src/generated/media.ts")
-      )) as typeof import("@/generated/media");
-      void mock.module("@/generated/media", () => registry);
+      Bun.plugin({
+        name: "scratch media registry",
+        setup(builder) {
+          builder.onResolve({ filter: /^@\/generated\/media$/ }, () => ({
+            path: join(scratch, "apps/mobile/src/generated/media.ts"),
+          }));
+        },
+      });
 
       const { transitionToSoundscape, _resetForTesting } =
         await import("@/audio/soundscape-player");
