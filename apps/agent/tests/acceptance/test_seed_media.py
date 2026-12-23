@@ -110,6 +110,24 @@ PROLOGUE = (ROOT / "assets/audio/prologue.mp3").read_bytes()
             {"textures": [{"texture_id": "water_drip", "min_interval": 1, "max_interval": 2, "volume_scale": -1}]},
             "/textures/0/volume_scale: -1 ",
         ),
+        (
+            "audio_manifest",
+            "harbor_quiet",
+            {"generation.prompt": None},
+            "/generation/prompt: required property is missing",
+        ),
+        (
+            "audio_manifest",
+            "forge_hammering",
+            {"generation": None},
+            "/generation: required property is missing",
+        ),
+        (
+            "audio_manifest",
+            "harbor_quiet",
+            {"generation.prompt": " \t"},
+            "/generation/prompt: ' \\t' does not match",
+        ),
         ("audio_manifest", "harbor_quiet", {"loop": False}, "/loop: False should not be valid"),
         ("audio_manifest", "water_drip", {"textures": []}, "/textures: [] should not be valid"),
         ("location_art", "fixture_quay", {"sha256": None}, "/sha256: required property is missing"),
@@ -132,10 +150,12 @@ async def test_seed_refuses_invalid_media(
     catalog_rows = read_catalog(content, catalog)
     row = next(row for row in catalog_rows if row["id"] == identity)
     for field, value in change.items():
+        parent, dot, child = field.partition(".")
+        target, key = (row[parent], child) if dot else (row, parent)
         if value is None:
-            del row[field]
+            del target[key]
         else:
-            row[field] = value
+            target[key] = value
     write_catalog(content, catalog, catalog_rows)
     expected = f"{catalog}.json: {row['id']}: {diagnostic}" if diagnostic.startswith("/") else diagnostic
     await assert_seed_refusal(fresh_migrated_db, capsys, expected, original)

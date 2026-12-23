@@ -1,52 +1,50 @@
-#!/usr/bin/env python3
-"""Generate the M17 spell-cast SFX palette with Stable Audio 3.0 Small SFX (story-002 bake-off).
-
-Free/open-weight counterpart to generate_spell_sfx.py (ElevenLabs), for the
-quality bake-off: same frozen 7-key prompt table, a different engine, so the
-customer can A/B them and pick the vendor — preferring this one if it clears the
-bar (no subscription, self-hosted, Stability AI Community License).
-
-Reuses the PROMPTS table and out_path helper from generate_spell_sfx.py (the
-single prompt SSOT); this script's model renders raw .wav, then `transcode_to_mp3`
-(ffmpeg, no torch) compresses it to the bundle's .mp3 convention (--format mp3,
-the default). Requires the `stable-audio-3` package + torch/torchaudio in a
-DEDICATED venv (not a repo dependency) and a HuggingFace token with the model's
-gated terms accepted. `stable-audio-3` is NOT on PyPI; bootstrap the pinned venv
-with setup_sfx_env.sh (see scripts/audio/README.md), not `pip install`:
-
-    scripts/audio/setup_sfx_env.sh
-    scripts/audio/.venv-sa3/bin/python scripts/audio/generate_spell_sfx_stableaudio.py --out-dir /tmp/takes
-
-A bare run (no --keys) renders EVERY PROMPTS key (all 57 bundled stems), not just
-the 7 spell SFX. The default --duration 2.0 suits the short SFX; music /
-soundscape / ambience stems need a longer --duration (they render as 2s clips
-otherwise).
-
-Model: stabilityai/stable-audio-3-small-sfx by default (open weights, ~433M
-params, CPU/MPS); --model {small-sfx,small-music,medium} selects the variant —
-small-music/medium are the music models (stories 004/008).
-"""
+"""Render audio manifest recipes via Stable Audio 3, or print them with --dry-run."""
 
 from __future__ import annotations
 
 import argparse
-import importlib.util
+import json
 import subprocess
+import sys
+from itertools import groupby
+from operator import itemgetter
 from pathlib import Path
+from typing import Any
 
-_THIS_DIR = Path(__file__).resolve().parent
-_GENERATOR_PATH = _THIS_DIR / "generate_spell_sfx.py"
-_MODEL_NAME = "small-sfx"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from game_pack import pack_file
+
 _SAMPLE_RATE = 44100
 
 
-def _load_generator():
-    """Import the ElevenLabs generator module for its frozen PROMPTS table + out_path helper (the shared SSOT)."""
-    spec = importlib.util.spec_from_file_location("generate_spell_sfx", _GENERATOR_PATH)
-    assert spec and spec.loader, f"cannot load {_GENERATOR_PATH}"
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def resolve_recipes(parser: argparse.ArgumentParser, keys: list[str] | None) -> list[dict[str, Any]]:
+    rows = json.loads(pack_file("audio_manifest.json").read_text())
+    generations = {row["id"]: row["generation"] for row in rows}
+    selected = keys or sorted(generations)
+    unknown = [key for key in selected if key not in generations]
+    if unknown:
+        parser.error(f"unknown keys: {unknown}. Valid: {sorted(generations)}")
+
+    recipes = []
+    for key in selected:
+        generation = generations[key]
+        recipe = {
+            "id": key,
+            "prompt": generation["prompt"],
+            "engine": generation["engine"],
+            "duration": generation["duration"],
+            "settings": generation["settings"],
+            "recorded": generation["recorded"],
+        }
+        if "seed" in generation:
+            recipe["seed"] = generation["seed"]
+        recipes.append(recipe)
+    return recipes
+
+
+def out_path(out_dir: Path, key: str, variant: int, total_variants: int, ext: str = ".mp3") -> Path:
+    name = f"{key}{ext}" if total_variants == 1 else f"{key}_v{variant}{ext}"
+    return out_dir / name
 
 
 def transcode_to_mp3(src_wav: Path, dst_mp3: Path, *, bitrate: str = "128k") -> None:
@@ -97,39 +95,12 @@ def assert_take_is_not_noise(audio, key: str) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Generate the spell-cast palette via Stable Audio 3.0 Small SFX.")
-    parser.add_argument("--out-dir", required=True, type=Path)
-    # Picks the SA3 variant loaded at render time. These must be valid
-    # stable_audio_3.all_models keys (from_pretrained rejects unknown names):
-    # small-sfx = the SFX palette (default, unchanged); small-music = the music
-    # model (story-004); medium = long-form music (story-008, GPU-preferred).
-    parser.add_argument("--model", choices=("small-sfx", "small-music", "medium"), default=_MODEL_NAME)
-    # Where the model runs: auto (default) lets from_pretrained pick — MPS on
-    # Apple Silicon; mps/cpu force the backend (story-008: probe medium on the
-    # GPU, fall back to CPU if MPS runs out of unified memory).
+    parser = argparse.ArgumentParser(description="Generate pack audio via Stable Audio 3.")
+    parser.add_argument("--out-dir", type=Path)
+    parser.add_argument("--dry-run", action="store_true", help="print each recipe as JSON")
     parser.add_argument("--device", choices=("auto", "mps", "cpu"), default="auto")
-    parser.add_argument(
-        "--keys",
-        nargs="*",
-        help="subset of PROMPTS keys (default: ALL 57 bundled stems, not just the 7 spell SFX)",
-    )
+    parser.add_argument("--keys", nargs="*", help="manifest ids (default: every row)")
     parser.add_argument("--variants", type=int, default=1, help="takes per key (default 1)")
-    parser.add_argument(
-        "--duration",
-        type=float,
-        default=2.0,
-        help="seconds (default 2.0 suits SFX; music/soundscape/ambience need longer)",
-    )
-    # steps=8 / cfg_scale=1.0 are the SA3 defaults and the recipe behind the
-    # customer-approved M17 palette. Higher cfg overdrives the output (clipping,
-    # buzz) — see docs/audio_sa3_noise_investigation.md §12.
-    parser.add_argument("--steps", type=int, default=8, help="diffusion steps (default 8)")
-    parser.add_argument(
-        "--cfg-scale",
-        type=float,
-        default=1.0,
-        help="classifier-free guidance (default 1.0)",
-    )
     parser.add_argument(
         "--format",
         choices=("wav", "mp3"),
@@ -139,58 +110,61 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def render_recipe(model: Any, recipe: dict[str, Any], args: argparse.Namespace) -> None:
+    import torchaudio  # type: ignore
+
+    key = recipe["id"]
+    for variant in range(1, args.variants + 1):
+        final_path = out_path(args.out_dir, key, variant, args.variants, ext=f".{args.format}")
+        if final_path.exists():
+            print(f"skip (exists): {final_path}")
+            continue
+        wav_path = final_path.with_suffix(".wav")
+        settings = dict(recipe["settings"])
+        if "seed" in recipe:
+            settings["seed"] = recipe["seed"] + variant - 1
+        audio = model.generate(prompt=recipe["prompt"], duration=recipe["duration"], **settings)
+        assert_take_is_not_noise(audio, key)
+        # torchaudio.save expects [channels, frames].
+        if hasattr(audio, "dim") and audio.dim() == 3:
+            audio = audio.squeeze(0)
+        # Int16 PCM is supported by both Expo playback backends.
+        torchaudio.save(
+            str(wav_path),
+            audio.cpu(),
+            sample_rate=_SAMPLE_RATE,
+            encoding="PCM_S",
+            bits_per_sample=16,
+        )
+        print(f"wrote {wav_path}")
+        if args.format == "mp3":
+            transcode_to_mp3(wav_path, final_path)
+            wav_path.unlink()
+            print(f"transcoded -> {final_path}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    recipes = resolve_recipes(parser, args.keys)
+    if args.dry_run:
+        for recipe in recipes:
+            print(json.dumps(recipe))
+        return 0
+    if args.out_dir is None:
+        parser.error("--out-dir is required for rendering")
 
-    generator = _load_generator()
-    prompts = generator.PROMPTS
-    keys = args.keys or sorted(prompts)
-    unknown = [k for k in keys if k not in prompts]
-    if unknown:
-        parser.error(f"unknown keys: {unknown}. Valid: {sorted(prompts)}")
-
-    # Imported lazily so the pure prompt-loading path stays importable without torch.
-    import torchaudio  # type: ignore
     from stable_audio_3 import StableAudioModel  # type: ignore
 
-    device = None if args.device == "auto" else args.device
-    print(f"loading stabilityai/stable-audio-3-{args.model} (device={args.device}) ...")
-    model = StableAudioModel.from_pretrained(args.model, device=device)
-
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    for key in keys:
-        for v in range(1, args.variants + 1):
-            final_ext = ".mp3" if args.format == "mp3" else ".wav"
-            final_path = generator.out_path(args.out_dir, key, v, args.variants, ext=final_ext)
-            if final_path.exists():
-                print(f"skip (exists): {final_path}")
-                continue
-            wav_path = final_path if args.format == "wav" else final_path.with_suffix(".wav")
-            audio = model.generate(
-                prompt=prompts[key],
-                duration=args.duration,
-                steps=args.steps,
-                cfg_scale=args.cfg_scale,
-            )
-            assert_take_is_not_noise(audio, key)
-            # torchaudio.save wants a 2-D [channels, frames] tensor; squeeze a leading batch dim.
-            if hasattr(audio, "dim") and audio.dim() == 3:
-                audio = audio.squeeze(0)
-            # Int16 PCM (not the tensor's native Float32): half the size and the
-            # widely-supported format for the Expo/expo-audio bundle (ExoPlayer/AVAudioPlayer).
-            torchaudio.save(
-                str(wav_path),
-                audio.cpu(),
-                sample_rate=_SAMPLE_RATE,
-                encoding="PCM_S",
-                bits_per_sample=16,
-            )
-            print(f"wrote {wav_path}")
-            if args.format == "mp3":
-                transcode_to_mp3(wav_path, final_path)
-                wav_path.unlink()
-                print(f"transcoded -> {final_path}")
+    device = None if args.device == "auto" else args.device
+    engine_key = itemgetter("engine")
+    for engine, group in groupby(sorted(recipes, key=engine_key), key=engine_key):
+        print(f"loading stabilityai/{engine} (device={args.device}) ...")
+        model = StableAudioModel.from_pretrained(engine.removeprefix("stable-audio-3-"), device=device)
+        for recipe in group:
+            render_recipe(model, recipe, args)
+        del model
     return 0
 
 

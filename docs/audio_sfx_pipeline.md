@@ -395,10 +395,14 @@ option as a story-003 judgment call, not a blocker.
 
 ## 5. Regenerate Recipe
 
-### (a) Recommended path — existing Stable Audio Open 1.0 harness
+The shipped palette uses the local Stable Audio 3 CLI and the pack's
+`audio_manifest.json`. Use [the generation guide](../scripts/audio/README.md)
+to inspect a row with `--dry-run` or render a fresh take. The following examples
+record the earlier harness and alternatives explored during the M17 bake-off.
 
-This is the actual recommended generator (§2.5). Regenerate any spell-cast SFX
-from its prompt via the existing harness, keyed by `CMB-###` id:
+### (a) Earlier Stable Audio Open 1.0 harness
+
+The original harness keyed spell-cast prompts by `CMB-###` id:
 
 ```bash
 cd ~/src/clones/stable-audio-tools
@@ -515,6 +519,8 @@ produces `.wav`. Both drop straight into `apps/mobile/assets/sounds/` as-is.
   into `apps/mobile/assets/sounds/` for the client.
 - **Bundled sound rows.** Place the MP3 under `apps/mobile/assets/sounds/` and add
   its id, kind, status and repo-relative path to the pack's `audio_manifest.json`.
+  Add its `generation` prompt, engine, duration in seconds, settings and
+  provenance on the same row. Owed rows also carry a prospective recipe.
   Author music's loop flag or the soundscape's ordered textures on the same row.
   Add a row to `action_sounds.json` or `combat_sounds.json` when a cue needs an alias
   for an existing file. Run `uv run --project scripts python scripts/media_rows.py refresh`

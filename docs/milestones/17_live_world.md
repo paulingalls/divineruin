@@ -133,7 +133,7 @@ The first-share offers, default race and calling patrons come from the seeded cr
 - [ ] Latency-critical sounds (dice, UI, core combat hits) stay bundled.
 - [x] An NPC's voice is a content row. Adding a voiced NPC touches no code and no env var.
 - [ ] Every location has day and night ambience that resolves, and the session's time of day comes from the world clock (M11.1), so night is audible.
-- [ ] Soundscape and music generation is a script with the prompt stored beside the asset id, so any loop can be regenerated or matched.
+- [x] Soundscape and music generation is a script with the prompt stored beside the asset id, so any loop can be regenerated or matched.
 - [ ] The Hollow's rule-breaking audio stays expressible: a manifest entry can carry the mixing violations `audio_design.md` specifies.
 
 **Measure:** content sound ids with no asset, plus code sites edited to add one soundscape. Reads 2 + 0. The two owed soundscapes keep this manifest criterion open.

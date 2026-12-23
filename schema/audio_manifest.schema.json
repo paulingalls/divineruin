@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["id", "kind", "status"],
+  "required": ["id", "kind", "status", "generation"],
   "properties": {
     "id": {
       "type": "string",
@@ -12,6 +12,49 @@
     },
     "status": {
       "enum": ["bundled", "owed"]
+    },
+    "generation": {
+      "type": "object",
+      "required": ["prompt", "engine", "duration", "settings", "recorded"],
+      "properties": {
+        "prompt": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+        },
+        "engine": {
+          "enum": [
+            "stable-audio-3-small-sfx",
+            "stable-audio-3-small-music",
+            "stable-audio-3-medium"
+          ]
+        },
+        "duration": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "settings": {
+          "type": "object",
+          "required": ["steps", "cfg_scale"],
+          "properties": {
+            "steps": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "cfg_scale": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "recorded": {
+          "type": "boolean"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
     },
     "asset": {
       "$ref": "media_file.schema.json#/$defs/asset"
