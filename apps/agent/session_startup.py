@@ -14,6 +14,7 @@ from gameplay_llm import create_gameplay_llm
 from multiplayer_input import MultiplayerInput
 from multiplayer_transcription import MultiParticipantTranscriber
 from participant_lifecycle import PartyLifecycle, _setup_party_join
+from prompt_world import prompts
 from session_data import SessionData
 from session_limits import LimitClock, SessionLimits
 
@@ -77,6 +78,10 @@ def _observe_through_current_agent(session: AgentSession) -> Callable[[tuple[stt
     return observe
 
 
+def make_stt() -> deepgram.STT:
+    return deepgram.STT(model="nova-3", language="en", keyterm=list(prompts().spoken_names))
+
+
 async def start_gameplay_session(
     room: Any,
     session: AgentSession,
@@ -89,7 +94,7 @@ async def start_gameplay_session(
     speech_ready.set()
     transcriber = MultiParticipantTranscriber(
         room,
-        stt=deepgram.STT(model="nova-3", language="en"),
+        stt=make_stt(),
         authorizer=lifecycle.authorize,
         activity=lambda identity, generation: (
             userdata.limits.player_speech()
@@ -141,7 +146,7 @@ def _register_speech_end_tracking(session: AgentSession) -> None:
 
 def _make_agent_session(model: str, userdata: SessionData) -> AgentSession:
     session = AgentSession(
-        stt=deepgram.STT(model="nova-3", language="en"),
+        stt=make_stt(),
         llm=create_gameplay_llm(model),
         tts=_make_tts(),
         vad=inference.VAD(model="silero", min_silence_duration=0.5),

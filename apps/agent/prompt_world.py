@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from typing import Any
 
 from world_schema import validate_world_row
 
@@ -19,6 +20,7 @@ class PromptBundle:
     blacksmith: str
     merchant: str
     onboarding: str
+    spoken_names: tuple[str, ...]
 
 
 _bundle: PromptBundle | None = None
@@ -34,7 +36,7 @@ def prompts() -> PromptBundle:
     return _bundle
 
 
-def install_prompt_world(row: dict[str, str]) -> None:
+def install_prompt_world(row: dict[str, Any]) -> None:
     from _gods_content import load_gods
     from combat_prompts import render_combat_guidance
     from creation_prompts import render_creation
@@ -80,6 +82,7 @@ def install_prompt_world(row: dict[str, str]) -> None:
         blacksmith=render_blacksmith(title),
         merchant=render_merchant(title),
         onboarding=render_onboarding(row["short_title"]),
+        spoken_names=tuple(row["spoken_names"]),
     )
 
 

@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from livekit.agents.llm import ToolError
-from sample_fixtures import FixedRng, fake_location_content, mock_txn, published_events
+from sample_fixtures import FixedRng, fake_location_content, make_context, mock_txn, published_events
 
 import event_types as E
 from conditions import apply_condition
@@ -209,11 +209,47 @@ async def test_unknown_mode_raises_tool_error():
 
 
 @pytest.mark.asyncio
-async def test_destination_without_navigation_raises_tool_error():
-    m = _travel_mocks()
-    m.content = fake_location_content({"id": "dest", "name": "No Navigation", "terrain": "dense_forest"})
-    with pytest.raises(ToolError, match=r"^Destination 'dest' has no navigation — not a travel-reachable location\.$"):
-        await _run(_ctx_with_bus(), m)
+@pytest.mark.parametrize(
+    ("destination_id", "reason"),
+    [
+        ("missing", "Destination 'missing' not found."),
+        ("town", "Destination 'town' has no navigation — not a travel-reachable location."),
+        ("ghost", "Destination 'ghost' is retired and cannot be reached."),
+    ],
+)
+async def test_rejected_destination_lists_reachable_places(destination_id: str, reason: str) -> None:
+    ctx = make_context(location_id="road", party_member_ids=["guest"])
+    m = _travel_mocks(player={**SAMPLE_PLAYER, "location_id": "road"})
+    m.content = fake_location_content(
+        {**_location("known_trail"), "id": "woods", "name": "Deep Woods"},
+        {**_location("established_road"), "id": "road", "name": "Current Road"},
+        {"id": "town", "name": "Town"},
+        {**_location("known_trail"), "id": "ghost", "name": "Ghost Town", "retired": {"successor": "dest"}},
+        _location("established_road"),
+    )
+    with pytest.raises(ToolError) as refusal:
+        await _run(ctx, m, destination_id=destination_id)
+    lines = str(refusal.value).splitlines()
+    assert lines == [
+        reason,
+        "Retry with the ID for the place the player named.",
+        "Do not read this list aloud or mention places the player has not named.",
+        "dest: Destination",
+        "woods: Deep Woods",
+    ]
+    m.mutations.update_player_location.assert_not_awaited()
+
+    if destination_id == "missing":
+        m.content.get_all_locations.reset_mock()
+        result = await _run(ctx, m, destination_id=lines[3].split(":")[0])
+        assert result["arrived"] is True
+        assert ctx.userdata.location_id == "dest"
+        assert [call.args for call in m.mutations.update_player_location.await_args_list] == [
+            ("guest", "dest"),
+            ("player_1", "dest"),
+        ]
+        m.content.get_all_locations.assert_awaited_once()
+        assert m.content.get_all_locations.await_args.kwargs["conn"] is not None
 
 
 @pytest.mark.asyncio

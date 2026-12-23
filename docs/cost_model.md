@@ -13,6 +13,7 @@ Can the unit economics of a voice-first AI RPG support a $15–20/month subscrip
 | Component | Provider | Price | Unit | Source |
 |---|---|---|---|---|
 | **STT** | Deepgram Nova-3 | $0.0065 | per minute (streaming, Growth plan) | deepgram.com/pricing |
+| **STT add-on** | Deepgram Nova-3 Keyterm Prompting (December 2026) | $0.0011 Growth / $0.0013 pay-as-you-go | per audio minute, per stream | [Deepgram pricing](https://deepgram.com/pricing) |
 | **TTS (primary)** | Inworld TTS-1.5 Max | $0.000010 | per character ($10/1M chars) | inworld.ai/tts |
 | **TTS (alternative)** | Inworld TTS-1.5 Mini | $0.000005 | per character ($5/1M chars) | inworld.ai/tts |
 | **TTS (evaluated)** | Cartesia Sonic-3 | $0.0000299 | per character (Scale plan) | cartesia.ai/pricing |
@@ -51,7 +52,7 @@ Audio duration is the sum of frames sent. The latency boundary starts when the p
 
 ### What Happens in a 30-Minute Session
 
-A typical session includes narration, player interaction, NPC dialogue, combat, and exploration. We model the time split and interaction count.
+A typical session includes narration, player interaction, NPC dialogue, combat, and exploration. The STT estimate assumes aggregate billable audio minutes across player streams equal the speaking-time figures below.
 
 | Metric | Solo Session | Party Session (4 players) |
 |---|---|---|
@@ -86,7 +87,7 @@ The DM's system prompt (world state, scene, character sheets, rules, voice tags)
 
 | Component | Haiku 4.5 | Sonnet 4.5 | Calculation |
 |---|---|---|---|
-| **STT** (Deepgram) | $0.065 | $0.065 | 10 min × $0.0065 |
+| **STT** (Deepgram) | $0.076 | $0.076 | 10 min × $0.0076 |
 | **TTS** (Inworld Max) | $0.21 | $0.21 | 21,000 chars × $0.00001 |
 | **LLM** — cache write | $0.005 | $0.015 | 4K tokens × 1.25× input |
 | **LLM** — cache reads | $0.014 | $0.042 | 140K tokens × 0.1× input |
@@ -96,8 +97,8 @@ The DM's system prompt (world state, scene, character sheets, rules, voice tags)
 | **LiveKit Cloud** | $0.44 | $0.44 | connection + agent + bandwidth |
 | **LiveKit self-hosted** | $0.06 | $0.06 | estimated server cost |
 | | | | |
-| **Total (LK Cloud)** | **$0.78** | **$0.91** | |
-| **Total (LK self-host)** | **$0.40** | **$0.53** | |
+| **Total (LK Cloud)** | **$0.791** | **$0.919** | |
+| **Total (LK self-host)** | **$0.411** | **$0.539** | |
 
 *For comparison, using Cartesia instead of Inworld adds ~$0.42 to TTS per session.*
 
@@ -107,16 +108,16 @@ The DM's system prompt (world state, scene, character sheets, rules, voice tags)
 
 | Component | Haiku 4.5 | Sonnet 4.5 | Calculation |
 |---|---|---|---|
-| **STT** (Deepgram) | $0.098 | $0.098 | 15 min × $0.0065 |
+| **STT** (Deepgram) | $0.114 | $0.114 | 15 min × $0.0076 |
 | **TTS** (Inworld Max) | $0.25 | $0.25 | 25,000 chars × $0.00001 |
 | **LLM subtotal** | $0.10 | $0.29 | (see token estimates above) |
 | **LiveKit Cloud** | $0.60 | $0.60 | 5 participants × 30 min |
 | **LiveKit self-hosted** | $0.10 | $0.10 | estimated |
 | | | | |
-| **Total session (LK Cloud)** | **$1.05** | **$1.24** | |
-| **Total session (LK self-host)** | **$0.55** | **$0.74** | |
-| **Per player (LK Cloud)** | **$0.26** | **$0.31** | ÷ 4 players |
-| **Per player (LK self-host)** | **$0.14** | **$0.19** | ÷ 4 players |
+| **Total session (LK Cloud)** | **$1.064** | **$1.254** | |
+| **Total session (LK self-host)** | **$0.564** | **$0.754** | |
+| **Per player (LK Cloud)** | **$0.266** | **$0.314** | ÷ 4 players |
+| **Per player (LK self-host)** | **$0.141** | **$0.189** | ÷ 4 players |
 
 ---
 
@@ -138,16 +139,16 @@ Using **Haiku 4.5 + self-hosted LiveKit + Inworld TTS-1.5 Max** (the likely prod
 
 | Profile | Play Style | Session Cost | Async Cost | Total/month | At $17.50 sub | Gross Margin |
 |---|---|---|---|---|---|---|
-| Heavy | Solo | $7.20 | $1.20 | **$8.40** | $17.50 | **52%** |
-| Heavy | Party | $2.52 | $1.20 | **$3.72** | $17.50 | **79%** |
-| Moderate | Solo | $3.20 | $0.60 | **$3.80** | $17.50 | **78%** |
-| Moderate | Party | $1.12 | $0.60 | **$1.72** | $17.50 | **90%** |
-| Light | Solo | $1.40 | $0.32 | **$1.72** | $17.50 | **90%** |
+| Heavy | Solo | $7.40 | $1.20 | **$8.60** | $17.50 | **51%** |
+| Heavy | Party | $2.54 | $1.20 | **$3.74** | $17.50 | **79%** |
+| Moderate | Solo | $3.29 | $0.60 | **$3.89** | $17.50 | **78%** |
+| Moderate | Party | $1.13 | $0.60 | **$1.73** | $17.50 | **90%** |
+| Light | Solo | $1.44 | $0.32 | **$1.76** | $17.50 | **90%** |
 | Light | Party | $0.49 | $0.32 | **$0.81** | $17.50 | **95%** |
 
 ### Key Insight: Even Solo Heavy Players Have Comfortable Margin
 
-With Inworld TTS, the solo heavy player (12 sessions/month at 45 min each, all solo) runs at 52% gross margin — a dramatic improvement over the ~9% margin with Cartesia. This eliminates the previous concern about solo play being marginally profitable. Party play remains dramatically cheaper per player, but solo is no longer a risk case.
+With Inworld TTS, the solo heavy player (12 sessions/month at 45 min each, all solo) runs at 51% gross margin. Party play costs less per player.
 
 Using **Sonnet 4.5** instead of Haiku adds ~$1.50/month for a heavy player. The LLM is still not the cost problem — and with Inworld's pricing, no single component dominates enough to be an existential concern.
 
@@ -159,17 +160,15 @@ For a solo 30-minute session (Haiku + self-hosted + Inworld Max):
 
 | Component | Cost | % of Total |
 |---|---|---|
-| TTS (Inworld Max) | $0.21 | **53%** |
-| STT (Deepgram) | $0.065 | 16% |
+| TTS (Inworld Max) | $0.21 | **51%** |
+| STT (Deepgram) | $0.076 | 18% |
 | LLM (Haiku 4.5) | $0.065 | 16% |
 | Transport (self-hosted) | $0.06 | 15% |
-| **Total** | **$0.40** | 100% |
+| **Total** | **$0.411** | 100% |
 
-**TTS is still the largest component at 53%, but no longer an overwhelming 77%.** Costs are more evenly distributed. This means no single vendor has existential pricing power over the business.
+*With Inworld Mini ($5/1M chars), TTS drops to $0.105 (34% of session cost).*
 
-*With Inworld Mini ($5/1M chars), TTS drops to $0.105 (36% of session cost), making transport the second-largest component.*
-
-*With Cartesia ($30/1M chars), TTS would be $0.63 (77% of session cost) — the previous model.*
+*With Cartesia ($30/1M chars), TTS would be $0.63 (76% of session cost).*
 
 ---
 
@@ -201,9 +200,9 @@ For a solo 30-minute session (Haiku + self-hosted + Inworld Max):
 
 LiveKit is open source. At any meaningful scale, self-hosting on dedicated servers with LiveKit's SFU eliminates per-minute cloud charges. The infrastructure cost is a flat rate based on server count, not per-session.
 
-### STT — Already Efficient
+### STT
 
-Deepgram at $0.0065/min is already the cheapest high-quality streaming STT. VAD ensures we only transcribe actual speech, not silence. Little optimization needed here.
+The Growth model uses $0.0076 per audio minute on each stream, including keyterm prompting.
 
 ---
 
@@ -216,7 +215,7 @@ Assuming a mix of 20% heavy, 50% moderate, 30% light, and 60% party play:
 | | Monthly |
 |---|---|
 | Subscribers | 10,000 |
-| Weighted avg cost/subscriber | ~$2.80 |
+| Weighted avg cost/subscriber | ~$2.79 |
 | Total AI/infra cost | ~$28,000 |
 | Subscription revenue ($17.50) | $175,000 |
 | **Gross margin on AI costs** | **84%** |
@@ -249,7 +248,7 @@ The fundamental trade-off: **higher per-session compute cost, dramatically lower
 
 1. **TTS vendor concentration.** Inworld's pricing is exceptional but they're a startup. If they raise prices, pivot, or shut down, we need alternatives ready. Mitigation: maintain Cartesia as a tested fallback, invest in Chatterbox-Turbo evaluation for self-hosting.
 
-2. **Session length creep.** Players who love the experience may push toward 60-90 minute sessions. The cost model now works comfortably at 30-45 min and remains healthy even at 60 min. At 90 min solo sessions (heavy user), costs approach ~$1.20/session — still profitable but worth monitoring. Mitigation: natural session pacing by the DM, session types with suggested durations.
+2. **Session length creep.** Players who love the experience may push toward 60-90 minute sessions. The cost model now works comfortably at 30-45 min and remains healthy even at 60 min. At 90 min solo sessions (heavy user), costs approach ~$1.23/session — still profitable but worth monitoring. Mitigation: natural session pacing by the DM, session types with suggested durations.
 
 3. **LLM pricing trends favor us.** Token costs have dropped ~50% year-over-year. Haiku 4.5 at $1/$5 would have been frontier pricing two years ago. This trend makes the LLM component cheaper over time.
 
@@ -265,9 +264,9 @@ The fundamental trade-off: **higher per-session compute cost, dramatically lower
 
 ## Verdict
 
-**The unit economics are strong.** A $17.50/month subscription supports the voice pipeline with healthy margins across all player profiles. Even the worst case — a solo-only heavy player doing 12 sessions/month at 45 minutes each — runs at 52% gross margin. The median player is closer to 80-90%.
+**The unit economics are strong.** A $17.50/month subscription supports the voice pipeline with healthy margins across all player profiles. Even the worst case — a solo-only heavy player doing 12 sessions/month at 45 minutes each — runs at 51% gross margin. The median player is closer to 80-90%.
 
-The switch from Cartesia to Inworld TTS-1.5 was the single most impactful finding: **67% cost reduction on the dominant cost component, with higher quality.** This moved TTS from an existential concern (77% of session cost) to a manageable component (53%).
+The switch from Cartesia to Inworld TTS-1.5 was the single most impactful finding: **67% cost reduction on the dominant cost component, with higher quality.** Inworld Max accounts for 51% of the modeled solo session cost.
 
 The path to even better economics is clear: self-host LiveKit, tier TTS between Inworld Max and Mini by interaction importance, evaluate self-hosted Chatterbox-Turbo at scale, and use prompt caching aggressively. Each optimization compounds.
 
@@ -285,4 +284,4 @@ The path to even better economics is clear: self-host LiveKit, tier TTS between 
 
 ---
 
-*Pricing data verified February 2026. All costs are estimates based on published API rates and usage modeling. Actual costs will vary based on session behavior, optimization effectiveness, and negotiated enterprise rates.*
+*Base pricing was verified in February 2026. The Keyterm Prompting rate was verified in December 2026. All costs are estimates based on published API rates and usage modeling. Actual costs will vary based on session behavior, optimization effectiveness, and negotiated enterprise rates.*

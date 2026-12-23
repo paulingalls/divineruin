@@ -1345,13 +1345,13 @@ Email + 6-digit verification code. No passwords, no OAuth.
 | Service | Cost Driver | MVP Estimate |
 |---|---|---|
 | **LiveKit Cloud** | Participant-minutes | Low — 10-15 testers, limited sessions |
-| **Deepgram STT** | Audio minutes processed | ~$0.0065/min (Nova-3, Growth) |
+| **Deepgram STT** | Audio minutes processed | ~$0.0076/min (Nova-3 with keyterms, Growth) |
 | **Claude API** | Input/output tokens | Moderate — every interaction is an LLM call, but prompt caching reduces 80%+ of input costs |
-| **Inworld TTS** | Characters synthesized | Largest single component (~53% of session cost) — all DM narration |
+| **Inworld TTS** | Characters synthesized | Largest single component (~51% of session cost) — all DM narration |
 | **PostgreSQL/Redis** | Standard hosting | Low |
 | **Async workers** | Compute hours | Low |
 
-**TTS is the largest cost component, but no single component dominates.** The full cost model (see *Cost Model* document) shows a 30-minute solo session costs ~$0.40 with Haiku + Inworld Max + self-hosted LiveKit. At a $17.50/month subscription, even solo heavy players (12 sessions/month, 45 min each) run at 52% gross margin. Strategies to further optimize:
+**TTS is the largest cost component, but no single component dominates.** The full cost model (see *Cost Model* document) shows a 30-minute solo session costs ~$0.41 with Haiku + Inworld Max + self-hosted LiveKit. At a $17.50/month subscription, even solo heavy players (12 sessions/month, 45 min each) run at 51% gross margin. Strategies to further optimize:
 - Use Inworld Mini ($5/1M chars) for routine interactions, Max ($10/1M) for dramatic moments
 - Cache system prompts aggressively (90% savings on repeated context via Claude's prompt caching)
 - Use Haiku for routine interactions, Sonnet for complex narrative moments
@@ -1645,7 +1645,7 @@ The goal is that by the time external playtesters sit down, the experience has a
 - [x] **DM context portability** — Resolved by the three-layer prompt architecture. Static + warm layers in the system prompt (managed by background process), hot layer injected per-turn via `on_user_turn_completed`. Multiplayer context merging handled by the warm layer including party member state.
 - [x] **Ventriloquism output parsing** — Fully specified in Orchestration Design. Strict `[CHARACTER, emotion]: "dialogue"` tags parsed by `tts_node` override. Emotion hints mapped to TTS temperature/speed settings. Streaming parse begins synthesis within tokens. Untagged text falls back to narrator voice gracefully.
 - [ ] **Companion extraction trigger** — At what point does ventriloquism become insufficient and an NPC needs its own agent? Metrics: response latency when the DM handles too many characters, player perception of companion "realness."
-- [x] **Cost modeling** — Detailed per-session cost estimate completed. See *Cost Model* document. Solo 30-min session = ~$0.40 (Haiku + Inworld Max + self-hosted LiveKit). All player profiles are margin-positive at $17.50/month. The ventriloquism pattern is significantly cheaper than multiple agents per room.
+- [x] **Cost modeling** — Detailed per-session cost estimate completed. See *Cost Model* document. Solo 30-min session = ~$0.41 (Haiku + Inworld Max + self-hosted LiveKit). All player profiles are margin-positive at $17.50/month. The ventriloquism pattern is significantly cheaper than multiple agents per room.
 - [x] **Offline/poor connectivity** — Partially resolved in Client Architecture. Reconnection uses LiveKit's ICE restart within the 5-minute grace period. Client shows "Reconnecting..." overlay with ambient audio continuing. Remaining question: what audio does the player hear during a brief dropout (silence, ambient loop, or "connection unstable" notification)?
 - [ ] **God-agent coordination** — How do 10 autonomous god-agents avoid contradictory world state changes? The background process event bus is the integration point, but the god-agent arbitration logic is unspecified.
 - [x] **Content generation pipeline** — Resolved in *World Data & Simulation* document. Two-tier system: tier 1 authored (human-reviewed, ~35-40 entities for MVP), tier 2 AI-generated from templates and tags (~55-75 entities). On-demand generation fills gaps as players explore. JSON schemas for all entity types. Content loaded into PostgreSQL JSONB.

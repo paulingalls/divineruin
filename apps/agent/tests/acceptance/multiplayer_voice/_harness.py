@@ -137,6 +137,7 @@ class MultiplayerVoiceHarness:
         transcribe: bool = True,
         third_player: bool = False,
         stt: Any = None,
+        recognizer_factory: Callable[[], deepgram.STT] | None = None,
     ) -> None:
         self._http_context = utils.http_context.open()
         await self._http_context.__aenter__()
@@ -149,9 +150,13 @@ class MultiplayerVoiceHarness:
         await wait_for_peer(self.listener, identity=self.player_one_identity)
         authorizer = await prepare_listener(self.listener) if prepare_listener else _authorize_transcription_fixture
         if transcribe:
-            transcription_stt = (
-                stt if stt is not None else deepgram.STT(model="nova-3", language="en-US", endpointing_ms=300)
-            )
+            transcription_stt = stt
+            if transcription_stt is None:
+                transcription_stt = (
+                    recognizer_factory()
+                    if recognizer_factory is not None
+                    else deepgram.STT(model="nova-3", language="en-US", endpointing_ms=300)
+                )
             self.manager = MultiParticipantTranscriber(
                 self.listener,
                 stt=transcription_stt,

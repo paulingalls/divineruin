@@ -80,6 +80,7 @@ async def travel(
     journey moves the party to the destination. Pass `forced_march=True` (and an `hours` estimate)
     when the party pushes on without rest. Arriving may complete a location-based quest stage; it then appears in
     `quest_updates` — narrate its `narrative_beat` and do not call `update_quest` for it.
+    If the destination is rejected, look at the returned list for the place the player named.
     If `level_warning` is returned, voice it before narrating arrival."""
     return await _travel_impl(context, destination_id, mode, hours=hours, forced_march=forced_march)
 
@@ -126,13 +127,30 @@ async def _travel_impl(
     validated_player_conditions(player, speaker_id)
 
     destination = await content.get_location(destination_id)
-    if destination is None:
-        raise ToolError(f"Destination '{destination_id}' not found.")
-    if is_retired(destination):
-        raise ToolError(f"Destination '{destination_id}' is retired and cannot be reached.")
-    navigation = destination.get("navigation")
+    navigation = destination.get("navigation") if destination is not None and not is_retired(destination) else None
     if not navigation:
-        raise ToolError(f"Destination '{destination_id}' has no navigation — not a travel-reachable location.")
+        if destination is None:
+            reason = f"Destination '{destination_id}' not found."
+        elif is_retired(destination):
+            reason = f"Destination '{destination_id}' is retired and cannot be reached."
+        else:
+            reason = f"Destination '{destination_id}' has no navigation — not a travel-reachable location."
+        locations = await content.get_all_locations()
+        choices = [
+            f"{location_id}: {row['name']}"
+            for location_id, row in sorted(locations.items())
+            if location_id != session.location_id and row.get("navigation") and not is_retired(row)
+        ]
+        raise ToolError(
+            "\n".join(
+                [
+                    reason,
+                    "Retry with the ID for the place the player named.",
+                    "Do not read this list aloud or mention places the player has not named.",
+                    *choices,
+                ]
+            )
+        )
 
     # navigation_dc fail-louds on an unknown navigation key (content drift); narrate it.
     try:

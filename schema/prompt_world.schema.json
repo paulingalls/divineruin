@@ -2,6 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
+    "spoken_names": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
     "ambient_idle_chatter": {
       "type": "array",
       "minItems": 1,
@@ -36,6 +46,7 @@
     }
   },
   "required": [
+    "spoken_names",
     "title",
     "short_title",
     "example_beat",
