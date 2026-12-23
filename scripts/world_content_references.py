@@ -247,13 +247,16 @@ def itinerary_errors(
         except (KeyError, TypeError, ValueError) as error:
             errors.append(("itinerary", f"invalid inventory pools: {error}"))
 
-    for feature in itinerary.feature_rotation:
-        item_id = feature["item_id"]
+    def check_item(field: str, item_id: str) -> None:
         if items is not None and item_id not in items:
-            errors.append(("itinerary.feature_rotation", f"references unknown item {item_id!r}"))
+            errors.append((field, f"references unknown item {item_id!r}"))
         elif items is not None and not is_retired(npc) and is_retired(items[item_id]):
             record_requirement(requirements, ("npcs", entity), ("items", item_id))
-            errors.append(("itinerary.feature_rotation", f"references retired item {item_id!r}"))
+            errors.append((field, f"references retired item {item_id!r}"))
+
+    for feature in itinerary.feature_rotation:
+        item_id = feature["item_id"]
+        check_item("itinerary.feature_rotation", item_id)
         if item_id in ordinary_stock:
             errors.append(
                 (
@@ -269,11 +272,7 @@ def itinerary_errors(
             rumor["stage_id"],
         )
         field = "itinerary.rumors"
-        if items is not None and item_id not in items:
-            errors.append((field, f"references unknown item {item_id!r}"))
-        elif items is not None and not is_retired(npc) and is_retired(items[item_id]):
-            record_requirement(requirements, ("npcs", entity), ("items", item_id))
-            errors.append((field, f"references retired item {item_id!r}"))
+        check_item(field, item_id)
         if item_id in cart_stock:
             errors.append((field, f"item {item_id!r} overlaps shared cart stock"))
         if quests is not None:
