@@ -140,6 +140,31 @@ await s.close();
             return
         raise AssertionError("health route reachable before successful deployment")
 
+    def record_migrate_job(success):
+        deadline = time.monotonic() + 5
+        while True:
+            recorded = all_events()
+            jobs = [
+                e
+                for e in recorded
+                if e.get("Action") == "die"
+                and e["Actor"]["Attributes"].get("com.docker.compose.service") == "migrate"
+                and e["Actor"]["Attributes"].get("com.docker.compose.oneoff") == "True"
+                and e["Actor"]["ID"] not in seen_jobs
+            ]
+            if jobs or time.monotonic() >= deadline:
+                break
+            time.sleep(0.1)
+        assert len(jobs) == 1, jobs
+        job = jobs[0]
+        seen_jobs.add(job["Actor"]["ID"])
+        assert job["Actor"]["Attributes"]["exitCode"] == ("0" if success else "1")
+        print(
+            "migrate execution " + job["Actor"]["ID"][:12] + (" succeeded" if success else " refused"),
+            flush=True,
+        )
+        return job
+
     def deploy(
         success,
         keep_healthy=False,
@@ -178,29 +203,7 @@ await s.close();
             assert "Seed mode: production" in output and "all validations passed" in output
         else:
             assert error in output, output
-        deadline = time.monotonic() + 5
-        while True:
-            recorded = all_events()
-            jobs = [
-                e
-                for e in recorded
-                if e.get("Action") == "die"
-                and e["Actor"]["Attributes"].get("com.docker.compose.service") == "migrate"
-                and e["Actor"]["Attributes"].get("com.docker.compose.oneoff") == "True"
-                and e["Actor"]["ID"] not in seen_jobs
-            ]
-            if jobs or time.monotonic() >= deadline:
-                break
-            time.sleep(0.1)
-        assert len(jobs) == 1, jobs
-        job = jobs[0]
-        seen_jobs.add(job["Actor"]["ID"])
-        assert job["Actor"]["Attributes"]["exitCode"] == ("0" if success else "1")
-        print(
-            "migrate execution " + job["Actor"]["ID"][:12] + (" succeeded" if success else " refused"),
-            flush=True,
-        )
-        return job, output
+        return record_migrate_job(success), output
 
     def assert_content():
         expected_migrations = sorted(p.name for p in (h.root / "scripts/migrations").glob("*.sql"))
@@ -412,6 +415,7 @@ await s.close();
                 str(h.tmp / "override.json"),
             ]
         )
+        record_migrate_job(True)
         assert serving() == before_apply
         assert recipe_name() == recipe["name"]
         print(
