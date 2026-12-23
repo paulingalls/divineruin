@@ -25,6 +25,7 @@ from acceptance.release_pickup_operator import Operator
 from acceptance.release_pickup_operator import operator as operator
 from acceptance.release_pickup_operator import pickup_database as pickup_database
 from acceptance.release_pickup_worker_peer import next_pass, worker
+from acceptance.release_rollback_cli import rollback
 from acceptance.release_session_peer import ReleaseSession, release_session, tool
 from acceptance.seeds import seed_player
 from acceptance.test_artificer_slot_e2e import FIELD, _craft_setup
@@ -175,7 +176,7 @@ async def test_operator_plan_and_invalid_artifacts_leave_world_unchanged(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     content = scratch_pack(tmp_path, monkeypatch)
-    await operator.apply(content, "preview-baseline")
+    first = await operator.apply(content, "preview-baseline")
     edition(content, "Preview Hollow", 17, 2)
     artifact = tmp_path / "preview.json"
     release = build(content.parent, "preview")
@@ -210,6 +211,19 @@ async def test_operator_plan_and_invalid_artifacts_leave_world_unchanged(
         finally:
             await cache.delete(key)
             await conn.close()
+
+    second = await operator.apply(content, "preview-current")
+    monkeypatch.setenv("DATABASE_URL", operator.dsn)
+    composed = tmp_path / "rollback.json"
+    result = rollback(first, composed)
+    assert result.returncode == 0, result.stderr
+    code, output = await operator.invoke(composed, plan=True)
+    assert code == 0 and "preview-baseline+rollback" in output
+    assert catalog_lines(output)["recipes"]["wooden_club"] == "changed [name, narration_cues]"
+    code, output = await operator.invoke(composed)
+    assert code == 0, output
+    code, output = await operator.invoke(composed)
+    assert code != 0 and f"composed against content release {second}" in output
 
 
 async def test_failed_candidate_keeps_old_catalogs_and_queries_then_recovers(

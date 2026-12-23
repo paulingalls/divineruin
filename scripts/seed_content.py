@@ -308,6 +308,8 @@ async def main() -> None:
             await conn.execute("SELECT public.content_release_gate(true)")
             print("Seeding content...")
             try:
+                if refusal := await release_snapshot.base_refusal(conn, release):
+                    raise seed_policy.InvalidContent(refusal)
                 counts = await seed(conn, production=production, snapshot=snapshot)
             except seed_policy.InvalidContent as error:
                 print(f"Validation FAILED: {error}")

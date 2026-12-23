@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from pathlib import Path
 
-from world_content_references import admit_reference
+from world_content_references import RequiredRow, admit_reference
 
 import ability_registry
 import spells
@@ -122,7 +122,9 @@ def check_catalog_parsers(rows: dict, indexes: dict, root: Path, report: Callabl
 
 
 def catalog_references(
-    indexes: dict, report: Callable[[str, str, str, str], None]
+    indexes: dict,
+    report: Callable[[str, str, str, str], None],
+    requirements: list[RequiredRow] | None = None,
 ) -> tuple[frozenset[str], dict[str, CreatureRules]]:
     owners: dict[str, str] = {}
     rules: dict[str, CreatureRules] = {}
@@ -135,7 +137,9 @@ def catalog_references(
         )
 
     def reference(kind: str, identity: str, field: str, target: str, value: str) -> None:
-        admit_reference(indexes, report, kind, identity, field, value, target, f"{target} reference")
+        admit_reference(
+            indexes, report, kind, identity, field, value, target, f"{target} reference", requirements=requirements
+        )
 
     for identity, row in (indexes["recipes"] or {}).items():
         reference("recipes", identity, "/output_item", "items", row["output_item"])

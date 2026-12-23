@@ -89,6 +89,40 @@ The agent validates voice/session dependencies eagerly; production agent and wor
 
 - **Pickup.** The server checks at authenticated request admission and pins both catalogs and queries for the request. The worker checks before each polling pass. Both keep the previous release if a candidate fails to load and retry at the next boundary. The worker skips polling if it cannot restore the previous catalogs. New DM sessions take the latest release and reconnecting sessions keep their starting release. The world scheduler needs no pickup: it reads live node rows on every run, and the day length it loads at startup cannot change in production.
 
+## Roll back a content release
+
+Use a checkout of the deployed engine so composition checks the catalogs
+against the same schemas as apply. Export `DATABASE_URL` for the target world
+from the private operator environment. Find the target receipt's id with
+`SELECT id, version, applied_at FROM content_releases ORDER BY id DESC;`.
+Composition reads both receipts from PostgreSQL, including receipts whose
+session snapshots have expired.
+
+```sh
+uv run --frozen --project scripts python scripts/content_release.py rollback \
+  --to 42 --out /absolute/private/rollback.json \
+  --successor new_place=old_place
+bash scripts/content-apply.sh --plan /absolute/private/rollback.json
+bash scripts/content-apply.sh /absolute/private/rollback.json
+```
+
+Use one `--successor` per added place that will be retired. The composer lists
+missing mappings with the number of players currently there. A later session
+moves those players to the live successor and explains the move. An existing
+session continues on its pinned release. Optional mappings for added places
+that stay live are reported as unnecessary.
+
+The composer reports quests it keeps for player progress or live sessions and
+the rows required by retained content. If a place must stay open, author a
+release that removes the dependency and retires the place. If a retired
+merchant still holds consigned goods, settle them before applying. If
+composition refuses with content check errors, no artifact is written; author
+a corrective release instead. Read any
+preview refusals before applying. Recompose if a newer receipt was applied or
+a player advanced onto a stage the artifact would remove. The calendar and
+quest guards still run at apply. To reopen the retired additions, preview and
+apply the original newer artifact through the same operator command.
+
 ## Stop writers for one-way releases
 
 For any release step that stops writers before a one-way migration, reseed or
@@ -100,9 +134,10 @@ deployment checkout, with the deployment's `DEPLOY_ENV_FILE` and
 restore uses `docker compose -f deploy/compose.yml stop agent worker server world`.
 A first deploy may have no world container yet.
 
-For rollback, use the saved images and follow the release's restore procedure
+For an engine rollback, use the saved images and follow the release's restore procedure
 without running migrate or `deploy-up.sh`. Keep `world` stopped when rolling
-back to an image that predates `world_loop_worker.py`.
+back to an image that predates `world_loop_worker.py`. For catalogs, see
+[Roll back a content release](#roll-back-a-content-release).
 
 ## Asset storage
 

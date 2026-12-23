@@ -5,12 +5,17 @@ import logging
 from collections.abc import Awaitable, Callable
 
 import asyncpg
+from asyncpg.pool import PoolConnectionProxy
 
 from advisory_locks import CONTENT_RELEASE_LOCK_CLASS
 
 logger = logging.getLogger("divineruin.db")
 Connect = Callable[[], Awaitable[asyncpg.Connection]]
 DM_RELEASE_LEASE = "divineruin-dm-release"
+
+
+async def latest_content_release(conn: asyncpg.Connection | asyncpg.Pool | PoolConnectionProxy) -> int | None:
+    return await conn.fetchval("SELECT id FROM public.content_releases ORDER BY id DESC LIMIT 1")
 
 
 async def live_dm_releases(conn: asyncpg.Connection) -> list[asyncpg.Record]:

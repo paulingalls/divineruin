@@ -164,6 +164,15 @@ def explicit_catalog_inputs(fixture_content):
         "test_session_versions": fixture_content | receipt_schema,
         "test_release_snapshot": snapshot,
         "test_release_pickup": snapshot,
+        "test_release_rollback": snapshot
+        | {
+            "scripts/content_agent_catalogs.py",
+            "scripts/content_check.py",
+            "scripts/content_plan.py",
+            "scripts/content_rollback.py",
+            "scripts/seed_content.py",
+            "scripts/world_content_references.py",
+        },
         "test_release_snapshot_locks": snapshot,
         "test_release_snapshot_economy": snapshot,
         "test_content_plan": fixture_content | receipt_schema,
