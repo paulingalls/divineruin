@@ -318,7 +318,20 @@ def test_quest_lore_only_requires_a_known_quest(
         assert f"knowledge.quest_triggered.quest: unknown quests reference '{target}'" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("edge", ["witness", "feature", "rumor_item", "rumor_quest", "disposition", "starting_spell"])
+def test_merchant_rumor_may_name_a_retired_quest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import content_check  # type: ignore[import-not-found]
+
+    pack = scratch_pack(tmp_path, monkeypatch)
+    npcs = json.loads((pack / "npcs.json").read_text())
+    rumor = next(row for row in npcs if "itinerary" in row)["itinerary"]["rumors"][0]
+    replace_row(pack, "quests", rumor["quest_id"], retired={})
+
+    assert content_check.main() == 0, capsys.readouterr().out
+
+
+@pytest.mark.parametrize("edge", ["witness", "feature", "rumor_item", "disposition", "starting_spell"])
 def test_indirect_references_refuse_retired_rows(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], edge: str
 ) -> None:
@@ -335,9 +348,6 @@ def test_indirect_references_refuse_retired_rows(
     elif edge == "disposition":
         replace_row(pack, "npcs", "fixture_artisan", retired={})
         diagnostic = "effects[0]: retired disposition target 'fixture_artisan'"
-    elif edge == "rumor_quest":
-        replace_row(pack, "quests", rumor["quest_id"], retired={})
-        diagnostic = f"npcs.json: {traveler['id']}: itinerary.rumors: references retired quest '{rumor['quest_id']}'"
     elif edge == "starting_spell":
         spells = json.loads((pack / "spells.json").read_text())
         for spell in spells:

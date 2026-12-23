@@ -115,7 +115,9 @@ that stay live are reported as unnecessary.
 The composer reports quests it keeps for player progress or live sessions and
 the rows required by retained content. If a place must stay open, author a
 release that removes the dependency and retires the place. If a retired
-merchant still holds consigned goods, settle them before applying. Read any
+merchant still holds consigned goods, settle them before applying. If
+composition refuses with content check errors, no artifact is written; author
+a corrective release instead. Read any
 preview refusals before applying. Recompose if a newer receipt was applied or
 a player advanced onto a stage the artifact would remove. The calendar and
 quest guards still run at apply. To reopen the retired additions, preview and

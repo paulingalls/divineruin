@@ -277,11 +277,9 @@ def itinerary_errors(
         if item_id in cart_stock:
             errors.append((field, f"item {item_id!r} overlaps shared cart stock"))
         if quests is not None:
+            # A rumor reaches only players already on its quest, so the quest may be retired.
             if quest_id not in quests:
                 errors.append((field, f"references unknown quest {quest_id!r}"))
-            elif not is_retired(npc) and is_retired(quests[quest_id]):
-                record_requirement(requirements, ("npcs", entity), ("quests", quest_id))
-                errors.append((field, f"references retired quest {quest_id!r}"))
             elif not any(stage["id"] == stage_id for stage in quests[quest_id]["stages"]):
                 errors.append(
                     (

@@ -120,7 +120,7 @@ class RollbackCatalogs:
                         continue
                     reason = "needs its return exit"
                 else:
-                    if target not in self.pending_retirement or target[0] == "quests":
+                    if target not in self.pending_retirement:
                         continue
                     self.pending_retirement.remove(target)
                     reason = "needs it live"
