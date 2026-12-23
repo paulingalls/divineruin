@@ -408,7 +408,7 @@ Worktree bootstrap design brief and measured implementation outcome.
 
 ---
 
-## world_data_simulation.md (1052 lines)
+## world_data_simulation.md (1046 lines)
 
 DB schemas, JSON entity formats, world sim rules, content style guide.
 
@@ -417,12 +417,12 @@ Additional topics: Authoring a Location: required fields, terrain/region_type ru
 | Section | Lines | What's There |
 |---|---|---|
 | Purpose | 3-10 | Content authoring format, world simulation rules, and data model; sparse data, DM narrates |
-| Content Authoring Format | 11-535 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
-| Content Style Guide | 536-695 | Write for the ear, description limits, NPC content, Hollow wrongness |
-| World Simulation Rules | 696-913 | 48-real-hour Aethos calendar, 4 simulation layers (per-minute through event-driven) |
-| Data Model | 914-1011 | PostgreSQL + Redis: 10 content tables, 12 state tables, 7 Redis patterns |
-| MVP Content Scope | 1012-1040 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
-| Cross-References | 1041-1052 | Where these schemas and rules connect to the other design docs |
+| Content Authoring Format | 11-534 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
+| Content Style Guide | 535-694 | Write for the ear, description limits, NPC content, Hollow wrongness |
+| World Simulation Rules | 695-909 | 48-real-hour Aethos calendar, 4 simulation layers (per-minute through event-driven) |
+| Data Model | 910-1005 | PostgreSQL + Redis: 10 content tables, 12 state tables, 7 Redis patterns |
+| MVP Content Scope | 1006-1034 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
+| Cross-References | 1035-1046 | Where these schemas and rules connect to the other design docs |
 
 ---
 
@@ -623,7 +623,7 @@ Recipe learning, crafting resolution, durability, item catalog.
 
 ---
 
-## game_mechanics/game_mechanics_decisions.md (364 lines)
+## game_mechanics/game_mechanics_decisions.md (369 lines)
 
 Master reference for numbered game mechanics decisions and their reasoning.
 
@@ -651,7 +651,8 @@ Additional topics: Async Activities: Decisions 58-61: errand models, concurrency
 | Terrain (Decisions 129-132) | 326-352 | One closed terrain enum on Location; ten values and their derived properties |
 | World Clock (Decision 133) | 353-356 | Original shared epoch and dawn-based merchant days |
 | Carrying Capacity (Decision 134) | 357-361 | Unbounded carrying until the M14.2 carry rule ships; no purchase capacity refusal |
-| Aethos Day Length (Decision 135) | 362-364 | 48 real hours per day, five periods, and seven-day seasons |
+| Aethos Day Length (Decision 135) | 362-366 | 48 real hours per day, five periods, and seven-day seasons |
+| Time-Driven Scene and Presence (Decision 136) | 367-369 |  |
 
 ---
 
@@ -972,7 +973,7 @@ Operate the world scheduler using Compose logs, Postgres watermarks and targeted
 
 ---
 
-## milestones/11_world_loop.md (249 lines)
+## milestones/11_world_loop.md (247 lines)
 
 ---
 

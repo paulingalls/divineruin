@@ -30,7 +30,7 @@ A checklist for adding a row to `games/divineruin/content/locations.json`. The s
 - `description`: 2-4 sentences. The first sentence leads with a sound or a smell.
 - `key_features`: concrete things the DM reveals when the player investigates.
 - `hidden_elements`: `{id, discover_skill, dc, description, attaches_to}`. The id is a local discovery name, not an item id. `attaches_to` is a word that appears whole in one of the `key_features`, so the discovery surfaces when the player examines that feature.
-- `conditions.time_night`: `description_override` and `atmosphere`, the two keys `tool_support.apply_time_conditions` reads. A condition-level `danger_level` or `danger_level_add` can widen the effective errand danger band. Dispatch uses the top-level band, and `apps/agent/tests/test_errand_risk_conformance.py` pins the Greyvale exception.
+- `conditions.time_night` can supply `description_override`, `atmosphere` and an absolute `danger_level`. When there is only a `danger_level_add`, the scene uses the top-level danger plus the signed adjustment, clamped to 0–3. Errand dispatch and resurrection use top-level danger.
 - `ambient_sounds` (optional `ambient_sounds_night`) and `danger_level` (integer 0-3).
 - Wilderness rows: `navigation` and a `resource_table` of `common`/`uncommon`/`rare` lists of `games/divineruin/content/materials_catalog.json` ids. Gathering takes the first id of a bucket, so put the most typical material first.
 - Settlement rows (`region_type: city`) carry `settlement_tier` and `personality`; dungeon and wilderness rows omit both.
@@ -112,7 +112,6 @@ Locations are the fundamental spatial unit. Players are always *at* a location. 
     "time_night": {
       "description_override": "The stalls are shuttered and dark. A single lantern swings on a chain over the dry fountain.",
       "atmosphere": "eerie quiet, footsteps echo",
-      "npcs_remove": ["market_vendors"],
       "danger_level": 2
     },
     "hollow_corruption >= 5": {
@@ -132,7 +131,7 @@ Locations are the fundamental spatial unit. Players are always *at* a location. 
 
 **Key fields:**
 - `tier`: 1 (authored) or 2 (generated). Tier 1 locations have `description` prose; tier 2 locations have only `tags` and `atmosphere` keywords.
-- `conditions`: Overlays that modify the base content based on game state. Conditions can override descriptions, add/remove NPCs, adjust danger levels, and enable new encounters. Conditions are evaluated by the background process when building the DM's warm prompt layer.
+- `conditions`: Overlays that modify the base content based on game state. The scene reader applies the night description, atmosphere and danger to its copy of the location. NPC presence comes from schedules.
 - `hidden_elements`: Things that require active discovery (skill checks). The DM knows these exist but only reveals them when the player searches and succeeds.
 - `exits.requires`: Condition expressions for blocked paths. The `move_player` tool validates these.
 
@@ -224,7 +223,7 @@ NPCs are characters the player can interact with. They have personalities, knowl
 **Key fields:**
 - `knowledge`: Gated information. The DM checks the player's disposition with this NPC and reveals what's appropriate. The `quest_triggered` variant unlocks specific information when a quest reaches a certain stage. This is how information flows naturally through conversation — the DM knows what Maren *could* tell you, and roleplay determines what she *does* tell you.
 - `disposition_modifiers`: Named triggers that shift the relationship. The `update_npc_disposition` tool uses these — when the DM calls the tool with `reason: "bought_from_her"`, the tool looks up the modifier value.
-- `schedule`: Where this NPC is at what time. The simulation tick uses this to determine who's present at each location. The background process includes only scheduled NPCs in the warm prompt layer.
+- `schedule`: Where this NPC is at what time. Presence readers evaluate the schedule at the requested Aethos instant. The background process uses the resulting roster in the warm prompt layer.
 - `voice_id` and `voice_notes`: For the ventriloquism system. The `tts_node` maps the character name to this voice.
 
 **Tier 2 NPC (template-based):**
@@ -695,7 +694,7 @@ The first version gives the DM freedom to adapt to the player's situation while 
 
 ## World Simulation Rules
 
-The world changes over time through four simulation layers, each operating at a different frequency. The simulation runs on a real-time clock — one Aethos minute takes two real minutes, even when no players are online.
+The world changes over time through four simulation layers. Time-driven scenes and NPC presence are computed on read. The other layers run on cadences or in response to events. The simulation runs on a real-time clock — one Aethos minute takes two real minutes, even when no players are online.
 
 ### The World Clock
 
@@ -734,16 +733,13 @@ SIGTERM and SIGINT finish the current job and release the session. The service's
 stop grace period must exceed a tick. The session uses a one-second PostgreSQL
 lock timeout so a blocked row acquisition can fail and roll back promptly.
 
-### Simulation Layer 1: Time-Driven (every game-minute, deterministic)
+### Simulation Layer 1: Time-Driven (computed on read)
 
-These changes are purely a function of the current in-game time. Given the time, the state is computable with no randomness.
+NPC presence resolves authored schedules at the requested Aethos instant. Service tools use the same presence rule to decide whether someone is available. The warm prompt uses one instant for the roster and scene, applying night description, atmosphere, ambience and danger to a copy of the authored location.
 
-- **NPC schedules:** Cross-reference current time against each NPC's `schedule` field. Update `npc_state.current_location` accordingly.
-- **Lighting and atmosphere:** Compute current time-of-day period (dawn/morning/afternoon/dusk/night). Apply corresponding `conditions` overlays to all locations.
-- **Shop status:** Open/closed based on schedule.
-- **Guard patrol positions:** Deterministic rotation through patrol routes.
+Session snapshots and arrivals carry the current scene period. Active sessions publish `time_of_day_changed` when the period changes, and repair clients that receive an older scene. Shop services follow their NPC's presence.
 
-Implementation: A lightweight cron-like process. No database reads beyond the clock — schedules and time conditions are loaded into memory at startup and refreshed when content changes.
+Ordinary content caching holds authored rows. Readers derive positions and scene overlays without writing them to Valkey or `npc_state`. Layer 2 owns the dawn crossing for restock.
 
 ### Simulation Layer 2: Simulation Tick (every 10 minutes)
 
@@ -949,7 +945,7 @@ These hold the current game state. Written by mutation tools (async), simulation
 | `player_quests` | `player_id, quest_id` | Quest status, current stage ID, ordered completed stage IDs, decisions |
 | `player_reputation` | `player_id, faction_id` | Per-faction reputation scores |
 | `npc_dispositions` | `npc_id, player_id` | Per-player disposition overrides |
-| `npc_state` | `npc_id` | Current location (schedule-driven), revealed knowledge |
+| `npc_state` | `npc_id` | Mutable NPC attack-target state |
 | `region_state` | `region_id` | Corruption levels, god influence values, weather, tension |
 | `combat_instances` | `combat_id` | Active combats, turn order, participant HP/status |
 | `world_events_log` | `event_id, timestamp` | Fired events history (cascade tracking, debugging) |
@@ -964,22 +960,20 @@ The following data lives in Redis for sub-millisecond reads by the DM agent and 
 | Key pattern | Data | TTL | Write-through from |
 |---|---|---|---|
 | `session:{player_id}` | Active session state (location, combat, userdata) | Session duration | Mutation tools |
-| `location:{location_id}:state` | Computed location state (base + active conditions) | 60 seconds | Simulation tick |
 | `combat:{combat_id}` | Active combat state | Combat duration | Mechanics tools |
 | `region:{region_id}:state` | Current corruption, influence, weather | 60 seconds | Simulation tick |
-| `npc:{npc_id}:location` | Current NPC location | 60 seconds | Schedule tick |
 | `player:{player_id}:reputation` | Faction reputation scores | 5 minutes | Mutation tools |
 | `events:recent:{region_id}` | Recently fired events | 1 hour | Event system |
 
-Redis is not durable — if it crashes, all data is rebuilt from PostgreSQL on restart. The 60-second TTLs mean the background process always reads fresh-enough data for prompt building.
+Redis is not durable — if it crashes, all data is rebuilt from PostgreSQL on restart.
 
 ### Query Patterns
 
 **Background process rebuilding the warm prompt layer:**
 ```
 1. Read player's current location from Redis: session:{player_id}
-2. Read computed location state from Redis: location:{location_id}:state
-3. Read NPC locations for this location: SCAN npc:*:location WHERE value = location_id
+2. Read the authored location and project its night scene at the current Aethos instant
+3. Query the location's NPC roster and evaluate schedules at the same instant
 4. For each NPC present: read disposition from Redis or DB
 5. Read region state: region:{region_id}:state
 6. Read active quests: SELECT from player_quests WHERE player_id = X AND status = 'active'

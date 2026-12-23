@@ -329,7 +329,7 @@ async def test_schedule_gap_reports_next_slot_without_a_place(reset_db_pool, set
         ({"danger_level_add": 1, "danger_level": 0}, "safe"),
     ],
 )
-async def test_warm_scene_applies_night_danger(reset_db_pool, overlay, band):
+async def test_warm_scene_applies_night_danger(reset_db_pool: str, overlay: dict[str, int], band: str) -> None:
     quay = await db_content_queries.get_location("fixture_quay")
     assert quay is not None
     night = {**quay["conditions"]["time_night"], **overlay}
