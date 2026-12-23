@@ -23,11 +23,13 @@ from content_world_rows import WORLD_SCHEMAS, world_indexes
 from loot_validation import loot_table_errors
 from world_content_references import (
     admit_reference,
+    check_retirement_references,
     itinerary_errors,
     voice_reference_errors,
 )
 
 from aethos_clock import parse_world_clock
+from content_retirement import is_retired
 from creation_subset import admit_creation_offer
 from creature_schema import validate_creature_stat_block
 from encounter_family_content import CreatureRules
@@ -36,20 +38,6 @@ from terrain import region_type
 from world_effect_targets import COMPANION_SHORTHAND, disposition_aliases
 from world_schema import ContentSchemaError
 
-WORLD_CATALOGS = (
-    "locations",
-    "npcs",
-    "scenes",
-    "quests",
-    "items",
-    "encounter_templates",
-    "creatures",
-    "companions",
-    "factions",
-    "loot_tables",
-    "gathering_nodes",
-    "materials_catalog",
-)
 Snapshot = dict[str, Any]
 EntityIndex = dict[str, dict[str, Any]]
 
@@ -110,6 +98,8 @@ class ReferenceCheck:
                 self.notices.append(f"{name}.json: {entity}: {field}: {message}")
 
             self.reference(name, entity, "region", row["region"], "regions", "region")
+            if is_retired(row):
+                self.reference(name, entity, "retired.successor", row["retired"]["successor"], name, "successor")
             position = row["map_position"]
             coordinates_key = (position["x"], position["y"])
             previous = coordinates.setdefault(coordinates_key, entity)
@@ -152,7 +142,9 @@ class ReferenceCheck:
                 if self.reference(name, entity, f"{field}.destination", dest, name, "destination"):
                     if route.get("one_way", False):
                         notice(f"{field}.one_way", f"explicit one-way exit to {dest!r}")
-                    elif not any(edge["destination"] == entity for edge in locations[dest]["exits"].values()):
+                    elif not is_retired(row) and not any(
+                        edge["destination"] == entity for edge in locations[dest]["exits"].values()
+                    ):
                         error(
                             f"{field}.destination",
                             f"exit to {dest!r} has no return exit",
@@ -383,6 +375,10 @@ class ReferenceCheck:
                     f"{field}[{i}]",
                     f"unknown disposition target {target[1]!r}",
                 )
+            elif target and npcs is not None:
+                npc_id = self.aliases.get(target[1], target[1])
+                if npc_id in npcs:
+                    self.reference("quests", entity, f"{field}[{i}]", npc_id, "npcs", "disposition target")
 
     def loot_and_gathering(self, family_rules: dict[str, CreatureRules]) -> None:
         loot_ids = self.indexes["loot_tables"]
@@ -413,6 +409,8 @@ class ReferenceCheck:
                             f"drops[{i}].item_id",
                             f"{issue} drop {item!r}",
                         )
+                    elif item in items:
+                        self.reference("loot_tables", entity, f"drops[{i}].item_id", item, "items", "item")
         for entity, row in self.entities("gathering_nodes").items():
             if row["quantity"] > row["capacity"]:
                 self.error("gathering_nodes", entity, "quantity", "exceeds capacity")
@@ -449,6 +447,7 @@ def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = Tru
             check.errors.append(str(error))
     named_owner_ids, family_rules = catalog_references(check.indexes, check.error)
     check_economy_catalogs(check.indexes, check.error)
+    check_retirement_references(check.indexes, check.error)
     check.errors.extend(voice_reference_errors(check.indexes))
     if check_assets:
         check_catalog_parsers(rows, check.indexes, root, check.error)

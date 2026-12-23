@@ -14,6 +14,7 @@ import event_types as E
 from asset_utils import compute_item_image_url
 from bg_speech import SpeechPriority
 from combat_events import EventSink
+from first_episode_registration_ids import FRAGMENT, INFIRMARY, MARKET, QUEST, SCENE
 from inventory_refresh import inventory_payload
 from onboarding_tools import ONBOARDING_COMPLETE
 from quest_authority import PendingQuest, advance_quest_db
@@ -28,13 +29,6 @@ if TYPE_CHECKING:
     from asyncpg import Pool
 
 
-SCENE = "scene_rider_arrival"
-ENCOUNTER = "fragment_shadeling"
-INFIRMARY = "accord_guild_infirmary"
-FRAGMENT = "greyvale_veil_fragment"
-QUEST = "greyvale_anomaly"
-
-
 @dataclass
 class PendingEpisode:
     quest: PendingQuest | None
@@ -42,7 +36,7 @@ class PendingEpisode:
 
 
 async def enter(session: SessionData) -> None:
-    if session.location_id != "accord_market_square":
+    if session.location_id != MARKET:
         return
     pid = session.primary_player_id
     async with db.transaction() as conn:
@@ -68,7 +62,7 @@ async def warm_context(player_id: str, queries: ModuleType) -> SceneWarmContext:
 
 
 def hint_scene(scene_cache: dict[str, dict], context: SceneWarmContext, location_id: str) -> dict | None:
-    if context.state == "rider" and location_id in ("accord_market_square", INFIRMARY):
+    if context.state == "rider" and location_id in (MARKET, INFIRMARY):
         return scene_cache.get(SCENE)
     return None
 
