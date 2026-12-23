@@ -105,7 +105,14 @@ class SceneDeparture(Protocol):
 
 class SceneNpcFacts(Protocol):
     async def __call__(
-        self, session: SessionData, npc_id: str, npc: dict, narration: dict, *, queries: ModuleType
+        self,
+        session: SessionData,
+        npc_id: str,
+        npc: dict,
+        narration: dict,
+        *,
+        queries: ModuleType,
+        here: bool,
     ) -> None: ...
 
 
@@ -241,6 +248,17 @@ async def warm_contexts(player_id: str, queries: ModuleType) -> dict[str, SceneW
     }
 
 
+async def load_warm_scenes(
+    quests: list[dict], contexts: Mapping[str, SceneWarmContext], *, content: ModuleType
+) -> dict[str, dict]:
+    scene_ids = dict.fromkeys(sid for context in contexts.values() for sid in context.scene_ids)
+    for quest in quests:
+        for entry in quest.get("scene_graph", []):
+            if scene_id := entry.get("scene_id"):
+                scene_ids.setdefault(scene_id)
+    return await content.get_scenes_batch(list(scene_ids)) if scene_ids else {}
+
+
 def hint_scene(scene_cache: dict[str, dict], contexts: Mapping[str, SceneWarmContext], location_id: str) -> dict | None:
     for key, context in contexts.items():
         registration = installed().get(key)
@@ -351,10 +369,12 @@ async def depart(
             )
 
 
-async def npc_facts(session: SessionData, npc_id: str, npc: dict, narration: dict, *, queries: ModuleType) -> None:
+async def npc_facts(
+    session: SessionData, npc_id: str, npc: dict, narration: dict, *, queries: ModuleType, here: bool
+) -> None:
     for registration in installed().values():
         if role := registration.npc_facts:
-            await role(session, npc_id, npc, narration, queries=queries)
+            await role(session, npc_id, npc, narration, queries=queries, here=here)
 
 
 async def scene_facts(

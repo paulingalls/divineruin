@@ -352,7 +352,8 @@ async def _move_player_locked(
     warning = await party_level_warning(destination_location, session.party.member_ids, queries=queries)
 
     # Shared arrival side-effects (location + map progress + LOCATION_CHANGED + corruption + visit).
-    period = aethos_clock.period(aethos_clock.now())
+    instant = aethos_clock.now()
+    period = aethos_clock.period(instant)
     previous_location_id = await apply_arrival(
         session,
         destination_id,
@@ -384,7 +385,7 @@ async def _move_player_locked(
         destination_id,
         session,
         location=destination_location,
-        period=period,
+        instant=instant,
         content=content,
         queries=queries,
         relationship_queries=relationship_queries,

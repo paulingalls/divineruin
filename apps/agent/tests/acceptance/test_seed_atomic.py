@@ -19,6 +19,7 @@ from world_schema import row_errors
     "kind",
     [
         "duplicate_quest_stage",
+        "unknown_quest_npc",
         "creature",
         "world_clock",
         "zero_season",
@@ -62,6 +63,17 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         expected = f"quests.json: {quest['id']}: stages: duplicate stage id {stage['id']!r}"
         assert importlib.import_module("content_check").main() == 1
         assert expected in capsys.readouterr().out
+    elif kind == "unknown_quest_npc":
+        path = pack / "quests.json"
+        quests = json.loads(path.read_text())
+        quest = next(row for row in quests if row["id"] == "fixture_bell")
+        quest["stages"][0]["completion_conditions"] = {
+            "type": "npc_interaction",
+            "npc": "fixture_gude_typo",
+            "topic": "the tide bell",
+        }
+        path.write_text(json.dumps(quests))
+        expected = "quests.json: fixture_bell: stages[0].completion_conditions.npc: unknown NPC 'fixture_gude_typo'"
     elif kind == "creature":
         path = pack / "creatures.json"
         rows = json.loads(path.read_text())

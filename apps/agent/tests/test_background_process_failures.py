@@ -15,6 +15,7 @@ import event_types as E
 from background_process import BackgroundProcess
 from bg_speech import PendingSpeech, SpeechPriority
 from event_bus import GameEvent
+from npc_presence import NPCPresence
 from session_data import SessionData
 
 TIMEOUT = 2
@@ -57,7 +58,7 @@ def _background_data():
         mocks.scene_contexts = add("scenes.warm_contexts", return_value={})
         mocks.quests = add("db_quest_queries.get_active_player_quests", return_value=[])
         mocks.location = add("db_content_queries.get_location", return_value={"name": "Guild Hall"})
-        mocks.npcs = add("db_queries.get_npcs_at_location", return_value=[])
+        mocks.npcs = add("db_queries.get_npc_presence", return_value=NPCPresence([], [], {}))
         mocks.training = add("db_training.get_player_active_training_activities", return_value=[])
         mocks.build = add("build_warm_layer", side_effect=build)
         yield mocks

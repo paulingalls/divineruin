@@ -32,8 +32,9 @@ import spell_knowledge
 import spells
 import training_tools
 from combat_ability_gate import MARSHAL_RALLY, SHADOW_STEP, attack_recipe, combat_ability
+from companion_refusal import HARD_REFUSAL_LEAD
 from db_errors import db_tool
-from npc_presence import HARD_REFUSAL_LEAD, project_refused_companion
+from npc_presence import Whereabouts, describe_whereabouts, npc_presence_facts, project_refused_companion, session_hold
 from patron_synergy import has_engine_synergy
 from session_data import SessionData
 from settlement_generation import generate_settlement_npcs, generate_settlement_roster
@@ -84,7 +85,7 @@ async def query_info(
     aloud, wait for confirmation and pass its offered IDs to select.
     For an exposed Choir core, engine_damage_spell_exceptions lists blocked spells by player ID.
     - kind="location", target_id=<location id>: scene details, atmosphere, exits.
-    - kind="npc", target_id=<npc id>: personality, speech style, relationship-filtered knowledge.
+    - kind="npc", target_id=<npc id>: current place, return time when away from here, personality, speech style, and relationship-filtered knowledge.
     - kind="lore", target_id=<topic keyword>: history, gods, the Hollow, races, cultures.
     - kind="inventory": target party player inventory IDs and eligible_held_item_ids; omit target_id for the acting player.
     Inventory entries expose item_target_id="item:<owner_player_id>:<item_id>"; pass that
@@ -342,6 +343,7 @@ async def _query_npc_impl(
     session: SessionData = context.userdata
     actor = session.acting_player_id
     npc = await content.get_npc(npc_id)
+    is_catalog_npc = npc is not None
     if npc is None and actor == session.primary_player_id:
         player = await queries.get_player(actor)
         if player is not None:
@@ -353,13 +355,23 @@ async def _query_npc_impl(
     disposition = await _resolve_disposition(npc_id, actor, npc, relationship_queries=relationship_queries)
     knowledge = filter_knowledge(npc.get("knowledge", {}), disposition)
     narration = _npc_for_narration(npc, disposition, knowledge)
-    await scene_encounter_registry.npc_facts(session, npc_id, npc, narration, queries=queries)
+    instant = aethos_clock.now()
+    here = False
+    if is_catalog_npc:
+        hold = await session_hold(session, context.session.current_agent)
+        scheduled, whereabouts = npc_presence_facts(npc_id, npc, session.location_id, instant, hold)
+        here = scheduled.current_room == session.location_id
+    else:
+        whereabouts = Whereabouts(session.location_id, None)
+    [place] = await describe_whereabouts([(npc_id, npc, whereabouts)], instant, content=content)
+    narration.update(place)
     facts = npc.get("reinvitation")
-    if actor == session.primary_player_id and HARD_REFUSAL_LEAD in npc.get("knowledge", {}):
+    if here and actor == session.primary_player_id and HARD_REFUSAL_LEAD in npc.get("knowledge", {}):
         player = await queries.get_player(session.primary_player_id)
-        if player is not None:
-            holder, *_ = project_refused_companion([npc], player, session.location_id)
-            facts = holder.get("reinvitation")
+        if player is not None and player["location_id"] == session.location_id:
+            projected = project_refused_companion([npc], player, session.location_id)
+            facts = projected[0].get("reinvitation")
+    await scene_encounter_registry.npc_facts(session, npc_id, npc, narration, queries=queries, here=here)
     if facts is not None:
         if "lead" in facts:
             knowledge.append(facts["lead"])

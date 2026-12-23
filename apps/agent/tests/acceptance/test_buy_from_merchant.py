@@ -12,7 +12,7 @@ from acceptance.merchant_harness import (
     EXCHANGE,
     PIP,
     SMITH_POOL,
-    SUPPLY_HOUSE,
+    SUPPLY_LANE,
     SaleSession,
     fund_merchant,
     location_override,
@@ -216,7 +216,7 @@ async def test_invalid_quantity_preserves_state(reset_db_pool: str, quantity: in
 @pytest.mark.parametrize(
     ("npc", "location", "item", "shelf", "quantity", "balance", "remaining", "category"),
     [
-        (PIP, SUPPLY_HOUSE, "rope_hemp", {"healers_kit": 1}, 101, "1000", {"healers_kit": 1}, "subsistence"),
+        (PIP, SUPPLY_LANE, "rope_hemp", {"healers_kit": 1}, 101, "1000", {"healers_kit": 1}, "subsistence"),
         (
             EBB,
             EXCHANGE,

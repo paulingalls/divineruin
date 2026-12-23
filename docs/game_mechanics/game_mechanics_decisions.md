@@ -362,3 +362,8 @@
 ## Aethos Day Length (Decision 135)
 
 135. **An Aethos day takes 48 real hours.** The shared epoch remains Aethos midnight at 05:00 UTC on 2026-01-01. First dawn is 06:00 Aethos at 17:00 UTC on that date. Morning starts at 08:00, afternoon at 12:00, dusk at 16:00, and night at 18:00. Night spans midnight. At a fixed local time, players can encounter different periods on consecutive dates. Seasons last seven Aethos days, or two real weeks. Quest deadlines and async activity timers use real elapsed time.
+
+
+## Time-Driven Scene and Presence (Decision 136)
+
+136. **Readers compute NPC presence and scene overlays from the shared clock.** This keeps one authored roster and location row and avoids keeping a second schedule position in sync. Live sessions publish period changes for lighting and ambience. Scene danger serves DM narration. Errand dispatch and resurrection read authored top-level danger for their mechanics.

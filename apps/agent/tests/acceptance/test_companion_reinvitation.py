@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from _prompt_render_fixtures import text_instructions
 from acceptance._idle_chatter import player_id_for_companion_chatter
 from acceptance._livekit_client import create_microphone_track, unpublish_audio
 from acceptance._server import mint_server_jwt, start_server
@@ -16,6 +17,7 @@ from acceptance.session_limits_harness import ManualClock
 from acceptance.test_guidance_ladder import QUEST, start_quest, step
 from acceptance.test_leave_summary import join_end, send
 
+import aethos_clock
 import db
 import db_activity_queries
 import db_content_queries
@@ -154,7 +156,7 @@ async def guest_asks_torin(run):
         await _delete_saved_player(guest_id)
 
 
-async def seek_at_hall(run, companion_id):
+async def seek_at_hall(run, companion_id, set_aethos_clock):
     scene = await move(run, HALL)
     facts = scene["companion_reinvitation"]
     assert facts["lead"] == LEAD
@@ -165,6 +167,13 @@ async def seek_at_hall(run, companion_id):
     torin = await run.command("query_info", {"kind": "npc", "target_id": "guildmaster_torin"})
     assert LEAD in torin["knowledge"] and LEAD in latest_prompt(run)
     assert torin["reinvitation_action"] == seek
+    await db_mutations.update_player_location(run.player_id, MARKET)
+    try:
+        stale_scene = await run.command("query_info", {"kind": "npc", "target_id": "guildmaster_torin"})
+        assert LEAD not in stale_scene["knowledge"] and "reinvitation_action" not in stale_scene
+    finally:
+        await db_mutations.update_player_location(run.player_id, HALL)
+
     holder = "alternate_lead_" + uuid4().hex
     pool = await db.get_pool()
     await pool.execute(
@@ -178,14 +187,42 @@ async def seek_at_hall(run, companion_id):
         scoped = await db_queries.get_npcs_at_location(HALL, player_id=run.player_id)
         (alternate_scene,) = [npc for npc in scoped if npc["id"] == holder]
         assert alternate_scene["reinvitation"] == {"lead": LEAD, "action": seek}
+        await pool.execute(
+            "UPDATE npcs SET data=jsonb_set(data, '{schedule}', $2::jsonb) WHERE id=$1",
+            holder,
+            json.dumps({"00:00-24:00": HALL}),
+        )
+        set_aethos_clock(23)
+        torin = await run.command("query_info", {"kind": "npc", "target_id": "guildmaster_torin"})
+        assert LEAD not in torin["knowledge"] and "reinvitation_action" not in torin
+
     finally:
         await pool.execute("DELETE FROM npcs WHERE id = $1", holder)
+    set_aethos_clock(23)
+    await run.session.userdata.background.refresh_companion_context()
+    hall = await run.command("enter_location", {"location_id": HALL})
+    assert hall["companion_reinvitation"] is None
+    assert LEAD not in latest_prompt(run)
+    torin = await run.command("query_info", {"kind": "npc", "target_id": "guildmaster_torin"})
+    assert LEAD not in torin["knowledge"] and "reinvitation_action" not in torin
+    await refused(run, seek, "someone with the lead is here", companion_id)
+
+    quarters = await move(run, "torin_quarters")
+    player = await db_queries.get_player(run.player_id)
+    assert player is not None and player["location_id"] == "torin_quarters"
+    assert quarters["companion_reinvitation"]["action"] == seek
+    assert quarters["companion_reinvitation"]["lead"] == LEAD
+    await until(lambda: LEAD in text_instructions(run.session.current_agent))
+    torin = await run.command("query_info", {"kind": "npc", "target_id": "guildmaster_torin"})
+    assert torin["reinvitation_action"] == seek and LEAD in torin["knowledge"]
+    assert LEAD in latest_prompt(run)
+
     invite = selection(companion_id, "invite")
     await refused(run, invite, "not present", companion_id)
     before_seek = await snapshot(run, companion_id)
     receipt = await run.command("select", seek)
     assert receipt["player_id"] == run.player_id and not receipt["joined"]
-    assert receipt["location_id"] == HALL and "guild hall" in receipt["narration"]
+    assert receipt["location_id"] == "torin_quarters" and "guild hall" in receipt["narration"]
     assert get_companion_profile(companion_id).name in receipt["narration"]
     before = await snapshot(run, companion_id)
     assert before[0]["flags"]["companion_refusal"] == {
@@ -199,8 +236,14 @@ async def seek_at_hall(run, companion_id):
     }
     assert before[1:] == before_seek[1:]
     assert "companion_player_initiated" not in before[0]["flags"]
+    await refused(run, invite, "not present", companion_id)
+    assert (await move(run, HALL))["companion_reinvitation"]["action"] == invite
+    next_day = aethos_clock.aethos_day(aethos_clock.now()) + 1
+    set_aethos_clock(aethos_clock.dial_instant(next_day, 10 * 60))
+    before_repeat = await snapshot(run, companion_id)
     assert (await run.command("select", seek))["joined"] is False
-    assert await snapshot(run, companion_id) == before
+    assert await snapshot(run, companion_id) == before_repeat
+    set_aethos_clock(aethos_clock.dial_instant(next_day, 23 * 60))
     await move(run, MARKET)
     remote = await run.command("enter_location", {"location_id": HALL})
     assert companion_id not in json.dumps(remote) and LEAD not in json.dumps(remote)
@@ -236,6 +279,7 @@ async def joined(run, clock, client, headers, choice, companion_id, invite, gues
     profile = get_companion_profile(companion_id)
     npc = await run.command("query_info", {"kind": "npc", "target_id": companion_id})
     assert npc["name"] == profile.name and npc["reinvitation_action"] == invite
+    assert npc["current_location"]["id"] == run.session.userdata.location_id
     assert ("non-verbal" in npc["voice_notes"]) is profile.non_verbal
     assert profile.non_verbal or profile.voice_id in npc["voice_notes"]
     before = await snapshot(run, companion_id)
@@ -317,7 +361,7 @@ async def joined(run, clock, client, headers, choice, companion_id, invite, gues
     ],
 )
 async def test_reinvitation_journey(
-    livekit_server, reset_db_pool, tmp_path, server, monkeypatch, choice, archetype, companion_id
+    livekit_server, reset_db_pool, tmp_path, server, monkeypatch, choice, archetype, companion_id, set_aethos_clock
 ):
     for key, field in (("LIVEKIT_URL", "ws_url"), ("LIVEKIT_API_KEY", "api_key"), ("LIVEKIT_API_SECRET", "api_secret")):
         monkeypatch.setenv(key, livekit_server[field])
@@ -389,7 +433,7 @@ async def test_reinvitation_journey(
                     await move(fresh, ROAD)
                     location = "millhaven"
                 else:
-                    await seek_at_hall(fresh, companion_id)
+                    await seek_at_hall(fresh, companion_id, set_aethos_clock)
                     location = HALL
                     scene = await fresh.command("enter_location", {"location_id": location})
                     assert companion_id in {npc["id"] for npc in scene["npcs"]}

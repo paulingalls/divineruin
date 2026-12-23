@@ -21,5 +21,13 @@ MERCHANT_TOOLS = [
 class MerchantAgent(BaseGameAgent):
     """Guide the player through browsing and trade with a present merchant."""
 
-    def __init__(self, chat_ctx: ChatContext | None = None) -> None:
+    def __init__(
+        self,
+        chat_ctx: ChatContext | None = None,
+        *,
+        entry_location_id: str | None = None,
+        entry_npc_ids: frozenset[str] = frozenset(),
+    ) -> None:
+        self.entry_location_id = entry_location_id
+        self.entry_npc_ids = entry_npc_ids
         super().__init__(instructions=prompts().merchant, tools=MERCHANT_TOOLS, chat_ctx=chat_ctx)

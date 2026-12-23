@@ -315,6 +315,8 @@ class ReferenceCheck:
                         "encounter_templates",
                         "encounter",
                     )
+                if "npc" in cc:
+                    self.reference(name, entity, f"{condition}.npc", cc["npc"], "npcs", "NPC")
                 for j, item in enumerate(cc.get("items", [])):
                     self.reference(name, entity, f"{condition}.items[{j}]", item, "items", "item")
                 complete = stage["on_complete"]

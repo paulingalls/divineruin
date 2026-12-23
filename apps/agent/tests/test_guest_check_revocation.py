@@ -98,6 +98,7 @@ async def test_stale_guest_generation_blocks_every_later_write(mode, d20, condit
     queries.get_single_skill_advancement = AsyncMock(
         return_value={"tier": "expert", "use_counter": 2, "narrative_moment_ready": False}
     )
+    queries.get_npcs_at_location = AsyncMock(return_value=[{"id": "merchant"}])
     queries.get_npc_disposition = AsyncMock(return_value="neutral")
     writes = {name: AsyncMock() for name in WRITES}
     live = True

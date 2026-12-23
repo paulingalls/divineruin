@@ -246,7 +246,7 @@ Lawful Command gives Valdris marshals +1 initiative when enemies start combat at
 
 Measured Reprisal adds 1 damage when a Valdris warrior hits a foe that attacked a yielded ally this encounter, even if the foe missed. A player or companion spends their combat action to yield. The registered combat tools, checkpoint reload and HUD packet handler exercise the surrender state and damage receipt.
 
-Witness Shield gives Valdris guardians +1 AC against attackers named in an encounter’s testimony while its witness is scheduled at the combat location. Elder Yanna names two members of the Cult Cell in Millhaven. The combat entry receipt supplies their names for narration, and attack receipts identify the clause. `test_valdris_witness.py` covers discovery, entry, checkpoint reload, and attacks at Millhaven and its inn.
+Witness Shield gives Valdris guardians +1 AC against attackers named in an encounter’s testimony when its witness was present at the combat location at the start of the fight. Elder Yanna names two members of the Cult Cell in Millhaven. The combat entry receipt supplies their names for narration, and attack receipts identify the clause. `test_valdris_witness.py` covers discovery, entry, checkpoint reload, and attacks at Millhaven and its inn.
 
 Zhael’s Promised Hour grants paladins +1 on saves while a sworn objective is active in its encounter and window. Combat receipts report fulfillment or lapse, and Unravel Fate refuses to cross registration or settlement.
 

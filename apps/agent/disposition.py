@@ -25,16 +25,16 @@ async def resolve_disposition_target(
     *,
     content_mod: ModuleType,
     combat_state: "CombatState | None" = None,
-) -> tuple[str, str]:
+) -> tuple[str, str, bool]:
     npc = await content_mod.get_npc(npc_id)
     if npc is not None:
-        return npc["name"], npc.get("default_disposition", "neutral")
+        return npc["name"], npc.get("default_disposition", "neutral"), True
     if companion is not None and companion.id == npc_id:
-        return companion.name, "neutral"
+        return companion.name, "neutral", False
     # A creature combatant is an instance with no npcs row.
     participant = combat_state.get_participant(npc_id) if combat_state is not None else None
     if participant is not None:
-        return participant.name, "neutral"
+        return participant.name, "neutral", False
     raise ToolError(f"Unknown NPC '{npc_id}'.")
 
 

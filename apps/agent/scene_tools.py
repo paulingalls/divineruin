@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+from datetime import datetime
 
 from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
@@ -14,7 +15,7 @@ import db_relationship_queries
 import encounter_registry
 import scene_encounter_registry
 from db_errors import db_tool
-from npc_presence import project_refused_companion, reinvitation_facts
+from npc_presence import describe_absences, project_refused_companion, reinvitation_facts
 from session_data import SessionData
 from tool_support import (
     _location_for_narration,
@@ -75,7 +76,7 @@ async def _build_scene_context(
     session: SessionData,
     location: dict | None = None,
     *,
-    period: str | None = None,
+    instant: datetime | None = None,
     content=db_content_queries,
     queries=db_queries,
     relationship_queries=db_relationship_queries,
@@ -85,17 +86,18 @@ async def _build_scene_context(
     if location is None:
         raise ToolError(f"Location '{location_id}' not found.")
 
-    if period is None:
-        period = aethos_clock.period(aethos_clock.now())
-    presentation = location_for_period(location, period)
+    if instant is None:
+        instant = aethos_clock.now()
+    presentation = location_for_period(location, aethos_clock.period(instant))
     speaker_id = session.acting_player_id
 
-    npcs_raw, targets_raw, player = await asyncio.gather(
-        queries.get_npcs_at_location(location_id),
+    presence, targets_raw, player = await asyncio.gather(
+        queries.get_npc_presence(location_id, instant=instant),
         queries.get_targets_at_location(location_id),
         queries.get_player(speaker_id),
     )
 
+    npcs_raw = presence.present
     if player and speaker_id == session.primary_player_id and player.get("location_id") == location_id:
         npcs_raw = project_refused_companion(npcs_raw, player, location_id)
     npc_ids = [npc["id"] for npc in npcs_raw]
@@ -117,6 +119,7 @@ async def _build_scene_context(
         ),
         "location": _location_for_narration(presentation),
         "npcs": npcs,
+        "away_npcs": await describe_absences(presence, instant, content=content),
         "companion_reinvitation": reinvitation_facts(npcs_raw, speaker_id),
         "targets": targets,
         "player": player_info,
@@ -127,7 +130,7 @@ async def _build_scene_context(
 @db_tool
 async def enter_location(context: RunContext[SessionData], location_id: str) -> str:
     """Get everything about a location in one call: scene details, NPCs present,
-    combat targets, and player status. Call this when entering a new area or
+    absent NPCs with their current places and return times, combat targets, and player status. Call this when entering a new area or
     starting a session. Use the returned IDs for follow-up tools like
     query_info(kind="npc") (for deeper NPC interaction); the returned targets list
     surfaces any hostiles present for combat."""

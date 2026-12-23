@@ -26,6 +26,7 @@ __all__ = [
     "_target_summary",
     "_validate_id",
     "build_item_acquired_payload",
+    "condition_danger",
     "filter_knowledge",
     "location_for_period",
 ]
@@ -181,6 +182,12 @@ def _target_summary(target: dict) -> dict:
     }
 
 
+def condition_danger(location: dict, condition: dict) -> int:
+    if "danger_level" in condition:
+        return condition["danger_level"]
+    return min(3, max(0, location.get("danger_level", 0) + condition.get("danger_level_add", 0)))
+
+
 def location_for_period(location: dict, period: str) -> dict:
     result = {**location, "ambient_sounds": location.get("ambient_sounds", "")}
     if period == "night":
@@ -189,6 +196,8 @@ def location_for_period(location: dict, period: str) -> dict:
             result["description"] = condition["description_override"]
         if "atmosphere" in condition:
             result["atmosphere"] = condition["atmosphere"]
+        if "danger_level" in condition or "danger_level_add" in condition:
+            result["danger_level"] = condition_danger(location, condition)
         if night_ambience := location.get("ambient_sounds_night"):
             result["ambient_sounds"] = night_ambience
     return result

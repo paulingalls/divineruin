@@ -8,7 +8,7 @@
 >
 > **Phase 12 coupling:** Phase 12 (Story & Content Architecture, `12_story_content.md`) authors content *for* this machinery and amends three milestones here — event scoping + campaign gates + drift clamps (M11.4), scope routing + reband authorization (M11.5), agenda-driven context + tier validation (M11.6). Amendments are inlined below tagged **[P12]**. Phase 12's M12.1 (event scope field) should ship *with* M11.4/M11.5, not after — retrofitting scope onto a live event system is avoidable work.
 
-Builds the server-side world life-loop the design prescribes but the Phase 0-10 roadmap never homed: the 48-real-hour Aethos calendar plus the four simulation layers — per-minute time-driven state (Layer 1), the 10-minute simulation/economy tick (Layer 2), the god-agent heartbeat (Layer 3), and the event-driven cascade engine (Layer 4). This is the harness that ticks the world forward between and during sessions: NPC schedules, corruption drift, disposition decay, weather, merchant restock, gathering-node respawn, supply/demand event lifecycle, god actions, and effect cascades routed to active sessions via the event bus. The per-session background process (already BUILT) is the *consumer* of everything this phase *emits*.
+The 48-real-hour Aethos calendar drives four layers. Layer 1 computes NPC presence and scene overlays on read, and the session background process publishes period changes. The Layer 2 simulation and economy tick runs slow world changes such as restocks and gathering-node respawn. Layer 3 runs god-agent heartbeats. Layer 4 handles event cascades and routes effects to active sessions.
 
 ---
 
@@ -18,7 +18,7 @@ These are surfaced here rather than buried in milestones because each one change
 
 **D-A — World-clock timezone anchor (resolved).** [Decision 133](../game_mechanics/game_mechanics_decisions.md#world-clock-decision-133) adopts option (a), one global Aethos Standard Time at fixed UTC−5 year-round. [Decision 135](../game_mechanics/game_mechanics_decisions.md#aethos-day-length-decision-135) scales each Aethos day to 48 real hours. All players share the same world time.
 
-**D-B — Restock layer ownership reconciliation.** `merchant_inventory_restock.md` L239 + L517 assign the dawn restock to "simulation tick layer 1 (time-driven)." Layer 1 per `world_data_simulation.md` L644 is deterministic and does *no DB reads beyond the clock*; restock does DB writes and rolls randomness — it categorically cannot live in Layer 1. Resolution: restock runs in **Layer 2**, gated on a dawn-crossing check (`crossed_boundary(last_tick, now, "dawn")`), preserving Decision 88's once-per-day-at-dawn player-facing behavior exactly. Spec doc needs a two-line amendment (add to Phase 0-style doc-updates backlog); Decision 88 gets a one-line amendment recording the layer correction.
+**D-B — Restock layer ownership reconciliation.** Layer 1 computes presence and scene overlays on read. Layer 2 owns the dawn crossing and runs restock when `crossed_boundary(last_tick, now, "dawn")` holds, preserving Decision 88's once-per-day-at-dawn behavior. The [cross-cutting follow-ups](#cross-cutting-follow-ups) track the merchant spec amendment.
 
 **D-C — Tick worker placement (his draft's "server-vs-agent TBD").** Recommendation: **Python worker in `apps/agent/`, deployed as its own single-instance process** (sibling to the existing async-activity worker, reusing its `db_mutations.py` asyncpg plumbing and `POLL_INTERVAL` pattern). Reasoning: Layer 2 calls rules-engine pure functions (corruption formula, M16 respawn resolver) that are Python; Layer 3 needs the LLM plumbing that is Python; the Bun/TS server has neither. The TS server's only claim was "it's the always-on process" — a dedicated worker deployment answers that without splitting the sim across languages. Confirm at sprint-start; record as named decision `world-loop-worker-placement`.
 
@@ -36,8 +36,8 @@ These are surfaced here rather than buried in milestones because each one change
 | --- | --- | --- | --- |
 | M11.1 — World Clock (SSOT) | Wall-clock → game-time pure module, epoch, calendar, dawn/dusk periods | D-A resolved | world_data_simulation §World Clock |
 | M11.2 — Tick Harness & Ops | Single-instance scheduler, watermarks, idempotency, catch-up, metrics | M11.1, D-C, D-D | (new — implied, never specified) |
-| M11.3 — Layer 1: Time-Driven State | NPC schedules, lighting/atmosphere overlays, shop status, patrols; Redis write-through | M11.1, M11.2 | world_data_simulation §Layer 1 |
-| M11.4 — Layer 2: Simulation & Economy Tick | Corruption drift, faction influence, disposition decay, weather, restock, node respawn (M16 first caller), supply/demand lifecycle, event evaluation (depth-0, scoped); [P12] drift clamp, campaign gates, delve respawn, contract boards | M11.2, M11.3 (dawn edge), M9.6/M9.7 specs, M16, D-B; P12 M12.1 | world_data_simulation §Layer 2 |
+| M11.3 — Layer 1: Time-Driven State | NPC presence, scene overlays and live period delivery | M11.1 | world_data_simulation §Layer 1 |
+| M11.4 — Layer 2: Simulation & Economy Tick | Corruption drift, faction influence, disposition decay, weather, restock, node respawn (M16 first caller), supply/demand lifecycle, event evaluation (depth-0, scoped); [P12] drift clamp, campaign gates, delve respawn, contract boards | M11.2, M9.6/M9.7 specs, M16, D-B; P12 M12.1 | world_data_simulation §Layer 2 |
 | M11.5 — Layer 4: Cascade Engine & Event Routing | ≤3-level cascade, atomic per tick, alphabetical order, world_events_log, cross-session event-bus routing; [P12] scope metadata, reband authorization | M11.4 | world_data_simulation §Layer 4 |
 | M11.6 — Layer 3: God-Agent Heartbeat | Per-god evaluation, rule/LLM split, Hollow-as-actor, contested regions (deterministic arbitration), world_effects emission; [P12] agenda-versioned context, tier validation | M11.4, M11.5, Phase 8, D-E; P12 M12.5 agendas | world_data_simulation §Layer 3, tech_arch §Agent Layer |
 
@@ -56,7 +56,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 **Deliverables:**
 - `aethos_clock.py` owns the arithmetic: `game_time` and its exact inverse, `aethos_day`, `aethos_dawn`, `period`, and `crossed_boundary(prev, now, boundary)` for callers such as dawn restock. M11.1 also derives the season in Python.
 - World epoch constant (the wall-clock instant that is Day 1, 00:00 Aethos time) stored in the seeded `world_clock` row, never recomputed
-- `location_for_schedule(schedule, instant) -> location_id | None` evaluates NPC schedules on the Aethos dial. A location is open when its id matches the result. M11.3 first uses the result to update live state.
+- `location_for_schedule(schedule, instant) -> location_id | None` evaluates NPC schedules on the Aethos dial. A location is open when its id matches the result. M11.3 uses the result to resolve presence on read.
 - Period boundary table (dawn 06:00, morning 08:00, afternoon 12:00, dusk 16:00, night 18:00)
 - The agent publishes the clock-derived period in session snapshots, arrivals, and live scene updates for mobile lighting and ambience.
 
@@ -75,7 +75,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 
 ### Milestone 11.2 — Tick Harness & Operations
 
-**Goal:** The always-running scheduler process that drives Layers 1-3 at their cadences, survives restarts sanely, and never double-runs. This is unglamorous and it is the hard part — the spec describes the layers but never the harness.
+**Goal:** The always-running scheduler process that drives scheduled Layer 2 and Layer 3 jobs at their cadences, survives restarts sanely, and never double-runs. This is unglamorous and it is the hard part — the spec describes the layers but never the harness.
 
 **Inputs:** M11.1; decisions D-C (placement) and D-D (catch-up) resolved.
 
@@ -102,28 +102,26 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 
 ### Milestone 11.3 — Layer 1: Time-Driven Deterministic State
 
-**Goal:** Every-game-minute state that is purely computable from the clock: NPC positions from schedules, time-of-day condition overlays on locations, shop open/closed, guard patrol positions. Deterministic — given the time, the state; no randomness, no DB reads beyond content loaded at startup.
+**Goal:** Derive NPC presence and scene presentation deterministically from the shared clock when a reader needs them.
 
-**Inputs:** M11.1, M11.2; Phase 6 NPC schema (schedules populated).
+**Inputs** are M11.1 and the Phase 6 NPC schedule schema.
 
-**Deliverables:**
-- Startup content load: all NPC schedules + all location `conditions` keyed on time (`time_night` etc.) into worker memory; content-change refresh hook (poll content-version or SIGHUP-style reload — cheapest viable)
-- Per-minute pass: recompute `npc_state.current_location` for schedule-driven NPCs; write-through to Redis `npc:{npc_id}:location` (60s TTL per spec); write PostgreSQL `npc_state` only on change, not per minute
-- Location state computation: base + active time conditions → Redis `location:{location_id}:state` (60s TTL); danger-level and atmosphere overlays applied per the `conditions` schema
-- Shop status derivation (open/closed) exposed in computed location state
-- Guard patrol deterministic rotation (position = f(route, game_time))
-- Boundary-edge event emission: on period transitions (dawn/dusk/night), publish a `time_period_changed` event to the event bus so active sessions' background processes rebuild warm layers (the lighting change the player *hears* narrated)
-- Dawn-edge signal consumed by M11.4's restock gate (per D-B, Layer 1 detects, Layer 2 acts)
+**Deliverables**
 
-**Acceptance criteria:**
-- [ ] Given a fixed game time, NPC locations and location states are identical across runs (determinism)
-- [ ] Maren Thell is at `wailing_market` 06:00-20:00 and `maren_house` otherwise; overnight-range NPCs resolve correctly
-- [ ] `time_night` condition overlay applies/removes `description_override`, `npcs_remove`, `danger_level` exactly per the location schema
-- [ ] Redis keys refresh within TTL; PostgreSQL `npc_state` writes occur only on location change
-- [ ] `time_period_changed` events reach the event bus once per boundary (no per-minute spam)
-- [ ] Per-minute pass completes well under one second at MVP content scale (~20 locations, ~25 NPCs) with headroom measured
+- Presence readers evaluate authored NPC schedules. Shops follow the availability of their merchants.
+- The DM scene projects night description, atmosphere, ambience and danger from the authored location. Snapshots supply the projected presentation.
+- Live sessions deliver `time_of_day_changed` at boundaries and repair stale scene deliveries.
 
-**Key references:** *World Data & Simulation — Layer 1 (L635-644)*; location/NPC schemas (L29-160); Redis cache table (L858-872).
+**Acceptance criteria**
+
+- [x] Given a fixed game time, NPC locations and location states are identical across runs (determinism)
+- [x] Guildmaster Torin is at `accord_guild_hall` 07:00–22:00 and `torin_quarters` otherwise. Overnight-range NPCs resolve correctly.
+- [x] The `time_night` condition applies and removes the night description, atmosphere and danger overlay according to the location schema.
+- [x] Positions and overlays are computed from the clock when read. Nothing writes them to Valkey or `npc_state`.
+- [x] Each live session announces a period change once per boundary (`test_session_clock.py`).
+- [x] A presence read issues the same number of queries as before and its time is recorded at shipped scale.
+
+[World Data & Simulation — Layer 1](../world_data_simulation.md#simulation-layer-1-time-driven-computed-on-read) and [Decision 136](../game_mechanics/game_mechanics_decisions.md#time-driven-scene-and-presence-decision-136) describe the read-time rules.
 
 ---
 
@@ -131,7 +129,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 
 **Goal:** The 10-minute tick that evolves slow world variables and runs the economy. This milestone is the phase's first player-visible payoff and the draft milestone's "first slice" target: nodes respawn, merchants restock, prices move, corruption creeps.
 
-**Inputs:** M11.2, M11.3 (dawn edge); M16 pure respawn resolver; Phase 9 M9.6/M9.7 specs; D-B, D-D resolved.
+**Inputs:** M11.2; M16 pure respawn resolver; Phase 9 M9.6/M9.7 specs; D-B, D-D resolved.
 
 **Deliverables:**
 - **Corruption drift:** the spec formula verbatim (`base_drift − god_suppression + hollow_pressure + event_modifier`, clamped 0-10) per region; god influence terms default to zero and read from `god_agent_state` once M11.6 creates and populates that runtime table

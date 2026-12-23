@@ -7,7 +7,7 @@ from random import Random
 import pytest
 from acceptance.merchant_harness import (
     PIP,
-    SUPPLY_HOUSE,
+    SUPPLY_LANE,
     SWORD,
     SaleSession,
     catalog_override,
@@ -56,7 +56,7 @@ async def test_confirmed_consignment(
 ) -> None:
     monkeypatch.setattr(consignment, "roll", partial(dice.roll, rng=Random(seed)))
     async with (
-        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=quantity) as sale,
+        merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=quantity) as sale,
         catalog_override(SWORD, value_base=90),
     ):
         await fund_merchant(PIP, cash)
@@ -92,7 +92,7 @@ async def test_wait_for_sale_dawn_and_collect_exactly_once(
     day = 8
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
     monkeypatch.setattr(consignment, "roll", partial(dice.roll, rng=Random(seed)))
-    async with merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1, guest=True) as sale:
+    async with merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=1, guest=True) as sale:
         pool = await db.get_pool()
         await seed_gold(pool, sale.player_id, 7.6)
         await fund_merchant(PIP, 13, current_inventory={"healers_kit": 2})
@@ -150,8 +150,8 @@ async def test_expiry_restores_inventory_once(
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
     monkeypatch.setattr(consignment, "roll", partial(dice.roll, rng=Random(2)))
     async with (
-        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=2) as owner,
-        merchant_session(npc=PIP, location=SUPPLY_HOUSE, own_merchant=False, held=1) as visitor,
+        merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=2) as owner,
+        merchant_session(npc=PIP, location=SUPPLY_LANE, own_merchant=False, held=1) as visitor,
         AsyncExitStack() as reconnect,
     ):
         await fund_merchant(PIP, 13, current_inventory={"healers_kit": 2})
@@ -209,7 +209,7 @@ async def test_expiry_restores_inventory_once(
         assert snapshot == (after_player, after_inventory)
         assert receipt_data(await visitor.ledger(PIP)) == {"npc_id": PIP, "entries": []}
         if offline:
-            owner = SaleSession(owner.player_id, owner.primary_id, SUPPLY_HOUSE)
+            owner = SaleSession(owner.player_id, owner.primary_id, SUPPLY_LANE)
             await reconnect.enter_async_context(owner.session)
             await owner.session.start(MerchantAgent())
         if read == "ledger":
@@ -227,7 +227,7 @@ async def test_collection_reports_other_goods_returned_unsold(
 ) -> None:
     day = db_mutations_merchant.aethos_today()
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
-    async with merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=2) as sale:
+    async with merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=2) as sale:
         expired = await consign(sale)
         day = expired["sale_day"]
         ready = await consign(sale)
@@ -245,8 +245,8 @@ async def test_pending_ledger_survives_sales_and_only_owner_can_collect(
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
     monkeypatch.setattr(consignment, "roll", partial(dice.roll, rng=Random(0)))
     async with (
-        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1) as first,
-        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", own_merchant=False, held=1) as second,
+        merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=1) as first,
+        merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", own_merchant=False, held=1) as second,
     ):
         await fund_merchant(PIP, 13)
         entry = await consign(first)
@@ -279,8 +279,8 @@ async def test_queued_collection_and_foreign_ledger_share_seventh_dawn(
     day = db_mutations_merchant.aethos_today()
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
     async with (
-        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1) as owner,
-        merchant_session(npc=PIP, location=SUPPLY_HOUSE, own_merchant=False, held=0) as visitor,
+        merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=1) as owner,
+        merchant_session(npc=PIP, location=SUPPLY_LANE, own_merchant=False, held=0) as visitor,
     ):
         await fund_merchant(PIP, 13)
         entry = await consign(owner)

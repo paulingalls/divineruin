@@ -6,6 +6,7 @@ import pytest
 from pack_files import pack_file
 
 from errand_risk import ERRAND_RISK_TABLE, numeric_to_danger
+from tool_support import condition_danger
 
 pytestmark = pytest.mark.pack_acceptance  # Divine Ruin's authored errand templates and Greyvale gap.
 
@@ -27,8 +28,7 @@ def test_condition_danger_overrides_only_widen_the_known_greyvale_gap() -> None:
     for location in json.loads(pack_file("locations.json").read_text()):
         top_level = location.get("danger_level", 0)
         for condition in location.get("conditions", {}).values():
-            effective = condition.get("danger_level", top_level + condition.get("danger_level_add", 0))
-            effective = min(3, max(0, effective))
+            effective = condition_danger(location, condition)
             if any(effective in blocked and top_level not in blocked for blocked in blocked_levels):
                 gaps.add(location["id"])
     # Dispatch uses static danger. Greyvale's corruption-dependent increase is an accepted gap.

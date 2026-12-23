@@ -1,6 +1,7 @@
 import re
 
 import pytest
+from _prompt_render_fixtures import text_instructions
 from acceptance._livekit_client import CleanupStack
 from acceptance.first_episode_harness import _delete_saved_player, episode, prepare_persisted_player, until
 from acceptance.mawling_harness import MawlingHarness
@@ -33,6 +34,7 @@ def presentation(location: dict, period: str) -> tuple[str, str, str]:
 
 
 def assert_snapshot(packet: dict, location: dict, period: str) -> None:
+    assert "conditions" not in packet["location"]
     assert packet["world_state"]["time"] == period
     assert tuple(
         packet["location"][field] for field in ("description", "atmosphere", "ambient_sounds")
@@ -116,20 +118,23 @@ async def test_first_greeting_leaves_time_to_the_scene(livekit_server, reset_db_
         assert scene["location"]["description"] == location["description"]
 
 
-async def test_arrival_keeps_first_period_across_nightfall(reset_db_pool, monkeypatch):
+@pytest.mark.parametrize("destination", [DOCK, "accord_forge"])
+async def test_arrival_keeps_first_period_across_nightfall(reset_db_pool, monkeypatch, destination):
     walk = MawlingHarness()
     try:
         await walk.prepare(location=MARKET, tools=[wrap_tool(move_player)])
-        location = await db_content_queries.get_location(DOCK)
+        location = await db_content_queries.get_location(destination)
         assert location is not None
         dusk = dial_instant(17, minute=59)
         night = dial_instant(18)
         instants = iter((dusk,))
         monkeypatch.setattr(aethos_clock, "now", lambda: next(instants, night))
 
-        scene = await walk.command("move_player", {"destination_id": DOCK})
+        scene = await walk.command("move_player", {"destination_id": destination})
         assert scene["location"]["description"] == location["description"]
         assert scene["location"]["atmosphere"] == location["atmosphere"]
+        if destination == "accord_forge":
+            assert "mentor_keldaran_forgemaster" in {npc["id"] for npc in scene["npcs"]}
         assert walk.sd.room is not None
         (packet,) = (event for event in published_payloads(walk.sd.room) if event["type"] == E.LOCATION_CHANGED)
         assert (packet["time_of_day"], packet["atmosphere"], packet["ambient_sounds"]) == (
@@ -193,8 +198,22 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
         await until(lambda: run.packets(E.SESSION_INIT))
         assert run.packets(E.SESSION_INIT)[-1]["world_state"]["time"] == "dusk"
         room = sd.room
-        assert room is not None and sd.background is not None
+        background = sd.background
+        assert room is not None and background is not None
         event_type = "time_of_day_changed"
+
+        market = await db_content_queries.get_location(MARKET)
+        assert market is not None
+
+        async def assert_scene(period: str, danger: str) -> None:
+            await background.refresh_companion_context()
+            description, atmosphere, ambience = presentation(market, period)
+            prompt = text_instructions(run.session.current_agent)
+            assert f"CURRENT SCENE — {market['name']} ({period})\n{description}\nAtmosphere: {atmosphere}" in prompt
+            assert f"SCENE — {period} | ambient: {ambience} | danger: {danger}" in prompt.splitlines()
+
+        if scenario == "ordinary":
+            await assert_scene("dusk", "moderate")
 
         if scenario != "first_pass":
             await maintenance()
@@ -211,7 +230,7 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
             assert snapshot["location"]["id"] == guest_location
             assert snapshot["world_state"]["time"] == "dusk"
         if scenario == "paused":
-            sd.background.pause()
+            background.pause()
         if scenario == "combat":
             receipt = await run.turn("enter_mode", mode="combat", encounter_id="fragment_shadeling")
             assert not receipt.is_error, receipt.output
@@ -228,7 +247,7 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
         start.set()
         if scenario == "retry":
             get_location = db_content_queries.get_location
-            maintenance_task = sd.background._task
+            maintenance_task = background._task
 
             async def fail_location(*args, **kwargs):
                 if asyncio.current_task() is maintenance_task:
@@ -296,6 +315,25 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
         assert run.packets(event_type) == expected_packets
         if scenario == "ordinary":
             assert len(run.speeches) == speech_count
+            await assert_scene("night", "safe")
+            await assert_scene("night", "safe")
+            set_aethos_clock(dial_instant(29, minute=59, day=101))
+            await maintenance()
+            await assert_scene("night", "safe")
+            assert run.packets(event_type) == expected_packets
+
+            set_aethos_clock(dial_instant(6, day=102))
+            await maintenance()
+            await until(lambda: len(run.packets(event_type)) > len(expected_packets))
+            await assert_scene("dawn", "moderate")
+            dawn = {
+                **expected,
+                "time_of_day": "dawn",
+                "atmosphere": market["atmosphere"],
+                "ambient_sounds": market["ambient_sounds"],
+            }
+            await maintenance()
+            assert run.packets(event_type) == [*expected_packets, dawn]
 
         if stale_arrival is not None:
             for old_scene in (stale_arrival, run.packets(E.SESSION_INIT)[0]):
