@@ -44,7 +44,7 @@ class TestCheckSocialHappyPath:
         hostile = json.loads(
             await _check_social_impl(
                 _ctx_with_bus(),
-                "thug",
+                "merchant_1",
                 "intimidation",
                 "moderate",
                 queries=queries,
