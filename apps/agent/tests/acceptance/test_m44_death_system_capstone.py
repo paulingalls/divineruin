@@ -228,6 +228,7 @@ async def test_defeat_applies_tiered_cost_and_revives_at_anchor(
 ) -> None:
     pool = await db.get_pool()
     player_id = "cap_m44_a"
+    # The next death is the second, which incurs the moderate cost.
     await seed_player(pool, player_id, location_id=death_site, death_history={"count": 1, "costs": []})
     ctx = make_context(player_id, location_id=death_site, room=make_mock_room())
 
