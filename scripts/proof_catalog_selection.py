@@ -83,15 +83,7 @@ def content_readers(inventory, families, content):
         filename = Path(source).name
         roots = CONTENT_LOADERS[filename].copy()
         if filename in seed_tables():
-            roots.update(
-                (
-                    "scripts/content_world_rows.py",
-                    "scripts/seed_content.py",
-                    "scripts/seed_policy.py",
-                    "scripts/content_holdings.py",
-                    "scripts/content_removal.py",
-                )
-            )
+            roots.update(path for path in SHARED_INPUTS if path.endswith(".py"))
         if Path(source).name in SERVER_CATALOGS:
             roots |= {"apps/agent/tests/acceptance/_server.py"}
         if any(not Path(p).is_file() for p in roots):
