@@ -26,6 +26,11 @@
       "run": "ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= bash scripts/deploy-smoke.sh migrate",
       "sets": ["super"],
       "inputs": ["**"],
+      "keyed": [
+        "games/divineruin/content/{audio_manifest,location_art}.json",
+        "apps/mobile/assets/sounds/**",
+        "apps/mobile/assets/images/locations/**"
+      ],
       "needs": ["deploy-smoke-checkout"],
       "links": ["node_modules"],
       "artifacts": ["flake-artifacts/dr-smoke-*/smoke.log"]
