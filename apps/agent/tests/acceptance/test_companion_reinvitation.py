@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from _prompt_render_fixtures import text_instructions
 from acceptance._idle_chatter import player_id_for_companion_chatter
 from acceptance._livekit_client import create_microphone_track, unpublish_audio
 from acceptance._server import mint_server_jwt, start_server
@@ -210,9 +211,11 @@ async def seek_at_hall(run, companion_id, set_aethos_clock):
     player = await db_queries.get_player(run.player_id)
     assert player is not None and player["location_id"] == "torin_quarters"
     assert quarters["companion_reinvitation"]["action"] == seek
-    assert quarters["companion_reinvitation"]["lead"] == LEAD and LEAD in latest_prompt(run)
+    assert quarters["companion_reinvitation"]["lead"] == LEAD
+    await until(lambda: LEAD in text_instructions(run.session.current_agent))
     torin = await run.command("query_info", {"kind": "npc", "target_id": "guildmaster_torin"})
     assert torin["reinvitation_action"] == seek and LEAD in torin["knowledge"]
+    assert LEAD in latest_prompt(run)
 
     invite = selection(companion_id, "invite")
     await refused(run, invite, "not present", companion_id)

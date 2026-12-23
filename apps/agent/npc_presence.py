@@ -34,12 +34,10 @@ class PresenceHold(NamedTuple):
     room: str
     witness: str | None
 
-    def trade_room_for(self, npc_id: str) -> str | None:
+    def keeps_npc(self, npc_id: str, *, traveling: bool) -> bool:
         from merchant_tools import in_entry_trade_roster
 
-        if in_entry_trade_roster(self.agent, self.room, npc_id):
-            return self.room
-        return None
+        return self.witness == npc_id or (not traveling and in_entry_trade_roster(self.agent, self.room, npc_id))
 
 
 async def session_hold(session: "SessionData", agent: object) -> PresenceHold:
@@ -55,10 +53,26 @@ async def session_hold(session: "SessionData", agent: object) -> PresenceHold:
 def npc_whereabouts(
     npc_id: str, npc: dict, requested_room: str | None, instant: datetime, hold: PresenceHold | None = None
 ) -> Whereabouts:
-    if hold is not None and hold.witness == npc_id:
-        return Whereabouts(hold.room, None)
+    return npc_presence_facts(npc_id, npc, requested_room, instant, hold)[1]
 
+
+def npc_presence_facts(
+    npc_id: str, npc: dict, requested_room: str | None, instant: datetime, hold: PresenceHold | None
+) -> tuple[Whereabouts, Whereabouts]:
     itinerary = traveling_merchant.parse_itinerary(npc_id, npc)
+    scheduled = _scheduled_whereabouts(npc_id, npc, requested_room, instant, itinerary)
+    if hold is not None and hold.keeps_npc(npc_id, traveling=itinerary is not None):
+        return scheduled, Whereabouts(hold.room, None)
+    return scheduled, scheduled
+
+
+def _scheduled_whereabouts(
+    npc_id: str,
+    npc: dict,
+    requested_room: str | None,
+    instant: datetime,
+    itinerary: traveling_merchant.Itinerary | None,
+) -> Whereabouts:
     if itinerary is not None:
         slot = traveling_merchant.opening(npc_id, itinerary, instant)
         if traveling_merchant.is_present(itinerary, slot, itinerary.location_id, instant):
@@ -66,9 +80,6 @@ def npc_whereabouts(
         return Whereabouts(None, slot.opens_at if requested_room == itinerary.location_id else None)
 
     current, returns = schedule_whereabouts(npc["schedule"], instant, requested_room)
-    held = hold.trade_room_for(npc_id) if hold is not None else None
-    if held is not None:
-        return Whereabouts(held, None)
     return Whereabouts(current, returns)
 
 

@@ -180,17 +180,15 @@ def lost_scout_report_lines(npc_id: str, npc: dict) -> dict[str, str]:
 
 
 async def npc_facts(
-    session: SessionData, npc_id: str, npc: dict, narration: dict, *, queries: ModuleType, present: list[dict] | None
+    session: SessionData, npc_id: str, npc: dict, narration: dict, *, queries: ModuleType, here: bool
 ) -> None:
     if npc_id != TORIN:
         return
     record = read(await queries.get_player(session.primary_player_id))
     if reported := record["reported"]:
         narration["knowledge"].append(lost_scout_report_lines(TORIN, npc)[reported])
-    if record["outcome"]:
-        local: list[dict] = await queries.get_npcs_at_location(session.location_id) if present is None else present
-        if any(row["id"] == TORIN for row in local):
-            narration["report_action"] = {"choice_id": CHOICE, "option": "report"}
+    if here and record["outcome"]:
+        narration["report_action"] = {"choice_id": CHOICE, "option": "report"}
 
 
 async def choose(
