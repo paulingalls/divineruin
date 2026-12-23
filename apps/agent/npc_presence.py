@@ -34,10 +34,10 @@ class PresenceHold(NamedTuple):
     room: str
     witness: str | None
 
-    def trade_room_for(self, npc_id: str, npc: dict) -> str | None:
+    def trade_room_for(self, npc_id: str) -> str | None:
         from merchant_tools import in_entry_trade_roster
 
-        if npc.get("inventory_pool") is not None and in_entry_trade_roster(self.agent, self.room, npc_id):
+        if in_entry_trade_roster(self.agent, self.room, npc_id):
             return self.room
         return None
 
@@ -66,7 +66,7 @@ def npc_whereabouts(
         return Whereabouts(None, slot.opens_at if requested_room == itinerary.location_id else None)
 
     current, returns = schedule_whereabouts(npc["schedule"], instant, requested_room)
-    held = hold.trade_room_for(npc_id, npc) if hold is not None else None
+    held = hold.trade_room_for(npc_id) if hold is not None else None
     if held is not None:
         return Whereabouts(held, None)
     return Whereabouts(current, returns)

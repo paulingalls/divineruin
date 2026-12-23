@@ -260,6 +260,8 @@ async def test_trade_keeps_entry_merchants_until_exit(reset_db_pool, set_aethos_
                 line for line in text_instructions(walk.session.current_agent).splitlines() if "Away:" in line
             )
             assert npc not in holding and "fixture_guide" in holding and QUAY in holding
+            guide = await walk.command("purchase_item", {**request, "npc_id": "fixture_guide"}, error=True)
+            assert "fixture_guide isn't here to trade" in guide
 
             bought = await walk.command("purchase_item", {**request, "offer_id": quote["offer_id"]})
             assert bought["status"] == "purchased"

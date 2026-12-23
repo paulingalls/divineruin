@@ -377,7 +377,9 @@ async def _enter_trade_impl(context: RunContext[SessionData]) -> tuple[Agent, st
             break
 
     merchant = MerchantAgent(
-        chat_ctx=chat, entry_location_id=location_id, entry_npc_ids=frozenset(npc["id"] for npc in npcs)
+        chat_ctx=chat,
+        entry_location_id=location_id,
+        entry_npc_ids=frozenset(npc["id"] for npc in present if npc.get("inventory_pool") is not None),
     )
     session.pre_trade_agent_type = region
     return merchant, json.dumps({"status": "entered_trade", "location_id": location_id, "present_npcs": npcs})
