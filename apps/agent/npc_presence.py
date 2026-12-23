@@ -68,7 +68,7 @@ def npc_whereabouts(
     current, returns = schedule_whereabouts(npc["schedule"], instant, requested_room)
     held = hold.trade_room_for(npc_id, npc) if hold is not None else None
     if held is not None:
-        return Whereabouts(held, None if requested_room == held else returns)
+        return Whereabouts(held, None)
     return Whereabouts(current, returns)
 
 
@@ -115,7 +115,6 @@ def whereabouts_text(fact: dict) -> str:
 async def quest_npc_locations(
     quests: list[dict],
     instant: datetime,
-    hold: PresenceHold | None = None,
     known: dict[str, str | None] | None = None,
 ) -> dict[str, str | None]:
     import db_content_queries
@@ -131,7 +130,7 @@ async def quest_npc_locations(
     for npc_id, row in zip(missing, rows, strict=True):
         if row is None:
             raise ValueError(f"Quest target references missing NPC {npc_id!r}")
-        result[npc_id] = npc_whereabouts(npc_id, row, None, instant, hold).current_room
+        result[npc_id] = npc_whereabouts(npc_id, row, None, instant).current_room
     return result
 
 
@@ -186,10 +185,10 @@ async def describe_absences(presence: NPCPresence, instant: datetime, *, content
 
 async def warm_npc_presence(
     session: "SessionData", agent: object, instant: datetime, *, queries
-) -> tuple[NPCPresence, PresenceHold, list[dict]]:
+) -> tuple[NPCPresence, list[dict]]:
     hold = await session_hold(session, agent)
     presence = await queries.get_npc_presence(session.location_id, instant=instant, hold=hold)
-    return presence, hold, await describe_absences(presence, instant)
+    return presence, await describe_absences(presence, instant)
 
 
 def warm_present_npcs(presence: NPCPresence, player: dict | None, session: "SessionData") -> list[dict]:

@@ -366,7 +366,7 @@ class BackgroundProcess:
             (
                 quests,
                 location,
-                (presence, hold, away),
+                (presence, away),
                 training,
                 scene_contexts,
                 (decisions, resolved),
@@ -396,7 +396,7 @@ class BackgroundProcess:
             self._sd.cached_location_name = (location or {}).get("name", self._sd.location_id)
             npcs_raw = warm_present_npcs(presence, primary_player, self._sd)
             npc_locations = await quest_npc_locations(
-                quests, instant, hold, {npc_id: fact.current_room for npc_id, fact in presence.facts.items()}
+                quests, instant, {npc_id: fact.current_room for npc_id, fact in presence.facts.items()}
             )
             present = self._sd.present_member_ids
             hallucinations = await self._hallucinations.for_present_players(players, present, self._sd.location_id)
