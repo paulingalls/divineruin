@@ -313,5 +313,14 @@ async def test_retired_feature_is_refused_during_the_same_cart_visit(
             assert (refusal["status"], refusal["reason"]) == ("refused", "retired_item")
             state = await merchant_state(TRAVELER)
             assert state["current_inventory"][STAR_CHART] == 1
+
+        path = pack / "items.json"
+        path.write_text(json.dumps([row for row in json.loads(path.read_text()) if row["id"] != STAR_CHART]))
+        await seed_content.main()
+        await db.close_all()
+        await capture()
+        async with merchant_session(location=TOWN, npc=TRAVELER, gold=100, held=0, own_merchant=False) as fresh:
+            assert result(await fresh.browse(TRAVELER))["feature_item"]["item_id"] != STAR_CHART
+            assert STAR_CHART not in (await merchant_state(TRAVELER))["current_inventory"]
     finally:
         await db.close_all()

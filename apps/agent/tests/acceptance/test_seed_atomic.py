@@ -485,5 +485,5 @@ except asyncpg.UndefinedTableError as error:
         assert saved is not None and json.loads(saved) == item
     else:
         assert result.returncode != 0
-        assert '42P01: relation "seed_policy_probe" does not exist' in result.stderr, result.stdout + result.stderr
+        assert f'42P01: relation "public.{name}" does not exist' in result.stderr, result.stdout + result.stderr
         assert asyncio.run(rows(fresh_migrated_db)) == before

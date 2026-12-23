@@ -17,16 +17,9 @@ PK_COLUMN = {
 
 MUTABLE_SEED_TABLES = frozenset({"players", "npc_state", "player_map_progress"})
 
-OBSOLETE_SEED_IDS = {"inventory_pools": ("market_general", "grimjaw_weapons", "millhaven_supplies")}
-REPLACE_SEED_TABLES = frozenset({"action_sounds", "combat_sounds", "regions", "cultures", "voice_registry"})
-
 
 def catalog_is_skipped(table: str, *, catalog_only: bool = False) -> bool:
     return table == "players" or (catalog_only and table in MUTABLE_SEED_TABLES)
-
-
-def catalog_replaces(table: str, *, authored: bool) -> bool:
-    return authored and table in REPLACE_SEED_TABLES
 
 
 def catalog_insert_only(table: str, production: bool) -> bool:

@@ -78,7 +78,7 @@ The agent validates voice/session dependencies eagerly; production agent and wor
 
   The command refuses when the migrate image is missing or its engine version differs from a running service. It mounts the artifact read-only and runs the planner or seed without building images or restarting services.
 
-  The planner takes one read-only snapshot. A retirement marked `delete` is part of the proposed seed. `absent, kept` means the row remains in the world. A cascade line counts the player rows PostgreSQL would remove if the entity were deleted. The seed separately prunes merchant shelves and stamps player projections.
+  The planner takes one read-only snapshot. `retired` marks a row that stays in the release with retirement rules. `removed` marks an eligible omission, and `refused` marks an omission blocked by retirement status, live DM sessions, player holdings or a foreign-key cascade. A cascade line counts the player rows PostgreSQL would remove if the entity were deleted. The seed separately prunes merchant shelves and stamps player projections.
 
   A complete report exits zero. Read the refusals before applying. The report includes refusals for blocked quest edits, calendar changes, fixture player ids and projected catalog validation errors. The quest section counts how many players will play or skip stages that now lie behind them. A refusal makes the printed changes conditional because the production seed would write nothing. Invalid artifacts, missing release records schema and failed reads exit nonzero.
 

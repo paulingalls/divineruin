@@ -51,12 +51,11 @@ async def _drifted_tables(conn: asyncpg.Connection, catalogs: dict[str, str]) ->
                     LEFT JOIN {table} AS stored ON stored.{pk_column} = authored.entry->>'id'
                     WHERE (stored.data - $2::text[]) IS DISTINCT FROM ((authored.entry->'data') - $2::text[])
                 ) OR (
-                    $3::boolean AND (SELECT count(*) FROM {table}) <> jsonb_array_length($1::jsonb)
+                    (SELECT count(*) FROM {table}) <> jsonb_array_length($1::jsonb)
                 )
                 """,
                 source,
                 state_keys,
-                table in seed_policy.REPLACE_SEED_TABLES,
             )
         except asyncpg.PostgresError as error:
             raise RuntimeError(f"Could not compare seeded catalog table {table}: {error}") from error
@@ -74,7 +73,8 @@ async def refresh_seeded_catalog(database_url: str) -> None:
             return
         names = ", ".join(drifted)
         print(f"Seed catalog drift: {names}")
-        async with conn.transaction():
+        async with conn.transaction(isolation="read_committed"):
+            await conn.execute("SELECT public.content_release_gate(true)")
             try:
                 with redirect_stdout(io.StringIO()):
                     await seed_content.seed(conn, catalog_only=True)

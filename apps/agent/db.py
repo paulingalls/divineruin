@@ -18,7 +18,7 @@ from asset_utils import slug_asset_url
 from companion_profiles import get_companion_profile
 from companion_refusal import assigned_companion_id
 from db_transactions import write_transaction
-from release_pin import ReleasePin, take_snapshot
+from release_pin import DM_RELEASE_LEASE, ReleasePin, take_snapshot
 
 logger = logging.getLogger("divineruin.db")
 
@@ -136,10 +136,15 @@ async def _admit_content_handle(
     *,
     expected: int | None = None,
     require_lease: bool = False,
+    application_name: str = "",
     on_failure: Callable[[str], None] | None = None,
 ) -> ContentHandle | None:
     database_url = _database_url()
-    connect = partial(_connect_with_retry, database_url, server_settings={"search_path": "public"})
+    connect = partial(
+        _connect_with_retry,
+        database_url,
+        server_settings={"search_path": "public", "application_name": application_name},
+    )
     conn = await connect()
     retained = False
     try:
@@ -170,7 +175,7 @@ async def pin_content_release(on_failure: Callable[[str], None] | None = None) -
         if _content_handle is not None:
             _content_handle.check()
             return _content_handle.release_id
-        handle = await _admit_content_handle(on_failure=on_failure)
+        handle = await _admit_content_handle(application_name=DM_RELEASE_LEASE, on_failure=on_failure)
         if handle is None:
             return None
         if _pool is not None:

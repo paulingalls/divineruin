@@ -64,8 +64,14 @@ async def get_active_player_quests(
 async def get_player_quest_decisions(player_id: str) -> dict[str, dict[str, str]]:
     pool = await db.get_pool()
     rows = await pool.fetch(
-        "SELECT quest_id, data->'decisions' AS decisions FROM player_quests "
-        "WHERE player_id=$1 AND data ? 'decisions' ORDER BY quest_id",
+        """
+        SELECT pq.quest_id, pq.data->'decisions' AS decisions FROM player_quests AS pq
+        WHERE pq.player_id = $1 AND pq.data ? 'decisions'
+          AND (pq.data->>'status' IS DISTINCT FROM 'completed' OR EXISTS (
+              SELECT FROM quests AS q WHERE q.id = pq.quest_id
+          ))
+        ORDER BY pq.quest_id
+        """,
         player_id,
     )
     return {row["quest_id"]: json.loads(row["decisions"]) for row in rows}

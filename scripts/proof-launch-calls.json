@@ -18,6 +18,14 @@
       "bindings": ["ROOT = Path(__file__).resolve().parents[3]"]
     }
   ],
+  "apps/agent/tests/acceptance/content_plan_state.py": [
+    {
+      "call": "subprocess.run([sys.executable, 'scripts/content_release.py', 'plan', str(release_path)], cwd=ROOT, capture_output=True, text=True)",
+      "roots": ["scripts/content_release.py"],
+      "reason": "Content release plan CLI import closure.",
+      "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
+    }
+  ],
   "apps/agent/tests/acceptance/test_greyvale_arc_walk.py": [
     {
       "call": "asyncio.create_subprocess_exec('bun', 'test', './src/__tests__/use-game-events.panel.test.ts', '--test-name-pattern', 'seeded map packets', cwd=MOBILE, env={**os.environ, 'DATA_CHANNEL_MAP_PACKETS': json.dumps([initial, arrived, quest_update])}, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",
@@ -109,14 +117,6 @@
         "_REPO_ROOT = Path(__file__).parents[4]",
         "_SERVER_DIR = _REPO_ROOT / 'apps' / 'server'"
       ]
-    }
-  ],
-  "apps/agent/tests/acceptance/test_content_plan.py": [
-    {
-      "call": "subprocess.run([sys.executable, 'scripts/content_release.py', 'plan', str(release_path)], cwd=ROOT, capture_output=True, text=True)",
-      "roots": ["scripts/content_release.py"],
-      "reason": "Content release plan CLI import closure.",
-      "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
     }
   ],
   "apps/agent/tests/acceptance/test_content_release.py": [

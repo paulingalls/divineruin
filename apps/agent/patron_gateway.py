@@ -29,9 +29,7 @@ async def destinations(player_id: str, origin_id: str) -> list[dict[str, str]]:
     choices = []
     for location_id in sorted(await _visited(player_id) - {origin_id}):
         location = await db_content_queries.get_location(location_id)
-        if location is None:
-            raise ToolError(f"Visited location '{location_id}' no longer exists.")
-        if is_retired(location):
+        if location is None or is_retired(location):
             continue
         choices.append({"id": location_id, "name": location["name"]})
     return choices
