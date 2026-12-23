@@ -15,6 +15,7 @@ import db_queries
 import equipment_tools
 import event_types as E
 from asset_utils import compute_item_image_url
+from content_retirement import is_retired
 from db_errors import db_tool
 from game_events import publish_game_event
 from inventory_refresh import publish_inventory
@@ -107,6 +108,8 @@ async def _transact_impl(
 async def _gain(session, player_id, item_id, delta, source, item, *, db_mod, mutations, queries) -> str:
     if item is None:
         raise ToolError(f"Item '{item_id}' not found.")
+    if is_retired(item):
+        raise ToolError(f"Item '{item_id}' is retired and cannot be acquired.")
     item_name = item.get("name", item_id)
 
     async with db_mod.transaction() as conn:

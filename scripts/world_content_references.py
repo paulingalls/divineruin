@@ -11,6 +11,8 @@ from traveling_merchant import EXOTIC_POOL, itinerary_from_validated_npc
 from voices import admit_voices
 from world_schema import ContentSchemaError
 
+RETIRABLE_CATALOGS = frozenset({"items", "spells", "recipes", "quests", "npcs", "locations"})
+
 
 def admit_reference(
     indexes: dict,
@@ -28,12 +30,16 @@ def admit_reference(
     if value not in index:
         report(kind, entity, field, f"unknown {label} {value!r}")
         return False
-    source = (indexes[kind] or {}).get(entity, {})
-    if is_retired(index[value]) and (
-        not is_retired(source)
-        or field == "retired.successor"
-        or (kind == "quests" and not (target == "items" and label == "reward item"))
-        or (kind == "spells" and field == "creates_item.item_id")
+    source_retired = kind in RETIRABLE_CATALOGS and is_retired((indexes[kind] or {}).get(entity, {}))
+    if (
+        target in RETIRABLE_CATALOGS
+        and is_retired(index[value])
+        and (
+            not source_retired
+            or field == "retired.successor"
+            or (kind == "quests" and not (target == "items" and label == "reward item"))
+            or (kind == "spells" and field == "creates_item.item_id")
+        )
     ):
         report(kind, entity, field, f"retired {label} {value!r}")
         return False

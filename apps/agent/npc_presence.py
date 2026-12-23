@@ -9,6 +9,7 @@ import traveling_merchant
 from companion_profiles import get_companion_profile
 from companion_prompts import companion_voice_direction
 from companion_refusal import can_seek_companion, get_companion_refusal, refused_companion_present, reinvitation_action
+from content_retirement import is_retired
 
 HARD_REFUSAL_LEAD = "companion_hard_refusal"
 
@@ -29,6 +30,8 @@ async def npcs_at_location(location_id: str, conn: asyncpg.Connection | asyncpg.
     for row in rows:
         npc_id = row["id"]
         npc = json.loads(row["data"])
+        if is_retired(npc):
+            continue
         itinerary = traveling_merchant.parse_itinerary(npc_id, npc)
         if itinerary is not None:
             slot = traveling_merchant.opening(npc_id, itinerary, instant)

@@ -270,3 +270,48 @@ def test_production_reseed_upgrades_flat_inventory_pools(fresh_migrated_db, monk
     assert {row["id"]: row["data"]["inventory_pool"] for row in after["role_archetypes"]} == expected["role_bindings"]
     asyncio.run(seed_content.main())
     assert asyncio.run(rows(fresh_migrated_db)) == after
+
+
+async def test_retired_feature_is_refused_during_the_same_cart_visit(
+    fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, set_aethos_clock
+) -> None:
+    from acceptance.release_snapshot_fixtures import replace_row
+
+    from session_versions import capture
+
+    pack = scratch_pack(tmp_path, monkeypatch)
+    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
+    production_mode(monkeypatch)
+    set_aethos_clock(aethos_dawn(329))
+    await seed_content.main()
+    first = (await capture()).content_release_id
+    try:
+        async with merchant_session(location=TOWN, npc=TRAVELER, gold=100, held=0, own_merchant=False) as trade:
+            feature = result(await trade.browse(TRAVELER))["feature_item"]
+            assert feature["item_id"] == STAR_CHART
+            quote = result(await trade.purchase(STAR_CHART, TRAVELER, 1))
+
+            path = pack / "npcs.json"
+            rows = json.loads(path.read_text())
+            rotation = next(row for row in rows if row["id"] == TRAVELER)["itinerary"]["feature_rotation"]
+            rotation[:] = [entry for entry in rotation if entry["item_id"] != STAR_CHART]
+            path.write_text(json.dumps(rows))
+            path = pack / "inventory_pools.json"
+            pools = json.loads(path.read_text())
+            for pool in pools:
+                pool["tier_3_items"] = [entry for entry in pool["tier_3_items"] if entry["item_id"] != STAR_CHART]
+            path.write_text(json.dumps(pools))
+            replace_row(pack, "items", STAR_CHART, retired={})
+            await seed_content.main()
+            assert result(await trade.browse(TRAVELER))["feature_item"] == feature
+
+        await db.close_all()
+        assert (await capture()).content_release_id != first
+        async with merchant_session(location=TOWN, npc=TRAVELER, gold=100, held=0, own_merchant=False) as newcomer:
+            assert "feature_item" not in result(await newcomer.browse(TRAVELER))
+            refusal = result(await newcomer.purchase(STAR_CHART, TRAVELER, 1, quote["offer_id"]))
+            assert (refusal["status"], refusal["reason"]) == ("refused", "retired_item")
+            state = await merchant_state(TRAVELER)
+            assert state["current_inventory"][STAR_CHART] == 1
+    finally:
+        await db.close_all()

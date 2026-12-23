@@ -198,6 +198,17 @@ async def list_learning_progress(
     ]
 
 
+async def unfinished_study_ids(player_id: str) -> set[str]:
+    pool = await db.get_pool()
+    rows = await pool.fetch(
+        """
+        SELECT spell_id FROM public.unfinished_spell_studies($1)
+        """,
+        player_id,
+    )
+    return {row["spell_id"] for row in rows}
+
+
 async def delete_learning_progress(
     player_id: str,
     spell_id: str,

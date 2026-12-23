@@ -56,6 +56,7 @@ export async function parseSpellRow(id: string, raw: unknown): Promise<Spell> {
   } = data;
   return {
     id,
+    ...(data.retired === undefined ? {} : { retired: data.retired }),
     name,
     source,
     spell_tier,

@@ -31,6 +31,7 @@ export async function parseRecipeRow(id: string, raw: unknown): Promise<Recipe> 
   const data = await validateContentRow<Recipe>("recipes", "recipes.json", id, raw);
   return {
     id,
+    ...(data.retired === undefined ? {} : { retired: data.retired }),
     name: data.name,
     category: data.category,
     tier: data.tier,

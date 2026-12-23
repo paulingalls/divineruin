@@ -11,6 +11,7 @@ export interface MaterialReq {
 }
 
 export interface Recipe {
+  retired?: Record<string, never>;
   id: string;
   name: string;
   category: "weapon" | "armor" | "consumable" | "tool" | "enchantment" | "ammunition";

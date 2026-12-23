@@ -9,6 +9,8 @@ from pathlib import Path
 import asyncpg
 from pack_files import pack_file
 
+from gathering_state_fields import GATHERING_STATE_KEYS
+
 _SCRIPTS_DIR = Path(__file__).resolve().parents[3] / "scripts"
 if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
@@ -39,7 +41,7 @@ async def _drifted_tables(conn: asyncpg.Connection, catalogs: dict[str, str]) ->
     drifted = []
     for table, source in catalogs.items():
         pk_column = seed_policy.PK_COLUMN.get(table, "id")
-        state_keys = seed_policy.GATHERING_STATE_KEYS if table == "gathering_nodes" else ()
+        state_keys = GATHERING_STATE_KEYS if table == "gathering_nodes" else ()
         # Use the same JSONB equality as the seeder's upsert.
         try:
             differs = await conn.fetchval(

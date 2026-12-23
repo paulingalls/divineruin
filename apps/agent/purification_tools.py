@@ -13,6 +13,7 @@ import db_mutations
 import db_queries
 import inventory_allocation
 from inventory_refresh import publish_inventory
+from purification_admission import require_purification_output
 from session_data import SessionData
 from training_rules import parse_activity_type_row
 
@@ -33,7 +34,7 @@ async def begin_purification(
         if not player or player.get("class") != "artificer":
             raise ToolError("Only an Artificer can begin purification.")
         try:
-            inventory_allocation.purification_output(item_id)
+            await require_purification_output(conn, item_id)
         except ValueError as error:
             raise ToolError(str(error)) from error
         sources = await inventory_allocation.escrow_purification(conn, player_id, item_id, quantity)
