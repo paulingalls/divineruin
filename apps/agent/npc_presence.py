@@ -34,12 +34,10 @@ class PresenceHold(NamedTuple):
     room: str
     witness: str | None
 
-    def room_for(self, npc_id: str, npc: dict) -> str | None:
+    def trade_room_for(self, npc_id: str, npc: dict) -> str | None:
         from merchant_tools import in_entry_trade_roster
 
-        if self.witness == npc_id or (
-            npc.get("inventory_pool") is not None and in_entry_trade_roster(self.agent, self.room, npc_id)
-        ):
+        if npc.get("inventory_pool") is not None and in_entry_trade_roster(self.agent, self.room, npc_id):
             return self.room
         return None
 
@@ -57,6 +55,9 @@ async def session_hold(session: "SessionData", agent: object) -> PresenceHold:
 def npc_whereabouts(
     npc_id: str, npc: dict, requested_room: str | None, instant: datetime, hold: PresenceHold | None = None
 ) -> Whereabouts:
+    if hold is not None and hold.witness == npc_id:
+        return Whereabouts(hold.room, None)
+
     itinerary = traveling_merchant.parse_itinerary(npc_id, npc)
     if itinerary is not None:
         slot = traveling_merchant.opening(npc_id, itinerary, instant)
@@ -65,7 +66,7 @@ def npc_whereabouts(
         return Whereabouts(None, slot.opens_at if requested_room == itinerary.location_id else None)
 
     current, returns = schedule_whereabouts(npc["schedule"], instant, requested_room)
-    held = hold.room_for(npc_id, npc) if hold is not None else None
+    held = hold.trade_room_for(npc_id, npc) if hold is not None else None
     if held is not None:
         return Whereabouts(held, None if requested_room == held else returns)
     return Whereabouts(current, returns)
@@ -197,6 +198,7 @@ def warm_present_npcs(presence: NPCPresence, player: dict | None, session: "Sess
     session.cached_npc_names = [
         sanitize_for_prompt(n.get("name", n.get("id", "?")), max_len=100) for n in presence.present
     ]
+    # Keep private reinvitation facts out of the shared speaker names.
     if player is not None and not session.in_combat:
         return project_refused_companion(presence.present, player, session.location_id)
     return presence.present

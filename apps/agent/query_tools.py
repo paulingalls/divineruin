@@ -368,7 +368,7 @@ async def _query_npc_impl(
     if actor == session.primary_player_id and HARD_REFUSAL_LEAD in npc.get("knowledge", {}):
         player = await queries.get_player(session.primary_player_id)
         if player is not None and player["location_id"] == session.location_id:
-            present = await queries.get_npcs_at_location(session.location_id)
+            present = await queries.get_npcs_at_location(session.location_id, instant=instant)
             projected = project_refused_companion(present, player, session.location_id)
             facts = next((row.get("reinvitation") for row in projected if row["id"] == npc_id), None)
     await scene_encounter_registry.npc_facts(session, npc_id, npc, narration, queries=queries, present=present)

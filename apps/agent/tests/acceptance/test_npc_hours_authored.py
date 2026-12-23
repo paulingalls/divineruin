@@ -227,6 +227,7 @@ async def test_seeded_quest_hints_do_not_place_scheduled_people(reset_db_pool):
     pool = await db.get_pool()
     npcs = [json.loads(row["data"]) for row in await pool.fetch("SELECT data FROM npcs")]
     rooms = {row["id"]: json.loads(row["data"])["name"] for row in await pool.fetch("SELECT id, data FROM locations")}
+    scenes = {row["id"]: json.loads(row["data"]) for row in await pool.fetch("SELECT id, data FROM scenes")}
     people: dict[str, set[str]] = {}
     for npc in npcs:
         stops = set(npc["schedule"].values())
@@ -273,8 +274,7 @@ async def test_seeded_quest_hints_do_not_place_scheduled_people(reset_db_pool):
             for level in range(1, len(hints) + 1):
                 inspect(objective.hint(level), (row["id"], stage, level))
         for entry in quest.get("scene_graph", []):
-            scene = await db_content_queries.get_scene(entry["scene_id"])
-            assert scene is not None
+            scene = scenes[entry["scene_id"]]
             for beat in scene["beats"]:
                 for level, hint in enumerate(beat.get("companion_hints", []), 1):
                     inspect(hint, (row["id"], entry["scene_id"], level))

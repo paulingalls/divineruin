@@ -1,6 +1,7 @@
 """Witness Shield through real discovery, entry and registered combat commands."""
 
 import json
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
@@ -12,8 +13,11 @@ from acceptance._enemy_opportunity_helpers import attack, declare, move
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import pos
 from acceptance.test_npc_hours_authored import at
+from quest_fixtures import stored_quest_progress
 from voice_condition_fixtures import participant
 
+import db
+import db_mutations
 import db_queries
 from background_process import BackgroundProcess
 from combat_agent import CombatAgent, create_combat_agent
@@ -186,12 +190,17 @@ async def test_witness_whereabouts_through_combat_exit(reset_db_pool: str, set_a
         assert aldric["current_location"]["id"] == "millhaven_inn"
         set_aethos_clock(at(20))
         await h.reload()
+        quest = "investigate_aldric"
+        await db_mutations.set_player_quest(
+            h.players[0], quest, await stored_quest_progress(quest, 2, conn=h.pool, status="active"), conn=h.pool
+        )
         background = BackgroundProcess(h.session, h.sd)
         await background.refresh_companion_context()
         held = await h.command("query_info", {"kind": "npc", "target_id": "elder_yanna"})
         assert held["current_location"]["id"] == "millhaven" and "returns_at" not in held
         line = next(line for line in text_instructions(h.session.current_agent).splitlines() if "Away:" in line)
         assert "elder_yanna" not in line and "traveling_merchant" in line
+        assert "elder_yanna at millhaven about" in text_instructions(h.session.current_agent)
         await h.command("end_combat", {"outcome": "fled"})
         await background.refresh_companion_context()
         away = await h.command("query_info", {"kind": "npc", "target_id": "elder_yanna"})
@@ -199,3 +208,26 @@ async def test_witness_whereabouts_through_combat_exit(reset_db_pool: str, set_a
         assert away["returns_at"] == "tomorrow at 05:00"
         line = next(line for line in text_instructions(h.session.current_agent).splitlines() if "Away:" in line)
         assert "elder_yanna" in line and "yanna_farmhouse" in line and away["returns_at"] in line
+        assert "elder_yanna at yanna_farmhouse about" in text_instructions(h.session.current_agent)
+
+
+async def test_itinerant_witness_stays_through_closing(reset_db_pool: str, set_aethos_clock) -> None:
+    pool = await db.get_pool()
+    redis = await db.get_redis()
+    key = os.environ.get("CONTENT_CACHE_PREFIX", "") + "encounter:cult_cell"
+    original = await pool.fetchval("SELECT data FROM encounter_templates WHERE id = 'cult_cell'")
+    assert original is not None
+    changed = {**json.loads(original), "witness": "traveling_merchant"}
+    replace = "UPDATE encounter_templates SET data = $1::jsonb WHERE id = 'cult_cell'"
+    await pool.execute(replace, json.dumps(changed))
+    await redis.delete(key)
+    try:
+        set_aethos_clock(at(19, 59, day=1))
+        async with entered() as (h, receipt, _):
+            assert receipt["testimony"]["witness"]["id"] == "traveling_merchant"
+            set_aethos_clock(at(20, day=1))
+            held = await h.command("query_info", {"kind": "npc", "target_id": "traveling_merchant"})
+            assert held["current_location"]["id"] == "millhaven" and "returns_at" not in held
+    finally:
+        await pool.execute(replace, original)
+        await redis.delete(key)
