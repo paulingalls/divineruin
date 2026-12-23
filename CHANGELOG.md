@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.127.1
+
+The nightly super run builds the shipped images and checks server, agent, migration, media and configuration behavior. It reports failures by smoke mode.
+
+Release steps: none.
+
 ## 0.127.0
 
 Depleted gathering nodes with a respawn schedule refill as world time passes.
