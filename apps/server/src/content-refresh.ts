@@ -35,19 +35,17 @@ async function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
   }
 }
 
-function connect(searchPath: string, max: number, onclose?: () => void): SQL {
+function connect(searchPath: string, options: SQL.PostgresOrMySQLOptions): SQL {
   return new SQL({
     url: requireEnv("DATABASE_URL"),
     connection: { search_path: searchPath },
-    connectionTimeout: 1,
     idleTimeout: 0,
-    max,
-    onclose,
+    ...options,
   });
 }
 
 async function latestRelease(): Promise<ReceiptId> {
-  const control = connect("public", 1);
+  const control = connect("public", { max: 1, connectionTimeout: 1 });
   try {
     const rows = await withDeadline(
       control<
@@ -132,9 +130,13 @@ async function prepare(): Promise<Edition> {
   let pool: SQL | undefined;
   let leaseLost = false;
   let preparedId: ReceiptId = null;
-  const control = connect("public", 1, () => {
-    leaseLost = true;
-    void pool?.close({ timeout: 0 });
+  const control = connect("public", {
+    max: 1,
+    connectionTimeout: 1,
+    onclose: () => {
+      leaseLost = true;
+      void pool?.close({ timeout: 0 });
+    },
   });
   try {
     const lease = await control.reserve({ signal: AbortSignal.timeout(DISCOVERY_MS) });
@@ -156,7 +158,7 @@ async function prepare(): Promise<Edition> {
       PREPARATION_MS,
     );
     preparedId = id;
-    pool = connect(schema === null ? "public" : `${schema},public`, 5);
+    pool = connect(schema === null ? "public" : `${schema},public`, { max: 5 });
     const candidate = new Edition(id, () => !leaseLost, pool, control);
     await withDeadline(releaseContext.run(candidate.context, loadCatalogs), PREPARATION_MS);
     candidate.context.query();
