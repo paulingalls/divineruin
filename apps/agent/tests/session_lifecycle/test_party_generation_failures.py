@@ -1,6 +1,8 @@
 import asyncio
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from participant_lifecycle import _setup_party_join
 from session_data import SessionData
@@ -67,3 +69,26 @@ async def test_failed_stale_hydration_cannot_poison_the_reconnected_generation()
     await asyncio.sleep(0)
 
     assert await lifecycle.authorize("player_2") == generation
+
+
+async def test_failed_place_admission_is_retried_by_the_next_connection():
+    row = {"player_id": "player_2"}
+    queries = MagicMock(get_player=AsyncMock(return_value=row))
+    resonance = MagicMock(read_player_resonance=AsyncMock(return_value={"current": 0, "flickering_bonus": 0}))
+    concentration = MagicMock(read_player_concentration=AsyncMock(return_value={"spell_id": None}))
+    room, handlers = _recording_room()
+    session = SessionData(player_id="player_1", location_id="loc")
+    lifecycle = _setup_party_join(
+        room, session, queries=queries, resonance_mod=resonance, concentration_mod=concentration
+    )
+
+    with patch("session_hydration.admit_player_places", side_effect=[OSError("move failed"), (row, "")]) as admit:
+        handlers["participant_connected"](_participant("player_2"))
+        with pytest.raises(RuntimeError, match="party hydration failed"):
+            await lifecycle.authorize("player_2")
+        handlers["participant_disconnected"](_participant("player_2"))
+        handlers["participant_connected"](_participant("player_2"))
+        assert await lifecycle.authorize("player_2") == 2
+
+    assert admit.await_count == 2
+    assert session.party.member_ids == ["player_1", "player_2"]
