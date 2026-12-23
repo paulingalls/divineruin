@@ -432,7 +432,13 @@ class ReferenceCheck:
             )
 
 
-def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = True) -> tuple[list[str], list[str]]:
+def validate_rows(
+    rows: Snapshot,
+    *,
+    root: Path = ROOT,
+    check_assets: bool = True,
+    check_retirement: bool = True,
+) -> tuple[list[str], list[str]]:
     check = ReferenceCheck(rows)
     if unbound := rows.keys() - WORLD_SCHEMAS.keys():
         check.errors.extend(f"unbound: {filename}" for filename in sorted(unbound))
@@ -447,7 +453,9 @@ def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = Tru
             check.errors.append(str(error))
     named_owner_ids, family_rules = catalog_references(check.indexes, check.error)
     check_economy_catalogs(check.indexes, check.error)
-    check_retirement_references(check.indexes, check.error)
+    if check_retirement:
+        registry = check.entities("scene_encounters").get("scene_encounters")
+        check_retirement_references(check.indexes, check.error, scene_manifest=registry)
     check.errors.extend(voice_reference_errors(check.indexes))
     if check_assets:
         check_catalog_parsers(rows, check.indexes, root, check.error)

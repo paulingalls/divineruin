@@ -46,7 +46,9 @@ def admit_reference(
     return True
 
 
-def check_retirement_references(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
+def check_retirement_references(
+    indexes: dict, report: Callable[[str, str, str, str], None], *, scene_manifest: object
+) -> None:
     def entities(kind: str) -> dict:
         return indexes[kind] or {}
 
@@ -122,9 +124,9 @@ def check_retirement_references(indexes: dict, report: Callable[[str, str, str, 
                     if (source, tier) not in live_tiers:
                         report("archetypes", identity, "starting_spell_tiers", f"no live {source} {tier} spell")
 
-    if manifest := entities("scene_encounters"):
+    if scene_manifest is not None:
         try:
-            registrations = admit_scene_encounters(manifest["scene_encounters"])
+            registrations = admit_scene_encounters(scene_manifest)
         except ContentSchemaError as error:
             report("scene_encounters", "scene_encounters", "/", str(error))
         else:

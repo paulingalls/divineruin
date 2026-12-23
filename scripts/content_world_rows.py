@@ -15,15 +15,6 @@ WORLD_CATALOGS = (
     "loot_tables",
     "gathering_nodes",
     "materials_catalog",
-    "archetypes",
-    "archetype_abilities",
-    "errand_templates",
-    "gods",
-    "inventory_pools",
-    "mentor_variants",
-    "recipes",
-    "spells",
-    "training_programs",
 )
 
 WORLD_SCHEMAS: dict[str, tuple[str, str | None]] = {

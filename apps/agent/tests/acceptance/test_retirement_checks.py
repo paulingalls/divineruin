@@ -321,3 +321,27 @@ def test_any_quest_reward_key_refuses_a_live_source(
     assert diagnostic in capsys.readouterr().out
     replace_row(pack, "quests", quest["id"], retired={})
     assert content_check.main() == 0
+
+
+async def test_seed_checks_retirement_against_a_kept_spell(
+    authored_release: Path, fresh_migrated_db: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = authored_release / "spells.json"
+    spells = json.loads(path.read_text())
+    exemplar = next(row for row in spells if row["id"] == "arcane_invisibility")
+    spell = "arcane_retained_spell"
+    created_item = "ward_stone"
+    path.write_text(
+        json.dumps([*spells, {**exemplar, "id": spell, "creates_item": {"item_id": created_item, "quantity": 1}}])
+    )
+    first = await apply(fresh_migrated_db)
+
+    path.write_text(json.dumps(spells))
+    replace_row(authored_release, "items", created_item, retired={})
+    replace_row(authored_release, "recipes", created_item, retired={})
+    with pytest.raises(SystemExit) as refusal:
+        await apply(fresh_migrated_db)
+    assert refusal.value.code == 1
+    expected = f"spells.json: {spell}: creates_item.item_id: retired items reference '{created_item}'"
+    assert expected in capsys.readouterr().out
+    assert [row["id"] for row in await release_history(fresh_migrated_db)] == [first]
