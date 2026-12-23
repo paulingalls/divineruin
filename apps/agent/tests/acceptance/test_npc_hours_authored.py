@@ -6,6 +6,7 @@ from datetime import timedelta, timezone
 import pytest
 from _prompt_render_fixtures import text_instructions
 from acceptance.mawling_harness import MawlingHarness
+from aethos_clock_fixture import schedule_instant
 from livekit.agents import AgentSession
 
 import aethos_clock
@@ -29,21 +30,15 @@ QUARTERS = "torin_quarters"
 TORIN = "guildmaster_torin"
 
 
-def at(hour, minute=0, *, day=2):
-    if hour < aethos_clock.world_clock().day_start_hour:
-        hour += 24
-    return aethos_clock.dial_instant(day, hour * 60 + minute)
-
-
 @pytest.mark.parametrize(
     "instant, expected_room",
     [
-        (at(21, 59), HALL),
-        (at(22), QUARTERS),
-        (at(0), QUARTERS),
-        (at(2, day=3).astimezone(timezone(timedelta(hours=9))), QUARTERS),
-        (at(6, 59), QUARTERS),
-        (at(7), HALL),
+        (schedule_instant(21, 59), HALL),
+        (schedule_instant(22), QUARTERS),
+        (schedule_instant(0), QUARTERS),
+        (schedule_instant(2, day=3).astimezone(timezone(timedelta(hours=9))), QUARTERS),
+        (schedule_instant(6, 59), QUARTERS),
+        (schedule_instant(7), HALL),
     ],
 )
 async def test_torin_is_in_exactly_one_room(reset_db_pool, set_aethos_clock, instant, expected_room):
@@ -68,7 +63,7 @@ async def test_each_on_duty_npc_appears_once_in_the_seeded_world(reset_db_pool, 
     walk = MawlingHarness()
     try:
         await walk.prepare(location=MARKET, companion=None)
-        instant = at(10)
+        instant = schedule_instant(10)
         set_aethos_clock(instant)
         expected = Counter()
         for row in await walk.pool.fetch("SELECT id, data FROM npcs"):
@@ -102,8 +97,8 @@ async def test_warm_rebuild_uses_one_instant_for_period_and_npcs(reset_db_pool, 
         await walk.prepare(location=forge, companion=None)
         location = await db_content_queries.get_location(forge)
         assert location is not None
-        instants = iter((at(17, 59),))
-        night = at(18)
+        instants = iter((schedule_instant(17, 59),))
+        night = schedule_instant(18)
         mentor = await db_content_queries.get_npc("mentor_keldaran_forgemaster")
         assert mentor is not None
         async with AgentSession(llm=walk.model, userdata=walk.sd) as session:
@@ -127,7 +122,7 @@ async def test_guild_hall_whereabouts(reset_db_pool, set_aethos_clock, hour, ret
         await walk.prepare(
             location=MARKET, companion=None, tools=[wrap_tool(move_player), wrap_tool(update_npc_disposition)]
         )
-        set_aethos_clock(at(hour))
+        set_aethos_clock(schedule_instant(hour))
         if hour == 23:
             remote = await walk.command("query_info", {"kind": "npc", "target_id": TORIN})
             assert remote["current_location"] == {"id": QUARTERS, "name": "Torin's Quarters"}
@@ -211,14 +206,14 @@ async def test_traveler_returns_at_next_visit(reset_db_pool, set_aethos_clock, d
     walk = MawlingHarness()
     try:
         await walk.prepare(location="millhaven", companion=None)
-        set_aethos_clock(at(10, day=day))
+        set_aethos_clock(schedule_instant(10, day=day))
         scene = await walk.command("enter_location", {"location_id": "millhaven"})
         [neris] = [npc for npc in scene["away_npcs"] if npc["name"] == "Neris Cartwright"]
         merchant = await db_content_queries.get_npc("traveling_merchant")
         assert merchant is not None
         itinerary = traveling_merchant.parse_itinerary("traveling_merchant", merchant)
         assert itinerary is not None
-        instant = at(10, day=day)
+        instant = schedule_instant(10, day=day)
         opening = traveling_merchant.opening("traveling_merchant", itinerary, instant)
         assert neris["current_location"] is None
         assert neris["returns_at"] == aethos_clock.spoken_time(opening.opens_at, instant) == returns
@@ -304,10 +299,10 @@ async def test_itinerary_closes_during_trade(reset_db_pool, set_aethos_clock):
     walk = MawlingHarness()
     try:
         await walk.prepare(location="millhaven", companion=None)
-        set_aethos_clock(at(19, 59, day=1))
+        set_aethos_clock(schedule_instant(19, 59, day=1))
         entry = await walk.command("enter_mode", {"mode": "trade", "encounter_id": ""})
         assert "traveling_merchant" in {npc["id"] for npc in entry["present_npcs"]}
-        set_aethos_clock(at(20, day=1))
+        set_aethos_clock(schedule_instant(20, day=1))
         neris = await walk.command("query_info", {"kind": "npc", "target_id": "traveling_merchant"})
         assert neris["current_location"] is None and neris["returns_at"] == "in 2 days at 06:00"
     finally:

@@ -12,7 +12,7 @@ from _prompt_render_fixtures import text_instructions
 from acceptance._enemy_opportunity_helpers import attack, declare, move
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import pos
-from acceptance.test_npc_hours_authored import at
+from aethos_clock_fixture import schedule_instant
 from quest_fixtures import stored_quest_progress
 from voice_condition_fixtures import participant
 
@@ -109,11 +109,11 @@ async def strike(
 
 async def witness_shield(_world: SimpleNamespace | None = None, *, set_clock=None) -> None:
     if set_clock is not None:
-        set_clock(at(19, 59))
+        set_clock(schedule_instant(19, 59))
     async with entered() as (h, receipt, context):
         profile = (await h.command("query_info", {"kind": "patron"}))["synergy"]
         if set_clock is not None:
-            set_clock(at(20))
+            set_clock(schedule_instant(20))
             await h.reload()
         await strike(h, 1)
         persisted = await h.reload()
@@ -141,7 +141,7 @@ async def test_witness_shield(reset_db_pool: str, set_aethos_clock) -> None:
 
 
 async def test_witness_shield_on_fate_held_attack(reset_db_pool: str, set_aethos_clock) -> None:
-    set_aethos_clock(at(19, 59))
+    set_aethos_clock(schedule_instant(19, 59))
     async with entered(ally=True) as (h, _, _):
         follower = h.players[1]
         await h.pool.execute(
@@ -151,7 +151,7 @@ async def test_witness_shield_on_fate_held_attack(reset_db_pool: str, set_aethos
         )
         aldric = await h.command("query_info", {"kind": "npc", "target_id": "aldric_hollowed"})
         assert aldric["current_location"]["id"] == "millhaven_inn"
-        set_aethos_clock(at(20))
+        set_aethos_clock(schedule_instant(20))
         await h.reload()
         lifecycle = SimpleNamespace(is_live=h.players.__contains__)
         with patch.object(h.sd, "multiplayer_owner", SimpleNamespace(lifecycle=lifecycle)):
@@ -173,22 +173,22 @@ async def test_witness_shield_eligibility(reset_db_pool: str, options: dict, ene
 
 
 async def test_witness_arriving_after_combat_entry_stays_ineligible(reset_db_pool: str, set_aethos_clock) -> None:
-    set_aethos_clock(at(20))
+    set_aethos_clock(schedule_instant(20))
     async with entered() as (h, _, context):
         yanna = await h.command("query_info", {"kind": "npc", "target_id": "elder_yanna"})
         assert yanna["current_location"]["id"] == "yanna_farmhouse"
-        set_aethos_clock(at(5))
+        set_aethos_clock(schedule_instant(5))
         await h.reload()
         await strike(h, 0)
         assert "Witness was away when combat began." in context
 
 
 async def test_witness_whereabouts_through_combat_exit(reset_db_pool: str, set_aethos_clock) -> None:
-    set_aethos_clock(at(19, 59))
+    set_aethos_clock(schedule_instant(19, 59))
     async with entered() as (h, _, _):
         aldric = await h.command("query_info", {"kind": "npc", "target_id": "aldric_hollowed"})
         assert aldric["current_location"]["id"] == "millhaven_inn"
-        set_aethos_clock(at(20))
+        set_aethos_clock(schedule_instant(20))
         await h.reload()
         quest = "investigate_aldric"
         await db_mutations.set_player_quest(
@@ -222,10 +222,10 @@ async def test_itinerant_witness_stays_through_closing(reset_db_pool: str, set_a
     await pool.execute(replace, json.dumps(changed))
     await redis.delete(key)
     try:
-        set_aethos_clock(at(19, 59, day=1))
+        set_aethos_clock(schedule_instant(19, 59, day=1))
         async with entered() as (h, receipt, _):
             assert receipt["testimony"]["witness"]["id"] == "traveling_merchant"
-            set_aethos_clock(at(20, day=1))
+            set_aethos_clock(schedule_instant(20, day=1))
             held = await h.command("query_info", {"kind": "npc", "target_id": "traveling_merchant"})
             assert held["current_location"]["id"] == "millhaven" and "returns_at" not in held
     finally:

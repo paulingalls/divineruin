@@ -1,14 +1,14 @@
 import json
 import subprocess
 import sys
-from datetime import datetime
 from pathlib import Path
 from re import escape
 
 import pytest
+from aethos_clock_fixture import schedule_instant
 from pack_files import ROOT, pack_file, scratch_pack
 
-from aethos_clock import dial_instant, world_clock
+from aethos_clock import world_clock
 from npc_schedule import location_for_schedule
 from npcs import parse_npc_row
 from world_schema import ContentSchemaError
@@ -21,24 +21,18 @@ def npc_rows() -> dict[str, dict]:
     return {row["id"]: row for row in json.loads(pack_file("npcs.json").read_text())}
 
 
-def at(hour: int, minute: int, *, day: int = 2) -> datetime:
-    if hour < world_clock().day_start_hour:
-        hour += 24
-    return dial_instant(day, hour * 60 + minute)
-
-
 def test_lookup_reports_a_gap_between_slots() -> None:
     schedule = {"08:00-10:00": "hall", "11:00-12:00": "market"}
-    assert location_for_schedule(schedule, at(9, 59)) == "hall"
-    assert location_for_schedule(schedule, at(10, 0)) is None
-    assert location_for_schedule(schedule, at(11, 0)) == "market"
-    assert location_for_schedule({}, at(11, 0)) is None
+    assert location_for_schedule(schedule, schedule_instant(9, 59)) == "hall"
+    assert location_for_schedule(schedule, schedule_instant(10, 0)) is None
+    assert location_for_schedule(schedule, schedule_instant(11, 0)) == "market"
+    assert location_for_schedule({}, schedule_instant(11, 0)) is None
 
 
 def test_equal_endpoints_cover_the_full_day() -> None:
     schedule = {"08:00-08:00": "hall"}
     for hour, minute in [(23, 59), (0, 0), (7, 59), (8, 0)]:
-        assert location_for_schedule(schedule, at(hour, minute)) == "hall"
+        assert location_for_schedule(schedule, schedule_instant(hour, minute)) == "hall"
 
 
 @pytest.mark.parametrize(
@@ -52,8 +46,8 @@ def test_shipped_full_day_schedules_include_the_last_minute(
     npc_rows: dict[str, dict], npc_id: str, location: str
 ) -> None:
     schedule = npc_rows[npc_id]["schedule"]
-    assert location_for_schedule(schedule, at(23, 59)) == location
-    assert location_for_schedule(schedule, at(0, 0)) == location
+    assert location_for_schedule(schedule, schedule_instant(23, 59)) == location
+    assert location_for_schedule(schedule, schedule_instant(0, 0)) == location
     assert schedule == {"00:00-24:00": location}
 
 

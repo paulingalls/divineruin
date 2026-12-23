@@ -12,13 +12,13 @@ from acceptance._enemy_opportunity_helpers import attack as equipped_attack
 from acceptance._enemy_opportunity_helpers import declare
 from acceptance.combat_harness_helpers import pos
 from acceptance.synergy_discovery import discover
-from acceptance.test_npc_hours_authored import at
 from acceptance.test_synergy_context import payload, setup_actor
 from acceptance.test_valdris_oath_breach import dev_db_pool as dev_db_pool
 from acceptance.test_valdris_oath_breach import oath_book, registered, swear
 from acceptance.test_valdris_party_yield import yield_action
 from acceptance.test_valdris_sanctuary import TEMPLE
 from acceptance.test_valdris_witness import ACCUSED, entered
+from aethos_clock_fixture import schedule_instant
 from livekit.agents.llm import ToolError
 from test_encounter_facts_damage import GOBLIN, OTHER, dice, fight, goblin_strike
 from test_encounter_facts_heal import save as death_save
@@ -105,7 +105,7 @@ async def test_only_exact_recorded_wrongdoing_counts(world, evidence, reason, mo
 async def test_justice_testimony_uses_combat_entry(
     reset_db_pool, set_aethos_clock, rolls, present, held, target, modifier
 ):
-    set_aethos_clock(at(19, 59) if present else at(20))
+    set_aethos_clock(schedule_instant(19, 59) if present else schedule_instant(20))
     async with entered(archetype="paladin", ally=True) as (h, _, _):
         hero, ally = h.players
         oath = await swear(h.sd)
@@ -119,7 +119,7 @@ async def test_justice_testimony_uses_combat_entry(
         with rolls({20: [1]}):
             await h.drain()
 
-        set_aethos_clock(at(20) if present else at(5))
+        set_aethos_clock(schedule_instant(20) if present else schedule_instant(5))
         await h.reload()
         if held:
             await h.pool.execute(
