@@ -1,5 +1,6 @@
 import { MUSIC_STATES } from "@divineruin/shared";
 import wire from "../../../packages/shared/fixtures/event_wire.json";
+import { DEBUG_SFX, DEBUG_SOUNDSCAPES } from "./generated/media-ids";
 
 export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
 <html lang="en">
@@ -215,17 +216,10 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
   </div>
   <h3>Soundscape Override</h3>
   <div class="grid">
-    <button class="btn small" onclick="sendSoundscapeOverride('market_bustle')">market_bustle</button>
-    <button class="btn small" onclick="sendSoundscapeOverride('harbor_quiet')">harbor_quiet</button>
-    <button class="btn small" onclick="sendSoundscapeOverride('rural_town_uneasy')">rural_town_uneasy</button>
-    <button class="btn small" onclick="sendSoundscapeOverride('dungeon_ancient_hum')">dungeon_ancient_hum</button>
-    <button class="btn small" onclick="sendSoundscapeOverride('hollow_wrongness')">hollow_wrongness</button>
-    <button class="btn small" onclick="sendSoundscapeOverride('guild_hall_bustle')">guild_hall_bustle</button>
-    <button class="btn small" onclick="sendSoundscapeOverride('temple_row_chanting')">temple_row_chanting</button>
-    <button class="btn small" onclick="sendSoundscapeOverride('harbor_activity')">harbor_activity</button>
-    <button class="btn small" onclick="sendSoundscapeOverride('tavern_busy')">tavern_busy</button>
-    <button class="btn small" onclick="sendSoundscapeOverride('wind_ruins')">wind_ruins</button>
-    <button class="btn small" onclick="sendSoundscapeOverride('dungeon_resonance_deep')">dungeon_resonance_deep</button>
+    ${DEBUG_SOUNDSCAPES.map(
+      (id) =>
+        `<button class="btn small" onclick="sendSoundscapeOverride(${Bun.escapeHTML(JSON.stringify(id))})">${Bun.escapeHTML(id)}</button>`,
+    ).join("\n    ")}
   </div>
 </div>
 
@@ -277,26 +271,10 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
 <div class="section" id="sec-sound">
   <h2>Sound Effects</h2>
   <div class="grid">
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'dice_roll'})">dice_roll</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'sword_clash'})">sword_clash</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'tavern'})">tavern</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'quest_sting'})">quest_sting</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'level_up_sting'})">level_up_sting</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'item_pickup'})">item_pickup</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'notification'})">notification</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'success_sting'})">success_sting</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'fail_sting'})">fail_sting</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'menu_open'})">menu_open</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'menu_close'})">menu_close</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'spell_cast'})">spell_cast</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'arrow_loose'})">arrow_loose</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'hit_taken'})">hit_taken</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'critical_hit_sting'})">critical_hit_sting</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'shield_block'})">shield_block</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'potion_use'})">potion_use</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'door_creak'})">door_creak</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'discovery_chime'})">discovery_chime</button>
-    <button class="btn small" onclick="send({type:'play_sound',sound_name:'god_whisper_stinger'})">god_whisper_stinger</button>
+    ${DEBUG_SFX.map(
+      (id) =>
+        `<button class="btn small" onclick="send({type:'play_sound',sound_name:${Bun.escapeHTML(JSON.stringify(id))}})">${Bun.escapeHTML(id)}</button>`,
+    ).join("\n    ")}
   </div>
 </div>
 

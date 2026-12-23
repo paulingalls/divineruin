@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from pack_selection import FIXTURE, SHIPPED, content_path
-from proof_content_sql import CONTENT_LOADERS, SOUND_ASSET_KEYS, seed_tables
+from proof_content_sql import CONTENT_LOADERS, MEDIA_ASSET_KEYS, seed_tables
 from proof_coverage_map import first_reader
 from proof_family_selection import SHARED_CONTENT, audit_readers
 from proof_source_cache import source_text
@@ -165,6 +165,7 @@ def explicit_catalog_inputs(fixture_content):
             "scripts/seed_content.py",
             "scripts/world_content_references.py",
         },
+        "test_rollback_media": snapshot | {"scripts/content_rollback.py"},
         "test_release_snapshot_locks": snapshot,
         "test_release_snapshot_economy": snapshot,
         "test_content_plan": fixture_content | receipt_schema,
@@ -192,6 +193,7 @@ MIGRATE_IMAGE_TREES = {
     "schema/",
     "games/divineruin/content/",
     "apps/mobile/assets/sounds/",
+    "apps/mobile/assets/images/locations/",
 }
 MIGRATE_IMAGE_MODULES = {"scripts", "apps/agent"}
 MIGRATE_IMAGE_INPUTS = (
@@ -210,5 +212,5 @@ def include_migrate_image(task, unkeyed, shared_key):
         if path in MIGRATE_IMAGE_FILES
         or path.startswith(tuple(MIGRATE_IMAGE_TREES))
         or (path.endswith(".py") and Path(path).parent.as_posix() in MIGRATE_IMAGE_MODULES)
-    } | {shared_key, SOUND_ASSET_KEYS}
+    } | {shared_key, MEDIA_ASSET_KEYS}
     task["keyed"] += sorted(keyed)

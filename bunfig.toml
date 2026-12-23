@@ -6,3 +6,4 @@ preload = ["./scripts/bun-pack-preload.ts", "./apps/mobile/test-preload.ts"]
 
 [loader]
 ".mp3" = "file"
+".png" = "file"

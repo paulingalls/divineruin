@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from pathlib import Path
 
+from content_audio import media_references
 from world_content_references import RequiredRow, admit_reference
 
 import ability_registry
@@ -126,6 +127,7 @@ def catalog_references(
     report: Callable[[str, str, str, str], None],
     requirements: list[RequiredRow] | None = None,
 ) -> tuple[frozenset[str], dict[str, CreatureRules]]:
+    media_references(indexes, report)
     owners: dict[str, str] = {}
     rules: dict[str, CreatureRules] = {}
     if (families := indexes.get("encounter_families")) and (creatures := indexes.get("creatures")) is not None:

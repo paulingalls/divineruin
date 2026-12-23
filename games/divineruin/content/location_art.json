@@ -1,0 +1,110 @@
+[
+  {
+    "id": "accord_dockside",
+    "asset": "apps/mobile/assets/images/locations/accord_dockside.png",
+    "sha256": "4906c23deed58b40fc4dd463b77e3a3032933b6a6092a6f3a3a7c5faf8bca19e",
+    "size_bytes": 1071819
+  },
+  {
+    "id": "accord_forge",
+    "asset": "apps/mobile/assets/images/locations/accord_forge.png",
+    "sha256": "8e120387dbd940ceef818b79e648b789184b5261613196b26928a0efcf840872",
+    "size_bytes": 1215271
+  },
+  {
+    "id": "accord_guild_hall",
+    "asset": "apps/mobile/assets/images/locations/accord_guild_hall.png",
+    "sha256": "d63fd0d8306b2f696c84470edd3d49ad22566b0d9cb571a924b6d9dbe3810522",
+    "size_bytes": 1322661
+  },
+  {
+    "id": "accord_hearthstone_tavern",
+    "asset": "apps/mobile/assets/images/locations/accord_hearthstone_tavern.png",
+    "sha256": "98de61a4c4bbada542cab995515d8a30856280777174494d635c02a2a53e6912",
+    "size_bytes": 1253655
+  },
+  {
+    "id": "accord_market_square",
+    "asset": "apps/mobile/assets/images/locations/accord_market_square.png",
+    "sha256": "a4964bc499a4b9db11fe0419821c8eaaf2692ab142a6c970fda7816a6bbaf95c",
+    "size_bytes": 1110709
+  },
+  {
+    "id": "accord_temple_row",
+    "asset": "apps/mobile/assets/images/locations/accord_temple_row.png",
+    "sha256": "9aabf50a9ffe963b487300098157ba6b31609d846419e224dc7589ed9456e68b",
+    "size_bytes": 1292474
+  },
+  {
+    "id": "emris_study",
+    "asset": "apps/mobile/assets/images/locations/emris_study.png",
+    "sha256": "1d8f3b7703430327eac1674c54496052711187c805e54d561665a2ddd61f87b4",
+    "size_bytes": 1283495
+  },
+  {
+    "id": "greyvale_ruins_entrance",
+    "asset": "apps/mobile/assets/images/locations/greyvale_ruins_entrance.png",
+    "sha256": "6f72f53745473b88bdf3d7b1b541f2860eb1901a712dea388b1130b03541161d",
+    "size_bytes": 1120420
+  },
+  {
+    "id": "greyvale_ruins_exterior",
+    "asset": "apps/mobile/assets/images/locations/greyvale_ruins_exterior.png",
+    "sha256": "3d62a06e55b006db3481532a2a5b176f6d166e02d62ef1ead7e4119b0a340545",
+    "size_bytes": 1110437
+  },
+  {
+    "id": "greyvale_ruins_inner",
+    "asset": "apps/mobile/assets/images/locations/greyvale_ruins_inner.png",
+    "sha256": "8c563b24777a9eb9f10c971cd4a066542e04e09d4c4eeb74961b8d63b26f8494",
+    "size_bytes": 1181371
+  },
+  {
+    "id": "greyvale_south_road",
+    "asset": "apps/mobile/assets/images/locations/greyvale_south_road.png",
+    "sha256": "5d9ec6dd91ed821f322101cf9d40acc6bf54a948f5807e7ec0899058cfa8e2c9",
+    "size_bytes": 1059734
+  },
+  {
+    "id": "greyvale_wilderness_north",
+    "asset": "apps/mobile/assets/images/locations/greyvale_wilderness_north.png",
+    "sha256": "2b7ddbdf3d77206aea8e3ac92b1c77e4d94b23f2a8f34782c058e55e19e0e8b3",
+    "size_bytes": 1018951
+  },
+  {
+    "id": "grimjaw_quarters",
+    "asset": "apps/mobile/assets/images/locations/grimjaw_quarters.png",
+    "sha256": "ea380c5efde8a4a5559bdd119cc1df377748b517a73289f4074708d3800480ea",
+    "size_bytes": 1245640
+  },
+  {
+    "id": "hollow_incursion_site",
+    "asset": "apps/mobile/assets/images/locations/hollow_incursion_site.png",
+    "sha256": "87a20d4e363a3ae8e093fe24a66e3ad7dc8c478d2e61c6f737f0a258e93a3e5b",
+    "size_bytes": 1188717
+  },
+  {
+    "id": "millhaven",
+    "asset": "apps/mobile/assets/images/locations/millhaven.png",
+    "sha256": "d2f23cda53ffc720ab6594c98e5269eb63df8598a71e24ae3a0663ac2e781058",
+    "size_bytes": 1038877
+  },
+  {
+    "id": "millhaven_inn",
+    "asset": "apps/mobile/assets/images/locations/millhaven_inn.png",
+    "sha256": "3d43dfd9646d5334d5cbef03163ff3a8b34183420ce9f39a6b1bdcb6aa2162b0",
+    "size_bytes": 1289748
+  },
+  {
+    "id": "torin_quarters",
+    "asset": "apps/mobile/assets/images/locations/torin_quarters.png",
+    "sha256": "c74296c78c61b45b02c1330ec4e63e6df2546f7b7f0a89851f3086ec17a30662",
+    "size_bytes": 1343536
+  },
+  {
+    "id": "yanna_farmhouse",
+    "asset": "apps/mobile/assets/images/locations/yanna_farmhouse.png",
+    "sha256": "2e94899dcbb2b8b16f7877bdfa4a7b90e1832a8dfc02480b19850d45d28a7cac",
+    "size_bytes": 1313355
+  }
+]

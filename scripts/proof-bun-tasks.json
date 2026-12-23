@@ -295,16 +295,23 @@
     "run": "bun scripts/bun-pack-test.ts bun test --cwd apps/mobile --path-ignore-patterns='**/wire-*.integration.test.{ts,tsx}'",
     "sets": ["commit", "land", "bun"],
     "links": ["node_modules", ".env"],
+    "keyed": [
+      "{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}",
+      "games/divineruin/content/{audio_manifest,location_art}.json"
+    ],
     "inputs": [
-      "apps/mobile/pack-preload.ts",
       "scripts/game-pack.cjs",
-      "games/divineruin/content/{action_sounds,audio_manifest,combat_sounds,gods,spells}.json",
+      "games/divineruin/content/{action_sounds,audio_manifest,combat_sounds,gods,location_art,spells}.json",
       "schema/**/*.schema.json",
       "packages/shared/src/wire/generated/*.{js,d.ts}",
       "$bun-config",
       "apps/mobile/package.json",
       "apps/mobile/tsconfig.json",
       "apps/mobile/bunfig.toml",
+      "apps/mobile/src/generated/media.ts",
+      "scripts/generate-media-registry.ts",
+      "games/fixture/content/audio_manifest.json",
+      "{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}",
       {
         "imports-of": "apps/mobile/src/audio/manifest-registry.test.ts"
       },
@@ -390,7 +397,10 @@
         "imports-of": "apps/mobile/src/__tests__/session-store.test.ts"
       },
       {
-        "imports-of": "apps/mobile/src/__tests__/sound-catalog-schema.test.ts"
+        "imports-of": "apps/mobile/src/__tests__/location-art-background.test.tsx"
+      },
+      {
+        "imports-of": "apps/mobile/src/__tests__/media-playback.test.ts"
       },
       {
         "imports-of": "apps/mobile/src/__tests__/sound-registry.test.ts"
@@ -632,6 +642,7 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts bun test --cwd apps/mobile src/__tests__/wire-vocabulary.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire",
       {
@@ -649,6 +660,7 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun test --cwd apps/mobile src/__tests__/wire-combat-events.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-db",
       {
@@ -666,6 +678,7 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun test --cwd apps/mobile src/__tests__/wire-reward-events.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-db",
       {
@@ -687,6 +700,7 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun test --cwd apps/mobile src/__tests__/wire-world-events.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-db",
       {
@@ -708,6 +722,7 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts bun test --cwd apps/mobile src/__tests__/wire-game-event.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-schemas",
       "packages/shared/fixtures/event_wire.json",
@@ -726,6 +741,7 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts bun test --cwd apps/mobile src/__tests__/wire-player-hints.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-schemas",
       {
@@ -742,6 +758,7 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 bun test --cwd apps/mobile src/__tests__/wire-patron.integration.test.tsx",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-db",
       {
@@ -762,6 +779,7 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 bun test --cwd apps/mobile src/__tests__/wire-hp.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-db",
       {
@@ -782,6 +800,7 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 bun test --cwd apps/mobile src/__tests__/wire-inventory.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-db",
       {
@@ -806,6 +825,7 @@
     "run": "uv sync --project apps/agent --frozen && ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 bun test --cwd apps/mobile src/__tests__/wire-session-init.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-db",
       {
@@ -829,6 +849,7 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun test --cwd apps/mobile src/__tests__/wire-session-summary.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-db",
       {
@@ -982,6 +1003,20 @@
       "scripts/maestro-acceptance.ts",
       "scripts/native-microphone-stimulus.py"
     ]
+  },
+  "media-registry-fresh": {
+    "run": "bun scripts/generate-media-registry.ts --check",
+    "sets": ["commit", "land", "super"],
+    "links": ["node_modules"],
+    "inputs": [
+      { "imports-of": "scripts/generate-media-registry.ts" },
+      "games/divineruin/content/{action_sounds,audio_manifest,combat_sounds,location_art}.json",
+      "apps/mobile/src/generated/media.ts",
+      "apps/server/src/generated/media-ids.ts",
+      ".prettierrc",
+      "$bun-config"
+    ],
+    "keyed": ["games/divineruin/content/{audio_manifest,location_art}.json"]
   },
   "wire-validators-fresh": {
     "run": "bun scripts/generate-wire-validators.ts --check",

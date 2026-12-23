@@ -3,6 +3,7 @@ import { mock } from "bun:test";
 type MockPlayer = {
   source: number;
   volume: number;
+  loop: boolean;
   playCalls: number;
   removed: boolean;
   play: () => void;
@@ -17,6 +18,7 @@ void mock.module("expo-audio", () => ({
     const player: MockPlayer = {
       source,
       volume: 0,
+      loop: false,
       playCalls: 0,
       removed: false,
       play() {
