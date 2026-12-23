@@ -20,7 +20,6 @@ from livekit.agents import AgentSession, inference
 from livekit.agents.utils import http_context
 from livekit.agents.voice.events import FunctionToolsExecutedEvent
 from livekit.agents.voice.room_io import RoomOptions
-from livekit.plugins import deepgram
 
 import check_resolution
 import db
@@ -30,6 +29,7 @@ from exploration_agent import EXPLORATION_TOOLS
 from gameplay_llm import LUNA_MODEL, create_gameplay_llm, is_luna
 from production_preflight import load_catalogs
 from session_data import SessionData
+from session_startup import make_stt
 from system_prompts import build_system_prompt
 from voice_replay_audio import (
     CheckedClip,
@@ -169,7 +169,7 @@ async def _connect(room_name: str, identity: str, *, agent: bool = False) -> rtc
 
 
 async def _transcribe(received: ReceivedAudio, metrics: list[Any]) -> tuple[str, list[TranscribedWord]]:
-    recognizer = deepgram.STT(model="nova-3", language="en")
+    recognizer = make_stt()
     recognizer.on("metrics_collected", metrics.append)
     frames = []
     for span in received.frames:
@@ -234,7 +234,7 @@ async def _run_row(
         selected = create_gameplay_llm("unused")
         if not is_luna(selected) or getattr(selected, "model", None) != model:
             raise RuntimeError("voice replay gameplay model is not the pinned Luna model")
-        session_stt = deepgram.STT(model="nova-3", language="en")
+        session_stt = make_stt()
         configured_tts = _make_tts()
         tts_instances: list[Any] = []
         tts_metrics: list[Any] = []
