@@ -6,25 +6,29 @@ from dataclasses import dataclass
 
 import asyncpg
 from content_check import Snapshot
-from content_plan_references import Impact, Target, cascade_counts, player_impacts
+from content_holdings import Impact, Target, player_impacts
+from content_release import ContentRelease
+from content_removal import compares_omissions, evaluate_removals
+from release_snapshot import base_refusal
 from seed_catalogs import validate_runtime_rows
 from seed_content import (
-    MUTABLE_SEED_TABLES,
-    OBSOLETE_SEED_IDS,
-    PK_COLUMN,
-    TABLE_MAP,
-    InvalidContent,
-    catalog_insert_only,
-    catalog_is_skipped,
-    catalog_replaces,
-    catalog_rows,
-    catalog_update_data,
     checked_snapshot,
     database_target,
     seed_refusals,
     validate_world_rows,
 )
+from seed_policy import (
+    MUTABLE_SEED_TABLES,
+    PK_COLUMN,
+    TABLE_MAP,
+    InvalidContent,
+    catalog_insert_only,
+    catalog_is_skipped,
+    catalog_rows,
+    catalog_update_data,
+)
 
+from content_retirement import is_retired
 from quest_stage_reseed import describe_quest_stage_edit, passed_stage_edits
 
 
@@ -58,9 +62,7 @@ async def project_catalog(
                    stored.data AS previous,
                    requested.id IS NULL AS absent,
                    CASE
-                       WHEN COALESCE(stored.{pk}, requested.id) = ANY($2::text[]) THEN NULL
                        WHEN stored.{pk} IS NULL THEN requested.data
-                       WHEN requested.id IS NULL AND $3::boolean THEN NULL
                        WHEN requested.id IS NULL THEN stored.data
                        ELSE {update}
                    END AS data
@@ -77,8 +79,6 @@ async def project_catalog(
         FROM projected ORDER BY id
         """,
         json.dumps([{"id": identity, "data": data} for identity, data in catalog_rows(snapshot, filename, table)]),
-        OBSOLETE_SEED_IDS.get(table, ()),
-        catalog_replaces(table, authored=filename in snapshot),
     )
 
 
@@ -87,13 +87,15 @@ def changed_stages(quest_id: str, previous: dict, current: dict | None) -> list[
     return [Target("quests", quest_id, stage["id"]) for stage in previous["stages"] if stage != stages.get(stage["id"])]
 
 
-async def collect(conn: asyncpg.Connection, version: str, digest: str, snapshot: Snapshot) -> str:
+async def collect(conn: asyncpg.Connection, release: ContentRelease) -> str:
+    snapshot = release.catalogs
     if await conn.fetchval("SELECT to_regclass('content_releases')") is None:
         raise ValueError("content_releases table is missing. Apply the database migrations before planning.")
 
     changes: list[Change] = []
     stages: list[Target] = []
     projected: dict[str, list[dict]] = {}
+    absent_rows: dict[Target, str] = {}
     for filename, table in sorted(TABLE_MAP.items(), key=lambda item: item[1]):
         if catalog_is_skipped(table):
             continue
@@ -101,16 +103,20 @@ async def collect(conn: asyncpg.Connection, version: str, digest: str, snapshot:
         projected[table] = []
         for row in rows:
             identity, previous, absent, data, fields = row
+            if absent and compares_omissions(table, authored=filename in snapshot):
+                absent_rows[Target(table, identity)] = previous
+                if table == "quests":
+                    stages.extend(changed_stages(identity, json.loads(previous), None))
+                continue
             if data is not None:
                 projected[table].append({"id": identity, "data": json.loads(data)})
             if previous is None and data is not None:
                 changes.append(Change(table, identity, "added", []))
-            elif previous is not None and data is None:
-                changes.append(Change(table, identity, "retired (delete)", []))
-            elif absent:
-                changes.append(Change(table, identity, "retired (absent, kept)", []))
-            elif previous is not None and fields:
-                changes.append(Change(table, identity, "changed", fields))
+            elif fields:
+                action = (
+                    "retired" if is_retired(json.loads(data)) and not is_retired(json.loads(previous)) else "changed"
+                )
+                changes.append(Change(table, identity, action, fields))
             else:
                 continue
             if table == "quests" and previous is not None:
@@ -118,16 +124,20 @@ async def collect(conn: asyncpg.Connection, version: str, digest: str, snapshot:
                     changed_stages(
                         identity,
                         json.loads(previous),
-                        None if absent else json.loads(data),
+                        json.loads(data),
                     )
                 )
 
     quests = dict(catalog_rows(snapshot, "quests.json", "quests"))
     edits = await passed_stage_edits(conn, quests)
     refusals = await seed_refusals(conn, snapshot, edits, production=True)
-    errors = validate_world_rows(snapshot, projected)
-    refusals.extend(errors)
-    if not errors:
+    if refusal := await base_refusal(conn, release):
+        refusals.append(refusal)
+    removals = await evaluate_removals(conn, absent_rows)
+    refusals.extend(refusal for removal in removals if (refusal := removal.refusal))
+    if not refusals:
+        refusals.extend(validate_world_rows(snapshot, projected))
+    if not refusals:
         try:
             await validate_runtime_rows(
                 {table: rows for table, rows in projected.items() if table not in MUTABLE_SEED_TABLES}
@@ -137,22 +147,23 @@ async def collect(conn: asyncpg.Connection, version: str, digest: str, snapshot:
 
     targets = [change.target for change in changes if change.action != "added"]
     impacts = await player_impacts(conn, [*targets, *stages])
-    cascades = await cascade_counts(
-        conn,
-        [change.target for change in changes if change.action.startswith("retired")],
-        PK_COLUMN,
-    )
+    cascades = {}
+    for removal in removals:
+        target = removal.target
+        changes.append(Change(target.table, target.id, "refused" if removal.refusal else "removed", []))
+        impacts[target] = removal.impact
+        if removal.cascades:
+            cascades[target] = removal.cascades
+    changes.sort(key=lambda change: change.target)
 
-    lines = [f"Release {version} ({digest})"]
+    lines = [f"Release {release.version} ({release.hash})"]
     if refusals:
         lines.append("Production seed would refuse this release and write nothing:")
         lines.extend(f"  - {refusal}" for refusal in refusals)
-    if any(change.action != "retired (absent, kept)" for change in changes):
+    if changes:
         lines.append("Proposed catalog changes:" if refusals else "Catalog changes:")
     else:
         lines.append("No catalog changes.")
-        if changes:
-            lines.append("Retired catalog rows:")
     lines.extend(change_lines(changes, impacts, cascades))
     choices = [edit for edit in edits if not edit.refused]
     if stages or choices:
@@ -195,18 +206,18 @@ def describe_impact(impact: Impact | None) -> str:
     return f"players ({len(impact.players)}) [{players}] | rows [{breakdown}]"
 
 
-async def plan(version: str, digest: str, snapshot: Snapshot) -> str:
+async def plan(release: ContentRelease) -> str:
     database_url = os.environ.get("DATABASE_URL")
     if not database_url:
         raise ValueError("DATABASE_URL must be set to plan content")
     try:
         target = database_target(database_url)
-        checked_snapshot(snapshot)
+        checked_snapshot(release.catalogs)
     except (InvalidContent, RuntimeError) as error:
         raise ValueError(str(error)) from error
     conn = await asyncpg.connect(database_url)
     try:
         async with conn.transaction(isolation="repeatable_read", readonly=True):
-            return f"Target database: {target}\n" + await collect(conn, version, digest, snapshot)
+            return f"Target database: {target}\n" + await collect(conn, release)
     finally:
         await conn.close()

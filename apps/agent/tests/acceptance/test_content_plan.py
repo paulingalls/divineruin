@@ -1,7 +1,6 @@
 """Preview checked releases through the operator CLI against PostgreSQL."""
 
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -9,30 +8,23 @@ import asyncpg
 import pytest
 from acceptance._seed_snapshot import default_mode as default_mode
 from acceptance._seed_snapshot import production_mode, seed_content
-from acceptance.content_plan_state import PlanState, catalog_lines, comparable_delta, snapshot
+
+# isort: split
+import seed_policy  # type: ignore[import-not-found]
+from acceptance.content_plan_state import (
+    PlanState,
+    catalog_lines,
+    comparable_delta,
+    plan_command,
+    read_catalog,
+    release,
+    snapshot,
+    write_catalog,
+)
 from acceptance.quest_edit_walk import quest_pack_fixture, quest_walk_fixture  # noqa: F401
 from pack_files import scratch_pack
 
 from db_mutations_gathering import deplete_node_quantity, mark_node_discovered
-
-ROOT = Path(__file__).resolve().parents[4]
-OBSOLETE_IDS = ("market_general", "grimjaw_weapons", "millhaven_supplies")
-
-
-def plan_command(release_path: Path) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, "scripts/content_release.py", "plan", str(release_path)],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-    )
-
-
-def release(content: Path, artifact: Path) -> Path:
-    from content_release import build, write  # type: ignore[import-not-found]
-
-    write(build(content.parent, artifact.stem), artifact)
-    return artifact
 
 
 @pytest.fixture
@@ -41,14 +33,6 @@ def world(fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     production_mode(monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     return content, fresh_migrated_db
-
-
-def read_catalog(content: Path, catalog: str) -> list[dict]:
-    return json.loads((content / f"{catalog}.json").read_text())
-
-
-def write_catalog(content: Path, catalog: str, rows: list[dict] | dict) -> None:
-    (content / f"{catalog}.json").write_text(json.dumps(rows))
 
 
 def removable_rows(content: Path) -> dict[str, list[dict]]:
@@ -93,6 +77,9 @@ async def test_plan_matches_production_seed(
 ) -> None:
     content, dsn = world
     originals = removable_rows(content)
+    locations = read_catalog(content, "locations")
+    locations[-1].update(retired={"successor": "fixture_road"}, navigation="established_road")
+    write_catalog(content, "locations", locations)
     old_release = release(content, tmp_path / "previous.json")
     monkeypatch.setenv("CONTENT_RELEASE", str(old_release))
     await seed_content.main()
@@ -134,9 +121,6 @@ async def test_plan_matches_production_seed(
         assert result.returncode == 0, result.stderr
         assert "No catalog changes." in result.stdout
         assert await snapshot(conn) == on_release
-        await conn.executemany(
-            "INSERT INTO inventory_pools (id, data) VALUES ($1, '{}')", [(identity,) for identity in OBSOLETE_IDS]
-        )
         before = await snapshot(conn)
         result = plan_command(artifact)
         assert result.returncode == 0, result.stderr
@@ -148,27 +132,25 @@ async def test_plan_matches_production_seed(
         assert forecast["gods"] == {gods[0]["god_id"]: "changed [description]"}
         assert "audio_manifest" not in forecast
         assert forecast["npc_state"] == {new_state["npc_id"]: "added"}
-        assert forecast["inventory_pools"] == {identity: "retired (delete)" for identity in OBSOLETE_IDS}
-        assert forecast.pop("locations") == {"fixture_plan_location": "retired (absent, kept)"}
+        assert forecast["locations"] == {"fixture_plan_location": "removed"}
         for kind in ("action_sounds", "combat_sounds", "cultures", "regions", "voice_registry"):
-            assert list(forecast[kind].values()) == ["retired (delete)"]
+            assert list(forecast[kind].values()) == ["removed"]
         assert "merchant shelf pruning and player projection stamping" in result.stdout
 
         monkeypatch.setenv("CONTENT_RELEASE", str(artifact))
         await seed_content.main()
         after = await snapshot(conn)
         keys = {
-            table: seed_content.PK_COLUMN.get(table, "id")
-            for table in seed_content.TABLE_MAP.values()
+            table: seed_policy.PK_COLUMN.get(table, "id")
+            for table in seed_policy.TABLE_MAP.values()
             if table != "players"
         }
         assert comparable_delta(before, after, keys) == forecast
         assert before["players"] == after["players"] == []
         result = plan_command(artifact)
         assert result.returncode == 0, result.stderr
-        # The retired location stays in the world and remains listed on subsequent plans.
         assert "No catalog changes." in result.stdout
-        assert catalog_lines(result.stdout) == {"locations": {"fixture_plan_location": "retired (absent, kept)"}}
+        assert catalog_lines(result.stdout) == {}
         assert await snapshot(conn) == after
     finally:
         await conn.close()
@@ -208,7 +190,7 @@ async def test_calendar_refusal_keeps_other_changes(world: tuple[Path, str], tmp
     assert f"{items[0]['id']}: changed [description]" in result.stdout
 
 
-async def test_projected_validation_refuses_missing_kept_npc_voice(
+async def test_unretired_npc_and_location_omissions_block_other_removals(
     world: tuple[Path, str], tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     content, dsn = world
@@ -239,11 +221,11 @@ async def test_projected_validation_refuses_missing_kept_npc_voice(
     result = plan_command(artifact)
     assert result.returncode == 0, result.stderr
     assert "Production seed would refuse this release and write nothing:" in result.stdout
-    assert "fixture_plan_herald: retired (absent, kept)" in result.stdout
-    assert "PLAN_HERALD: retired (delete)" in result.stdout
-    region_error = "locations.json: fixture_plan_location: region: unknown region 'fixture_plan_region'"
+    assert "fixture_plan_herald: refused" in result.stdout
+    assert "PLAN_HERALD: removed" in result.stdout
+    region_error = "locations.json: fixture_plan_location: must be retired before removal (0 players)"
     assert region_error in result.stdout
-    diagnostic = "npcs.json: fixture_plan_herald: /voice_id: unknown voice row 'PLAN_HERALD'"
+    diagnostic = "npcs.json: fixture_plan_herald: must be retired before removal (0 players)"
     assert diagnostic in result.stdout
     monkeypatch.setenv("CONTENT_RELEASE", str(artifact))
     conn = await asyncpg.connect(dsn)
@@ -258,10 +240,10 @@ async def test_projected_validation_refuses_missing_kept_npc_voice(
         await conn.close()
 
 
-async def test_runtime_validation_uses_kept_pools(
+async def test_plan_validates_pool_and_pricing_removal_together(
     world: tuple[Path, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    content, _ = world
+    content, dsn = world
     pools = read_catalog(content, "inventory_pools")
     pricing = read_catalog(content, "pricing")
     pool_id = "fixture_plan_pool"
@@ -277,15 +259,16 @@ async def test_runtime_validation_uses_kept_pools(
     artifact = release(content, tmp_path / "retire-pool.json")
     result = plan_command(artifact)
     assert result.returncode == 0, result.stderr
-    assert "Production seed would refuse this release and write nothing:" in result.stdout
-    assert f"{pool_id}: retired (absent, kept)" in result.stdout
+    assert "Production seed would refuse" not in result.stdout
+    assert f"{pool_id}: removed" in result.stdout
     assert "economy: changed [stock_modifiers]" in result.stdout
-    diagnostic = "pricing[economy].stock_modifiers.military.quantity_multiplier must match the inventory pool ids"
-    assert diagnostic in result.stdout
     monkeypatch.setenv("CONTENT_RELEASE", str(artifact))
-    with pytest.raises(ValueError) as refused:
-        await seed_content.main()
-    assert str(refused.value) == diagnostic
+    await seed_content.main()
+    conn = await asyncpg.connect(dsn)
+    try:
+        assert not await conn.fetchval("SELECT EXISTS (SELECT FROM inventory_pools WHERE id=$1)", pool_id)
+    finally:
+        await conn.close()
 
 
 async def test_plan_uses_read_only_snapshot_even_when_comparison_fails(
@@ -351,7 +334,9 @@ async def test_invalid_artifact_and_unmigrated_world_refuse_by_name(
     assert "percent-encode reserved characters in the password" in result.stderr and "hunter2" not in result.stderr
 
 
-async def test_live_references_and_hypothetical_cascades(world: tuple[Path, str], tmp_path: Path) -> None:
+async def test_live_references_and_hypothetical_cascades(
+    world: tuple[Path, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     content, dsn = world
     retired = {
         "locations": "fixture_plan_cove",
@@ -364,7 +349,14 @@ async def test_live_references_and_hypothetical_cascades(world: tuple[Path, str]
         row = originals[table][0].copy()
         row["id"] = identity
         if table == "locations":
-            row.update(exits={}, map_position=dict(row["map_position"], x=97))
+            row.update(
+                exits={},
+                map_position=dict(row["map_position"], x=97),
+                retired={"successor": "fixture_road"},
+                navigation="established_road",
+            )
+        elif table == "spells":
+            row["retired"] = {}
         elif table == "mentor_variants":
             row["ability_id"] = retired["archetype_abilities"]
         write_catalog(content, table, [*originals[table], row])
@@ -386,7 +378,7 @@ async def test_live_references_and_hypothetical_cascades(world: tuple[Path, str]
         "training_type": "training_activity_types",
         "program": "training_programs",
     }
-    keys = seed_content.PK_COLUMN
+    keys = seed_policy.PK_COLUMN
     ids = {key: read_catalog(content, table)[0][keys.get(table, "id")] for key, table in targets.items()}
     ids.update(
         location=retired["locations"],
@@ -419,9 +411,19 @@ async def test_live_references_and_hypothetical_cascades(world: tuple[Path, str]
 
         result = plan_command(artifact)
         assert result.returncode == 0, result.stderr
-        assert "Production seed would refuse" not in result.stdout
+        assert "Production seed would refuse" in result.stdout
+        state.rows[ids["location"]].pop("player_map_progress")
+        state.players[ids["location"]].difference_update({"discovered", "connected"})
         for entity in state.rows:
             state.assert_impact(result.stdout, entity)
+
+        before_seed = await snapshot(conn)
+        monkeypatch.setenv("CONTENT_RELEASE", str(artifact))
+        with pytest.raises(SystemExit, match="1"):
+            await seed_content.main()
+        outcome = capsys.readouterr().out
+        assert "deletion would cascade to player rows" in outcome
+        assert await snapshot(conn) == before_seed
 
         for table in ("spells", "archetype_abilities", "mentor_variants"):
             entity = retired[table]
@@ -440,7 +442,7 @@ async def test_live_references_and_hypothetical_cascades(world: tuple[Path, str]
             }
             assert lost
             breakdown = ", ".join(f"{name}: {count}" for name, count in sorted(lost.items()))
-            assert f"  {entity}: retired (absent, kept) | " in result.stdout
+            assert f"  {entity}: refused | " in result.stdout
             line = next(line for line in result.stdout.splitlines() if line.startswith(f"  {entity}: "))
             assert (
                 f"{line}\n    Deleting would cascade to {sum(lost.values())} player rows ({breakdown})."

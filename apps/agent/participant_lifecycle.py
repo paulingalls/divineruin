@@ -407,23 +407,31 @@ class PartyLifecycle:
         member.patron_id = divine_favor.get("patron", "none")
         # Joiners inherit the live room's corruption because it is not persisted on the player.
         member.corruption_level = self.userdata.party.primary.corruption_level
+        try:
+            row, relocation = await session_hydration.admit_player_places(identity, row)
+        except (Exception, asyncio.CancelledError):
+            self.userdata.party.members[:] = [joined for joined in self.userdata.party.members if joined is not member]
+            raise
         favor_loss = await session_hydration.apply_session_favor_decay(self.userdata, identity)
         await self._publish_member_snapshot(identity)
-        if favor_loss:
+        if favor_loss or relocation:
             if self.speech_ready is not None:
                 await self.speech_ready.wait()
             if self.agent_session is None:
-                raise RuntimeError("party join favor loss has no voice session")
-            patron, loss = favor_loss
-            name = row.get("name") or identity
+                raise RuntimeError("party join notice has no voice session")
+            instructions = relocation
+            if favor_loss:
+                patron, loss = favor_loss
+                name = row.get("name") or identity
+                instructions = (
+                    f"{relocation} The joining player {name} lost {loss} favor with {patron} to neglect. "
+                    f"Let {name} hear {patron}'s displeasure in one short sentence."
+                )
             await deliver_speech(
                 self.agent_session,
-                instructions=(
-                    f"The joining player {name} lost {loss} favor with {patron} to neglect. "
-                    f"Let {name} hear {patron}'s displeasure in one short sentence."
-                ),
+                instructions=instructions.strip(),
                 logger=logger,
-                description=f"Party join favor loss for player {identity}",
+                description=f"Party join notice for player {identity}",
                 failure_level=logging.ERROR,
             )
         logger.info("Party-join: appended %r; party now %s", identity, self.userdata.party.member_ids)

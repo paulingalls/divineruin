@@ -6,6 +6,7 @@ x-logging: &logging
 
 services:
   migrate:
+    image: ${COMPOSE_PROJECT_NAME:-divineruin}-migrate
     logging: *logging
     build:
       context: ..

@@ -17,19 +17,23 @@ from pack_selection import (
     file_pack,
     test_files,
 )
+from proof_catalog_selection import (
+    SHARED_INPUTS,
+    audit_content,
+    explicit_catalog_inputs,
+    include_migrate_image,
+    select_content,
+)
 from proof_content_sql import content_validation_tasks
 from proof_coverage_map import COLLECTOR, OUTPUT_ENV, load_map
 from proof_family_selection import (
     E2E_PYTHON,
-    SHARED_INPUTS,
     SYNTHETIC,
-    audit_content,
     audit_selection,
     content_inventory,
     explicit_roots,
     load_families,
     runtime_closure,
-    select_content,
     select_sources,
     task_inventory,
 )
@@ -444,14 +448,7 @@ def main():
     audit_content(tasks, inventory, families, content)
     add_registration_task_inputs(tasks, inventory)
     fixture_content = {path for path in content if path.startswith(f"{FIXTURE}/")}
-    receipt_schema = {"scripts/migrations/**"}
-    for name, paths in (
-        ("test_fixture_pack", fixture_content),
-        ("test_content_release", fixture_content | receipt_schema),
-        ("test_session_versions", fixture_content | receipt_schema),
-        ("test_content_plan", fixture_content | receipt_schema),
-        ("test_seed_reseed_rollback", receipt_schema),
-    ):
+    for name, paths in explicit_catalog_inputs(fixture_content).items():
         task = tasks[f"agent-acceptance:{name}"]
         task["inputs"] += sorted(paths)
         task["keyed"] += sorted(paths)
@@ -485,6 +482,7 @@ def main():
         "keyed": ["scripts/doc_index.py"],
     }
     unkeyed = restored | content | SHARED_INPUTS | runtime_sources
+    include_migrate_image(tasks["agent-acceptance:test_release_pickup"], unkeyed, SHARED_KEY)
     # Proof drains earlier tasks and releases their providers before admitting a solo task.
     native = tasks.pop("native-maestro")
     native["keyed"] = [*sorted(unkeyed - fixture_content), SHARED_KEY]

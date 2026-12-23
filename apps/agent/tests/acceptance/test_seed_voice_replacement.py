@@ -1,4 +1,4 @@
-"""Reseeding replaces retired voices before admitting the persisted roster."""
+"""Reseeding replaces renamed voices."""
 
 import json
 from pathlib import Path

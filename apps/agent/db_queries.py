@@ -129,7 +129,12 @@ async def get_targets_at_location(
 ) -> list[dict]:
     _conn = conn or await db.get_pool()
     rows = await _conn.fetch(
-        "SELECT npc_id, data FROM npc_state WHERE data->>'location' = $1",
+        """
+        SELECT state.npc_id, state.data FROM npc_state state
+        WHERE state.data->>'location' = $1 AND NOT EXISTS (
+            SELECT 1 FROM npcs npc WHERE npc.id = state.npc_id AND npc.data ? 'retired'
+        )
+        """,
         location_id,
     )
     return [{"npc_id": row["npc_id"], **json.loads(row["data"])} for row in rows]

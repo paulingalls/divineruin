@@ -39,3 +39,24 @@ class TestStarterZoneSSOT:
 
     def test_helper_falls_back_when_untagged(self):
         assert get_starter_zone_id({"wild_r3": {"region": "r3"}}) == STARTER_ZONE_ID
+
+
+def test_retired_nearby_settlement_is_skipped_and_last_rest_moves():
+    retired = {"retired": {"successor": "inland_haven"}}
+    locations = {
+        **_tier4_locations("frontier_haven"),
+        "inland_haven": {"region": "r5", "settlement_tier": "village"},
+        "old_camp": {"region": "r3", "settlement_tier": "village", "danger_level": 0, **retired},
+        "old_inn": {"region": "r4", "settlement_tier": "village", "danger_level": 0, **retired},
+    }
+    player = {"last_rested_settlement_id": "old_inn"}
+    assert resolve_resurrection_anchor("wild_r3", locations, player, combat_cleared=False) == "inland_haven"
+
+
+def test_a_retired_starter_yields_to_the_live_one():
+    locations = {
+        "old_haven": {"tags": [STARTER_ZONE_TAG], "retired": {"successor": "inland_haven"}},
+        **_tier4_locations("frontier_haven"),
+        "inland_haven": {"region": "r5", "settlement_tier": "village"},
+    }
+    assert resolve_resurrection_anchor("wild_r3", locations, {}, combat_cleared=False) == "frontier_haven"

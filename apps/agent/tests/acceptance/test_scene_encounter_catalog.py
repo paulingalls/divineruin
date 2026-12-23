@@ -36,7 +36,9 @@ async def test_scene_finish_surfaces_facts_and_its_own_cue(fight: MawlingHarness
         return scenes.SceneFinish(facts=facts, cue=cue)
 
     try:
-        scenes.install({"custom": scenes.SceneEncounter("custom", owns=lambda state: True, finish=finish)})
+        scenes.install(
+            {"custom": scenes.SceneEncounter("custom", owns=lambda state: True, content_ids={}, finish=finish)}
+        )
         receipt = await fight.command("end_combat", {"outcome": "fled"})
         assert receipt["scene_encounters"] == {"custom": facts}
         summary = " ".join(message.text_content or "" for message in fight.session.current_agent.chat_ctx.messages())
@@ -69,7 +71,7 @@ def write_provider(directory: Path, module: str, key: str, *, owns: str = "lambd
         "async def start(session, state, *, mutations, queries, conn):\n"
         "    await mutations.set_player_flag(session.primary_player_id, 'concealed', True, conn=conn)\n"
         "def register():\n"
-        f"    return SceneEncounter({key!r}, owns={owns}, start=start)\n"
+        f"    return SceneEncounter({key!r}, owns={owns}, content_ids={{}}, start=start)\n"
     )
 
 
@@ -182,7 +184,7 @@ async def test_phase_settlement_surfaces_scene_cue_when_held_actions_drain(
         "async def residue(session, state, **dependencies):\n"
         "    return None if state.held_actions else 'The last echo fades.'\n"
         "def register():\n"
-        "    return SceneEncounter('held_scene', lambda state: True, residue=residue)\n"
+        "    return SceneEncounter('held_scene', lambda state: True, {}, residue=residue)\n"
     )
     monkeypatch.syspath_prepend(str(tmp_path))
     try:

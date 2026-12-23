@@ -1,17 +1,17 @@
 """Exercise the operator deployment boundary against an isolated database."""
 
-import ast
 import json
 import shutil
 import socket
 import subprocess
 import time
 
-from content_release import build
+from content_release import build, write
 from deploy_smoke_agent import WORLD_RUNNING, content_receipts, image_checks, world_receipt
 from deploy_smoke_images import image_sources
 from deploy_smoke_server import fixture
 from game_pack import pack_file
+from seed_policy import TABLE_MAP
 
 PACK_MOUNT = "/review/game-pack"
 REVIEW_LOCATION = "Deployment smoke pack location"
@@ -29,12 +29,6 @@ def revise_sound(rows, export):
 
 
 def run(h, override):
-    tree = ast.parse((h.root / "scripts/seed_content.py").read_text())
-    tables = next(
-        ast.literal_eval(n.value)
-        for n in tree.body
-        if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "TABLE_MAP" for t in n.targets)
-    )
     scratch_pack = h.tmp / "review-pack"
     corpus = scratch_pack / "content"
     shutil.copytree(pack_file(""), corpus)
@@ -132,7 +126,7 @@ for (const {tablename: t} of tables) {
 console.log(JSON.stringify(result)); await s.close();
 """)
         )
-        return {t: state[t] for t in set(tables.values()) | {"player_map_progress", "_migrations"}}
+        return {t: state[t] for t in set(TABLE_MAP.values()) | {"player_map_progress", "_migrations"}}
 
     def receipt():
         (record,) = json.loads(
@@ -150,6 +144,31 @@ await s.close();
         except OSError:
             return
         raise AssertionError("health route reachable before successful deployment")
+
+    def record_migrate_job(success):
+        deadline = time.monotonic() + 5
+        while True:
+            recorded = all_events()
+            jobs = [
+                e
+                for e in recorded
+                if e.get("Action") == "die"
+                and e["Actor"]["Attributes"].get("com.docker.compose.service") == "migrate"
+                and e["Actor"]["Attributes"].get("com.docker.compose.oneoff") == "True"
+                and e["Actor"]["ID"] not in seen_jobs
+            ]
+            if jobs or time.monotonic() >= deadline:
+                break
+            time.sleep(0.1)
+        assert len(jobs) == 1, jobs
+        job = jobs[0]
+        seen_jobs.add(job["Actor"]["ID"])
+        assert job["Actor"]["Attributes"]["exitCode"] == ("0" if success else "1")
+        print(
+            "migrate execution " + job["Actor"]["ID"][:12] + (" succeeded" if success else " refused"),
+            flush=True,
+        )
+        return job
 
     def deploy(
         success,
@@ -189,29 +208,7 @@ await s.close();
             assert "Seed mode: production" in output and "all validations passed" in output
         else:
             assert error in output, output
-        deadline = time.monotonic() + 5
-        while True:
-            recorded = all_events()
-            jobs = [
-                e
-                for e in recorded
-                if e.get("Action") == "die"
-                and e["Actor"]["Attributes"].get("com.docker.compose.service") == "migrate"
-                and e["Actor"]["Attributes"].get("com.docker.compose.oneoff") == "True"
-                and e["Actor"]["ID"] not in seen_jobs
-            ]
-            if jobs or time.monotonic() >= deadline:
-                break
-            time.sleep(0.1)
-        assert len(jobs) == 1, jobs
-        job = jobs[0]
-        seen_jobs.add(job["Actor"]["ID"])
-        assert job["Actor"]["Attributes"]["exitCode"] == ("0" if success else "1")
-        print(
-            "migrate execution " + job["Actor"]["ID"][:12] + (" succeeded" if success else " refused"),
-            flush=True,
-        )
-        return job, output
+        return record_migrate_job(success), output
 
     def assert_content():
         expected_migrations = sorted(p.name for p in (h.root / "scripts/migrations").glob("*.sql"))
@@ -225,7 +222,7 @@ await s.close();
         assert migrations == expected_migrations and migrations
         state = snapshot()
         assert state["players"] == state["player_map_progress"] == []
-        for filename, table in tables.items():
+        for filename, table in TABLE_MAP.items():
             if table == "players":
                 continue
             authored = json.loads((corpus / filename).read_text())
@@ -413,6 +410,29 @@ await s.close();
         assert runtime_image(h.project + "-server") == unchanged_image
         assert recipe_name() == recipe["name"], "HTTP catalog retained pre-deployment recipe"
         print("content-only deployment refreshes the HTTP catalog", flush=True)
+        before_apply = serving()
+        recipe["name"] = "Deployment smoke live recipe"
+        recipes_path.write_text(json.dumps(recipes))
+        artifact_path = h.tmp / "live-release.json"
+        write(build(scratch_pack, version), artifact_path)
+        h.command(
+            [
+                "bash",
+                "scripts/content-apply.sh",
+                str(artifact_path),
+                "-p",
+                h.project,
+                "-f",
+                str(h.tmp / "override.json"),
+            ]
+        )
+        record_migrate_job(True)
+        assert serving() == before_apply
+        assert recipe_name() == recipe["name"]
+        print(
+            "operator apply refreshes the HTTP catalog in the serving containers",
+            flush=True,
+        )
         accepted = serving()
         accepted_rows = snapshot()
         override["services"]["migrate"]["environment"]["REDIS_URL"] = "redis://127.0.0.1:1"
@@ -428,7 +448,13 @@ await s.close();
         h.command([*h.compose, "stop", *SERVICES])
         h.bun("""
 const s = new Bun.SQL(process.env.DATABASE_URL);
-await s.unsafe("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
+await s.begin(async (tx) => {
+  const schemas = await tx`SELECT public.content_release_schema(id) AS name FROM public.content_releases`;
+  for (const { name } of schemas) {
+    await tx`DROP SCHEMA IF EXISTS ${tx(name)} CASCADE`;
+  }
+  await tx.unsafe("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
+});
 await s.close();
 """)
         deploy(True)

@@ -195,7 +195,9 @@ async def test_summary_replacement_preserves_start_columns(
 
         end, _ = await apply_release(release_db)
         monkeypatch.setenv("RELEASE_VERSION", NEXT_CODE)
+        await db.close_all()
         second = await capture()
+        pool = await db.get_pool()
         assert second == SessionVersions(end, NEXT_CODE)
         async with db.transaction() as conn:
             await db_mutations.save_session_summary(pid, sid, {"summary": "last"}, versions=second, conn=conn)

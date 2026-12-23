@@ -46,6 +46,7 @@ def parse_recipe_row(recipe_id: str, raw: object) -> dict:
         "study_cost": int(data["study_cost"]),
         "discovery_sources": data["discovery_sources"],
         "narration_cues": data["narration_cues"],
+        **({"retired": data["retired"]} if "retired" in data else {}),
     }
 
 

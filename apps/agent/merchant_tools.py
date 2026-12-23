@@ -24,6 +24,7 @@ import traveling_merchant
 from aethos_clock import spoken_time
 from catalog_parse import parse_dict, parse_str
 from consignment import Consignment, expires_on, proceeds_sp
+from content_retirement import is_retired
 from db_errors import db_tool
 from game_events import publish_game_event
 from inventory_pools import InventoryPool
@@ -84,6 +85,8 @@ async def merchant_visit(
     player_id = session.acting_player_id
     location_id = session.location_id
     npc = await db_content_queries.get_npc(npc_id)
+    if npc is not None and is_retired(npc):
+        raise ToolError(f"Merchant {npc_id} is retired and unavailable for trade.")
     itinerary = traveling_merchant.parse_itinerary(npc_id, npc) if npc is not None else None
     slot = None
     try:
@@ -133,10 +136,25 @@ async def merchant_visit(
             visit_feature = None
             if cart is not None:
                 saved = require_visit_feature(merchant.state)
-                stock_pool = traveling_merchant.cart_pool(pool, cart.exotics, saved)
                 item_id = saved["item_id"]
-                name = await conn.fetchval("SELECT data->>'name' FROM items WHERE id = $1", item_id)
-                visit_feature = saved, parse_str(name, f"items[{item_id}].name")
+                names = await conn.fetchrow(
+                    """
+                    SELECT live.data->>'name' AS live_name, items.data->>'name' AS pinned_name,
+                           items.data ? 'retired' AS pinned_retired
+                    FROM public.items AS live LEFT JOIN items USING (id) WHERE live.id = $1
+                    """,
+                    item_id,
+                )
+                if names is None:
+                    raise ValueError(f"Untracked inventory item {item_id!r} for pool {pool['id']}")
+                parse_str(names["live_name"], f"public.items[{item_id}].name")
+                # The cart keeps its feature for the visit, including across a release.
+                pinned_name = None if names["pinned_retired"] else names["pinned_name"]
+                stock_pool = traveling_merchant.cart_pool(
+                    pool, cart.exotics, saved if pinned_name is not None else None
+                )
+                if pinned_name is not None:
+                    visit_feature = saved, parse_str(pinned_name, f"items[{item_id}].name")
             visit = MerchantVisit(
                 conn,
                 npc,

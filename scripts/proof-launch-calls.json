@@ -18,6 +18,14 @@
       "bindings": ["ROOT = Path(__file__).resolve().parents[3]"]
     }
   ],
+  "apps/agent/tests/acceptance/content_plan_state.py": [
+    {
+      "call": "subprocess.run([sys.executable, 'scripts/content_release.py', 'plan', str(release_path)], cwd=ROOT, capture_output=True, text=True)",
+      "roots": ["scripts/content_release.py"],
+      "reason": "Content release plan CLI import closure.",
+      "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
+    }
+  ],
   "apps/agent/tests/acceptance/quest_marker_walk.py": [
     {
       "call": "asyncio.create_subprocess_exec('bun', 'test', './src/__tests__/use-game-events.panel.test.ts', '--test-name-pattern', test_name, cwd=MOBILE, env={**os.environ, variable: json.dumps(packets)}, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",
@@ -111,14 +119,6 @@
       ]
     }
   ],
-  "apps/agent/tests/acceptance/test_content_plan.py": [
-    {
-      "call": "subprocess.run([sys.executable, 'scripts/content_release.py', 'plan', str(release_path)], cwd=ROOT, capture_output=True, text=True)",
-      "roots": ["scripts/content_release.py"],
-      "reason": "Content release plan CLI import closure.",
-      "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
-    }
-  ],
   "apps/agent/tests/acceptance/test_content_release.py": [
     {
       "call": "subprocess.run([sys.executable, 'scripts/content_release.py', 'build', '--out', str(output_path)], cwd=ROOT, capture_output=True, text=True)",
@@ -141,6 +141,17 @@
       "roots": ["scripts/migrate.ts"],
       "reason": "Runtime import closure.",
       "bindings": []
+    }
+  ],
+  "apps/agent/tests/acceptance/test_seed_atomic.py": [
+    {
+      "call": "subprocess.run([sys.executable, '-c', child], cwd=ROOT, capture_output=True, text=True)",
+      "roots": ["scripts/seed_content.py"],
+      "reason": "Seed CLI import closure with an extended schema registry.",
+      "bindings": [
+        "ROOT = Path(__file__).resolve().parents[4]",
+        "child = '\\nimport asyncio\\nimport sys\\nsys.path[:0] = [\"scripts\", \"apps/agent\"]\\nimport asyncpg\\nfrom content_world_rows import WORLD_SCHEMAS\\n\\nWORLD_SCHEMAS[\"seed_policy_probe.json\"] = (\"items.schema.json\", \"id\")\\nimport seed_content\\n\\ntry:\\n    asyncio.run(seed_content.main())\\nexcept asyncpg.UndefinedTableError as error:\\n    sys.exit(f\"{error.sqlstate}: {error}\")\\n'"
+      ]
     }
   ],
   "apps/agent/tests/acceptance/test_leave_summary.py": [
@@ -293,6 +304,105 @@
       ],
       "roots": ["apps/agent/agent.py", "apps/agent/production_preflight.py"],
       "reason": "The isolated fixture interpreter runs the agent startup catalogs and imports its tool composition."
+    }
+  ],
+  "apps/agent/tests/acceptance/release_rollback_cli.py": [
+    {
+      "call": "subprocess.run([sys.executable, 'scripts/content_release.py', 'rollback', '--to', str(target), '--out', str(output), *flags], cwd=ROOT, capture_output=True, text=True)",
+      "roots": ["scripts/content_release.py"],
+      "reason": "Content rollback CLI import closure.",
+      "bindings": [
+        "ROOT = Path(__file__).resolve().parents[4]",
+        "flags = [argument for mapping in successors for argument in ('--successor', mapping)]"
+      ]
+    }
+  ],
+  "apps/agent/tests/acceptance/test_release_snapshot.py": [
+    {
+      "call": "asyncio.create_subprocess_exec('bun', '--no-env-file', 'apps/server/src/index.ts', cwd=ROOT, env={**os.environ, 'NODE_ENV': 'development', 'PORT': '0'}, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",
+      "roots": ["apps/server/src/index.ts"],
+      "reason": "Exercises the Bun server startup against the release receipt on the acceptance database.",
+      "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
+    }
+  ],
+  "apps/agent/tests/acceptance/release_session_peer.py": [
+    {
+      "call": "asyncio.create_subprocess_exec(sys.executable, str(Path(__file__).resolve()), json.dumps(server), str(folder), json.dumps({'location': location, 'preserve': preserve, 'player_id': player_id}), env={**os.environ, 'AGENT_ENV': 'development'}, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=stderr)",
+      "roots": [],
+      "reason": "Starts an isolated DM job using the Python harness already in the task closure.",
+      "bindings": [
+        "AGENT = Path(__file__).resolve().parents[2]",
+        "folder = tmp_path / f'session-{label}'",
+        "sys.path[:0] = [str(AGENT), str(AGENT / 'tests')]",
+        "sys.stdout = sys.stderr"
+      ]
+    }
+  ],
+  "apps/agent/tests/acceptance/release_pickup_worker_peer.py": [
+    {
+      "call": "asyncio.create_subprocess_exec(sys.executable, str(Path(__file__).with_name('release_pickup_worker.py')), str(tmp), env={**os.environ, 'DATABASE_URL': operator.dsn, 'CONTENT_CACHE_PREFIX': f'{operator.project}:'}, stdout=asyncio.subprocess.PIPE, stdin=asyncio.subprocess.PIPE, stderr=stderr)",
+      "roots": ["apps/agent/tests/acceptance/release_pickup_worker.py"],
+      "reason": "The worker subprocess drives the real polling loop with deterministic provider transports.",
+      "bindings": []
+    }
+  ],
+  "apps/agent/tests/acceptance/release_pickup_operator.py": [
+    {
+      "call": "subprocess.run([*harness.compose, 'build', 'migrate'], cwd=ROOT, env=env, check=True, timeout=600)",
+      "roots": [],
+      "reason": "Owns the migrate image and Compose resources used by the operator checks.",
+      "bindings": [
+        "ROOT = Path(__file__).resolve().parents[4]",
+        "VERSION = 'pickup-acceptance'",
+        "env = {**os.environ, 'DEPLOY_ENV_FILE': str(runtime), 'RELEASE_VERSION': VERSION, 'COMPOSE_PROJECT_NAME': project}",
+        "harness = Operator(project, env, tmp, pickup_database)",
+        "project = f'dr-pickup-{uuid4().hex[:12]}'",
+        "runtime = tmp / 'runtime.env'",
+        "tmp = tmp_path_factory.mktemp('pickup-operator')"
+      ]
+    },
+    {
+      "call": "subprocess.run([*harness.compose, 'down', '--rmi', 'local'], cwd=ROOT, env=env, check=True, timeout=90)",
+      "roots": [],
+      "reason": "Owns the migrate image and Compose resources used by the operator checks.",
+      "bindings": [
+        "ROOT = Path(__file__).resolve().parents[4]",
+        "VERSION = 'pickup-acceptance'",
+        "env = {**os.environ, 'DEPLOY_ENV_FILE': str(runtime), 'RELEASE_VERSION': VERSION, 'COMPOSE_PROJECT_NAME': project}",
+        "harness = Operator(project, env, tmp, pickup_database)",
+        "project = f'dr-pickup-{uuid4().hex[:12]}'",
+        "runtime = tmp / 'runtime.env'",
+        "tmp = tmp_path_factory.mktemp('pickup-operator')"
+      ]
+    },
+    {
+      "call": "subprocess.run(['docker', 'image', 'rm', f'{project}-migrate'], cwd=ROOT, env=env, capture_output=True, timeout=60)",
+      "roots": [],
+      "reason": "Owns the migrate image and Compose resources used by the operator checks.",
+      "bindings": [
+        "ROOT = Path(__file__).resolve().parents[4]",
+        "project = f'dr-pickup-{uuid4().hex[:12]}'"
+      ]
+    },
+    {
+      "call": "asyncio.create_subprocess_exec('bash', 'scripts/content-apply.sh', *args, str(artifact), '-p', self.project, cwd=ROOT, env=self.env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",
+      "roots": ["scripts/content-apply.sh"],
+      "reason": "The shell runs the deployed migrate image to apply or preview a real artifact.",
+      "bindings": [
+        "ROOT = Path(__file__).resolve().parents[4]",
+        "VERSION = 'pickup-acceptance'",
+        "args = ['--plan'] if plan else []",
+        "artifact = self.tmp / f'{label}.json'",
+        "env = {**os.environ, 'DEPLOY_ENV_FILE': str(runtime), 'RELEASE_VERSION': VERSION, 'COMPOSE_PROJECT_NAME': project}",
+        "project = f'dr-pickup-{uuid4().hex[:12]}'",
+        "runtime = tmp / 'runtime.env'",
+        "self.compose = ['docker', 'compose', '-f', 'deploy/compose.yml', '-p', project]",
+        "self.dsn = dsn",
+        "self.env = env",
+        "self.project = project",
+        "self.tmp = tmp",
+        "tmp = tmp_path_factory.mktemp('pickup-operator')"
+      ]
     }
   ],
   "apps/agent/tests/acceptance/_world_loop_harness.py": [

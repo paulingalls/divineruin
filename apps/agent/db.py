@@ -1,11 +1,14 @@
 """Database and Redis connection layer with cached entity queries."""
 
+from __future__ import annotations
+
 import asyncio
 import json
 import logging
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from functools import partial
 
 import asyncpg
 import redis.asyncio as aioredis
@@ -15,6 +18,8 @@ from asset_utils import slug_asset_url
 from companion_profiles import get_companion_profile
 from companion_refusal import assigned_companion_id
 from db_transactions import write_transaction
+from release_pin import DM_RELEASE_LEASE, ReleasePin, take_snapshot
+from release_pin import latest_content_release as fetch_latest_content_release
 
 logger = logging.getLogger("divineruin.db")
 
@@ -22,6 +27,7 @@ CACHE_TTL = 300  # 5 minutes
 
 _pool: asyncpg.Pool | None = None
 _pool_lock = asyncio.Lock()
+_content_handle: ContentHandle | None = None
 _redis: aioredis.Redis | None = None
 _redis_lock = asyncio.Lock()
 
@@ -69,21 +75,127 @@ async def _connect_with_retry(*args: object, **kwargs: object) -> asyncpg.Connec
     raise AssertionError("unreachable")
 
 
+def _database_url() -> str:
+    database_url = os.environ.get("DATABASE_URL")
+    if not database_url:
+        raise RuntimeError("DATABASE_URL is not set")
+    return database_url
+
+
+async def _open_pool(database_url: str, schema: str | None = None) -> asyncpg.Pool:
+    settings = {"search_path": f"{schema},public"} if schema is not None else None
+    return await asyncpg.create_pool(
+        database_url,
+        min_size=2,
+        max_size=5,
+        connect=_connect_with_retry,
+        server_settings=settings,
+    )
+
+
+class ContentHandle:
+    def __init__(self, pool: asyncpg.Pool, pin: ReleasePin | None, *, require_lease: bool = False) -> None:
+        self.pool = pool
+        self.pin = pin
+        self.require_lease = require_lease
+
+    @property
+    def release_id(self) -> int | None:
+        return self.pin.release_id if self.pin is not None else None
+
+    def check(self) -> None:
+        if self.pin is not None:
+            self.pin.check(require_lease=self.require_lease)
+
+    async def close(self) -> None:
+        try:
+            await self.pool.close()
+        except asyncio.CancelledError:
+            self.pool.terminate()
+            raise
+        finally:
+            if self.pin is not None:
+                await self.pin.close()
+
+
+async def latest_content_release() -> int | None:
+    conn = await asyncpg.connect(_database_url(), server_settings={"search_path": "public"})
+    try:
+        return await fetch_latest_content_release(conn)
+    finally:
+        await conn.close()
+
+
+async def open_content_handle(expected: int | None = None) -> ContentHandle:
+    handle = await _admit_content_handle(expected=expected, require_lease=True)
+    if handle is not None:
+        return handle
+    return ContentHandle(await _open_pool(_database_url(), "public"), None)
+
+
+async def _admit_content_handle(
+    *,
+    expected: int | None = None,
+    require_lease: bool = False,
+    application_name: str = "",
+    on_failure: Callable[[str], None] | None = None,
+) -> ContentHandle | None:
+    database_url = _database_url()
+    connect = partial(
+        _connect_with_retry,
+        database_url,
+        server_settings={"search_path": "public", "application_name": application_name},
+    )
+    conn = await connect()
+    retained = False
+    try:
+        async with conn.transaction():
+            await conn.execute("SELECT public.content_release_gate(false)")
+            release_id = (
+                expected if expected is not None else await conn.fetchval("SELECT public.admit_content_release()")
+            )
+            if release_id is None:
+                return None
+            schema = await take_snapshot(conn, release_id)
+        pool = await _open_pool(database_url, schema)
+        pin = ReleasePin(release_id, conn, connect, on_failure)
+        retained = True
+        return ContentHandle(pool, pin, require_lease=require_lease)
+    finally:
+        if not retained:
+            await conn.close()
+
+
+def use_content_handle(handle: ContentHandle | None) -> None:
+    global _content_handle
+    _content_handle = handle
+
+
+async def pin_content_release(on_failure: Callable[[str], None] | None = None) -> int | None:
+    async with _pool_lock:
+        if _content_handle is not None:
+            _content_handle.check()
+            return _content_handle.release_id
+        handle = await _admit_content_handle(application_name=DM_RELEASE_LEASE, on_failure=on_failure)
+        if handle is None:
+            return None
+        if _pool is not None:
+            await handle.close()
+            raise RuntimeError(f"Content release {handle.release_id} must be pinned before opening the database pool")
+        use_content_handle(handle)
+        return handle.release_id
+
+
 async def get_pool() -> asyncpg.Pool:
     global _pool
+    if _content_handle is not None:
+        _content_handle.check()
+        return _content_handle.pool
     if _pool is not None:
         return _pool
     async with _pool_lock:
         if _pool is None:
-            database_url = os.environ.get("DATABASE_URL")
-            if not database_url:
-                raise RuntimeError("DATABASE_URL is not set")
-            _pool = await asyncpg.create_pool(
-                database_url,
-                min_size=2,
-                max_size=5,
-                connect=_connect_with_retry,
-            )
+            _pool = await _open_pool(_database_url())
         return _pool
 
 
@@ -105,9 +217,16 @@ async def get_redis() -> aioredis.Redis:
 
 async def close_all() -> None:
     global _pool, _redis
-    if _pool is not None:
-        await _pool.close()
-        _pool = None
+    async with _pool_lock:
+        try:
+            if _pool is not None:
+                await _pool.close()
+        finally:
+            _pool = None
+            handle = _content_handle
+            use_content_handle(None)
+            if handle is not None:
+                await handle.close()
     if _redis is not None:
         await _redis.aclose()
         _redis = None
@@ -127,8 +246,22 @@ async def transaction() -> AsyncIterator[asyncpg.Connection]:
 DESYNCED_REPLY_LOG = "Redis GET %s answered %r, not a string: discarding the desynced client (pool %r, loop %#x)"
 
 
+def pinned_content_release() -> int | None:
+    if _content_handle is not None:
+        _content_handle.check()
+        return _content_handle.release_id
+    return None
+
+
+def content_cache_key(key: str) -> str:
+    prefix = os.environ.get("CONTENT_CACHE_PREFIX", "")
+    if (release_id := pinned_content_release()) is not None:
+        prefix += f"r{release_id}:"
+    return prefix + key
+
+
 async def _cache_get(key: str) -> str | None:
-    key = os.environ.get("CONTENT_CACHE_PREFIX", "") + key
+    key = content_cache_key(key)
     try:
         r = await get_redis()
         value = await r.get(key)
@@ -160,7 +293,7 @@ async def _discard_desynced_redis(r: aioredis.Redis, key: str, reply: object) ->
 
 
 async def _cache_set(key: str, value: str) -> None:
-    key = os.environ.get("CONTENT_CACHE_PREFIX", "") + key
+    key = content_cache_key(key)
     try:
         r = await get_redis()
         await r.set(key, value, ex=CACHE_TTL)

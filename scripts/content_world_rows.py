@@ -2,9 +2,22 @@
 
 from typing import Any
 
-from world_schema import schema_row_errors, schema_validator
+WORLD_CATALOGS = (
+    "locations",
+    "npcs",
+    "scenes",
+    "quests",
+    "items",
+    "encounter_templates",
+    "creatures",
+    "companions",
+    "factions",
+    "loot_tables",
+    "gathering_nodes",
+    "materials_catalog",
+)
 
-WORLD_SCHEMAS = {
+WORLD_SCHEMAS: dict[str, tuple[str, str | None]] = {
     "prompt_world.json": ("prompt_world.schema.json", None),
     "creatures.json": ("creatures.schema.json", "id"),
     "loot_tables.json": ("loot_tables.schema.json", "id"),
@@ -57,6 +70,8 @@ WORLD_SCHEMAS = {
 
 
 def world_indexes(snapshot: dict[str, Any], errors: list[str]) -> dict[str, dict[str, dict] | None]:
+    from world_schema import schema_row_errors, schema_validator
+
     indexes: dict[str, dict[str, dict] | None] = {}
     for filename, (schema, identity) in WORLD_SCHEMAS.items():
         validator = schema_validator(schema)

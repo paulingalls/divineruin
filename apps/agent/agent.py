@@ -29,6 +29,7 @@ from region_types import REGION_CITY
 from session_data import CreationState, SessionData
 from session_startup import _make_agent_session, start_gameplay_session, start_session
 from speech_delivery import deliver_speech
+from starter_zone import get_starter_zone_id
 
 logging.basicConfig(level=logging.INFO)
 install_error_lines("agent")
@@ -56,9 +57,6 @@ def validate_env() -> None:
     missing = [v for v in required if not os.getenv(v)]
     if missing:
         raise OSError(f"Missing required environment variables: {', '.join(missing)}")
-
-
-START_LOCATION = "accord_guild_hall"
 
 
 server = AgentServer()
@@ -170,17 +168,22 @@ async def dm_session(ctx: agents.JobContext) -> None:
     player_id = _extract_player_id(ctx)
     # Like _extract_player_id, a job-less console session (development) falls back to the room.
     room_name = ctx.job.room.name if ctx.job else ctx.room.name
+    already_pinned = db.pinned_content_release() is not None
+    versions = await session_versions.capture(on_failure=lambda reason: ctx.shutdown(reason=reason))
+    reload_catalogs = not already_pinned and versions.content_release_id is not None
     async with session_outcome.startup(player_id, room_name) as (session_id, predecessor):
         if session_id is None:
+            ctx.shutdown(reason="player taken over")
             return
-        await _start_dm_session(ctx, player_id, session_id, predecessor)
+        await _start_dm_session(ctx, player_id, session_id, predecessor, versions, reload_catalogs=reload_catalogs)
 
 
-async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
-    versions = await session_versions.capture()
+async def _start_dm_session(
+    ctx, player_id, session_id, predecessor, versions: session_versions.SessionVersions, *, reload_catalogs: bool
+) -> None:
     for name, loader in CATALOGS:
         catalog = importlib.import_module(name)
-        if not catalog.is_loaded():
+        if reload_catalogs or not catalog.is_loaded():
             await load_catalog(name, loader, require_nonempty=is_production())
 
     # Determine session type: new player (creation) vs returning
@@ -218,12 +221,12 @@ async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
     else:
         # --- Existing gameplay flow ---
         assert player is not None  # guaranteed by needs_creation check
-        if player.get("location_id") or predecessor.prior_summary is not None:
-            location_id = player.get("location_id") or START_LOCATION
-            is_first_session = False
-        else:
-            location_id = "accord_market_square"
-            is_first_session = True
+        is_first_session = not player.get("location_id") and predecessor.prior_summary is None
+
+        from session_hydration import admit_player_places, hydrate_session_state
+
+        player, relocation = await admit_player_places(player_id, player)
+        location_id = player.get("location_id") or get_starter_zone_id(await db_content_queries.get_all_locations())
 
         # Extract patron deity from player data
         divine_favor = player.get("divine_favor", {})
@@ -243,8 +246,6 @@ async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
         # increment the player session_count once, and set+persist the gated Thessyn flickering_bonus
         # (M3.5 / story-004). dm_session runs once per fresh session (reconnects reuse SessionData via
         # _setup_reconnection), so the counter ticks exactly once.
-        from session_hydration import hydrate_session_state
-
         await hydrate_session_state(userdata, player)
         player = await db_queries.get_player(player_id)
         if player is None:
@@ -279,16 +280,19 @@ async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
             )
             await start_session(ctx.room, session, onboarding_agent, userdata)
             _setup_reconnection(ctx.room, session, userdata, onboarding_agent)
+            favor = ""
             if userdata.favor_loss:
                 patron, loss = userdata.favor_loss
+                favor = (
+                    f"{patron}'s displeasure has cost the player {loss} favor. "
+                    "Let the player hear that displeasure now."
+                )
+            if favor or relocation:
                 await deliver_speech(
                     session,
-                    instructions=(
-                        f"{patron}'s displeasure has cost the player {loss} favor. "
-                        "Let the player hear that displeasure now, then resume the current onboarding beat."
-                    ),
+                    instructions=f"{relocation} {favor} Then resume the current onboarding beat.".strip(),
                     logger=logger,
-                    description=f"Onboarding return favor loss for player {player_id}",
+                    description=f"Onboarding return for player {player_id}",
                     failure_level=logging.ERROR,
                 )
             return
@@ -332,7 +336,7 @@ async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
                     "Do NOT tell the player you are looking anything up or setting a scene. "
                     "Do NOT use meta-language like 'setting the scene' or 'let me describe'. "
                     "Just BE the narrator — start directly with what the player experiences. "
-                    f"Describe the atmosphere with one vivid sensory detail.{favor_instruction} "
+                    f"Describe the atmosphere with one vivid sensory detail.{favor_instruction} {relocation} "
                     "End with something that invites the player to look around or explore."
                 ),
                 logger=logger,
@@ -347,7 +351,7 @@ async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
                     f"Call enter_location with '{location_id}' to get the full scene context. "
                     "Do NOT tell the player you are looking anything up or setting a scene. "
                     "Just BE the narrator — start directly with what the player experiences. "
-                    f"The player returns to the world.{recap}{favor_instruction} "
+                    f"The player returns to the world.{recap}{favor_instruction} {relocation} "
                     "Describe where they are now with one atmospheric sentence. "
                     "Remind them of their current situation through narration, not summary. "
                     "End with something that invites action."

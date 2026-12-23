@@ -23,7 +23,7 @@ import subprocess
 import threading
 import time
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Generator
 from pathlib import Path
 
 import httpx
@@ -116,7 +116,7 @@ def _stop_server(proc: subprocess.Popen) -> None:
         proc.wait()
 
 
-def start_server(dsn: str, *, log_tail: deque[str] | None = None) -> Iterator[dict[str, str]]:
+def start_server(dsn: str, *, log_tail: deque[str] | None = None) -> Generator[dict[str, str]]:
     """Spawn `bun src/index.ts` against `dsn`; yield {base_url, jwt_secret_hex}.
 
     Generator body — wrap with @pytest.fixture in the test module so the scope is
@@ -154,7 +154,7 @@ def start_server(dsn: str, *, log_tail: deque[str] | None = None) -> Iterator[di
             _stop_server(proc)
             raise
         try:
-            yield {"base_url": base_url, "jwt_secret_hex": _JWT_SECRET_HEX}
+            yield {"base_url": base_url, "jwt_secret_hex": _JWT_SECRET_HEX, "pid": str(proc.pid)}
         finally:
             _stop_server(proc)
         return

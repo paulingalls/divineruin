@@ -11,6 +11,7 @@ import asyncpg
 
 import db
 from creature_combat_loader import load_creature_enemy as load_creature_enemy
+from gathering_state_fields import GATHERING_STATE_KEYS
 from item_effects import parse_item_row
 from world_schema import validate_world_row
 
@@ -120,6 +121,9 @@ async def get_item(item_id: str, *, conn: asyncpg.Connection | None = None) -> d
 
     connection = conn or await db.get_pool()
     row = await connection.fetchrow("SELECT data FROM items WHERE id = $1", item_id)
+    if row is None and db.pinned_content_release() is not None:
+        # A player can carry gear that only a newer release defines.
+        row = await connection.fetchrow("SELECT data FROM public.items WHERE id = $1", item_id)
     if row is None:
         return None
 
@@ -325,8 +329,23 @@ async def list_errand_templates() -> list[dict]:
 async def get_gathering_nodes_at_location(location_id: str, *, pool=None, conn=None, for_update=False) -> list[dict]:
     """Read mutable node quantities and discovery state directly from the database."""
     connection = conn or pool or await db.get_pool()
-    sql = "SELECT id, data FROM gathering_nodes WHERE data->>'location_id' = $1 ORDER BY id"
+    sql = """
+        SELECT authored.id, authored.data, live.data AS live_data
+        FROM gathering_nodes AS authored
+        JOIN public.gathering_nodes AS live ON live.id = authored.id
+        WHERE authored.data->>'location_id' = $1 ORDER BY authored.id
+    """
     if for_update:
-        sql += " FOR UPDATE"
+        sql += " FOR UPDATE OF live"
     rows = await connection.fetch(sql, location_id)
-    return [{"id": r["id"], **json.loads(r["data"])} for r in rows]
+    nodes = []
+    for row in rows:
+        authored = json.loads(row["data"])
+        live = json.loads(row["live_data"])
+        for key in GATHERING_STATE_KEYS:
+            if key in live:
+                authored[key] = live[key]
+            else:
+                authored.pop(key, None)
+        nodes.append({"id": row["id"], **authored})
+    return nodes

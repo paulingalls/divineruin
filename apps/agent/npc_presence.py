@@ -19,6 +19,7 @@ from companion_refusal import (
     refused_companion_present,
     reinvitation_action,
 )
+from content_retirement import is_retired
 from npc_schedule import schedule_whereabouts
 
 if TYPE_CHECKING:
@@ -74,6 +75,8 @@ def _scheduled_whereabouts(
     instant: datetime,
     itinerary: traveling_merchant.Itinerary | None,
 ) -> Whereabouts:
+    if is_retired(npc):
+        return Whereabouts(None, None)
     if itinerary is not None:
         slot = traveling_merchant.opening(npc_id, itinerary, instant)
         if traveling_merchant.is_present(itinerary, slot, itinerary.location_id, instant):

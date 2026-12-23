@@ -1,3 +1,4 @@
+import { catalogCell } from "./release-context.ts";
 import type { ActivityType } from "@divineruin/shared";
 import { sql } from "./db.ts";
 import { validateContentRow } from "./content-schema.ts";
@@ -28,18 +29,21 @@ export interface ErrandTemplate extends ActivityTemplate {
 }
 
 // Runtime-loaded training programs (populated by loadTrainingPrograms at startup)
-let trainingPrograms: ReadonlyMap<string, TrainingProgramConfig> = new Map();
+const trainingPrograms = catalogCell<ReadonlyMap<string, TrainingProgramConfig>>(
+  "trainingPrograms",
+  new Map(),
+);
 
 export function getTrainingProgram(id: string): TrainingProgramConfig | undefined {
-  return trainingPrograms.get(id);
+  return trainingPrograms.get().get(id);
 }
 
 export function getAllTrainingPrograms(): TrainingProgramConfig[] {
-  return Array.from(trainingPrograms.values());
+  return Array.from(trainingPrograms.get().values());
 }
 
 export function setTrainingPrograms(map: ReadonlyMap<string, TrainingProgramConfig>): void {
-  trainingPrograms = map;
+  trainingPrograms.set(map);
 }
 
 export async function parseProgramRows(
@@ -66,23 +70,26 @@ export async function loadTrainingPrograms(): Promise<void> {
     SELECT id, data FROM training_programs
   `;
   const map = await parseProgramRows(rows);
-  trainingPrograms = map;
+  trainingPrograms.set(map);
   console.log(`Loaded ${map.size} training programs`);
 }
 
 // Runtime-loaded errand templates (populated by loadErrandTemplates at startup)
-let errandTemplates: ReadonlyMap<string, ErrandTemplate> = new Map();
+const errandTemplates = catalogCell<ReadonlyMap<string, ErrandTemplate>>(
+  "errandTemplates",
+  new Map(),
+);
 
 export function getErrandTemplate(id: string): ErrandTemplate | undefined {
-  return errandTemplates.get(id);
+  return errandTemplates.get().get(id);
 }
 
 export function getAllErrandTemplates(): ErrandTemplate[] {
-  return Array.from(errandTemplates.values());
+  return Array.from(errandTemplates.get().values());
 }
 
 export function setErrandTemplates(map: ReadonlyMap<string, ErrandTemplate>): void {
-  errandTemplates = map;
+  errandTemplates.set(map);
 }
 
 export async function parseErrandRow(id: string, raw: unknown): Promise<ErrandTemplate> {
@@ -107,7 +114,7 @@ export async function loadErrandTemplates(): Promise<void> {
   for (const row of rows) {
     map.set(row.id, await parseErrandRow(row.id, row.data));
   }
-  errandTemplates = map;
+  errandTemplates.set(map);
   console.log(`Loaded ${map.size} errand templates`);
 }
 

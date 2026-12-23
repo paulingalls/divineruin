@@ -7,6 +7,7 @@ import asyncpg
 
 import db
 import db_mutations
+from db_content_queries import get_item
 
 
 def _gold_payload(player_id: str, amount: Decimal, source: str, balance: Decimal) -> dict:
@@ -144,21 +145,24 @@ async def lock_equipment_stacks(
     rows = await conn.fetch(
         """
         SELECT inv.item_id, inv.stolen_from, inv.data
-        FROM player_inventory inv JOIN items item ON item.id = inv.item_id
+        FROM player_inventory inv
         WHERE inv.player_id = $1 AND NOT inv.tainted
-          AND (inv.item_id = $2 OR (
-              item.data->>'type' = $3
-              AND NOT (item.data->'tags' ? 'cloak')
-              AND inv.data @> '{"equipped": true}'
-          ))
+          AND (inv.item_id = $2 OR inv.data @> '{"equipped": true}')
         ORDER BY inv.item_id, inv.stolen_from NULLS FIRST
         FOR UPDATE OF inv
         """,
         player_id,
         item_id,
-        item_type,
     )
-    return {(row["item_id"], row["stolen_from"]): json.loads(row["data"]) for row in rows}
+    stacks = {}
+    for row in rows:
+        candidate = row["item_id"]
+        if candidate != item_id:
+            item = await get_item(candidate, conn=conn)
+            if item is None or item["type"] != item_type or "cloak" in item["tags"]:
+                continue
+        stacks[(candidate, row["stolen_from"])] = json.loads(row["data"])
+    return stacks
 
 
 async def set_equipped_flags(

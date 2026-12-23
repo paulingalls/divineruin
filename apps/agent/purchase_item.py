@@ -13,6 +13,7 @@ import db_mutations_merchant
 import db_mutations_sink
 import db_queries
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
+from content_retirement import is_retired
 from db_errors import db_tool
 from disposition import resolve_disposition
 from inventory_pools import InventoryPool
@@ -55,6 +56,8 @@ async def purchase_item(
         item = await db_content_queries.get_item(item_id, conn=conn)
         if item is None:
             raise ToolError(f"Unknown item: {item_id}")
+        if is_retired(item):
+            return receipt(visit, {"status": "refused", **request, "reason": "retired_item"})
         disposition = await resolve_disposition(
             npc_id, player_id, conn=conn, default_disposition=visit.npc.get("default_disposition", "neutral")
         )

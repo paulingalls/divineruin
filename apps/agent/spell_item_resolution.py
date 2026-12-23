@@ -10,6 +10,7 @@ import inventory_refresh
 from asset_utils import compute_item_image_url
 from game_events import publish_game_event
 from item_effects import CONSUME_PREFIX, heal_profile
+from purification_admission import require_purification_output
 from tool_support import _validate_id, build_item_acquired_payload
 
 
@@ -41,6 +42,7 @@ async def purify_item(session, item_target, conn, *, caster_id, revalidate_actor
     if revalidate_actor:
         session.validate_acting_player(caster_id)
     try:
+        await require_purification_output(conn, item_target[1])
         return await inventory_allocation.purify_held_stack(conn, *item_target)
     except ValueError as error:
         raise ToolError(str(error)) from error

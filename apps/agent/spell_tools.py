@@ -52,6 +52,8 @@ async def _learn_spell_impl(
     except ValueError as exc:
         raise ToolError(f"Unknown spell: {spell_id}") from exc
 
+    if spell.retired is not None:
+        raise ToolError(f"Spell {spell_id} is retired and cannot be learned.")
     player_id = context.userdata.acting_player_id
     player = await queries_mod.get_player(player_id)
     if not player:

@@ -3,11 +3,12 @@ import json
 from unittest.mock import patch
 
 import pytest
-from _patron_gateway_fixtures import GIFT, MARKET, MILL, charm, cross, party_rows, prepare, snapshot, visit
+from _patron_gateway_fixtures import GIFT, MARKET, MILL, charm, cross, offer, party_rows, prepare, snapshot, visit
 from _unbound_path_fixtures import world as world
 from acceptance._encounter_registry_helpers import replace_family
 from livekit.agents.llm import ToolError
 
+import db_content_queries
 import db_mutations_resonance
 import db_queries
 
@@ -61,6 +62,24 @@ async def test_gateway_respects_other_registered_departure_guard(world, monkeypa
 
     replace_family(monkeypatch, "architect", departure_guard=refuse_departure)
     with pytest.raises(ToolError, match="The Architect has sealed the passage"):
+        await cross(world, agent)
+    assert await snapshot(world, agent) == before
+
+
+async def test_gateway_omits_and_refuses_a_retired_destination(world, monkeypatch) -> None:
+    agent = await prepare(world)
+    assert MILL in {row["id"] for row in (await offer(world, agent))["destinations"]}
+    get_location = db_content_queries.get_location
+
+    async def with_retired_mill(location_id, **kwargs):
+        row = await get_location(location_id, **kwargs)
+        assert row is not None
+        return {**row, "retired": {"successor": MARKET}} if location_id == MILL else row
+
+    monkeypatch.setattr(db_content_queries, "get_location", with_retired_mill)
+    assert MILL not in {row["id"] for row in (await offer(world, agent))["destinations"]}
+    before = await snapshot(world, agent)
+    with pytest.raises(ToolError, match=f"Destination '{MILL}' is retired"):
         await cross(world, agent)
     assert await snapshot(world, agent) == before
 

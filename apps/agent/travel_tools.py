@@ -43,6 +43,7 @@ import travel as travel_engine
 from action_sound_content import publish_action_sound
 from caster_state import ConcentrationState
 from condition_consume import persist_combat_consumption, serialize_combat_check
+from content_retirement import is_retired
 from db_errors import db_tool, validated_player_conditions
 from dice_roll_payloads import build_skill_dice_roll_payload
 from game_events import publish_game_event
@@ -127,6 +128,8 @@ async def _travel_impl(
     destination = await content.get_location(destination_id)
     if destination is None:
         raise ToolError(f"Destination '{destination_id}' not found.")
+    if is_retired(destination):
+        raise ToolError(f"Destination '{destination_id}' is retired and cannot be reached.")
     navigation = destination.get("navigation")
     if not navigation:
         raise ToolError(f"Destination '{destination_id}' has no navigation — not a travel-reachable location.")

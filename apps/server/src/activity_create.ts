@@ -9,6 +9,7 @@ import {
   getTrainingProgram,
   getErrandTemplate,
 } from "./activity_templates.ts";
+import { availableRecipes, availableSpells } from "./activity-retirement.ts";
 import { getRecipe, recipeMaterialIds } from "./recipes.ts";
 import { displayName } from "@divineruin/shared";
 import { resolveAssignedCompanion } from "./assigned_companion.ts";
@@ -77,6 +78,12 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
           spell = getSpell(spellId);
         } catch {
           return Response.json({ error: `Unknown spell: ${spellId}` }, { status: 400 });
+        }
+        if ((await availableSpells(playerId, [spell])).length === 0) {
+          return Response.json(
+            { error: `Spell ${spellId} is retired and cannot be studied.` },
+            { status: 400 },
+          );
         }
         if (program.training_activity_type !== `spell_${spell.spell_tier}`) {
           return Response.json(
@@ -171,6 +178,13 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
       const recipe = getRecipe(recipeId);
       if (!recipe) {
         return Response.json({ error: "Unknown recipe" }, { status: 400 });
+      }
+
+      if ((await availableRecipes(playerId, [recipe])).length === 0) {
+        return Response.json(
+          { error: `Recipe ${recipeId} is retired and cannot be crafted.` },
+          { status: 400 },
+        );
       }
 
       const [narrator] = await sql<{ id: string }[]>`

@@ -1,15 +1,16 @@
+import { catalogCell } from "./release-context.ts";
 import type { Archetype, PoolFormula } from "@divineruin/shared";
 import { sql } from "./db.ts";
 import { validateContentRow } from "./content-schema.ts";
 
-let archetypes: ReadonlyMap<string, Archetype> = new Map();
+const archetypes = catalogCell<ReadonlyMap<string, Archetype>>("archetypes", new Map());
 
 export function listArchetypes(): Archetype[] {
-  return Array.from(archetypes.values());
+  return Array.from(archetypes.get().values());
 }
 
 export function setArchetypes(map: ReadonlyMap<string, Archetype>): void {
-  archetypes = map;
+  archetypes.set(map);
 }
 
 function projectFormula(formula: PoolFormula | null): PoolFormula | null {
@@ -47,6 +48,6 @@ export async function loadArchetypes(): Promise<void> {
   for (const row of rows) {
     map.set(row.id, await parseArchetypeRow(row.id, row.data));
   }
-  archetypes = map;
+  archetypes.set(map);
   console.log(`Loaded ${map.size} archetypes`);
 }
