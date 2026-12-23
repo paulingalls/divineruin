@@ -49,15 +49,24 @@ def read(path: Path) -> ContentRelease:
     if not isinstance(envelope, dict) or envelope.keys() != {"version", "hash", "catalogs"}:
         raise ValueError(f"{path}: expected a content release with version, hash and catalogs")
     version, expected, catalogs = (envelope[key] for key in ("version", "hash", "catalogs"))
-    if not isinstance(version, str) or not version.strip():
-        raise ValueError(f"{path}: content release version must be nonempty")
-    if not isinstance(expected, str) or not isinstance(catalogs, dict):
-        raise ValueError(f"{path}: expected a string hash and a catalogs object")
-    actual = digest(catalogs)
-    if expected != actual:
-        raise ValueError(f"{path}: content release hash mismatch: expected {expected}, actual {actual}")
+    return checked_release(version, catalogs, source=str(path), expected=expected)
+
+
+def checked_release(version: str, catalogs: Snapshot, *, source: str, expected: str) -> ContentRelease:
+    actual = verified_digest(version, catalogs, source=source, expected=expected)
     _admit(*validate_rows(catalogs))
     return ContentRelease(version, actual, catalogs)
+
+
+def verified_digest(version: str, catalogs: Snapshot, *, source: str, expected: str) -> str:
+    if not isinstance(version, str) or not version.strip():
+        raise ValueError(f"{source}: content release version must be nonempty")
+    if not isinstance(expected, str) or not isinstance(catalogs, dict):
+        raise ValueError(f"{source}: expected a string hash and a catalogs object")
+    actual = digest(catalogs)
+    if expected != actual:
+        raise ValueError(f"{source}: content release hash mismatch: expected {expected}, actual {actual}")
+    return actual
 
 
 def write(release: ContentRelease, path: Path) -> None:

@@ -38,8 +38,8 @@ import agent
 import db
 import db_queries
 import event_types as E
+from release_pin import latest_content_release
 from session_data import SessionData
-from session_versions import latest_content_release
 
 
 class EpisodeStream(llm.LLMStream):

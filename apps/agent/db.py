@@ -19,6 +19,7 @@ from companion_profiles import get_companion_profile
 from companion_refusal import assigned_companion_id
 from db_transactions import write_transaction
 from release_pin import DM_RELEASE_LEASE, ReleasePin, take_snapshot
+from release_pin import latest_content_release as fetch_latest_content_release
 
 logger = logging.getLogger("divineruin.db")
 
@@ -120,7 +121,7 @@ class ContentHandle:
 async def latest_content_release() -> int | None:
     conn = await asyncpg.connect(_database_url(), server_settings={"search_path": "public"})
     try:
-        return await conn.fetchval("SELECT id FROM public.content_releases ORDER BY id DESC LIMIT 1")
+        return await fetch_latest_content_release(conn)
     finally:
         await conn.close()
 
