@@ -27,6 +27,7 @@ from sample_fixtures import (
 
 import event_types as E
 from movement_tools import _move_player_impl
+from npc_presence import NPCPresence
 from quest_tools import _update_quest_impl
 
 SAMPLE_QUEST = {
@@ -63,7 +64,7 @@ class TestMovePlayer:
         mock_content = fake_location_content(*(row for row in locations or () if row is not None))
         mock_queries = MagicMock()
         mock_queries.get_active_player_quests = AsyncMock(return_value=[])
-        mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
+        mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))
         mock_queries.get_npc_dispositions = AsyncMock(return_value={})
         mock_queries.get_targets_at_location = AsyncMock(return_value=[])
         mock_queries.get_player = AsyncMock(return_value=SAMPLE_PLAYER)

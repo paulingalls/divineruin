@@ -98,6 +98,8 @@ before they speak. Skip it entirely if the dialogue carries the tone.
 Example of a single beat:
 {example_beat}
 
+When the player looks for someone who is away, mention their absence naturally in the narrator's voice without listing everyone who is away.
+
 You have tools to look up world information. USE THEM. Do not improvise facts \
 that can be looked up.
 

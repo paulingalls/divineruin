@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from _prompt_render_fixtures import text_instructions
 from acceptance._enemy_opportunity_helpers import attack, declare, move
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import pos
@@ -14,6 +15,7 @@ from acceptance.test_npc_hours_authored import at
 from voice_condition_fixtures import participant
 
 import db_queries
+from background_process import BackgroundProcess
 from combat_agent import CombatAgent, create_combat_agent
 from combat_spatial import require_spatial
 from combat_state import CombatState
@@ -143,6 +145,8 @@ async def test_witness_shield_on_fate_held_attack(reset_db_pool: str, set_aethos
             follower,
             '{"divine_favor":{"patron":"zhael","level":0,"max":100}}',
         )
+        aldric = await h.command("query_info", {"kind": "npc", "target_id": "aldric_hollowed"})
+        assert aldric["current_location"]["id"] == "millhaven_inn"
         set_aethos_clock(at(20))
         await h.reload()
         lifecycle = SimpleNamespace(is_live=h.players.__contains__)
@@ -167,7 +171,31 @@ async def test_witness_shield_eligibility(reset_db_pool: str, options: dict, ene
 async def test_witness_arriving_after_combat_entry_stays_ineligible(reset_db_pool: str, set_aethos_clock) -> None:
     set_aethos_clock(at(20))
     async with entered() as (h, _, context):
+        yanna = await h.command("query_info", {"kind": "npc", "target_id": "elder_yanna"})
+        assert yanna["current_location"]["id"] == "yanna_farmhouse"
         set_aethos_clock(at(5))
         await h.reload()
         await strike(h, 0)
         assert "Witness was away when combat began." in context
+
+
+async def test_witness_whereabouts_through_combat_exit(reset_db_pool: str, set_aethos_clock) -> None:
+    set_aethos_clock(at(19, 59))
+    async with entered() as (h, _, _):
+        aldric = await h.command("query_info", {"kind": "npc", "target_id": "aldric_hollowed"})
+        assert aldric["current_location"]["id"] == "millhaven_inn"
+        set_aethos_clock(at(20))
+        await h.reload()
+        background = BackgroundProcess(h.session, h.sd)
+        await background.refresh_companion_context()
+        held = await h.command("query_info", {"kind": "npc", "target_id": "elder_yanna"})
+        assert held["current_location"]["id"] == "millhaven" and "returns_at" not in held
+        line = next(line for line in text_instructions(h.session.current_agent).splitlines() if "Away:" in line)
+        assert "elder_yanna" not in line and "traveling_merchant" in line
+        await h.command("end_combat", {"outcome": "fled"})
+        await background.refresh_companion_context()
+        away = await h.command("query_info", {"kind": "npc", "target_id": "elder_yanna"})
+        assert away["current_location"]["id"] == "yanna_farmhouse"
+        assert away["returns_at"] == "tomorrow at 05:00"
+        line = next(line for line in text_instructions(h.session.current_agent).splitlines() if "Away:" in line)
+        assert "elder_yanna" in line and "yanna_farmhouse" in line and away["returns_at"] in line

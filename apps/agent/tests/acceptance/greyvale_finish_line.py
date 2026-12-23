@@ -2,6 +2,7 @@
 
 import json
 from collections import Counter
+from typing import cast
 from unittest.mock import AsyncMock, patch
 
 from acceptance.greyvale_arc_walk_harness import QUEST, ArcWalk
@@ -141,3 +142,57 @@ async def enter_surfaced_combat(arc, line, stage=2, location="greyvale_wildernes
     assert Counter(p.creature_id for p in state.participants if p.type == "enemy") == Counter(
         enemy["creature_id"] for enemy in template["enemies"]
     )
+
+
+async def assert_scheduled_quest_direction(harness, arc, set_clock):
+    from acceptance.npc_schedule_harness import npc_schedule_override
+    from acceptance.session_limits_harness import ManualClock
+    from acceptance.test_npc_hours_authored import at
+
+    from guidance_session import GuidanceSession
+    from session_limits import LimitClock
+
+    study = "emris_study"
+    dock = "accord_dockside"
+    quest = next(row for row in quest_corpus() if row["id"] == QUEST)
+    index = next(i for i, stage in enumerate(quest["stages"]) if stage["id"] == "stage_5_return")
+    await arc.quest_row(QUEST, index)
+
+    async def check(hour, minute, target, first, hint):
+        set_clock(at(hour, minute))
+        clock = ManualClock()
+        arc.bg._guidance = GuidanceSession(arc.session, arc.sd, cast(LimitClock, clock))
+        await arc.bg.refresh_companion_context()
+        line = next(line for line in arc.session.current_agent.instructions.splitlines() if "advance_quest:" in line)
+        assert arc.bg._guidance._objectives[0].quest_id == first
+        clause = next(clause for clause in line.split("; ") if "scholar_emris" in clause)
+        assert f"scholar_emris at {target}" in clause
+        assert_finish(clause, quest, index)
+        deadline = arc.bg._guidance._deadline()
+        assert deadline is not None
+        await clock.advance_to(deadline)
+        request = arc.bg._guidance.request()
+        assert request is not None and hint in request[1]
+
+    main_hint = quest["global_hints"]["stage_5_return"][0]
+    competing_hint = "Look near the tide line."
+    for room in (dock, study):
+        arc.sd.location_id = room
+        await arc.pool.execute(
+            "UPDATE players SET data=jsonb_set(data, '{location_id}', to_jsonb($2::text)) WHERE player_id=$1",
+            arc.player,
+            room,
+        )
+        competitor = await arc.private_quest(harness, {"type": "location_reached", "location": room}, room)
+        await arc.pool.execute(
+            "UPDATE quests SET data=data || $2::jsonb WHERE id=$1",
+            competitor,
+            json.dumps({"global_hints": {"reach": [competing_hint]}}),
+        )
+        for hour, minute, target in ((10, 0, dock), (23, 30, study)):
+            first, hint = (QUEST, main_hint) if room == target else (competitor, competing_hint)
+            await check(hour, minute, target, first, hint)
+        if room == study:
+            async with npc_schedule_override("scholar_emris", {"23:00-08:00": study}):
+                await check(10, 0, study, QUEST, main_hint)
+        await arc.pool.execute("DELETE FROM player_quests WHERE quest_id=$1", competitor)

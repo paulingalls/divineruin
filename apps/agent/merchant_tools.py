@@ -68,12 +68,16 @@ class MerchantVisit:
         return payload["new_balance"]
 
 
+def in_entry_trade_roster(agent: object, location_id: str, npc_id: str) -> bool:
+    from merchant_agent import MerchantAgent
+
+    return isinstance(agent, MerchantAgent) and agent.entry_location_id == location_id and npc_id in agent.entry_npc_ids
+
+
 @asynccontextmanager
 async def merchant_visit(
     context: RunContext[SessionData], npc_id: str, *, no_pool_verb: str = "buy"
 ) -> AsyncIterator[MerchantVisit]:
-    from merchant_agent import MerchantAgent
-
     _validate_id(npc_id, "npc_id")
     context.disallow_interruptions()
     session = context.userdata
@@ -84,12 +88,7 @@ async def merchant_visit(
     slot = None
     try:
         if itinerary is None:
-            agent = context.session.current_agent
-            if not (
-                isinstance(agent, MerchantAgent)
-                and agent.entry_location_id == location_id
-                and npc_id in agent.entry_npc_ids
-            ):
+            if not in_entry_trade_roster(context.session.current_agent, location_id, npc_id):
                 await require_npc_present(location_id, npc_id, suffix=" to trade")
         else:
             instant = aethos_clock.now()

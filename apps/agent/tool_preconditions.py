@@ -9,7 +9,10 @@ region; this is where a settlement-flavoured verb confirms its Stage affordance.
 
 from livekit.agents.llm import ToolError
 
+import aethos_clock
+import db_content_queries
 import db_queries
+from npc_presence import describe_whereabouts, npc_whereabouts, whereabouts_text
 
 
 async def require_npc_present(location_id: str, npc_id: str, *, queries=db_queries, suffix: str = "") -> None:
@@ -21,6 +24,12 @@ async def require_npc_present(location_id: str, npc_id: str, *, queries=db_queri
     the refusal to the calling verb (e.g. " to repair your gear"); ``queries`` is a
     seam for unit tests.
     """
-    present = await queries.get_npcs_at_location(location_id)
+    instant = aethos_clock.now()
+    present = await queries.get_npcs_at_location(location_id, instant=instant)
     if npc_id not in {npc["id"] for npc in present}:
-        raise ToolError(f"{npc_id} isn't here{suffix}.")
+        refusal = f"{npc_id} isn't here{suffix}."
+        if (npc := await db_content_queries.get_npc(npc_id)) is not None:
+            whereabouts = npc_whereabouts(npc_id, npc, location_id, instant)
+            [fact] = await describe_whereabouts([(npc_id, npc, whereabouts)], instant)
+            refusal += f" {npc['name']} is {whereabouts_text(fact)}."
+        raise ToolError(refusal)
