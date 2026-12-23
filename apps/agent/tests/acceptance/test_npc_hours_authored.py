@@ -253,11 +253,23 @@ async def test_seeded_quest_hints_do_not_place_scheduled_people(reset_db_pool):
     checked = set()
     violations = []
 
+    spoken_names = {
+        "Guildmaster Torin": "Torin",
+        "Elder Yanna": "Yanna",
+        "Emris of the Diaspora": "Emris",
+        "Investigator Valdris": "Valdris",
+        "Grimjaw": "Grimjaw",
+        "Aldric": "Aldric",
+        "Guild Master Dara": "Dara",
+        "Warleader Hessa Stormhand": "Hessa",
+        "Forge-Master Doran Ironvein": "Doran",
+        "Elder Senna Rootwarden": "Senna",
+        "Bosun Marek Tideborn": "Marek",
+    }
+
     def inspect(hint, path):
         for name, places in people.items():
-            short = {"Guildmaster Torin": "Torin", "Elder Yanna": "Yanna", "Emris of the Diaspora": "Emris"}.get(
-                name, name
-            )
+            short = spoken_names[name]
             if not re.search(rf"\b{re.escape(short)}\b", hint, re.IGNORECASE):
                 continue
             checked.add(short)
