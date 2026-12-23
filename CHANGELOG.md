@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.129.2
+
+Upgrade the local verification runner to Proof 0.42.0 and document how to retry a task after inspecting its prior failure. Configure Claude and Codex shells to skip optional Git index locks during read-only status checks.
+
+Release steps: none.
+
 ## 0.129.1
 
 The voice recognizer now gets pack-authored names for places and characters. If the DM chooses an unavailable travel destination, it gets the reachable names and IDs so it can retry the journey.
