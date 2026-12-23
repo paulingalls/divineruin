@@ -159,7 +159,7 @@ async def delete_removed(conn: asyncpg.Connection, removals: list[Removal], snap
         await conn.execute(
             """
             UPDATE public.merchant_state
-            SET data = (data - 'visit_id') #- ARRAY['current_inventory', data#>>'{feature_item,item_id}']
+            SET data = data - 'visit_id'
             WHERE data#>>'{feature_item,item_id}' = ANY($1::text[])
             """,
             items,
