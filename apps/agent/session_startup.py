@@ -14,6 +14,7 @@ from gameplay_llm import create_gameplay_llm
 from multiplayer_input import MultiplayerInput
 from multiplayer_transcription import MultiParticipantTranscriber
 from participant_lifecycle import PartyLifecycle, _setup_party_join
+from prompt_world import prompts
 from session_data import SessionData
 from session_limits import LimitClock, SessionLimits
 
@@ -78,7 +79,7 @@ def _observe_through_current_agent(session: AgentSession) -> Callable[[tuple[stt
 
 
 def make_stt() -> deepgram.STT:
-    return deepgram.STT(model="nova-3", language="en")
+    return deepgram.STT(model="nova-3", language="en", keyterm=list(prompts().spoken_names))
 
 
 async def start_gameplay_session(

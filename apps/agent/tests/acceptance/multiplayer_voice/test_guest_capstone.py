@@ -3,9 +3,11 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+from collections import defaultdict
 
 import pytest
 from acceptance._live_voice import has_live_voice_key
+from acceptance.completed_tool_outputs import completed_tool_outputs
 from acceptance.multiplayer_voice._harness import MultiplayerVoiceHarness, SpeechFixture
 from acceptance.npc_schedule_harness import npc_schedule_override
 from acceptance.seeds import seed_player_with_pools
@@ -21,7 +23,7 @@ from gameplay_llm import LUNA_MODEL, create_gameplay_llm
 from multiplayer_input import MultiplayerInput
 from participant_lifecycle import PartyLifecycle, _setup_party_join
 from session_data import SessionData
-from session_startup import gameplay_room_options
+from session_startup import gameplay_room_options, make_stt
 
 
 class GuestTrainingNotReached(TimeoutError):
@@ -62,6 +64,38 @@ GUEST_REQUESTS = SpeechFixture(
     sha256="a0857f730374cef62edb5eb291228a71de4880e3219f714800d8478a56f38e4f",
 )
 EXPECTED_CALLS = ("check", "travel", "enter_mode", "begin_activity")
+
+
+def _successful_calls(history: llm.ChatContext) -> dict[str, llm.FunctionCall]:
+    outputs: dict[str, list[llm.FunctionCallOutput]] = defaultdict(list)
+    for output in completed_tool_outputs(history):
+        outputs[output.call_id].append(output)
+
+    completed: dict[str, llm.FunctionCall] = {}
+    for item in history.items:
+        if isinstance(item, llm.FunctionCall) and item.name in EXPECTED_CALLS:
+            results = outputs[item.call_id]
+            if len(results) == 1 and not results[0].is_error:
+                completed.setdefault(item.name, item)
+    return completed
+
+
+def _call_report(history: llm.ChatContext, heard: list[tuple[str, str]]) -> str:
+    outputs: dict[str, list[llm.FunctionCallOutput]] = defaultdict(list)
+    for item in history.items:
+        if isinstance(item, llm.FunctionCallOutput):
+            outputs[item.call_id].append(item)
+
+    attempts = [
+        f"{item.name} {item.arguments} -> "
+        + (
+            " | ".join(f"is_error={output.is_error}: {output.output}" for output in outputs[item.call_id])
+            or "(pending)"
+        )
+        for item in history.items
+        if isinstance(item, llm.FunctionCall)
+    ]
+    return "\n".join([f"Heard {heard}", *attempts])
 
 
 @pytest.fixture
@@ -128,7 +162,7 @@ async def test_guest_speech_drives_luna_check_travel_and_activity(
         return lifecycle.authorize
 
     try:
-        await harness.start(prepare_listener)
+        await harness.start(prepare_listener, recognizer_factory=make_stt)
         assert dm_session is not None and lifecycle is not None and harness.manager is not None
         assert await lifecycle.authorize(guest) is not None
         multiplayer_input = MultiplayerInput(
@@ -143,61 +177,42 @@ async def test_guest_speech_drives_luna_check_travel_and_activity(
         try:
             async with asyncio.timeout(90):
                 while True:
-                    calls = [item for item in dm_session.history.items if isinstance(item, llm.FunctionCall)]
-                    names = [call.name for call in calls]
-                    outputs = [item for item in dm_session.history.items if isinstance(item, llm.FunctionCallOutput)]
-                    if all(
-                        any(
-                            call.name == name and any(output.call_id == call.call_id for output in outputs)
-                            for call in calls
-                        )
-                        for name in EXPECTED_CALLS
-                    ):
+                    completed = _successful_calls(dm_session.history)
+                    if len(completed) == len(EXPECTED_CALLS):
                         break
                     await asyncio.sleep(0.1)
         except TimeoutError as exc:
-            completed = {call.name for call in calls if any(output.call_id == call.call_id for output in outputs)}
-            stalled = GuestTrainingNotReached if completed >= set(EXPECTED_CALLS[:-1]) else TimeoutError
-            raise stalled(
-                f"guest calls stalled: heard={heard}, calls={names}, history={dm_session.history.items}"
-            ) from exc
-        assert heard and all(identity == guest for identity, _ in heard)
-        assert [names.index(name) for name in EXPECTED_CALLS] == sorted(names.index(name) for name in EXPECTED_CALLS), (
-            names
-        )
-        for name in EXPECTED_CALLS:
-            call = next(call for call in calls if call.name == name)
-            outputs = [
-                item
-                for item in dm_session.history.items
-                if isinstance(item, llm.FunctionCallOutput) and item.call_id == call.call_id
-            ]
-            assert len(outputs) == 1 and not outputs[0].is_error, (name, outputs)
-        assert json.loads(next(call for call in calls if call.name == "check").arguments)["roll"]["kind"] == "social"
-        assert (
-            json.loads(next(call for call in calls if call.name == "begin_activity").arguments)["activity"]["kind"]
-            == "training"
-        )
-        assert json.loads(next(call for call in calls if call.name == "travel").arguments)["mode"] == "scenic"
-        assert json.loads(next(call for call in calls if call.name == "enter_mode").arguments)["mode"] == "dispatch"
+            completed = _successful_calls(dm_session.history)
+            stalled = GuestTrainingNotReached if tuple(completed) == EXPECTED_CALLS[:-1] else TimeoutError
+            raise stalled(_call_report(dm_session.history, heard)) from exc
+        report = _call_report(dm_session.history, heard)
+        assert heard and all(identity == guest for identity, _ in heard), report
+        assert tuple(completed) == EXPECTED_CALLS, report
+        try:
+            assert json.loads(completed["check"].arguments)["roll"]["kind"] == "social", report
+            assert json.loads(completed["begin_activity"].arguments)["activity"]["kind"] == "training", report
+            assert json.loads(completed["travel"].arguments)["mode"] == "scenic", report
+            assert json.loads(completed["enter_mode"].arguments)["mode"] == "dispatch", report
+        except (KeyError, TypeError, ValueError) as exc:
+            raise AssertionError(report) from exc
         disposition = await pool.fetchval(
             "SELECT data FROM npc_dispositions WHERE player_id = $1 AND npc_id = 'guildmaster_torin'", guest
         )
-        assert json.loads(disposition)["disposition"] != "hostile"
+        assert disposition and json.loads(disposition)["disposition"] != "hostile", report
         assert (
             await pool.fetchval(
                 "SELECT data FROM npc_dispositions WHERE player_id = $1 AND npc_id = 'guildmaster_torin'", host
             )
             is None
-        )
+        ), report
         assert (
             await pool.fetchval("SELECT state FROM training_activities WHERE player_id = $1", guest)
             == "running_first_half"
-        )
-        assert await pool.fetchval("SELECT state FROM training_activities WHERE player_id = $1", host) is None
+        ), report
+        assert await pool.fetchval("SELECT state FROM training_activities WHERE player_id = $1", host) is None, report
         for player_id in (host, guest):
             row = await pool.fetchval("SELECT data FROM players WHERE player_id = $1", player_id)
-            assert json.loads(row)["location_id"] == "greyvale_ruins_exterior"
+            assert row and json.loads(row)["location_id"] == "greyvale_ruins_exterior", report
     finally:
         if multiplayer_input is not None:
             await multiplayer_input.aclose()

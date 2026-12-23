@@ -529,8 +529,8 @@ what keeps these numbers honest.
 
 ## 8. Cost recommendations
 
-Frame from `cost_model.md`: a solo session is ~$0.40, of which LLM is ~16% (~$0.06),
-TTS 53%, STT 16%, transport 15%. Two things follow. First, the LLM baseline is small
+Frame from `cost_model.md`: a solo session is ~$0.41, of which LLM is ~16% (~$0.065),
+TTS 51%, STT 18%, transport 15%. Two things follow. First, the LLM baseline is small
 and the real LLM risk is a **regression that multiplies it** (a cache invalidator, a
 chatty background loop), so the guardrail matters more than shaving the baseline.
 Second, anything that removes a *whole LLM turn* also removes a TTS synthesis, which is

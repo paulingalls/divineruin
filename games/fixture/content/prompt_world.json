@@ -5,6 +5,11 @@
   "navigation_exit_example": "Say \"The bell hums east, up the path.\"",
   "navigation_blocked_example": "Say \"The tide is too high to pass under the quay.\"",
   "travel_example": "Example: the player asks to reach the cave from the quay. Call move_player to the path and say \"Boots scuff dry stalks. The bell grows louder.\" Then call move_player to the cave and narrate the arrival.",
+  "spoken_names": [
+    "Brindle",
+    "Rook",
+    "Bell Cave"
+  ],
   "ambient_idle_chatter": [
     "Water slaps the pilings. The sound comes back from under the quay.",
     "A mooring rope creaks. The air smells of kelp.",

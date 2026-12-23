@@ -175,7 +175,7 @@ LiveKit rooms with 1-4 human players plus the DM agent per party. Client-side VA
 
 ## Monetization
 
-Higher per-user costs than a traditional MMO — every interaction involves real-time AI inference, voice synthesis, and speech-to-text. We've modeled it in detail: **margins are healthy across all player profiles at the target subscription price.** TTS is the dominant cost (~53% of session cost), the LLM is surprisingly cheap (~15%), and party play is dramatically cheaper per player than solo.
+Higher per-user costs than a traditional MMO — every interaction involves real-time AI inference, voice synthesis, and speech-to-text. We've modeled it in detail: **margins are healthy across all player profiles at the target subscription price.** TTS is the dominant cost (~51% of session cost), the LLM is surprisingly cheap (~15%), and party play is dramatically cheaper per player than solo.
 
 - **7-day free trial** of the full experience (marketing spend, not a crippled free tier)
 - **Premium subscription (~$15-20/month):** Unlimited sync, full async, premium DM narration
