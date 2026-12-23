@@ -23,8 +23,7 @@ class WorkerContent:
         return cls(active, strict=strict)
 
     async def _load(self) -> None:
-        async with asyncio.timeout(DEADLINE):
-            await load_catalogs("worker", require_nonempty=self.strict)
+        await load_catalogs("worker", require_nonempty=self.strict)
 
     async def refresh(self) -> bool:
         release_id = self.active.release_id
