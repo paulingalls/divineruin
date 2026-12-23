@@ -386,6 +386,8 @@ async def test_study_keeps_running_then_reopens_remaining_cycles(
 
     listed = await tools(HOLDER)("query_info", kind="training_programs")
     assert SPELL in next(row for row in listed["programs"] if row["id"] == STUDY["program_id"])["studiable_spell_ids"]
+    listed = await tools(STRANGER)("query_info", kind="training_programs")
+    assert all(SPELL not in row.get("studiable_spell_ids", []) for row in listed["programs"])
     with pytest.raises(ToolError, match=f"Spell {SPELL} is retired"):
         await tools(STRANGER)("begin_activity", activity={"kind": "training", **STUDY})
     await finish(started["activity_id"])
