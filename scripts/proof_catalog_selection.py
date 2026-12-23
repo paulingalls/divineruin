@@ -12,6 +12,8 @@ SHARED_INPUTS = {
     "scripts/content_world_rows.py",
     "scripts/seed_content.py",
     "scripts/seed_policy.py",
+    "scripts/content_holdings.py",
+    "scripts/content_removal.py",
     "scripts/release_snapshot.py",
     "scripts/migrations/**",
 }
@@ -86,6 +88,8 @@ def content_readers(inventory, families, content):
                     "scripts/content_world_rows.py",
                     "scripts/seed_content.py",
                     "scripts/seed_policy.py",
+                    "scripts/content_holdings.py",
+                    "scripts/content_removal.py",
                 )
             )
         if Path(source).name in SERVER_CATALOGS:
@@ -163,6 +167,8 @@ def explicit_catalog_inputs(fixture_content):
         "test_release_snapshot_locks": snapshot,
         "test_release_snapshot_economy": snapshot,
         "test_content_plan": fixture_content | receipt_schema,
+        "test_content_removal": snapshot,
+        "test_content_removal_races": snapshot,
         "test_seed_reseed_rollback": receipt_schema,
     }
 

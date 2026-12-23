@@ -383,7 +383,7 @@ def test_any_quest_reward_key_refuses_a_live_source(
     assert content_check.main() == 0
 
 
-async def test_seed_checks_retirement_against_a_kept_spell(
+async def test_seed_refuses_omission_of_an_active_spell(
     authored_release: Path, fresh_migrated_db: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     path = authored_release / "spells.json"
@@ -402,6 +402,6 @@ async def test_seed_checks_retirement_against_a_kept_spell(
     with pytest.raises(SystemExit) as refusal:
         await apply(fresh_migrated_db)
     assert refusal.value.code == 1
-    expected = f"spells.json: {spell}: creates_item.item_id: retired items reference '{created_item}'"
+    expected = f"spells.json: {spell}: must be retired before removal (0 players)"
     assert expected in capsys.readouterr().out
     assert [row["id"] for row in await release_history(fresh_migrated_db)] == [first]

@@ -14,6 +14,7 @@ import asyncpg
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "apps" / "agent"))
 
+import content_removal
 import release_snapshot
 import seed_policy
 from content_check import (
@@ -167,6 +168,12 @@ async def seed(
 ) -> dict[str, int]:
     if snapshot is None:
         snapshot = checked_snapshot()
+    absent = await content_removal.omitted_rows(conn, snapshot)
+    cascade_relations = None
+    if absent:
+        cascade_relations = await content_removal.lock_removals(conn, {target.table for target in absent})
+        absent = await content_removal.omitted_rows(conn, snapshot)
+    removals = await content_removal.evaluate_removals(conn, absent, cascade_relations)
     if production:
         # A row lock cannot serialize two first seeds when the table is empty.
         await conn.execute("LOCK TABLE world_clock IN SHARE ROW EXCLUSIVE MODE")
@@ -177,8 +184,11 @@ async def seed(
     if any(is_retired(npc) for _, npc in seed_policy.catalog_rows(snapshot, "npcs.json", "npcs")):
         # A row lock would miss a merchant's first consignment.
         await conn.execute("LOCK TABLE merchant_state IN SHARE ROW EXCLUSIVE MODE")
-    if refusals := await seed_refusals(conn, snapshot, edits, production=production):
+    refusals = await seed_refusals(conn, snapshot, edits, production=production)
+    refusals.extend(refusal for removal in removals if (refusal := removal.refusal))
+    if refusals:
         raise seed_policy.InvalidContent("\n".join(refusals))
+    await content_removal.delete_removed(conn, removals, snapshot)
 
     counts: dict[str, int] = {}
     for filename, table in seed_policy.TABLE_MAP.items():
@@ -192,20 +202,9 @@ async def seed(
         query = upsert_query(table, production or catalog_only)
         for entity_id, entity in rows:
             await conn.execute(query, entity_id, json.dumps(entity))
-        if seed_policy.catalog_replaces(table, authored=filename in snapshot):
-            pk_column = seed_policy.PK_COLUMN.get(table, "id")
-            await conn.execute(
-                f"DELETE FROM {table} WHERE {pk_column} <> ALL($1::text[])",
-                [entity_id for entity_id, _ in rows],
-            )
         counts[table] = len(rows)
         print(f"  {table}: {len(rows)} entities")
 
-    for table, obsolete_ids in seed_policy.OBSOLETE_SEED_IDS.items():
-        await conn.execute(
-            f"DELETE FROM {table} WHERE {seed_policy.PK_COLUMN.get(table, 'id')} = ANY($1::text[])",
-            obsolete_ids,
-        )
     await drop_stale_merchant_stock(conn)
     if not catalog_only:
         install_gods(
@@ -305,7 +304,7 @@ async def main() -> None:
     conn = await asyncpg.connect(database_url)
 
     try:
-        async with conn.transaction():
+        async with conn.transaction(isolation="read_committed"):
             await conn.execute("SELECT public.content_release_gate(true)")
             print("Seeding content...")
             try:

@@ -320,6 +320,10 @@
       "scripts/loot_validation.py",
       "scripts/seed_content.py",
       "scripts/seed_policy.py",
+      "scripts/content_holdings.py",
+      "scripts/content_removal.py",
+      "apps/agent/advisory_locks.py",
+      "apps/agent/release_pin.py",
       "scripts/release_snapshot.py",
       "apps/agent/session_cap.py",
       "apps/agent/gathering_state_fields.py"
@@ -338,6 +342,10 @@
       "scripts/loot_validation.py",
       "scripts/seed_content.py",
       "scripts/seed_policy.py",
+      "scripts/content_holdings.py",
+      "scripts/content_removal.py",
+      "apps/agent/advisory_locks.py",
+      "apps/agent/release_pin.py",
       "scripts/release_snapshot.py",
       "apps/agent/session_cap.py",
       "apps/agent/gathering_state_fields.py"

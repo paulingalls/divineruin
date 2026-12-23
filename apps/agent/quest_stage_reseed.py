@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import asyncpg
 
 from quest_path import passed_boundary, project_quest
+from release_pin import live_dm_releases
 
 _QUEST_PROGRESS = "FROM player_quests WHERE quest_id = ANY($1::text[])"
 _ACTIVE = "COALESCE(data->>'status', 'active') = 'active'"
@@ -54,7 +55,7 @@ async def live_quest_refusals(conn: asyncpg.Connection, quests: dict[str, dict])
     if not quests:
         return []
     refusals = []
-    for release in await conn.fetch("SELECT id, snapshot_schema FROM public.live_content_releases() ORDER BY id"):
+    for release in await live_dm_releases(conn):
         stored = await conn.fetch(
             f"SELECT id, data FROM {release['snapshot_schema']}.quests WHERE id = ANY($1::text[])",
             list(quests),

@@ -6,8 +6,33 @@ from collections.abc import Awaitable, Callable
 
 import asyncpg
 
+from advisory_locks import CONTENT_RELEASE_LOCK_CLASS
+
 logger = logging.getLogger("divineruin.db")
 Connect = Callable[[], Awaitable[asyncpg.Connection]]
+DM_RELEASE_LEASE = "divineruin-dm-release"
+
+
+async def live_dm_releases(conn: asyncpg.Connection) -> list[asyncpg.Record]:
+    # Match the snapshot lease in migration 113, with the DM session's application name.
+    return await conn.fetch(
+        """
+        SELECT DISTINCT r.id, public.content_release_schema(r.id) AS snapshot_schema
+        FROM pg_locks AS locks
+        JOIN public.content_releases AS r ON r.id = locks.objid::bigint
+        JOIN pg_stat_activity AS activity ON activity.pid = locks.pid
+        WHERE locks.locktype = 'advisory'
+          AND locks.classid = $1
+          AND locks.database = (SELECT oid FROM pg_database WHERE datname = current_database())
+          AND locks.objsubid = 2
+          AND locks.mode = 'ShareLock'
+          AND locks.granted
+          AND activity.application_name = $2
+        ORDER BY r.id
+        """,
+        CONTENT_RELEASE_LOCK_CLASS,
+        DM_RELEASE_LEASE,
+    )
 
 
 async def take_snapshot(conn: asyncpg.Connection, release_id: int) -> str:

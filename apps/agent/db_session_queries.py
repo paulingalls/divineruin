@@ -191,6 +191,7 @@ async def get_session_init_payload(player_id: str) -> dict:
     # Character-sheet spell list: core (archetype-fixed) + learned electives (story-007).
     spell_list = await _build_player_spells(player_id, player)
 
+    visible_locations = map_locations(locations)
     return {
         "character": _character_projection(
             player_id, player, patron_snapshot["divine_favor"], location["name"] if location is not None else ""
@@ -202,8 +203,8 @@ async def get_session_init_payload(player_id: str) -> dict:
         "location": location if location_id else None,
         "quests": quests,
         **inventory,
-        "map_progress": visible_progress(map_progress, locations),
-        "map_locations": list(map_locations(locations).values()),
+        "map_progress": visible_progress(map_progress, visible_locations.keys()),
+        "map_locations": list(visible_locations.values()),
         "world_state": {"time": period},
         "portraits": portraits,
         "spells": spell_list,

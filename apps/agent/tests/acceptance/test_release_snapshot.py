@@ -335,7 +335,12 @@ async def test_destructive_quest_edit_waits_for_live_session(
         finally:
             await admin.close()
 
-    second = await apply(fresh_migrated_db)
+    worker = await db.open_content_handle(first)
+    try:
+        second = await apply(fresh_migrated_db)
+        assert worker.release_id == first
+    finally:
+        await worker.close()
     async with release_session(livekit_server, tmp_path, "resume", location="fixture_cave", player_id=player) as (
         b,
         session,

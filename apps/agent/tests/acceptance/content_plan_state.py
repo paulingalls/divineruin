@@ -1,8 +1,11 @@
 """Build live state with independently distinguishable planner references."""
 
 import json
+import subprocess
+import sys
 from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import asyncpg
 
@@ -12,6 +15,32 @@ import db_mutations
 import mentor_variant_progress
 from db_mutations_companion import insert_companion_relationship_if_absent
 from db_mutations_reputation import adjust_player_faction_reputation
+
+ROOT = Path(__file__).resolve().parents[4]
+
+
+def plan_command(release_path: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "scripts/content_release.py", "plan", str(release_path)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+
+
+def release(content: Path, artifact: Path) -> Path:
+    from content_release import build, write  # type: ignore[import-not-found]
+
+    write(build(content.parent, artifact.stem), artifact)
+    return artifact
+
+
+def read_catalog(content: Path, catalog: str) -> list[dict]:
+    return json.loads((content / f"{catalog}.json").read_text())
+
+
+def write_catalog(content: Path, catalog: str, rows: list[dict] | dict) -> None:
+    (content / f"{catalog}.json").write_text(json.dumps(rows))
 
 
 async def snapshot(conn: asyncpg.Connection) -> dict[str, list[dict]]:
@@ -27,8 +56,6 @@ async def snapshot(conn: asyncpg.Connection) -> dict[str, list[dict]]:
 
 def catalog_lines(report: str) -> dict[str, dict[str, str]]:
     _, _, section = report.partition("Catalog changes:\n")
-    if not section:
-        _, _, section = report.partition("Retired catalog rows:\n")
     section = section.split("Seed side effects:")[0]
     catalogs: dict[str, dict[str, str]] = {}
     for line in section.splitlines():
@@ -48,7 +75,7 @@ def comparable_delta(
         old = {row[key]: row for row in before[table]}
         new = {row[key]: row for row in after[table]}
         changes = {identity: "added" for identity in new.keys() - old.keys()}
-        changes.update({identity: "retired (delete)" for identity in old.keys() - new.keys()})
+        changes.update({identity: "removed" for identity in old.keys() - new.keys()})
         for identity in old.keys() & new.keys():
             if old[identity] != new[identity]:
                 previous, current = old[identity]["data"], new[identity]["data"]

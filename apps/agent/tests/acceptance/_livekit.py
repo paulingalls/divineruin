@@ -171,7 +171,7 @@ def _ensure_livekit_container(
                 detach=True,
                 environment={"LIVEKIT_CONFIG": _config(udp_port)},
                 # ICE advertises this port, so the host mapping must use it too.
-                ports={f"{port}/tcp": None, f"{udp_port}/udp": udp_port},
+                ports={f"{port}/tcp": ("127.0.0.1", None), f"{udp_port}/udp": udp_port},
                 remove=False,
                 labels=labels,
             )
