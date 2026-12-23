@@ -43,6 +43,43 @@ def write_catalog(content: Path, catalog: str, rows: list[dict] | dict) -> None:
     (content / f"{catalog}.json").write_text(json.dumps(rows))
 
 
+def removable_rows(content: Path) -> dict[str, list[dict]]:
+    originals = {
+        kind: read_catalog(content, kind)
+        for kind in (
+            "action_sounds",
+            "combat_sounds",
+            "cultures",
+            "regions",
+            "voice_registry",
+            "locations",
+        )
+    }
+    extras = {
+        "action_sounds": dict(originals["action_sounds"][0], id="action_plan_probe", export="ACTION_PLAN_PROBE"),
+        "combat_sounds": dict(originals["combat_sounds"][0], id="combat_plan_probe", export="SOUND_PLAN_PROBE"),
+        "cultures": dict(originals["cultures"][0], id="fixture_plan_culture", tie_order=900),
+        "regions": dict(originals["regions"][0], id="fixture_plan_region", name="Plan Region"),
+        "voice_registry": dict(
+            originals["voice_registry"][0],
+            character_id="PLAN_PROBE",
+            voice_id="PLAN_PROBE",
+            inworld_voice="PlanProbe",
+            prompt_order=900,
+        ),
+        "locations": dict(
+            originals["locations"][0],
+            id="fixture_plan_location",
+            exits={},
+            name="Plan Location",
+            map_position=dict(originals["locations"][0]["map_position"], x=97),
+        ),
+    }
+    for kind, original in originals.items():
+        write_catalog(content, kind, [*original, extras[kind]])
+    return originals
+
+
 async def snapshot(conn: asyncpg.Connection) -> dict[str, list[dict]]:
     tables = await conn.fetch("SELECT quote_ident(tablename) AS name FROM pg_tables WHERE schemaname = 'public'")
     return {

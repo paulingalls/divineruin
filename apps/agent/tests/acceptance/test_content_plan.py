@@ -18,6 +18,7 @@ from acceptance.content_plan_state import (
     plan_command,
     read_catalog,
     release,
+    removable_rows,
     snapshot,
     write_catalog,
 )
@@ -33,43 +34,6 @@ def world(fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     production_mode(monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     return content, fresh_migrated_db
-
-
-def removable_rows(content: Path) -> dict[str, list[dict]]:
-    originals = {
-        kind: read_catalog(content, kind)
-        for kind in (
-            "action_sounds",
-            "combat_sounds",
-            "cultures",
-            "regions",
-            "voice_registry",
-            "locations",
-        )
-    }
-    extras = {
-        "action_sounds": dict(originals["action_sounds"][0], id="action_plan_probe", export="ACTION_PLAN_PROBE"),
-        "combat_sounds": dict(originals["combat_sounds"][0], id="combat_plan_probe", export="SOUND_PLAN_PROBE"),
-        "cultures": dict(originals["cultures"][0], id="fixture_plan_culture", tie_order=900),
-        "regions": dict(originals["regions"][0], id="fixture_plan_region", name="Plan Region"),
-        "voice_registry": dict(
-            originals["voice_registry"][0],
-            character_id="PLAN_PROBE",
-            voice_id="PLAN_PROBE",
-            inworld_voice="PlanProbe",
-            prompt_order=900,
-        ),
-        "locations": dict(
-            originals["locations"][0],
-            id="fixture_plan_location",
-            exits={},
-            name="Plan Location",
-            map_position=dict(originals["locations"][0]["map_position"], x=97),
-        ),
-    }
-    for kind, original in originals.items():
-        write_catalog(content, kind, [*original, extras[kind]])
-    return originals
 
 
 async def test_plan_matches_production_seed(
