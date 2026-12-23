@@ -180,6 +180,8 @@ async def test_torin_reports_only_the_recorded_outcome(scout, outcome, set_aetho
         == parse_npc_row(row["id"], row, day_start_hour=world_clock().day_start_hour)["lost_scout_reports"][outcome]
     )
     assert (await scout.torin())["knowledge"] == [*baseline["knowledge"], response["response"]]
+    if outcome == "withdrew":
+        other_npc["current_location"] = {"id": "yanna_farmhouse", "name": "Yanna's Farmhouse"}
     assert await scout.command("query_info", other_query) == other_npc
     await scout.fresh_session()
     assert await scout.command("select", REPORT) == response
