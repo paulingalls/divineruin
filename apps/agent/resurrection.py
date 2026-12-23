@@ -91,7 +91,7 @@ def resolve_resurrection_anchor(
     if last_rested in locations:
         return retired_successor(last_rested, locations) or last_rested
 
-    starter = get_starter_zone_id(live_locations)
+    starter = get_starter_zone_id(locations)
     return retired_successor(starter, locations) or starter
 
 
