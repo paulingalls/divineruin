@@ -1,47 +1,60 @@
-"""Validate the mobile audio inventory and resolve authored sound references."""
+"""Resolve authored references to bundled audio and location pictures."""
 
 from collections.abc import Callable
-from pathlib import Path
 
-SOUND_ROOT = Path("apps/mobile/assets/sounds")
-AUDIO_CATALOGS = ("audio_manifest", "action_sounds", "combat_sounds")
+from world_content_references import admit_reference
 
 
-def validate_audio(
-    root: Path,
-    manifest: dict | None,
-    catalogs: dict,
-    error: Callable[[str, str, str, str], None],
-) -> None:
+def media_references(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
+    for identity in indexes["location_art"] or {}:
+        admit_reference(
+            indexes,
+            report,
+            "location_art",
+            identity,
+            "/id",
+            identity,
+            "locations",
+            "location",
+            allow_retired=True,
+        )
+
+    manifest = indexes["audio_manifest"]
     if manifest is None:
         return
-    for sound_id, row in manifest.items():
+    textures = {
+        identity for identity, row in manifest.items() if row["kind"] == "texture" and row["status"] == "bundled"
+    }
+    sfx = {identity for identity, row in manifest.items() if row["kind"] == "sfx" and row["status"] == "bundled"}
+    for identity, row in manifest.items():
+        for index, texture in enumerate(row.get("textures", [])):
+            target = texture["texture_id"]
+            field = f"/textures/{index}"
+            if target not in textures:
+                report(
+                    "audio_manifest",
+                    identity,
+                    f"{field}/texture_id",
+                    f"unknown bundled texture {target!r}",
+                )
+            if texture["max_interval"] < texture["min_interval"]:
+                report(
+                    "audio_manifest",
+                    identity,
+                    f"{field}/max_interval",
+                    "must be at least min_interval",
+                )
 
-        def report(field: str, message: str, sound_id: str = sound_id) -> None:
-            error("audio_manifest", sound_id, field, message)
-
-        if row["status"] == "bundled":
-            asset = row["asset"]
-            path = Path(asset)
-            target = (root / path).resolve()
-            if (
-                path.is_absolute()
-                or not path.is_relative_to(SOUND_ROOT)
-                or not target.is_relative_to(root / SOUND_ROOT)
-            ):
-                report("asset", f"expected a path under {SOUND_ROOT}: {asset!r}")
-            elif not target.is_file():
-                report("asset", f"missing bundled asset {asset!r}")
-    for catalog, rows in catalogs.items():
-        for alias, row in rows.items():
-            asset = row.get("asset")
-            target = manifest.get(asset) if isinstance(asset, str) else None
-            if target is None or target.get("kind") != "sfx" or target.get("status") != "bundled":
-                error(
+    alias_sources = sfx | textures
+    for catalog in ("combat_sounds", "action_sounds"):
+        for identity, row in (indexes[catalog] or {}).items():
+            target = row["asset"]
+            if target not in alias_sources:
+                report(
                     catalog,
-                    alias,
-                    "asset",
-                    f"unknown bundled sfx in audio manifest {asset!r}",
+                    identity,
+                    "/asset",
+                    f"unknown bundled sfx or texture {target!r}",
                 )
 
 

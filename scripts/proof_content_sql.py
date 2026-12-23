@@ -11,7 +11,20 @@ from pack_selection import FIXTURE, SHIPPED, content_path
 from proof_source_cache import source_ast, source_text
 from seed_policy import TABLE_MAP
 
-SOUND_ASSET_KEYS = f"{{{content_path(SHIPPED, 'audio_manifest.json')},apps/mobile/assets/sounds/**}}"
+MEDIA_ASSET_GLOBS = (
+    "apps/mobile/assets/sounds/**",
+    "apps/mobile/assets/images/locations/**",
+)
+MEDIA_ASSET_KEYS = (
+    "{"
+    + ",".join(
+        (
+            content_path(SHIPPED, "{audio_manifest,location_art}.json"),
+            *MEDIA_ASSET_GLOBS,
+        )
+    )
+    + "}"
+)
 
 SQL_READ = re.compile(r"\b(?:FROM|JOIN)\s+(?:public\.)?([a-z_]+)", re.IGNORECASE)
 
@@ -76,7 +89,8 @@ CONTENT_LOADERS = {
 CONTENT_LOADERS = {
     f"{name}.json": {f"apps/agent/{module}.py" for module in modules} for name, modules in CONTENT_LOADERS.items()
 }
-CONTENT_LOADERS["audio_manifest.json"] = {"scripts/content_check.py"}
+for catalog in ("audio_manifest.json", "location_art.json"):
+    CONTENT_LOADERS[catalog] = {"scripts/content_check.py", "scripts/media_rows.py"}
 
 
 def seed_tables():
@@ -140,7 +154,7 @@ def content_check_task(checker, pack, registration_inputs):
             content_path(pack, "*.json"),
             "schema/vocabulary.schema.json",
             "schema/wire/events/world.schema.json",
-            "apps/mobile/assets/sounds/**" if pack == FIXTURE else SOUND_ASSET_KEYS,
+            *(MEDIA_ASSET_GLOBS if pack == FIXTURE else (MEDIA_ASSET_KEYS,)),
             *sources,
             *identity_inputs,
         ],

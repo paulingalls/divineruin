@@ -200,12 +200,7 @@
   "apps/agent/tests/acceptance/test_m22_audio_completeness_capstone.py": [
     {
       "call": "subprocess.run([bun, 'scripts/emit-audio-registry-keys.ts'], cwd=_MOBILE_DIR, capture_output=True, text=True, timeout=180)",
-      "roots": [
-        "apps/mobile/scripts/emit-audio-registry-keys.ts",
-        "apps/mobile/pack-preload.ts",
-        "games/divineruin/content/action_sounds.json",
-        "games/divineruin/content/combat_sounds.json"
-      ],
+      "roots": ["apps/mobile/scripts/emit-audio-registry-keys.ts", "apps/mobile/bunfig.toml"],
       "reason": "Runtime import closure.",
       "bindings": [
         "_APPS_DIR = Path(__file__).resolve().parents[3]",
@@ -411,6 +406,20 @@
       "roots": ["apps/agent/tests/acceptance/_world_loop_process.py"],
       "reason": "World worker process through the production entry point with controlled jobs and time.",
       "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
+    }
+  ],
+  "scripts/media_rows.py": [
+    {
+      "call": "subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(path)], capture_output=True, text=True, check=False)",
+      "roots": [],
+      "reason": "External ffprobe executable; no launched repository code.",
+      "bindings": [
+        "asset = row['asset']",
+        "path = Path(asset)",
+        "path = pack_file(f'{catalog}.json')",
+        "rows = json.loads(path.read_text())",
+        "updates[path] = rows"
+      ]
     }
   ]
 }

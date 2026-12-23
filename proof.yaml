@@ -26,6 +26,11 @@
       "run": "ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= bash scripts/deploy-smoke.sh migrate",
       "sets": ["super"],
       "inputs": ["**"],
+      "keyed": [
+        "games/divineruin/content/{audio_manifest,location_art}.json",
+        "apps/mobile/assets/sounds/**",
+        "apps/mobile/assets/images/locations/**"
+      ],
       "needs": ["deploy-smoke-checkout"],
       "links": ["node_modules"],
       "artifacts": ["flake-artifacts/dr-smoke-*/smoke.log"]
@@ -157,7 +162,8 @@
       "apps/mobile/tsconfig.json",
       "apps/mobile/bunfig.toml",
       "apps/mobile/test-preload.ts",
-      "apps/mobile/pack-preload.ts",
+      "apps/mobile/src/generated/media.ts",
+      "{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}",
       "apps/agent/uv.lock",
       "apps/agent/pyproject.toml",
       "apps/agent/.python-version",
@@ -180,6 +186,7 @@
     "content-check": [
       "schema/**",
       "apps/mobile/assets/sounds/**",
+      "apps/mobile/assets/images/locations/**",
       "scripts/pyproject.toml",
       "scripts/uv.lock",
       ".python-version",
@@ -191,6 +198,7 @@
       "scripts/game_pack.py",
       "scripts/content_agent_catalogs.py",
       "scripts/content_audio.py",
+      "scripts/media_rows.py",
       "scripts/content_world_rows.py",
       "scripts/world_content_references.py",
       "apps/agent/content_retirement.py",
@@ -233,6 +241,7 @@
       "apps/agent/workspace.py",
       "apps/agent/voices.py",
       "apps/mobile/assets/sounds/**",
+      "apps/mobile/assets/images/locations/**",
       "games/divineruin/content/*.json",
       "schema/**/*.json",
       "scripts/migrations/**",
@@ -335,8 +344,10 @@
       "scripts/game_pack.py",
       "scripts/content_agent_catalogs.py",
       "scripts/content_audio.py",
+      "scripts/media_rows.py",
       "apps/agent/voices.py",
       "apps/mobile/assets/sounds/**",
+      "apps/mobile/assets/images/locations/**",
       "apps/agent/tests/acceptance/_livekit.py",
       "apps/agent/tests/acceptance/_postgres_fixtures.py",
       "apps/agent/tests/_db_lifecycle.py",
@@ -397,7 +408,6 @@
       "scripts/bun-pack-preload.ts",
       "scripts/bun-pack-test.ts",
       "scripts/game-pack.cjs",
-      "apps/mobile/pack-preload.ts",
       "$bun-test-files",
       "proof.yaml",
       "apps/agent/**/*.py",
@@ -425,9 +435,11 @@
       "scripts/proof-launch-calls.json",
       "scripts/worktree-docker.sh",
       "apps/mobile/assets/sounds/**",
+      "apps/mobile/assets/images/locations/**",
       "assets/images/**",
       "assets/audio/**",
       "apps/mobile/scripts/emit-audio-registry-keys.ts",
+      "apps/mobile/bunfig.toml",
       "apps/mobile/test-preload.ts",
       "apps/mobile/*.json",
       "apps/mobile/src/**/*.{ts,tsx,css,json}",
@@ -484,7 +496,7 @@
     "e2e": 1
   },
   "unkeyed": [
-    "{games/divineruin/content/audio_manifest.json,apps/mobile/assets/sounds/**}",
+    "{games/divineruin/content/{audio_manifest,location_art}.json,apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}",
     "packages/shared/**/*.{ts,tsx,json}"
   ]
 }

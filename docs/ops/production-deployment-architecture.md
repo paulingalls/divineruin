@@ -96,7 +96,10 @@ against the same schemas as apply. Export `DATABASE_URL` for the target world
 from the private operator environment. Find the target receipt's id with
 `SELECT id, version, applied_at FROM content_releases ORDER BY id DESC;`.
 Composition reads both receipts from PostgreSQL, including receipts whose
-session snapshots have expired.
+session snapshots have expired. The composed release keeps the current
+`audio_manifest` and `location_art` rows. They describe the deployed files
+and remain current when rolling back to a receipt from before those catalogs
+or before a file replacement.
 
 ```sh
 uv run --frozen --project scripts python scripts/content_release.py rollback \

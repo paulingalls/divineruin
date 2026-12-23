@@ -9,6 +9,7 @@ from content_agent_catalogs import (
     catalog_references,
     validate_pricing_pool_ids,
 )
+from content_world_rows import EMPTY_ROW_CATALOGS
 
 
 async def fetch_catalog_rows(conn, tables: set[str], pk_columns: dict[str, str]) -> dict[str, list[dict]]:
@@ -25,7 +26,7 @@ async def validate_runtime_catalogs(conn, tables: set[str], pk_columns: dict[str
 
 async def validate_runtime_rows(snapshot: dict[str, list[dict]]) -> None:
     for table, rows in snapshot.items():
-        if not rows:
+        if not rows and table not in EMPTY_ROW_CATALOGS:
             raise ValueError(f"{table} produced no rows")
     await _validate_typescript(snapshot)
     _validate_python(snapshot)

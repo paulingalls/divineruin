@@ -8,16 +8,56 @@
       "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
     },
     "kind": {
-      "enum": ["soundscape", "music", "sfx"]
+      "enum": ["soundscape", "music", "sfx", "texture"]
     },
     "status": {
       "enum": ["bundled", "owed"]
     },
     "asset": {
-      "type": "string",
-      "minLength": 1
+      "$ref": "media_file.schema.json#/$defs/asset"
+    },
+    "sha256": {
+      "$ref": "media_file.schema.json#/$defs/sha256"
+    },
+    "size_bytes": {
+      "$ref": "media_file.schema.json#/$defs/size_bytes"
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "loop": {
+      "type": "boolean"
+    },
+    "textures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["texture_id", "min_interval", "max_interval", "volume_scale"],
+        "properties": {
+          "texture_id": {
+            "type": "string",
+            "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+          },
+          "min_interval": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "max_interval": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "volume_scale": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
+  "additionalProperties": false,
   "if": {
     "properties": {
       "status": {
@@ -26,11 +66,68 @@
     }
   },
   "then": {
-    "required": ["asset"]
+    "required": ["asset", "sha256", "size_bytes", "duration_ms"],
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "kind": {
+              "const": "music"
+            }
+          }
+        },
+        "then": {
+          "required": ["loop"]
+        },
+        "else": {
+          "properties": {
+            "loop": {
+              "not": {}
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "kind": {
+              "const": "soundscape"
+            }
+          }
+        },
+        "then": {
+          "required": ["textures"]
+        },
+        "else": {
+          "properties": {
+            "textures": {
+              "not": {}
+            }
+          }
+        }
+      }
+    ]
   },
   "else": {
     "properties": {
-      "asset": { "not": {} }
+      "asset": {
+        "not": {}
+      },
+      "sha256": {
+        "not": {}
+      },
+      "size_bytes": {
+        "not": {}
+      },
+      "duration_ms": {
+        "not": {}
+      },
+      "loop": {
+        "not": {}
+      },
+      "textures": {
+        "not": {}
+      }
     }
   }
 }

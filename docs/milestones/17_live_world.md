@@ -136,7 +136,7 @@ The first-share offers, default race and calling patrons come from the seeded cr
 - [ ] Soundscape and music generation is a script with the prompt stored beside the asset id, so any loop can be regenerated or matched.
 - [ ] The Hollow's rule-breaking audio stays expressible: a manifest entry can carry the mixing violations `audio_design.md` specifies.
 
-**Measure:** content sound ids with no asset, plus code sites edited to add one soundscape. Reads 2 + 3 today.
+**Measure:** content sound ids with no asset, plus code sites edited to add one soundscape. Reads 2 + 0. The two owed soundscapes keep this manifest criterion open.
 
 ### Milestone 17.4 — A region lands as data
 

@@ -8,8 +8,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from content_audio import AUDIO_CATALOGS, check_ambience, validate_audio
 from game_pack import ROOT, game_pack_dir
+from media_rows import validate_media
 
 sys.path.insert(0, str(ROOT / "apps" / "agent"))
 
@@ -19,6 +19,7 @@ from content_agent_catalogs import (
     check_economy_catalogs,
     check_encounter_templates,
 )
+from content_audio import check_ambience
 from content_world_rows import WORLD_SCHEMAS, world_indexes
 from loot_validation import loot_table_errors
 from world_content_references import (
@@ -451,12 +452,7 @@ def validate_rows(
     check.errors.extend(voice_reference_errors(check.indexes))
     if check_assets:
         check_catalog_parsers(rows, check.indexes, root, check.error)
-        validate_audio(
-            root,
-            check.indexes["audio_manifest"],
-            {name: check.entities(name) for name in AUDIO_CATALOGS if name != "audio_manifest"},
-            check.error,
-        )
+        validate_media(root, check.indexes, check.error)
     check.locations()
     check.cultures()
     check.starting_kits()

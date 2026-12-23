@@ -60,7 +60,7 @@ export function startTextures(tag: string): void {
   stopTextures();
   paused = false;
   const entry = lookupSoundscape(tag);
-  if (!entry?.textures) return;
+  if (!entry) return;
 
   for (const texture of entry.textures) {
     scheduleTexture(texture);

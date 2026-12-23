@@ -17,6 +17,8 @@ WORLD_CATALOGS = (
     "materials_catalog",
 )
 
+EMPTY_ROW_CATALOGS = frozenset({"location_art"})
+
 WORLD_SCHEMAS: dict[str, tuple[str, str | None]] = {
     "prompt_world.json": ("prompt_world.schema.json", None),
     "creatures.json": ("creatures.schema.json", "id"),
@@ -66,6 +68,7 @@ WORLD_SCHEMAS: dict[str, tuple[str, str | None]] = {
     "racial_resonance_bonuses.json": ("racial_resonance_bonuses.schema.json", "id"),
     "hollowed_hallucinations.json": ("hollowed_hallucinations.schema.json", "id"),
     "audio_manifest.json": ("audio_manifest.schema.json", "id"),
+    "location_art.json": ("location_art.schema.json", "id"),
 }
 
 
@@ -86,8 +89,9 @@ def world_indexes(snapshot: dict[str, Any], errors: list[str]) -> dict[str, dict
             errors.extend(f"{filename}: {catalog}: {problem}" for problem in problems)
             indexes[catalog] = None if problems else {catalog: rows}
             continue
-        if not isinstance(rows, list) or not rows:
-            errors.append(f"{filename}: <file>: /: expected nonempty world corpus")
+        if not isinstance(rows, list) or (not rows and catalog not in EMPTY_ROW_CATALOGS):
+            expected = "an array" if catalog in EMPTY_ROW_CATALOGS else "nonempty world corpus"
+            errors.append(f"{filename}: <file>: /: expected {expected}")
             indexes[catalog] = None
             continue
         index: dict[str, dict] = {}
