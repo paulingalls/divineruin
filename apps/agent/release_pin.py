@@ -35,9 +35,11 @@ class ReleasePin:
         else:
             conn.add_termination_listener(self._lost)
 
-    def check(self) -> None:
+    def check(self, *, require_lease: bool = False) -> None:
         if self._failure is not None:
             raise self._failure
+        if require_lease and self._conn.is_closed():
+            raise RuntimeError(f"Lost the lease for content release {self.release_id}")
 
     def _lost(self, conn: asyncpg.Connection) -> None:
         if not self._closing and conn is self._conn:

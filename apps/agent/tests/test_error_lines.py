@@ -168,10 +168,10 @@ async def test_worker_continues_and_closes_resources(monkeypatch, capsys, caplog
     for name in ("validate_production_env", "validate_worker_env", "validate_media_dir"):
         monkeypatch.setattr(worker, name, lambda: None)
     monkeypatch.setattr(worker, "is_production", lambda: False)
+    release = SimpleNamespace(refresh=AsyncMock(return_value=True))
+    monkeypatch.setattr(worker.WorkerContent, "start", AsyncMock(return_value=release))
     for owner, name in [
-        (worker.db, "get_pool"),
         (worker.db, "close_all"),
-        (worker, "load_catalogs"),
         (worker, "reset_stale_resolving"),
         (worker, "_backfill_progress_snippets"),
         (worker, "generate_world_news"),
@@ -209,6 +209,7 @@ async def test_worker_continues_and_closes_resources(monkeypatch, capsys, caplog
         await worker.main()
     assert attempted == ([] if loop_failure else ["first", "second"])
     assert sleeps == (2 if loop_failure else 1)
+    assert release.refresh.await_count == sleeps
     assert worker.advance_training_cycles.await_count == sleeps
     assert worker.check_god_whisper_triggers.await_count == sleeps
     assert worker.db_training.prune_training_cycle_accruals.await_count == sleeps

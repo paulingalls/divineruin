@@ -1,5 +1,7 @@
 """Database and Redis connection layer with cached entity queries."""
 
+from __future__ import annotations
+
 import asyncio
 import json
 import logging
@@ -24,7 +26,7 @@ CACHE_TTL = 300  # 5 minutes
 
 _pool: asyncpg.Pool | None = None
 _pool_lock = asyncio.Lock()
-_release_pin: ReleasePin | None = None
+_content_handle: ContentHandle | None = None
 _redis: aioredis.Redis | None = None
 _redis_lock = asyncio.Lock()
 
@@ -90,37 +92,99 @@ async def _open_pool(database_url: str, schema: str | None = None) -> asyncpg.Po
     )
 
 
-async def pin_content_release(on_failure: Callable[[str], None] | None = None) -> int | None:
-    global _pool, _release_pin
-    async with _pool_lock:
-        if _release_pin is not None:
-            _release_pin.check()
-            return _release_pin.release_id
-        database_url = _database_url()
-        connect = partial(_connect_with_retry, database_url)
-        conn = await connect()
+class ContentHandle:
+    def __init__(self, pool: asyncpg.Pool, pin: ReleasePin | None, *, require_lease: bool = False) -> None:
+        self.pool = pool
+        self.pin = pin
+        self.require_lease = require_lease
+
+    @property
+    def release_id(self) -> int | None:
+        return self.pin.release_id if self.pin is not None else None
+
+    def check(self) -> None:
+        if self.pin is not None:
+            self.pin.check(require_lease=self.require_lease)
+
+    async def close(self) -> None:
         try:
-            async with conn.transaction():
-                await conn.execute("SELECT public.content_release_gate(false)")
-                release_id = await conn.fetchval("SELECT public.admit_content_release()")
-                if release_id is None:
-                    return None
-                if _pool is not None:
-                    raise RuntimeError(f"Content release {release_id} must be pinned before opening the database pool")
-                schema = await take_snapshot(conn, release_id)
-            pool = await _open_pool(database_url, schema)
-            _release_pin = ReleasePin(release_id, conn, connect, on_failure)
-            _pool = pool
-            return release_id
+            await self.pool.close()
+        except asyncio.CancelledError:
+            self.pool.terminate()
+            raise
         finally:
-            if _release_pin is None:
-                await conn.close()
+            if self.pin is not None:
+                await self.pin.close()
+
+
+async def latest_content_release() -> int | None:
+    conn = await asyncpg.connect(_database_url(), server_settings={"search_path": "public"})
+    try:
+        return await conn.fetchval("SELECT id FROM public.content_releases ORDER BY id DESC LIMIT 1")
+    finally:
+        await conn.close()
+
+
+async def open_content_handle(expected: int | None = None) -> ContentHandle:
+    handle = await _admit_content_handle(expected=expected, require_lease=True)
+    if handle is not None:
+        return handle
+    return ContentHandle(await _open_pool(_database_url(), "public"), None)
+
+
+async def _admit_content_handle(
+    *,
+    expected: int | None = None,
+    require_lease: bool = False,
+    on_failure: Callable[[str], None] | None = None,
+) -> ContentHandle | None:
+    database_url = _database_url()
+    connect = partial(_connect_with_retry, database_url, server_settings={"search_path": "public"})
+    conn = await connect()
+    retained = False
+    try:
+        async with conn.transaction():
+            await conn.execute("SELECT public.content_release_gate(false)")
+            release_id = (
+                expected if expected is not None else await conn.fetchval("SELECT public.admit_content_release()")
+            )
+            if release_id is None:
+                return None
+            schema = await take_snapshot(conn, release_id)
+        pool = await _open_pool(database_url, schema)
+        pin = ReleasePin(release_id, conn, connect, on_failure)
+        retained = True
+        return ContentHandle(pool, pin, require_lease=require_lease)
+    finally:
+        if not retained:
+            await conn.close()
+
+
+def use_content_handle(handle: ContentHandle | None) -> None:
+    global _content_handle
+    _content_handle = handle
+
+
+async def pin_content_release(on_failure: Callable[[str], None] | None = None) -> int | None:
+    async with _pool_lock:
+        if _content_handle is not None:
+            _content_handle.check()
+            return _content_handle.release_id
+        handle = await _admit_content_handle(on_failure=on_failure)
+        if handle is None:
+            return None
+        if _pool is not None:
+            await handle.close()
+            raise RuntimeError(f"Content release {handle.release_id} must be pinned before opening the database pool")
+        use_content_handle(handle)
+        return handle.release_id
 
 
 async def get_pool() -> asyncpg.Pool:
     global _pool
-    if _release_pin is not None:
-        _release_pin.check()
+    if _content_handle is not None:
+        _content_handle.check()
+        return _content_handle.pool
     if _pool is not None:
         return _pool
     async with _pool_lock:
@@ -146,16 +210,17 @@ async def get_redis() -> aioredis.Redis:
 
 
 async def close_all() -> None:
-    global _pool, _redis, _release_pin
+    global _pool, _redis
     async with _pool_lock:
         try:
             if _pool is not None:
                 await _pool.close()
         finally:
             _pool = None
-            if _release_pin is not None:
-                pin, _release_pin = _release_pin, None
-                await pin.close()
+            handle = _content_handle
+            use_content_handle(None)
+            if handle is not None:
+                await handle.close()
     if _redis is not None:
         await _redis.aclose()
         _redis = None
@@ -176,9 +241,9 @@ DESYNCED_REPLY_LOG = "Redis GET %s answered %r, not a string: discarding the des
 
 
 def pinned_content_release() -> int | None:
-    if _release_pin is not None:
-        _release_pin.check()
-        return _release_pin.release_id
+    if _content_handle is not None:
+        _content_handle.check()
+        return _content_handle.release_id
     return None
 
 

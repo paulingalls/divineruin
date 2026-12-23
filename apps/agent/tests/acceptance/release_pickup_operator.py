@@ -1,0 +1,127 @@
+"""Own one deployed migrate image and record calls to the real Docker CLI."""
+
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+from collections.abc import Iterator
+from pathlib import Path
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+import asyncpg
+import pytest
+from acceptance._postgres_fixtures import migrated_database, provider_database
+from acceptance._seed_snapshot import release_history
+from content_release import build, write  # type: ignore[import-not-found]
+from pack_files import pack_file
+
+ROOT = Path(__file__).resolve().parents[4]
+VERSION = "pickup-acceptance"
+
+
+def container_url(value: str) -> str:
+    url = urlsplit(value)
+    assert url.hostname in ("localhost", "127.0.0.1")
+    return url._replace(netloc=url.netloc.replace(url.hostname, "host.docker.internal")).geturl()
+
+
+class Operator:
+    def __init__(self, project: str, env: dict[str, str], tmp: Path, dsn: str) -> None:
+        self.project = project
+        self.env = env
+        self.tmp = tmp
+        self.dsn = dsn
+        self.compose = ["docker", "compose", "-f", "deploy/compose.yml", "-p", project]
+
+    async def invoke(self, artifact: Path, *, plan: bool = False) -> tuple[int, str]:
+        args = ["--plan"] if plan else []
+        run_log = self.tmp / "docker-argv"
+        run_log.write_text("")
+        child = await asyncio.create_subprocess_exec(
+            "bash",
+            "scripts/content-apply.sh",
+            *args,
+            str(artifact),
+            "-p",
+            self.project,
+            cwd=ROOT,
+            env=self.env,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.STDOUT,
+        )
+        try:
+            output, _ = await asyncio.wait_for(child.communicate(), 90)
+        finally:
+            if child.returncode is None:
+                child.kill()
+                await child.wait()
+        assert not {"build", "up", "restart"}.intersection(run_log.read_text().splitlines())
+        assert child.returncode is not None
+        return child.returncode, output.decode()
+
+    async def apply(self, content: Path, label: str) -> int:
+        artifact = self.tmp / f"{label}.json"
+        write(build(content.parent, label), artifact)
+        code, output = await self.invoke(artifact)
+        assert code == 0, output
+        receipt = (await release_history(self.dsn))[-1]
+        assert receipt["version"] == label
+        return receipt["id"]
+
+
+async def remove_seed_players(dsn: str) -> None:
+    player_ids = [row["player_id"] for row in json.loads(pack_file("players.json").read_text())]
+    conn = await asyncpg.connect(dsn)
+    try:
+        async with conn.transaction():
+            await conn.execute("DELETE FROM player_map_progress WHERE player_id = ANY($1::text[])", player_ids)
+            await conn.execute("DELETE FROM players WHERE player_id = ANY($1::text[])", player_ids)
+    finally:
+        await conn.close()
+
+
+@pytest.fixture(scope="module")
+def pickup_database(request: pytest.FixtureRequest) -> Iterator[str]:
+    if os.environ.get("PROOF_AGENT_PROVIDER") == "acceptance":
+        yield from provider_database()
+        return
+    with migrated_database(request.getfixturevalue("postgres_container")) as dsn:
+        yield dsn
+
+
+@pytest.fixture(scope="module")
+def operator(pickup_database: str, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Operator]:
+    # The acceptance template carries fixture players. Production deliberately refuses them.
+    asyncio.run(remove_seed_players(pickup_database))
+    tmp = tmp_path_factory.mktemp("pickup-operator")
+    project = f"dr-pickup-{uuid4().hex[:12]}"
+    runtime = tmp / "runtime.env"
+    runtime.write_text(
+        f"DATABASE_URL={container_url(pickup_database)}\nREDIS_URL={container_url(os.environ['REDIS_URL'])}\n"
+        f"CONTENT_CACHE_PREFIX={project}:\n"
+    )
+    runtime.chmod(0o600)
+    env = {**os.environ, "DEPLOY_ENV_FILE": str(runtime), "RELEASE_VERSION": VERSION, "COMPOSE_PROJECT_NAME": project}
+    harness = Operator(project, env, tmp, pickup_database)
+    subprocess.run([*harness.compose, "build", "migrate"], cwd=ROOT, env=env, check=True, timeout=600)
+    try:
+        real_docker = shutil.which("docker")
+        assert real_docker is not None
+        wrapper = tmp / "docker"
+        wrapper.write_text(
+            '#!/usr/bin/env bash\nprintf "%s\\n" "$@" >> "$PICKUP_DOCKER_LOG"\nexec "$PICKUP_REAL_DOCKER" "$@"\n'
+        )
+        wrapper.chmod(0o755)
+        env.update(
+            PATH=f"{tmp}:{os.environ['PATH']}",
+            PICKUP_DOCKER_LOG=str(tmp / "docker-argv"),
+            PICKUP_REAL_DOCKER=real_docker,
+        )
+        yield harness
+    finally:
+        subprocess.run([*harness.compose, "down", "--rmi", "local"], cwd=ROOT, env=env, check=True, timeout=90)
+        subprocess.run(
+            ["docker", "image", "rm", f"{project}-migrate"], cwd=ROOT, env=env, capture_output=True, timeout=60
+        )

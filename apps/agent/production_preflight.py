@@ -114,11 +114,7 @@ async def _production_preflight(command: str) -> None:
     try:
         try:
             async with asyncio.timeout(DEADLINE):
-                if command == "agent":
-                    release_id = await db.pin_content_release()
-                else:
-                    pool = await db.get_pool()
-                    release_id = await pool.fetchval("SELECT public.admit_content_release()")
+                release_id = await db.pin_content_release()
                 if is_production() and release_id is None:
                     raise PreflightError("Production preflight requires a recorded release in content_releases")
         except asyncpg.InvalidSchemaNameError as exc:

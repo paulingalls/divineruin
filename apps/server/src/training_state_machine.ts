@@ -1,3 +1,4 @@
+import { catalogCell } from "./release-context.ts";
 /** Training catalog config for duration display and catchup decision options. */
 
 import { validateContentRow } from "./content-schema.ts";
@@ -32,14 +33,17 @@ export interface ActivityTypeConfig {
 }
 
 // Runtime-loaded config (populated by loadTrainingActivityTypes at startup)
-let activityTypes: ReadonlyMap<string, ActivityTypeConfig> = new Map();
+const activityTypes = catalogCell<ReadonlyMap<string, ActivityTypeConfig>>(
+  "activityTypes",
+  new Map(),
+);
 
 export function getActivityTypeConfig(id: string): ActivityTypeConfig | undefined {
-  return activityTypes.get(id);
+  return activityTypes.get().get(id);
 }
 
 export function setTrainingActivityTypes(map: ReadonlyMap<string, ActivityTypeConfig>): void {
-  activityTypes = map;
+  activityTypes.set(map);
 }
 
 export async function parseActivityTypeRow(id: string, raw: unknown): Promise<ActivityTypeConfig> {
@@ -88,13 +92,13 @@ export async function loadTrainingActivityTypes(): Promise<
     SELECT id, data FROM training_activity_types
   `;
   const map = await parseActivityTypeRows(rows);
-  activityTypes = map;
+  activityTypes.set(map);
   console.log(`Loaded ${map.size} training activity types`);
   return map;
 }
 
 export function getMidpointDecision(activityType: string): MidpointDecision {
-  const config = activityTypes.get(activityType);
+  const config = activityTypes.get().get(activityType);
   if (!config) {
     throw new Error(`Unknown training activity type: ${activityType}`);
   }

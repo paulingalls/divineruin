@@ -1,27 +1,28 @@
+import { catalogCell } from "./release-context.ts";
 import type { Milestone } from "@divineruin/shared";
 import { sql } from "./db.ts";
 import { validateContentRow } from "./content-schema.ts";
 
-let milestones: ReadonlyMap<string, Milestone> = new Map();
+const milestones = catalogCell<ReadonlyMap<string, Milestone>>("milestones", new Map());
 
 // getMilestone is fail-loud (throws on unknown); getArchetypeMilestones is a list query
 // returning [] for unknown — constraint m22-ability-accessor-semantics, mirroring Python.
 export function getMilestone(id: string): Milestone {
-  const milestone = milestones.get(id);
+  const milestone = milestones.get().get(id);
   if (!milestone) throw new Error(`Unknown milestone: ${id}`);
   return milestone;
 }
 
 export function getArchetypeMilestones(archetypeId: string): Milestone[] {
-  return Array.from(milestones.values()).filter((m) => m.archetype_id === archetypeId);
+  return Array.from(milestones.get().values()).filter((m) => m.archetype_id === archetypeId);
 }
 
 export function setMilestones(map: ReadonlyMap<string, Milestone>): void {
-  milestones = map;
+  milestones.set(map);
 }
 
 export function listMilestones(): Milestone[] {
-  return Array.from(milestones.values());
+  return Array.from(milestones.get().values());
 }
 
 export async function parseMilestoneRow(id: string, raw: unknown): Promise<Milestone> {
@@ -44,6 +45,6 @@ export async function loadMilestones(): Promise<void> {
   for (const row of rows) {
     map.set(row.id, await parseMilestoneRow(row.id, row.data));
   }
-  milestones = map;
+  milestones.set(map);
   console.log(`Loaded ${map.size} archetype milestones`);
 }

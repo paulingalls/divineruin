@@ -26,19 +26,7 @@ import { sql } from "./db.ts";
 import { handleGetActivityTemplates } from "./activity-templates-api.ts";
 import { handleGetContentCatalog } from "./content-catalog-api.ts";
 import { handleStorePushToken, handleInternalPush } from "./push.ts";
-import { loadLocations } from "./locations.ts";
-import { loadTrainingActivityTypes } from "./training_state_machine.ts";
-import { loadTrainingPrograms, loadErrandTemplates } from "./activity_templates.ts";
-import { loadRecipes } from "./recipes.ts";
-import { loadMaterialsCatalog } from "./materials-catalog.ts";
-import { loadItems } from "./items.ts";
-import { loadArchetypes } from "./archetypes.ts";
-import { loadAbilities } from "./abilities.ts";
-import { loadSpells } from "./spells.ts";
-import { loadMentorVariants } from "./mentor_variants.ts";
-import { loadRoleArchetypes } from "./role_archetypes.ts";
-import { loadMilestones } from "./milestones.ts";
-import { loadPricing } from "./pricing.ts";
+import { ContentRefresh } from "./content-refresh.ts";
 import { isDev } from "./env.ts";
 
 const enableDebug = isDev && Bun.env.ENABLE_DEBUG_CONSOLE === "true";
@@ -50,7 +38,11 @@ const AUDIO_FILE_RE = /^\/api\/audio\/([a-zA-Z0-9_.-]+)$/;
 const IMAGE_ASSET_RE = /^\/api\/assets\/images\/([a-zA-Z0-9_]+)$/;
 const GOD_WHISPER_PLAYED_RE = /^\/api\/god-whispers\/([a-zA-Z0-9_]+)\/played$/;
 
-export async function handleRequest(req: Request, ip: string): Promise<Response> {
+export async function handleRequest(
+  req: Request,
+  ip: string,
+  content?: ContentRefresh,
+): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname;
 
@@ -87,6 +79,15 @@ export async function handleRequest(req: Request, ip: string): Promise<Response>
     return withCors(await handleJoinWaitlist(req));
   }
 
+  const dispatch = () => dispatchRequest(req, path, identity);
+  return content && !(identity instanceof Response) ? content.run(dispatch) : dispatch();
+}
+
+async function dispatchRequest(
+  req: Request,
+  path: string,
+  identity: Awaited<ReturnType<typeof requireAuth>>,
+): Promise<Response> {
   // --- Authenticated routes ---
 
   if (path === "/api/me" && req.method === "GET") {
@@ -258,24 +259,7 @@ export async function handleRequest(req: Request, ip: string): Promise<Response>
 
 export async function startServer() {
   await validateMediaDir();
-  await sql`SELECT public.admit_content_release()`;
-  // Spell-backed abilities parse against the spell catalog.
-  await loadLocations();
-  await loadSpells();
-  await loadArchetypes();
-  await loadTrainingActivityTypes();
-  await Promise.all([
-    loadTrainingPrograms(),
-    loadErrandTemplates(),
-    loadRecipes(),
-    loadItems(),
-    loadMaterialsCatalog(),
-    loadAbilities(),
-    loadMentorVariants(),
-    loadRoleArchetypes(),
-    loadMilestones(),
-    loadPricing(),
-  ]);
+  const content = await ContentRefresh.start();
   const server = serve({
     hostname: process.env.SERVER_HOST ?? "0.0.0.0",
     port: Number(process.env.PORT ?? 3001),
@@ -284,7 +268,7 @@ export async function startServer() {
       errorLine("Server request failed", error);
     },
     fetch(req, activeServer) {
-      return handleRequest(req, activeServer.requestIP(req)?.address ?? "unknown");
+      return handleRequest(req, activeServer.requestIP(req)?.address ?? "unknown", content);
     },
   });
   console.log(`Server running at ${server.url.href}`);
