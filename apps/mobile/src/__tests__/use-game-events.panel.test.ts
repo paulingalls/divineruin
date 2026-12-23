@@ -155,6 +155,33 @@ if (seededMapPackets !== undefined)
     expect(state.mapLocations.get(town)?.x).toBe(713);
   });
 
+const questMarkerPackets = process.env.DATA_CHANNEL_QUEST_MARKERS;
+
+if (questMarkerPackets !== undefined)
+  test("quest marker packets set each player's stage target", () => {
+    const cases = JSON.parse(questMarkerPackets) as {
+      player: string;
+      quest: string;
+      packets: object[];
+      stage: string;
+      room: string | null;
+    }[];
+    for (const { player, quest, packets, stage, room } of cases) {
+      resetStores();
+      authStore.setState({ playerId: player });
+      for (const packet of packets) {
+        handleGameEventMessage({ payload: encode(packet), from: { isAgent: true } } as Packet);
+      }
+      const state = panelStore.getState();
+      const active = state.quests.find((row) => row.questId === quest && row.status === "active");
+      expect(active).toBeDefined();
+      const current = active?.stages[active.currentStage];
+      expect(current?.id).toBe(stage);
+      expect(current?.targetLocationId).toBe(room ?? undefined);
+      if (room !== null) expect(state.mapLocations.get(room)).toBeDefined();
+    }
+  });
+
 test("revisiting refreshes positions and a new snapshot clears the previous map", () => {
   const market = { location_id: "market", x: 100, y: 100, label: "Market", region: "Accord" };
   const guild = { location_id: "guild", x: 200, y: 200, label: "Guild", region: "Accord" };

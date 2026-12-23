@@ -25,7 +25,7 @@ from acceptance.quest_decision_walk import (
     command,
     decision_walk,
 )
-from acceptance.quest_marker_walk import replay_mobile_packets
+from acceptance.quest_marker_walk import enter_emris_stage, refresh_emris_marker, replay_mobile_packets
 from acceptance.rest_walk import *  # noqa: F403
 from acceptance.ruins_fight_steps import *  # noqa: F403
 from acceptance.test_creature_catalog import seed_content
@@ -454,3 +454,12 @@ def test_road_quest_resolves_reassigned_npc_alias(harness):
 def test_emris_objective_follows_schedule(harness, set_aethos_clock):
     arc = harness.run_sync(start_warm(harness))
     harness.run_sync(assert_scheduled_quest_direction(harness, arc, set_aethos_clock))
+
+
+@pytest.mark.parametrize(("hour", "minute", "room"), [(10, 0, "accord_dockside"), (23, 30, "emris_study")])
+def test_emris_marker_on_entry(harness, set_aethos_clock, hour, minute, room):
+    harness.run_sync(enter_emris_stage(harness, set_aethos_clock, hour, minute, room))
+
+
+def test_emris_marker_on_snapshot(harness, set_aethos_clock):
+    harness.run_sync(refresh_emris_marker(harness, set_aethos_clock))
