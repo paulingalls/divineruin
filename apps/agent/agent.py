@@ -175,6 +175,7 @@ async def dm_session(ctx: agents.JobContext) -> None:
     reload_catalogs = not already_pinned and versions.content_release_id is not None
     async with session_outcome.startup(player_id, room_name) as (session_id, predecessor):
         if session_id is None:
+            ctx.shutdown(reason="player taken over")
             return
         await _start_dm_session(ctx, player_id, session_id, predecessor, versions, reload_catalogs=reload_catalogs)
 
