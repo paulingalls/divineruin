@@ -41,12 +41,13 @@ class TestStarterZoneSSOT:
         assert get_starter_zone_id({"wild_r3": {"region": "r3"}}) == STARTER_ZONE_ID
 
 
-def test_retired_settlement_and_last_rest_are_skipped():
-    retired = {"retired": {"successor": "frontier_haven"}}
+def test_retired_nearby_settlement_is_skipped_and_last_rest_moves():
+    retired = {"retired": {"successor": "inland_haven"}}
     locations = {
         **_tier4_locations("frontier_haven"),
+        "inland_haven": {"region": "r5", "settlement_tier": "village"},
         "old_camp": {"region": "r3", "settlement_tier": "village", "danger_level": 0, **retired},
         "old_inn": {"region": "r4", "settlement_tier": "village", "danger_level": 0, **retired},
     }
     player = {"last_rested_settlement_id": "old_inn"}
-    assert resolve_resurrection_anchor("wild_r3", locations, player, combat_cleared=False) == "frontier_haven"
+    assert resolve_resurrection_anchor("wild_r3", locations, player, combat_cleared=False) == "inland_haven"

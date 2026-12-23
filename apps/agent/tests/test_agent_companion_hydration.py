@@ -45,6 +45,7 @@ async def _run_dm_session(player: dict) -> tuple[MagicMock, AsyncMock, SessionDa
             new_callable=AsyncMock,
             return_value={"region_type": "city", "corruption_level": 0},
         ),
+        patch("session_hydration.admit_player_places", return_value=(player, "")),
         patch("session_hydration.hydrate_session_state", new_callable=AsyncMock),
         patch("agent._setup_reconnection"),
         patch("agent.start_gameplay_session", new=_start_gameplay),
