@@ -45,6 +45,8 @@ async def test_session_init_builder_publishes_shared_world_state(dev_db_pool) ->
         payload = await db_session_queries.get_session_init_payload(player_id)
         wire = json.loads(await capture(payload))
         assert wire["world_state"] == {"time": "morning"}
-        assert wire["location"] == json.loads(raw_location)
+        expected_location = json.loads(raw_location)
+        del expected_location["conditions"]
+        assert wire["location"] == expected_location
     finally:
         await dev_db_pool.execute("DELETE FROM players WHERE player_id = $1", player_id)

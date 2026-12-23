@@ -168,7 +168,7 @@ async def get_session_init_payload(player_id: str) -> dict:
     )
 
     if location is not None:
-        location = location_for_period(location, period)
+        location = {key: value for key, value in location_for_period(location, period).items() if key != "conditions"}
 
     # The companion's identity: resolved ONCE and passed into the portrait builder so the
     # payload and the portrait can never name two different companions. Nothing shipped a

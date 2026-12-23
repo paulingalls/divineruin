@@ -1,4 +1,5 @@
 import json
+from copy import deepcopy
 
 import pytest
 from _prompt_render_fixtures import text_instructions
@@ -43,6 +44,7 @@ from movement_tools import move_player
 from recipe_tools import learn
 from repair_item import repair_item
 from session_tools import update_npc_disposition
+from warm_prompts import build_warm_layer
 
 pytestmark = pytest.mark.asyncio
 
@@ -316,3 +318,24 @@ async def test_schedule_gap_reports_next_slot_without_a_place(reset_db_pool, set
             assert away["current_location"] is None and away["returns_at"] == "today at 15:00"
     finally:
         await walk.close()
+
+
+@pytest.mark.parametrize(
+    ("overlay", "band"),
+    [
+        ({"danger_level_add": 1}, "dangerous"),
+        ({"danger_level_add": 4}, "extreme"),
+        ({"danger_level_add": -2}, "safe"),
+        ({"danger_level_add": 1, "danger_level": 0}, "safe"),
+    ],
+)
+async def test_warm_scene_applies_night_danger(reset_db_pool: str, overlay: dict[str, int], band: str) -> None:
+    quay = await db_content_queries.get_location("fixture_quay")
+    assert quay is not None
+    night = {**quay["conditions"]["time_night"], **overlay}
+    location = {**quay, "conditions": {**quay["conditions"], "time_night": night}}
+    original = deepcopy(location)
+    prompt = await build_warm_layer("fixture_quay", "traveler", "night", quests=[], location=location, npcs_raw=[])
+    (scene,) = (line for line in prompt.splitlines() if line.startswith("SCENE — "))
+    assert scene.endswith(f" | danger: {band}"), scene
+    assert location == original
