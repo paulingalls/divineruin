@@ -132,6 +132,8 @@ async def test_guild_hall_whereabouts(reset_db_pool, set_aethos_clock, hour, ret
             remote = await walk.command("query_info", {"kind": "npc", "target_id": TORIN})
             assert remote["current_location"] == {"id": QUARTERS, "name": "Torin's Quarters"}
             assert "returns_at" not in remote
+            neris = await walk.command("query_info", {"kind": "npc", "target_id": "traveling_merchant"})
+            assert neris["current_location"] is None and "returns_at" not in neris
         market = await walk.command("enter_location", {"location_id": MARKET})
         destination = market["location"]["exits"]["north"]["destination"]
         assert destination == HALL
