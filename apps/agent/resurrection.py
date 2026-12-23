@@ -19,6 +19,7 @@ from content_retirement import is_retired
 from death_cost import DeathCost, determine_death_cost
 from hollowed_progression import cleanse_hollowed
 from patron_passives import effective_max_hp
+from retired_places import retired_successor
 from starter_zone import get_starter_zone_id
 
 # Canonical attribute order doubles as the deterministic tie-break for the lowest/highest selectors.
@@ -87,13 +88,11 @@ def resolve_resurrection_anchor(
         return min(settlements, key=lambda i: (locations[i].get("danger_level", 99), i))
 
     last_rested = player.get("last_rested_settlement_id")
-    if last_rested and last_rested in live_locations:
-        return last_rested
+    if last_rested in locations:
+        return retired_successor(last_rested, locations) or last_rested
 
     starter = get_starter_zone_id(live_locations)
-    if is_retired(locations.get(starter, {})):
-        return locations[starter]["retired"]["successor"]
-    return starter
+    return retired_successor(starter, locations) or starter
 
 
 def apply_death_cost(player: dict, cost: DeathCost) -> dict:

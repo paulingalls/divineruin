@@ -22,7 +22,7 @@ import temp_hp
 from companion_profiles import get_companion_profile
 from companion_refusal import get_companion_refusal
 from patron_passives import effective_hp
-from session_map import map_locations
+from session_map import map_locations, visible_progress
 from tool_support import location_for_period
 
 logger = logging.getLogger("divineruin.db")
@@ -202,7 +202,7 @@ async def get_session_init_payload(player_id: str) -> dict:
         "location": location if location_id else None,
         "quests": quests,
         **inventory,
-        "map_progress": map_progress,
+        "map_progress": visible_progress(map_progress, locations),
         "map_locations": list(map_locations(locations).values()),
         "world_state": {"time": period},
         "portraits": portraits,

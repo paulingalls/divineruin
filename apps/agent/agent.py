@@ -223,11 +223,18 @@ async def _start_dm_session(
         # --- Existing gameplay flow ---
         assert player is not None  # guaranteed by needs_creation check
         if player.get("location_id") or predecessor.prior_summary is not None:
-            location_id = player.get("location_id") or START_LOCATION
+            default_location = START_LOCATION
             is_first_session = False
         else:
-            location_id = "accord_market_square"
+            default_location = "accord_market_square"
             is_first_session = True
+
+        from session_hydration import admit_player_places, hydrate_session_state
+
+        player, relocation = await admit_player_places(
+            player_id, player, default_location=default_location, first_session=is_first_session
+        )
+        location_id = player.get("location_id") or default_location
 
         # Extract patron deity from player data
         divine_favor = player.get("divine_favor", {})
@@ -247,8 +254,6 @@ async def _start_dm_session(
         # increment the player session_count once, and set+persist the gated Thessyn flickering_bonus
         # (M3.5 / story-004). dm_session runs once per fresh session (reconnects reuse SessionData via
         # _setup_reconnection), so the counter ticks exactly once.
-        from session_hydration import hydrate_session_state
-
         await hydrate_session_state(userdata, player)
         player = await db_queries.get_player(player_id)
         if player is None:
@@ -283,16 +288,19 @@ async def _start_dm_session(
             )
             await start_session(ctx.room, session, onboarding_agent, userdata)
             _setup_reconnection(ctx.room, session, userdata, onboarding_agent)
+            favor = ""
             if userdata.favor_loss:
                 patron, loss = userdata.favor_loss
+                favor = (
+                    f"{patron}'s displeasure has cost the player {loss} favor. "
+                    "Let the player hear that displeasure now."
+                )
+            if favor or relocation:
                 await deliver_speech(
                     session,
-                    instructions=(
-                        f"{patron}'s displeasure has cost the player {loss} favor. "
-                        "Let the player hear that displeasure now, then resume the current onboarding beat."
-                    ),
+                    instructions=f"{relocation} {favor} Then resume the current onboarding beat.".strip(),
                     logger=logger,
-                    description=f"Onboarding return favor loss for player {player_id}",
+                    description=f"Onboarding return for player {player_id}",
                     failure_level=logging.ERROR,
                 )
             return
@@ -336,7 +344,7 @@ async def _start_dm_session(
                     "Do NOT tell the player you are looking anything up or setting a scene. "
                     "Do NOT use meta-language like 'setting the scene' or 'let me describe'. "
                     "Just BE the narrator — start directly with what the player experiences. "
-                    f"Describe the atmosphere with one vivid sensory detail.{favor_instruction} "
+                    f"Describe the atmosphere with one vivid sensory detail.{favor_instruction} {relocation} "
                     "End with something that invites the player to look around or explore."
                 ),
                 logger=logger,
@@ -351,7 +359,7 @@ async def _start_dm_session(
                     f"Call enter_location with '{location_id}' to get the full scene context. "
                     "Do NOT tell the player you are looking anything up or setting a scene. "
                     "Just BE the narrator — start directly with what the player experiences. "
-                    f"The player returns to the world.{recap}{favor_instruction} "
+                    f"The player returns to the world.{recap}{favor_instruction} {relocation} "
                     "Describe where they are now with one atmospheric sentence. "
                     "Remind them of their current situation through narration, not summary. "
                     "End with something that invites action."
