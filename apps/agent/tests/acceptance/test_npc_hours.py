@@ -15,6 +15,7 @@ from acceptance.merchant_harness import (
     merchant_scope,
     merchant_session,
     rows,
+    stock,
 )
 from acceptance.npc_schedule_harness import npc_schedule_override
 from acceptance.seeds import seed_mentor_training_gates, seed_warrior_owning_base
@@ -218,7 +219,7 @@ async def test_trade_keeps_entry_merchants_until_exit(reset_db_pool, set_aethos_
             await fund_merchant(npc, 100 if npc == EBB else 0, current_inventory={SWORD: 1} if npc == EBB else {})
             if npc == PIP:
                 await db_mutations.set_npc_disposition(npc, pid, "friendly", "setup")
-                await _seed_inventory_item(walk.pool, pid, SWORD, 1)
+                await stock(pid, SWORD, 1)
             entry = await walk.command("enter_mode", {"mode": "trade", "encounter_id": ""})
             assert npc in {row["id"] for row in entry["present_npcs"]}
             request = {"npc_id": npc, "item_id": SWORD, "quantity": 1}
@@ -255,14 +256,14 @@ async def test_trade_keeps_entry_merchants_until_exit(reset_db_pool, set_aethos_
             before = await rows(pid), await merchant_row(npc), await merchant_row(PIP)
             other = await walk.command("purchase_item", {**request, "npc_id": PIP}, error=True)
             assert f"{PIP} isn't here to trade" in other
-            for room in (QUAY, EXCHANGE):
+            for room in (SMITHY, EXCHANGE):
                 await walk.pool.execute(
                     "UPDATE players SET data=jsonb_set(data, '{location_id}', to_jsonb($1::text)) WHERE player_id=$2",
                     room,
                     pid,
                 )
                 walk.sd.location_id = room
-                if room == QUAY:
+                if room == SMITHY:
                     remote = await walk.command("purchase_item", request, error=True)
                     assert f"{npc} isn't here to trade" in remote
 

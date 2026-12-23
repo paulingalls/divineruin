@@ -19,7 +19,7 @@ import reaction_spend
 import reaction_windows
 from combat_attack_roll import held_reaction_ac
 from combat_participant import CombatParticipant
-from encounter_testimony import Testimony
+from encounter_testimony import Testimony, require_entry_instant
 from participant_state_validation import validate_participant_maps
 
 if TYPE_CHECKING:
@@ -122,6 +122,7 @@ class CombatState:
     departed_player_ids: list[str] = field(default_factory=list)
     round_checkpoints: list[dict] = field(default_factory=list)
     testimony: Testimony | None = None
+    testimony_entry_instant: str | None = None
     vessel: Literal["aboard_moving", "boarding"] | None = None
 
     def get_participant(self, participant_id: str) -> CombatParticipant | None:
@@ -148,6 +149,9 @@ class CombatState:
         rows written before they existed fall back to the dataclass defaults via data.get(...).
         ``beat`` stays a plain str — combat_phase is NOT imported here, to avoid the
         session_data <-> combat_phase cycle the class docstring notes."""
+        testimony_entry_instant = data.get("testimony_entry_instant")
+        if data.get("testimony") is not None:
+            require_entry_instant(testimony_entry_instant, data["combat_id"])
         ability_registry.validate_combat_keys(data)
         condition_sources.validate_combat_sources(data["participants"])
         reactions_available = reaction_spend.normalize(data.get("reactions_available", {}))
@@ -206,6 +210,7 @@ class CombatState:
                 if data.get("testimony") is not None
                 else None
             ),
+            testimony_entry_instant=testimony_entry_instant,
             beat=data.get("beat", "declaration"),
             # A row written before story-017 can carry a REACTION pre-declaration, whose type
             # resolve_declaration no longer knows (see reaction_spend.drop_pre_declared_reactions).
