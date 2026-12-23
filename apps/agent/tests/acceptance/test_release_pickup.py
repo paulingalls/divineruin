@@ -220,6 +220,7 @@ async def test_operator_plan_and_invalid_artifacts_leave_world_unchanged(
     code, output = await operator.invoke(composed, plan=True)
     assert code == 0 and "preview-baseline+rollback" in output
     assert catalog_lines(output)["recipes"]["wooden_club"] == "changed [name, narration_cues]"
+    assert catalog_lines(output)["prompt_world"] == {"prompt_world": "changed [title]"}
     code, output = await operator.invoke(composed)
     assert code == 0, output
     code, output = await operator.invoke(composed)
