@@ -1,0 +1,8 @@
+[mcp_servers.expo-mcp]
+url = "https://mcp.expo.dev/mcp"
+
+[mcp_servers.livekit-docs]
+url = "https://docs.livekit.io/mcp"
+
+[shell_environment_policy.set]
+GIT_OPTIONAL_LOCKS = "0"
