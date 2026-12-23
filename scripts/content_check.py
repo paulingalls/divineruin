@@ -430,7 +430,6 @@ def validate_rows(
     *,
     root: Path = ROOT,
     check_assets: bool = True,
-    check_retirement: bool = True,
     requirements: list[RequiredRow] | None = None,
 ) -> tuple[list[str], list[str]]:
     check = ReferenceCheck(rows, requirements)
@@ -447,9 +446,8 @@ def validate_rows(
             check.errors.append(str(error))
     named_owner_ids, family_rules = catalog_references(check.indexes, check.error, requirements)
     check_economy_catalogs(check.indexes, check.error)
-    if check_retirement:
-        registry = check.entities("scene_encounters").get("scene_encounters")
-        check_retirement_references(check.indexes, check.error, scene_manifest=registry, requirements=requirements)
+    registry = check.entities("scene_encounters").get("scene_encounters")
+    check_retirement_references(check.indexes, check.error, scene_manifest=registry, requirements=requirements)
     check.errors.extend(voice_reference_errors(check.indexes))
     if check_assets:
         check_catalog_parsers(rows, check.indexes, root, check.error)

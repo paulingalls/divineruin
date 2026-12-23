@@ -232,8 +232,7 @@ def validate_world_rows(snapshot: Snapshot, catalogs: dict[str, list[dict]]) -> 
     for name in WORLD_CATALOGS:
         filename = f"{name}.json"
         merged[filename] = [dict(row["data"], id=row["id"]) for row in catalogs[seed_policy.TABLE_MAP[filename]]]
-    # The runtime validators admit the other catalog rows before checking their kept references.
-    errors, _ = validate_rows(merged, check_assets=False, check_retirement=False)
+    errors, _ = validate_rows(merged, check_assets=False)
     return errors
 
 

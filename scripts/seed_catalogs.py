@@ -32,8 +32,6 @@ async def validate_runtime_rows(snapshot: dict[str, list[dict]]) -> None:
 
 
 def _validate_python(snapshot: dict) -> None:
-    from world_content_references import check_retirement_references
-
     import ability_registry
     import spells
     from _gods_content import admit_gods, parse_engine_implementations
@@ -51,7 +49,6 @@ def _validate_python(snapshot: dict) -> None:
     from voices import admit_voices
     from world_cultures import catalog as cultures
     from world_regions import catalog as regions
-    from world_schema import ContentSchemaError
 
     for catalog in (regions, cultures):
         for row in snapshot[catalog.table]:
@@ -132,9 +129,6 @@ def _validate_python(snapshot: dict) -> None:
             parser(row["id"], row["data"])
             if table == "role_archetypes":
                 validate_role_pool_binding(row["id"], row["data"]["inventory_pool"], pools)
-    check_retirement_references(indexes, report_reference, scene_manifest=singleton("scene_encounters"))
-    if reference_errors:
-        raise ContentSchemaError("; ".join(reference_errors))
 
 
 async def _validate_typescript(snapshot: dict) -> None:
