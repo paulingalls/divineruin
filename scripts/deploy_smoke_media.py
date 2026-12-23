@@ -92,11 +92,13 @@ def worker_write(h):
 const id = """
         + json.dumps(activity_id)
         + """;
+const recipeId = "wooden_club";
+const [recipe] = await s`SELECT data->>'crafting_npc_id' AS npc_id FROM recipes WHERE id = ${recipeId}`;
 const choices = [{id: "keep", label: "Keep the item"}];
 const data = {activity_type: "crafting", status: "in_progress", slot: "crafting",
  start_time: "2098-12-31T23:30:00Z", resolve_at: "2099-01-01T00:00:00Z",
  duration_min_seconds: 1800, duration_max_seconds: 1800,
- parameters: {recipe_id: "wooden_club", result_item_id: "club_wooden", result_item_name: "Wooden Club",
+ parameters: {recipe_id: recipeId, npc_id: recipe.npc_id, result_item_id: "club_wooden", result_item_name: "Wooden Club",
    required_materials: ["oak_wood"], dc: 8, workspace_required: "field", workspace_access: ["field"],
    crafting_tier: "trained", tainted_materials: false},
  outcome: {tier: "success", crafted_item_id: "club_wooden", crafted_item_name: "Wooden Club",
@@ -104,7 +106,7 @@ const data = {activity_type: "crafting", status: "in_progress", slot: "crafting"
    narrative_context: {}, decision_options: choices},
  decision_options: choices,
  narration_text: "A hammer rings.", narration_segments: [{character: "DM_NARRATOR", emotion: "neutral", text: "A hammer rings."}]};
-await s`INSERT INTO players (player_id, data) VALUES (${id}, ${JSON.stringify({id})}::jsonb)`;
+await s`INSERT INTO players (player_id, data) VALUES (${id}, ${{id}})`;
 await s`INSERT INTO async_activities (id, player_id, data) VALUES (${id}, ${id}, ${data})`;
 await s.close();"""
     )
@@ -117,6 +119,7 @@ from pathlib import Path
 import async_worker, db, db_activity_queries, tts_prerender
 from llm_config import AUDIO_DIR
 from media_dir import validate_media_dir
+from production_preflight import production_preflight
 validate_media_dir()
 audio = tts_prerender._generate_mp3_silence(0.1)
 async def synthesize(*args, **kwargs):
@@ -127,6 +130,7 @@ tts_prerender.inworld_tts = synthesize
 async_worker.generate_notification_hook = notification
 async_worker.send_push_notification = notification
 async def main():
+    await production_preflight("worker")
     activity = await db_activity_queries.get_activity("""
         + repr(activity_id)
         + """)

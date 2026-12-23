@@ -323,5 +323,13 @@
         "sys.stdout = sys.stderr"
       ]
     }
+  ],
+  "apps/agent/tests/acceptance/_world_loop_harness.py": [
+    {
+      "call": "asyncio.create_subprocess_exec(sys.executable, 'apps/agent/tests/acceptance/_world_loop_process.py', cwd=ROOT, env=env, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",
+      "roots": ["apps/agent/tests/acceptance/_world_loop_process.py"],
+      "reason": "World worker process through the production entry point with controlled jobs and time.",
+      "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
+    }
   ]
 }

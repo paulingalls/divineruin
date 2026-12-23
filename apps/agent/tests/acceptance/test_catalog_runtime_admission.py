@@ -161,6 +161,22 @@ async def test_agent_preflight_names_invalid_seeded_row(
 
 
 @pytest.mark.asyncio
+async def test_world_preflight_loads_only_world_clock(
+    reset_db_pool: str,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.delenv("AGENT_ENV", raising=False)
+    async with corrupt_row(reset_db_pool, "regions", "fixture_isle", "/name", 7):
+        async with corrupt_row(reset_db_pool, "world_clock", "world_clock", "/day_start_hour", -1):
+            with pytest.raises(SystemExit) as refusal:
+                await production_preflight("world")
+        assert refusal.value.code == 1
+        assert "world_clock.json: world_clock: /day_start_hour:" in caplog.text
+        await production_preflight("world")
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("identity", ["PROBE_lower", "PROBE_ONE1", "PROBE_EXCLAIM!"])
 async def test_voice_preflight_refuses_incompatible_tag(
     reset_db_pool: str,

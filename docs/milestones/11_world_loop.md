@@ -82,22 +82,21 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 **Deliverables:**
 - Standalone worker process (per D-C: `apps/agent/world_loop_worker.py`, own deployment unit, sibling to the async-activity worker)
 - Single-instance guarantee: PostgreSQL advisory lock (or equivalent) so a second instance idles instead of double-ticking
-- Tick registry with cadences: Layer 1 (every game-minute), Layer 2 (every 10 min), Layer 3 (per-god, staggered 15-30 min so 10 gods don't heartbeat simultaneously)
-- `world_tick_watermarks` table: per-layer `last_completed_tick` (game-time + wall-time), written transactionally with each tick's effects — this is the idempotency anchor
-- Consolidated catch-up on startup (per D-D): compute elapsed since watermark, use `crossed_boundary` for edge detection and `aethos_day` for the elapsed day count, run one scaled Layer-2 catch-up, recompute Layer-1 state, resume Layer-3 schedule; log a catch-up summary
-- Per-tick error isolation: one failing sub-job (e.g., weather) logs and continues; the tick's watermark advances only for completed sub-jobs (sub-job-level watermarks or a completed-jobs bitmap — implementation's choice, recorded)
+- Tick registry with per-job cadences aligned to the UTC Unix epoch
+- `world_tick_watermarks` table: per-job `last_completed_at` stores the latest completed UTC grid boundary and commits with the job's effects. Aethos time derives from the shared world clock.
+- Consolidated catch-up on startup (per D-D): pass each due job its full elapsed span and log one summary. Jobs use `crossed_boundary` for clock edges and `aethos_day` for elapsed day counts where needed.
+- Per-job error isolation: a failing job rolls back its effects and watermark, logs the failure, and retries the missed span on a later pass.
 - Observability: tick duration, tick lag (scheduled vs actual), sub-job failure counts, catch-up events — structured logs at minimum, metrics if the deploy stack has them
 - Graceful shutdown: finish the in-flight tick, release the lock
 
 **Acceptance criteria:**
-- [ ] Two concurrent worker instances: exactly one ticks; the other waits and takes over on lock release
-- [ ] Kill the worker mid-tick, restart: no double-application of the interrupted tick's completed sub-jobs, incomplete sub-jobs re-run
-- [ ] Simulated 3-hour downtime: exactly one consolidated catch-up tick runs; deltas match elapsed time (drift × 18, one dawn restock if dawn was crossed, decayed dispositions scaled by elapsed in-game days)
-- [ ] Layer-3 stagger: no two god heartbeats scheduled within the same minute by default
-- [ ] Sub-job exception does not abort the tick or corrupt the watermark
-- [ ] Tests cover lock contention, watermark idempotency, catch-up scaling, mid-tick crash recovery
+- [x] Two concurrent worker instances: exactly one ticks; the other waits and takes over on lock release
+- [x] Kill the worker mid-tick, restart: no double-application of the interrupted tick's completed sub-jobs, incomplete sub-jobs re-run
+- [x] Simulated 3-hour downtime: exactly one consolidated catch-up run per job, given the full elapsed span
+- [x] Sub-job exception does not abort the tick or corrupt the watermark
+- [x] Tests cover lock contention, watermark idempotency, catch-up scaling, mid-tick crash recovery
 
-**Key references:** draft milestone constraints (single-instance, placement); existing async-worker claim/revert pattern (`apps/agent/async_worker_claim.py`, `docs/runbooks/async-activity-reset.md`) as the in-repo precedent for claim semantics and operator runbooks — ship a matching runbook for stuck/lagging world ticks.
+**Key references:** draft milestone constraints (single-instance, placement); existing async-worker claim/revert pattern (`apps/agent/async_worker_claim.py`, `docs/ops/async-activity-reset.md`) as the in-repo precedent for claim semantics and operator runbooks — see the [world tick runbook](../ops/world-tick.md) for stuck or lagging jobs.
 
 ---
 
@@ -141,7 +140,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - **Weather progression:** per-region probabilistic advance along season-appropriate patterns; feeds location `conditions`
 - **Economy tick:**
   - Merchant restock, dawn-gated via `crossed_boundary(prev, now, "dawn")` (per D-B): the full M9.6 `daily_restock_at_dawn` flow — tier-2 pool refresh, tier-3 probability/rotation checks, settlement modifiers, gold-pool reset, event-modified quantities
-  - Gathering-node respawn: **first live caller of M16's pure resolver** — per-node cadence (ore 1-3d, herb 1-2d, crystal 3-7d, timber 7+d, salvage never) with depleted-at timestamps against game time
+  - Gathering-node respawn: **first live caller of M16's pure resolver** — per-node cadence (ore 1-3d, herb 1-2d, crystal 3-7d, timber 7+d, salvage never) with Aethos-day waits measured from the first pass that sees the node below capacity
   - Supply/demand event lifecycle per M9.7 §Simulation Tick Integration: onset → peak → resolution phase transitions, `value_modifiers` recompute, expired-event cleanup
 - **Event evaluation:** after all state updates, evaluate `events` whose triggers now match; roll `probability`, check `cooldown`/`max_occurrences`; fire eligible events. Until M11.5 lands, effects apply **depth-0** (direct effects only) and would-be cascades are logged — swap to the cascade engine in M11.5 with no other change
 - **[P12] Scoped occurrence tracking:** evaluation consumes the `scope: per_player | per_world` field + `world_id` dimension (Phase 12 D-F / M12.1); `cooldown` and `max_occurrences` evaluate within scope
@@ -154,7 +153,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - [ ] Corruption formula matches spec math; clamping verified at both bounds; catch-up tick scales drift by elapsed ticks
 - [ ] Disposition decay reaches (never overshoots) `default_disposition`; major-NPC rate slower than minor
 - [ ] Exactly one restock per in-game day per merchant, at the tick following dawn; downtime spanning dawn still yields exactly one
-- [ ] A depleted ore node respawns within its 1-3-day window and not before; salvage sites never respawn; M16 resolver invoked (not reimplemented)
+- [x] A depleted ore node refills on the first pass at or after its configured 1–3 Aethos days. Salvage sites stay depleted. The job invokes the M16 resolver.
 - [ ] A supply/demand event walks onset → peak → resolution across ticks with correct price-modifier values at each phase
 - [ ] Event evaluation respects probability, cooldown, and max_occurrences; fired events land in `world_events_log`
 - [ ] [P12] A `per_world` max_occurrences=1 event fires once per world; the `per_player` equivalent fires once per player; cooldowns isolate per scope
@@ -204,8 +203,8 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 **Inputs:** M11.4 (state to read), M11.5 (world_effects emission path), Phase 8 (god profiles/personalities), D-E (LLM governor) resolved.
 
 **Deliverables:**
-- Per-god heartbeat job (staggered by M11.2): read domain state (region corruption/influence in territory, relevant `world_events_log` entries since last heartbeat, aligned/violating player actions, other gods' recent contesting actions)
-- **Rule-based fast path (no LLM):** the spec's simple cases — corruption rising in territory → ward strength up; unchallenged influence → maintain; aligned quest completed → small blessing. Encoded per-god as rules referencing Phase 8 domain definitions. **→ M24 pointer:** the full-spec Veil Ward is scope-owned and duration-bound — model in `docs/game_mechanics/veil_ward_scope_model.md`. The **world-sim half — ambient territory Resonance, corruption-driven ward strength, seasonal escalation, and Sacred-site permanent world wards — rides Phase 11**, building on the M24 scope-model core. M24 reserves the `sacred_site` source value and a `veil_wards` row with `expires_at IS NULL` (permanent) but **populates none**; this phase supplies the world entities. The "ward strength up" rule here is one such consumer. Note M24 needs no tick loop (location-ward expiry is a lazy `NOW()` compare); the tick this phase builds is for **proactive** ward events, and is the same tick `compute_node_respawn` awaits.
+- Per-god heartbeat job (staggered at registration): read domain state (region corruption/influence in territory, relevant `world_events_log` entries since last heartbeat, aligned/violating player actions, other gods' recent contesting actions)
+- **Rule-based fast path (no LLM):** the spec's simple cases — corruption rising in territory → ward strength up; unchallenged influence → maintain; aligned quest completed → small blessing. Encoded per-god as rules referencing Phase 8 domain definitions. **→ M24 pointer:** the full-spec Veil Ward is scope-owned and duration-bound — model in `docs/game_mechanics/veil_ward_scope_model.md`. The **world-sim half — ambient territory Resonance, corruption-driven ward strength, seasonal escalation, and Sacred-site permanent world wards — rides Phase 11**, building on the M24 scope-model core. M24 reserves the `sacred_site` source value and a `veil_wards` row with `expires_at IS NULL` (permanent) but **populates none**; this phase supplies the world entities. The "ward strength up" rule here is one such consumer. Note M24 needs no tick loop (location-ward expiry is a lazy `NOW()` compare); the tick this phase builds is for **proactive** ward events, and can use the scheduler that already runs gathering-node respawns.
 - **LLM escalation path:** complex cases (two gods contesting a region, unusual prayer, significant world event, domain under serious threat) built on the god's Phase 8 personality profile; governed by D-E (relevance gating + daily per-god cap + overflow log). Routine escalations use the smaller/faster model; dramatic moments may use the capable model per tech-arch guidance
 - **[P12] Agenda-driven context:** escalation prompts are built from the god's **season agenda version in force** (M12.5 — Knows/Believes/Wrong-about is the epistemic state; withheld truths enter only via director beat injections per D-J). Phase 8 profiles supply personality; agendas supply knowledge and constraints
 - **[P12] Tier validation at the emitter:** Tier A passes; Tier B magnitude-clamped (D-H) + budget-checked (D-E); Tier C requires an authored playbook reference — unlisted Tier C effects rejected and logged (D-K). Contested regions resolve by deterministic influence arbitration; the LLM colors narration only
@@ -216,6 +215,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - Player-relevant effects flow the existing route: event bus → session background process → priority classification → proactive speech or prompt update (BUILT; verify end-to-end)
 
 **Acceptance criteria:**
+- [ ] Layer-3 stagger: no two god heartbeats scheduled within the same minute by default
 - [ ] Simple cases resolve with zero LLM calls (assertable in tests via call-count instrumentation)
 - [ ] LLM escalation respects the D-E governor: no player activity in domain + no dramatic flag → no call; daily cap enforced with overflow logged
 - [ ] A god's decision references its own recent-decisions buffer (a god does not contradict last heartbeat's stance without a state change)

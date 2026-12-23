@@ -4,7 +4,7 @@ Status: **Decided** (2026-05-29). This is the canonical target for how Divine Ru
 
 ## Summary
 
-Divine Ruin deploys to **DigitalOcean, all-managed**: the two stateful backends (Postgres, Valkey) and the voice transport (LiveKit) are **managed services**, not containers we operate. The two application processes — the Python DM agent and the Bun/TS REST API — deploy as **containers**. Binary assets live in **DigitalOcean Spaces** (see [Asset storage](#asset-storage)).
+Divine Ruin deploys to **DigitalOcean, all-managed**: the two stateful backends (Postgres, Valkey) and the voice transport (LiveKit) are **managed services**, not containers we operate. The Bun/TS REST API and the Python voice agent, activity worker and world scheduler deploy as **containers**. Binary assets live in **DigitalOcean Spaces** (see [Asset storage](#asset-storage)).
 
 The guiding principle is the Golden Rule **cost-conscious, low-ops**: for an MVP with 10–15 testers, managed Postgres/Valkey and LiveKit Cloud remove operational burden at a cost that the [cost model](../cost_model.md) absorbs. Self-hosting is a later optimization, not an MVP concern.
 
@@ -24,8 +24,10 @@ The guiding principle is the Golden Rule **cost-conscious, low-ops**: for an MVP
 |---|---|---|---|
 | Mobile client | Expo app (EAS build) | App Store / Play Store | Connects to LiveKit Cloud (voice) + the server (REST). |
 | Voice transport | **LiveKit Cloud** (managed) | LiveKit Cloud | Room mgmt, SFU, agent dispatch. Self-hosted `livekit-server` is used **only** for local acceptance tests, never prod. |
-| DM agent | **Container** (Python, LiveKit Agents SDK) | DO App Platform / droplet | Co-located background process. Scales with concurrent sessions. |
+| DM agent | **Container** (Python, LiveKit Agents SDK) | DO App Platform / droplet | Scales with concurrent sessions. |
 | REST API | **Container** (Bun/TS) | DO App Platform / droplet | Auth, async activities, push, settings. Stateless; horizontally scalable. |
+| Activity worker | **Container** (Python, agent image) | Same stack as the agent | Resolves asynchronous activities. |
+| World scheduler | **Container** (Python, agent image) | Same stack as the agent | Runs scheduled world jobs. A Postgres advisory lock admits one worker. |
 | Postgres | **DO Managed Postgres** | DigitalOcean | Source of truth (JSONB entities + state). Daily backups + PITR via the managed offering. |
 | Valkey | **DO Managed Valkey** | DigitalOcean | Session cache, voice registry, activity timers. |
 | Binary assets | **DO Spaces** (S3-compatible) | DigitalOcean | Per the [object-storage migration](../ideas/object-storage-migration.md). |
@@ -36,10 +38,10 @@ Local development mirrors this topology with **containerized stand-ins for the m
 
 | Concern | Local (dev) | Production |
 |---|---|---|
-| Postgres | `docker-compose` `dr-divineruin-postgres-1` on `127.0.0.1:55432` (offset per git worktree) | DO Managed Postgres (`DATABASE_URL` from the managed cluster) |
+| Postgres | `docker-compose` `dr-divineruin-postgres-1` on `127.0.0.1:55432` (offset per git worktree) | DO Managed Postgres (`DATABASE_URL` from the managed cluster). The world loop requires a direct Postgres connection because transaction-mode pooling cannot hold its session advisory lock. |
 | Valkey | `docker-compose` `dr-divineruin-valkey-1` on `127.0.0.1:56379` (offset per git worktree) | DO Managed Valkey (`REDIS_URL` from the managed cluster) |
 | LiveKit | self-hosted `livekit-server` container (acceptance tests only) | LiveKit Cloud (`LIVEKIT_URL=wss://<project>.livekit.cloud`) |
-| Agent / Server | `bun`/`uv run` on the host | containers on App Platform / droplet |
+| Agent / Server / Workers | `bun` and `uv run` on the host, including `bun run dev:world` for the scheduler | containers on App Platform / droplet |
 | Assets | rustfs container (per object-storage migration) | DO Spaces |
 | Config | single root `.env` (Bun auto-loads; Python reads the same) | platform env/secrets (never a committed file) |
 
@@ -47,18 +49,18 @@ The only thing that changes between local and prod for the application code is *
 
 ## Environment & secrets
 
-All runtime config flows through environment variables. `.env.example` covers local development; `deploy/env.production.example` lists migrate, server, agent and worker settings with consumers, requirements and defaults. Only operator-filled values have active blank assignments: optional and Compose-supplied variables stay commented because an empty env-file value overrides code defaults. Keep the filled file outside version control with restricted permissions, or use platform-managed secrets.
+All runtime config flows through environment variables. `.env.example` covers local development; `deploy/env.production.example` lists migrate, server, agent, worker and world settings with consumers, requirements and defaults. Only operator-filled values have active blank assignments: optional and Compose-supplied variables stay commented because an empty env-file value overrides code defaults. Keep the filled file outside version control with restricted permissions, or use platform-managed secrets.
 
 With `NODE_ENV=production`, the server validates configuration once before route imports or I/O. It reports every absent, empty or whitespace-only required value together: `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `INTERNAL_SECRET`, `CORS_ORIGIN`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `MEDIA_DIR`. It refuses `EMAIL_TRANSPORT=mock` even with a key. Media must also be absolute and writable. The image start command forces production; development transport selection remains unchanged.
 
-The agent validates voice/session dependencies eagerly; production agent and worker also validate their server, database, cache, internal secret, Anthropic and Inworld dependencies before registration or polling. They also refuse a database with no `content_releases` row. `ANTHROPIC_API_KEY` remains required independently of `GAMEPLAY_LLM` for background work. The default gameplay provider is `openai-luna` (`OPENAI_API_KEY`); `anthropic` is the explicit rollback. Compose supplies `AGENT_ENV`, `SERVER_URL`, `MEDIA_DIR` and migrate's `SEED_PRODUCTION`. Mobile's `EXPO_PUBLIC_API_URL` is a separate build input.
+The agent validates voice/session dependencies eagerly; production agent and worker also validate their server, database, cache, internal secret, Anthropic and Inworld dependencies before registration or polling. World uses the same production environment and database/cache preflight, and validates the seeded world clock. All three Python services require a `content_releases` row. World introduces no new environment variable. `ANTHROPIC_API_KEY` remains required independently of `GAMEPLAY_LLM` for background work. The default gameplay provider is `openai-luna` (`OPENAI_API_KEY`); `anthropic` is the explicit rollback. Compose supplies `AGENT_ENV`, `SERVER_URL`, `MEDIA_DIR` and migrate's `SEED_PRODUCTION`. Mobile's `EXPO_PUBLIC_API_URL` is a separate build input.
 
 ## Deploy checklist
 
 - Copy `deploy/env.production.example` to a private operator file, restrict it with `chmod 600`, and fill the active assignments. Leave optional/defaulted declarations commented unless intentionally overriding them.
 - Provision the managed Postgres, Valkey and LiveKit services. Verify the Resend sender domain for `RESEND_FROM_EMAIL` (default `auth@divineruin.com`); provide a real `RESEND_API_KEY`.
 - Set shell inputs and deploy: `DEPLOY_ENV_FILE=/absolute/private/production.env DEPLOY_HTTP_PORT=3001 COMPOSE_PROJECT_NAME=divineruin bash scripts/deploy-up.sh`. These three inputs control the deploy script/Compose interpolation; putting them inside the operator env file has no effect. The port is loopback-bound. Expose it through the deployment's HTTPS proxy. The script stamps the migrate, server and agent images once with `git describe --tags --always --dirty` and passes the invoking `$(id -un)@$(hostname -s)` to migrate.
-- Confirm server health and agent/worker startup. Build the mobile client with the public HTTPS `EXPO_PUBLIC_API_URL`.
+- Confirm server health and agent/worker startup. Check that world passes preflight, acquires the lock and logs `loop_running` with `gathering_respawn`. See the [world tick runbook](world-tick.md). Build the mobile client with the public HTTPS `EXPO_PUBLIC_API_URL`.
 - After migration, allow each friend with `bun --env-file=/absolute/private/production.env run allow 'Friend@Example.com'`; remove access to subsequent sign-ins with `bun --env-file=/absolute/private/production.env run allow --remove 'Friend@Example.com'`. The private operator file's `DATABASE_URL` selects production. Keep that file private.
 - On the deployed stack, perform the first real sign-in: request a code, receive the actual Resend email, and successfully verify the code. Record the deployment date and result in the operator's deployment record. Local smoke uses placeholder keys and seeded verification codes; it does not send email or certify provider delivery.
 
@@ -92,6 +94,21 @@ The agent validates voice/session dependencies eagerly; production agent and wor
 - **Apply:** The seed uses a release selected by `CONTENT_RELEASE` if set. Otherwise an explicit `GAME_PACK_DIR` in the migrate container builds from that pack. The default deploy uses the image artifact. Outside the image, a seed with no artifact builds from the selected pack. Every production seed, including a manual `SEED_PRODUCTION=1 bun run seed`, requires `RELEASE_VERSION` and `CONTENT_APPLIED_BY`. Local seeds default to version `dev` and operator `local`.
 - **Record:** After the last validation, the seed appends the applied artifact's version and hash, the operator and the database time to `content_releases` in the same transaction as the content. Applying the same release again leaves the content as it was and appends another receipt. Validation or a receipt write failure rolls back the apply. Cache invalidation runs after commit, so a cache failure blocks the deploy from restarting readers and the content and receipt stay committed.
 
+## Stop writers for one-way releases
+
+For any release step that stops writers before a one-way migration, reseed or
+restore, keep the release's service list and also stop `world`. This applies to
+previously published steps in [CHANGELOG.md](../../CHANGELOG.md). From the
+deployment checkout, with the deployment's `DEPLOY_ENV_FILE` and
+`COMPOSE_PROJECT_NAME` exported, the 0.125.0 and 0.126.0 backup procedures use
+`docker compose -f deploy/compose.yml stop agent worker world`. The 0.125.0
+restore uses `docker compose -f deploy/compose.yml stop agent worker server world`.
+A first deploy may have no world container yet.
+
+For rollback, use the saved images and follow the release's restore procedure
+without running migrate or `deploy-up.sh`. Keep `world` stopped when rolling
+back to an image that predates `world_loop_worker.py`.
+
 ## Asset storage
 
 Binary media (location art, generated portraits, audio) is **not** part of this story's scope and is **not** restated here. The canonical plan is [`docs/ideas/object-storage-migration.md`](../ideas/object-storage-migration.md), which already specifies **DO Spaces for production** (rustfs container locally / in CI) and is consistent with this architecture. When that migration's execution plan lands, this doc's [target table](#target-architecture) row for assets is satisfied by it; until then, assets remain bundled/filesystem as today. This doc defers to that spec — it is the single source of truth for asset storage, not a competing statement.
@@ -108,15 +125,16 @@ This document is the canonical deployment reference; where older docs disagree, 
 
 Requires `jq` on the operator's machine. Server request/startup failures, agent
 exception-bearing tool/task logs and session error closes, and worker activity,
-polling and startup failures emit a JSON object on one stderr line. Its keys are
-`service` (`server`, `agent`, `worker`), `time` (UTC ISO 8601), `message` (fixed
+polling and startup failures emit a JSON object on one stderr line. World job
+and lock connection failures use the same format. Its keys are
+`service` (`server`, `agent`, `worker`, `world`), `time` (UTC ISO 8601), `message` (fixed
 boundary or code logger name plus exception class), and `stack` (code frame
 locations only, at most the innermost 50 frames). When an exception has no usable
 origin stack, locations identify the reporting boundary instead. Exception prose,
 player speech, headers and credentials are excluded from these structured lines.
 
 ```sh
-DEPLOY_ENV_FILE=/absolute/private/production.env docker compose -f deploy/compose.yml logs --no-color --no-log-prefix server agent worker 2>&1 | jq -R 'fromjson? | select((.service == "server" or .service == "agent" or .service == "worker") and (.time | type == "string") and (.message | type == "string") and (.stack | type == "string"))'
+DEPLOY_ENV_FILE=/absolute/private/production.env docker compose -f deploy/compose.yml logs --no-color --no-log-prefix server agent worker world 2>&1 | jq -R 'fromjson? | select((.service == "server" or .service == "agent" or .service == "worker" or .service == "world") and (.time | type == "string") and (.message | type == "string") and (.stack | type == "string"))'
 ```
 
 Compose uses `json-file` rotation: three files of 10 MB per service, including

@@ -58,6 +58,7 @@ ROOTS = ["apps/agent", "apps/agent/tests", "scripts"]
 CONFTESTS = ["apps/agent/tests/conftest.py", str(ACCEPTANCE / "conftest.py")]
 RUNTIME_DOCUMENTS = {
     "agent-acceptance:test_ops_async_reset_runbook": ["docs/ops/async-activity-reset.md"],
+    "agent-acceptance:test_ops_world_tick_runbook": ["docs/ops/world-tick.md"],
 }
 # Registered-tool tests reach their feature modules through packet dispatch.
 REGISTERED_TOOL_READERS = {

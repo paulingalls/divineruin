@@ -70,7 +70,9 @@ def validate_production_env() -> None:
 
 async def load_catalogs(command: str, *, require_nonempty: bool = False) -> None:
     catalogs = list(CATALOGS)
-    if command == "worker":
+    if command == "world":
+        catalogs = [row for row in catalogs if row[0] == "aethos_clock"]
+    elif command == "worker":
         catalogs = [("training_rules", "load_training_activity_types")] + [
             row for row in catalogs if row[0] != "settlement_templates"
         ]
