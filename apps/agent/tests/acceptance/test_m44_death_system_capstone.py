@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock
+from uuid import uuid4
 
 import pytest
+from acceptance.catalog_row_corruption import corrupt_row
 from acceptance.seeds import seed_off_catalog_wilds
 from pack_files import selected_combat_world
 from sample_fixtures import make_context, make_mock_room
@@ -81,14 +83,16 @@ async def seed_player(pool, player_id: str, **overrides) -> None:
     )
 
 
-def _terminal_state(combat_id: str, player: CombatParticipant, enemy: CombatParticipant) -> CombatState:
+def _terminal_state(
+    combat_id: str, player: CombatParticipant, enemy: CombatParticipant, location_id: str = "off_catalog_wilds"
+) -> CombatState:
     return CombatState(
         combat_id=combat_id,
         participants=[player, enemy],
         initiative_order=[player.id, enemy.id],
         round_number=1,
         current_turn_index=0,
-        location_id="off_catalog_wilds",
+        location_id=location_id,
         beat="wrap",
     )
 
@@ -210,11 +214,22 @@ async def test_guest_returns_at_own_anchor(reset_db_pool: str, handoff_factory: 
 # --- Scenario A: death -> tiered cost -> Mortaen anchor -> persisted history (AC1) ---
 
 
-async def test_defeat_applies_tiered_cost_and_revives_at_anchor(reset_db_pool: str, handoff_factory: MagicMock) -> None:
+@pytest.mark.parametrize(
+    ("death_site", "anchor"),
+    [("off_catalog_wilds", _STARTER_ZONE), ("fixture_cave", "fixture_inn")],
+)
+async def test_defeat_applies_tiered_cost_and_revives_at_anchor(
+    reset_db_pool: str,
+    handoff_factory: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
+    set_aethos_clock,
+    death_site: str,
+    anchor: str,
+) -> None:
     pool = await db.get_pool()
     player_id = "cap_m44_a"
-    await seed_player(pool, player_id, death_history={"count": 1, "costs": []})  # next death = #2 (moderate)
-    ctx = make_context(player_id, location_id="off_catalog_wilds", room=make_mock_room())
+    await seed_player(pool, player_id, location_id=death_site, death_history={"count": 1, "costs": []})
+    ctx = make_context(player_id, location_id=death_site, room=make_mock_room())
 
     player = CombatParticipant(
         id=player_id,
@@ -238,22 +253,30 @@ async def test_defeat_applies_tiered_cost_and_revives_at_anchor(reset_db_pool: s
         xp_value=50,
         is_fallen=True,
     )
-    cs = _terminal_state("combat_cap_m44_a", player, enemy)
+    cs = _terminal_state("combat_cap_m44_a", player, enemy, death_site)
     await db_mutations.save_combat_state(cs.combat_id, cs.to_dict(), conn=pool)
     ctx.userdata.combat_state = cs
 
-    result = await combat_end._end_combat_impl(ctx, "defeat")
+    if death_site == "fixture_cave":
+        set_aethos_clock(18)
+        monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"death_anchor:{uuid4().hex}:")
+        async with corrupt_row(
+            reset_db_pool, "locations", death_site, "/conditions", {"time_night": {"danger_level": 0}}
+        ):
+            result = await combat_end._end_combat_impl(ctx, "defeat")
+    else:
+        result = await combat_end._end_combat_impl(ctx, "defeat")
     assert isinstance(result, tuple)
     summary = handoff_factory.call_args.kwargs["chat_ctx"].messages()[0].text_content
     contexts = json.loads(result[1]).get("death_contexts")
     assert (bool(contexts), summary) == (
         True,
-        f"Combat resolved: defeat. Kael ({player_id}) died. Mortaen returned them at {_STARTER_ZONE} with 40 HP. "
+        f"Combat resolved: defeat. Kael ({player_id}) died. Mortaen returned them at {anchor} with 40 HP. "
         "Death count 2. Cost tier moderate.",
     )
     (dc,) = contexts
     assert dc["player_id"] == player_id
-    assert ctx.userdata.location_id == handoff_factory.call_args.args[1] == _STARTER_ZONE
+    assert ctx.userdata.location_id == handoff_factory.call_args.args[1] == anchor
     assert dc["tier"] == "moderate" and dc["death_count"] == 2
     assert dc["attribute_delta"] == -1 and dc["attribute"] is not None
 
@@ -261,7 +284,7 @@ async def test_defeat_applies_tiered_cost_and_revives_at_anchor(reset_db_pool: s
     assert revived is not None
     assert revived["death_history"]["count"] == 2  # recorded
     assert revived["attributes"][dc["attribute"]] == _ATTRS[dc["attribute"]] - 1  # cost persisted
-    assert dc["anchor"] == _STARTER_ZONE  # off-catalog death -> tier-4 starter zone
+    assert dc["anchor"] == anchor
     assert revived["location_id"] == dc["anchor"]  # revived at the resolved anchor
     assert revived["hp"]["current"] == dc["revive_hp"]  # clamped to effective max
 

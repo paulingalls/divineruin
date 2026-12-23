@@ -18,7 +18,6 @@ export interface LocationCondition {
   description_override?: string;
   atmosphere?: string;
   atmosphere_add?: string;
-  npcs_remove?: string[];
   npcs_add?: string[];
   key_features_add?: string[];
   new_encounters?: string[];

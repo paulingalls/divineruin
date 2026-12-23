@@ -188,6 +188,7 @@
     },
     "condition": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "description_override": {
           "type": "string"
@@ -197,12 +198,6 @@
         },
         "atmosphere_add": {
           "type": "string"
-        },
-        "npcs_remove": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
         },
         "npcs_add": {
           "type": "array",

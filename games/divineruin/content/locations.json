@@ -53,7 +53,6 @@
       "time_night": {
         "description_override": "The market square is emptied out. Lanterns swing on their chains. The fountain burbles to no one. A pair of city guards walk their circuit, boots echoing on wet stone.",
         "atmosphere": "quiet, reflective, distant harbor sounds",
-        "npcs_remove": ["market_vendors_tier2"],
         "danger_level": 0
       },
       "quest:greyvale_anomaly:stage >= 1": {

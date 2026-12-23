@@ -52,6 +52,10 @@ async def test_rejects_schema_invalid_rows_on_each_read_path(reset_db_pool, monk
         try:
             for field, row in [
                 ("name", {key: value for key, value in original.items() if key != "name"}),
+                (
+                    "conditions/time_night/npcs_remove",
+                    dict(original, conditions={"time_night": {"npcs_remove": []}}),
+                ),
                 *(("recommended_level", dict(original, recommended_level=value)) for value in values),
             ]:
                 if cached:

@@ -189,6 +189,10 @@ def location_for_period(location: dict, period: str) -> dict:
             result["description"] = condition["description_override"]
         if "atmosphere" in condition:
             result["atmosphere"] = condition["atmosphere"]
+        if "danger_level" in condition:
+            result["danger_level"] = condition["danger_level"]
+        elif "danger_level_add" in condition:
+            result["danger_level"] = min(3, max(0, location.get("danger_level", 0) + condition["danger_level_add"]))
         if night_ambience := location.get("ambient_sounds_night"):
             result["ambient_sounds"] = night_ambience
     return result
