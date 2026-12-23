@@ -151,7 +151,8 @@ def main(action):
             environment={"POSTGRES_PASSWORD": "proof"},
             # Every proof job opens an agent pool plus Bun pools; 100 is too few at jobs = cores.
             command=["postgres", "-c", "max_connections=1000"],
-            ports={"5432/tcp": None},
+            # A wildcard bind can share its port with another process listening on loopback.
+            ports={"5432/tcp": ("127.0.0.1", None)},
             labels=labels,
         )
         print(f"proof Postgres start {container.id}", flush=True)
@@ -201,7 +202,7 @@ def main(action):
                 "--appendonly",
                 "no",
             ],
-            ports={"6379/tcp": None},
+            ports={"6379/tcp": ("127.0.0.1", None)},
             labels=labels,
         )
         print(f"proof Valkey start {cache.id}", flush=True)
