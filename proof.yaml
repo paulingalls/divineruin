@@ -6,6 +6,46 @@
   ],
   "super-only": ["scripts/proof-coverage-map.json"],
   "tasks": {
+    "deploy-smoke-server": {
+      "run": "ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= bash scripts/deploy-smoke.sh server",
+      "sets": ["super"],
+      "inputs": ["**"],
+      "needs": ["deploy-smoke-checkout"],
+      "links": ["node_modules"],
+      "artifacts": ["flake-artifacts/dr-smoke-*/smoke.log"]
+    },
+    "deploy-smoke-agent": {
+      "run": "ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= bash scripts/deploy-smoke.sh agent",
+      "sets": ["super"],
+      "inputs": ["**"],
+      "needs": ["deploy-smoke-checkout"],
+      "links": ["node_modules"],
+      "artifacts": ["flake-artifacts/dr-smoke-*/smoke.log"]
+    },
+    "deploy-smoke-migrate": {
+      "run": "ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= bash scripts/deploy-smoke.sh migrate",
+      "sets": ["super"],
+      "inputs": ["**"],
+      "needs": ["deploy-smoke-checkout"],
+      "links": ["node_modules"],
+      "artifacts": ["flake-artifacts/dr-smoke-*/smoke.log"]
+    },
+    "deploy-smoke-media": {
+      "run": "ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= bash scripts/deploy-smoke.sh media",
+      "sets": ["super"],
+      "inputs": ["**"],
+      "needs": ["deploy-smoke-checkout"],
+      "links": ["node_modules"],
+      "artifacts": ["flake-artifacts/dr-smoke-*/smoke.log"]
+    },
+    "deploy-smoke-config": {
+      "run": "ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= bash scripts/deploy-smoke.sh config",
+      "sets": ["super"],
+      "inputs": ["**"],
+      "needs": ["deploy-smoke-checkout"],
+      "links": ["node_modules"],
+      "artifacts": ["flake-artifacts/dr-smoke-*/smoke.log"]
+    },
     "encounter-import-guard": {
       "run": "GAME_PACK_DIR=games/divineruin python3 scripts/encounter_import_guard.py",
       "sets": ["land", "super"],
@@ -404,6 +444,9 @@
     ]
   },
   "providers": {
+    "deploy-smoke-checkout": {
+      "start": "set -eu; git_dir=$(git rev-parse --absolute-git-dir); git_work_tree=$(git rev-parse --show-toplevel); printf 'GIT_DIR=%s\\nGIT_WORK_TREE=%s\\n' \"$git_dir\" \"$git_work_tree\" > \"$PROOF_PROVIDER_ENV\""
+    },
     "agent-db": {
       "start": "bash scripts/proof-acceptance-stack.sh dev-start",
       "stop": "bash scripts/proof-acceptance-stack.sh dev-stop"
