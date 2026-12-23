@@ -196,12 +196,7 @@ class SaleSession:
         self.inventory_destinations: dict[str, object] = {}
 
     async def restage(self, location: str) -> None:
-        pool = await db.get_pool()
-        await pool.execute(
-            "UPDATE players SET data=jsonb_set(data, '{location_id}', to_jsonb($1::text)) WHERE player_id=$2",
-            location,
-            self.player_id,
-        )
+        await db_mutations.update_player_location(self.player_id, location)
         self.data.location_id = location
 
     async def capture_packet(self, payload: bytes, **kwargs: object) -> None:

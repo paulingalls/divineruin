@@ -24,7 +24,7 @@ from bg_whisper_delivery import mark_whisper, named_whisper
 from companion_cue_events import publish_companion_cue
 from companion_prompts import is_companion_cue
 from companion_refusal import get_companion_refusal
-from guidance_ladder import rank_objectives
+from guidance_ladder import current_stage, rank_objectives
 from guidance_session import GuidanceSession, wait_for_signal
 from hollowed_hallucinations import HallucinationSelections
 from npc_presence import quest_npc_locations, warm_npc_presence, warm_present_npcs
@@ -395,9 +395,8 @@ class BackgroundProcess:
             # Update hot context caches on SessionData (read by voice loop, zero I/O)
             self._sd.cached_location_name = (location or {}).get("name", self._sd.location_id)
             npcs_raw = warm_present_npcs(presence, primary_player, self._sd)
-            npc_locations = await quest_npc_locations(
-                quests, instant, {npc_id: fact.current_room for npc_id, fact in presence.facts.items()}
-            )
+            known_npcs = {npc_id: fact.current_room for npc_id, fact in presence.facts.items()}
+            npc_locations = await quest_npc_locations(map(current_stage, quests), instant, known_npcs)
             present = self._sd.present_member_ids
             hallucinations = await self._hallucinations.for_present_players(players, present, self._sd.location_id)
             base = await build_warm_layer(

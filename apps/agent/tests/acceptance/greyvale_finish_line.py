@@ -9,6 +9,7 @@ from acceptance.greyvale_arc_walk_harness import QUEST, ArcWalk
 from pack_files import pack_file
 
 import db_content_queries
+import db_mutations
 import db_session_queries
 import event_types as E
 from background_process import BackgroundProcess
@@ -178,11 +179,7 @@ async def assert_scheduled_quest_direction(harness, arc, set_clock):
     competing_hint = "Look near the tide line."
     for room in (dock, study):
         arc.sd.location_id = room
-        await arc.pool.execute(
-            "UPDATE players SET data=jsonb_set(data, '{location_id}', to_jsonb($2::text)) WHERE player_id=$1",
-            arc.player,
-            room,
-        )
+        await db_mutations.update_player_location(arc.player, room, conn=arc.pool)
         competitor = await arc.private_quest(harness, {"type": "location_reached", "location": room}, room)
         await arc.pool.execute(
             "UPDATE quests SET data=data || $2::jsonb WHERE id=$1",

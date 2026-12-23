@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from collections.abc import Iterable
 from datetime import datetime
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -124,18 +125,14 @@ def whereabouts_text(fact: dict) -> str:
 
 
 async def quest_npc_locations(
-    quests: list[dict],
+    stages: Iterable[dict | None],
     instant: datetime,
     known: dict[str, str | None] | None = None,
 ) -> dict[str, str | None]:
     import db_content_queries
-    from guidance_ladder import current_stage, stage_npc
+    from guidance_ladder import stage_npc
 
-    ids = dict.fromkeys(
-        npc_id
-        for quest in quests
-        if (stage := current_stage(quest)) is not None and (npc_id := stage_npc(stage)) is not None
-    )
+    ids = dict.fromkeys(npc_id for stage in stages if stage is not None and (npc_id := stage_npc(stage)) is not None)
     known = known or {}
     missing = [npc_id for npc_id in ids if npc_id not in known]
     rows = await asyncio.gather(*(db_content_queries.get_npc(npc_id) for npc_id in missing))

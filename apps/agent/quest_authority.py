@@ -271,9 +271,7 @@ async def _advance_one(
             member_stages[pid] = stage
             members[pid] = {"stage_id": place, "objective": stage.get("objective", "")}
 
-    npc_locations = await npc_presence.quest_npc_locations(
-        [{"stages": [stage]} for stage in member_stages.values()], aethos_clock.now()
-    )
+    npc_locations = await npc_presence.quest_npc_locations(member_stages.values(), aethos_clock.now())
     for pid, stage in member_stages.items():
         if (target := stage_target_location(stage, npc_locations)) is not None:
             members[pid]["target_location_id"] = target

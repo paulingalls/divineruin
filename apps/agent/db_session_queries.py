@@ -181,7 +181,7 @@ async def get_session_init_payload(player_id: str) -> dict:
     from quest_world_effects import quests_for_player
 
     quests = quests_for_player(player, quests)
-    npc_locations = await npc_presence.quest_npc_locations(quests, instant)
+    npc_locations = await npc_presence.quest_npc_locations(map(current_stage, quests), instant)
     for index, quest in enumerate(quests):
         stage = current_stage(quest)
         if stage is None or (target := stage_target_location(stage, npc_locations)) is None:

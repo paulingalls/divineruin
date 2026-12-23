@@ -10,7 +10,7 @@ import db_relationship_queries
 import scene_encounter_registry
 from combat_resolution import hp_threshold_status
 from companion_relationship import effective_tier_rank, tier_name
-from guidance_ladder import QuestObjective, rank_objectives, stage_target_location
+from guidance_ladder import QuestObjective, current_stage, rank_objectives, stage_target_location
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 from sanitize import sanitize_for_prompt
 from session_data import CombatState
@@ -365,7 +365,7 @@ async def build_warm_layer(
         advance_lines = []
         deciding_players = party_member_ids or (player_id,)
         if npc_locations is None:
-            npc_locations = await quest_npc_locations(quests or [], aethos_clock.now())
+            npc_locations = await quest_npc_locations(map(current_stage, quests or []), aethos_clock.now())
         for objective in rank_objectives(quests or [], location_id, npc_locations):
             quest = objective.quest
             stage_index = quest.get("current_stage", 0)
