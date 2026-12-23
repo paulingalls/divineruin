@@ -8,6 +8,7 @@ from inventory_pools import parse_inventory_pools
 from npc_schedule import parse_schedule
 from sale_pricing import economy_size
 from scene_encounter_registry import admit_scene_encounters
+from starter_zone import STARTER_ZONE_TAG
 from traveling_merchant import EXOTIC_POOL, itinerary_from_validated_npc
 from voices import admit_voices
 from world_schema import ContentSchemaError
@@ -172,6 +173,11 @@ def check_retirement_references(
         for source in row["discovery_sources"]:
             if source in entities("npcs"):
                 reference("recipes", identity, "discovery_sources", "npcs", source)
+
+    if indexes["locations"] is not None and not any(
+        STARTER_ZONE_TAG in row["tags"] and not is_retired(row) for row in entities("locations").values()
+    ):
+        report("locations", "<file>", "tags", f"no live {STARTER_ZONE_TAG!r} location")
 
     if indexes["spells"] is not None:
         live_tiers = {(row["source"], row["spell_tier"]) for row in entities("spells").values() if not is_retired(row)}

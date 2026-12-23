@@ -331,6 +331,18 @@ def test_quest_lore_only_requires_a_known_quest(
         assert f"knowledge.quest_triggered.quest: unknown quests reference '{target}'" in capsys.readouterr().out
 
 
+def test_the_starting_area_must_stay_live(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import content_check  # type: ignore[import-not-found]
+
+    pack = scratch_pack(tmp_path, monkeypatch)
+    replace_row(pack, "locations", "fixture_quay", retired={"successor": "fixture_road"})
+
+    assert content_check.main() == 1
+    assert "locations.json: <file>: tags: no live 'starting_area' location" in capsys.readouterr().out
+
+
 def test_merchant_rumor_may_name_a_retired_quest(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

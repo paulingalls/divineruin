@@ -53,8 +53,10 @@ def test_retired_nearby_settlement_is_skipped_and_last_rest_moves():
     assert resolve_resurrection_anchor("wild_r3", locations, player, combat_cleared=False) == "inland_haven"
 
 
-def test_retired_starter_sends_player_to_its_successor():
-    locations = _tier4_locations("frontier_haven")
-    locations["frontier_haven"]["retired"] = {"successor": "inland_haven"}
-    locations["inland_haven"] = {"region": "r5", "settlement_tier": "village"}
-    assert resolve_resurrection_anchor("wild_r3", locations, {}, combat_cleared=False) == "inland_haven"
+def test_a_retired_starter_yields_to_the_live_one():
+    locations = {
+        "old_haven": {"tags": [STARTER_ZONE_TAG], "retired": {"successor": "inland_haven"}},
+        **_tier4_locations("frontier_haven"),
+        "inland_haven": {"region": "r5", "settlement_tier": "village"},
+    }
+    assert resolve_resurrection_anchor("wild_r3", locations, {}, combat_cleared=False) == "frontier_haven"

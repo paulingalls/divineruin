@@ -29,6 +29,7 @@ from region_types import REGION_CITY
 from session_data import CreationState, SessionData
 from session_startup import _make_agent_session, start_gameplay_session, start_session
 from speech_delivery import deliver_speech
+from starter_zone import get_starter_zone_id
 
 logging.basicConfig(level=logging.INFO)
 install_error_lines("agent")
@@ -56,9 +57,6 @@ def validate_env() -> None:
     missing = [v for v in required if not os.getenv(v)]
     if missing:
         raise OSError(f"Missing required environment variables: {', '.join(missing)}")
-
-
-START_LOCATION = "accord_guild_hall"
 
 
 server = AgentServer()
@@ -223,19 +221,12 @@ async def _start_dm_session(
     else:
         # --- Existing gameplay flow ---
         assert player is not None  # guaranteed by needs_creation check
-        if player.get("location_id") or predecessor.prior_summary is not None:
-            default_location = START_LOCATION
-            is_first_session = False
-        else:
-            default_location = "accord_market_square"
-            is_first_session = True
+        is_first_session = not player.get("location_id") and predecessor.prior_summary is None
 
         from session_hydration import admit_player_places, hydrate_session_state
 
-        player, relocation = await admit_player_places(
-            player_id, player, default_location=default_location, first_session=is_first_session
-        )
-        location_id = player.get("location_id") or default_location
+        player, relocation = await admit_player_places(player_id, player)
+        location_id = player.get("location_id") or get_starter_zone_id(await db_content_queries.get_all_locations())
 
         # Extract patron deity from player data
         divine_favor = player.get("divine_favor", {})

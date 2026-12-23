@@ -288,28 +288,18 @@ async def test_last_rest_moves_before_defeat(authored_release, fresh_migrated_db
         assert ctx.userdata.location_id == (await saved_player(player_id))["location_id"] == NEW
 
 
-@pytest.mark.parametrize("history,beat", [(True, 4), (False, 4), (True, 1)])
-async def test_retired_default_and_onboarding_return(
-    authored_release, fresh_migrated_db, livekit_server, monkeypatch, history, beat
+async def test_onboarding_return_moves_out_of_a_retired_place(
+    authored_release, fresh_migrated_db, livekit_server, monkeypatch
 ):
     from acceptance.fresh_recap_harness import RecapHarness
     from acceptance.test_fresh_recap import seed
 
     retire_destination(authored_release)
-    path = authored_release / "locations.json"
-    rows = json.loads(path.read_text())
-    template = next(row for row in rows if row["id"] == OLD)
-    rows.append(
-        {**template, "id": "accord_market_square", "exits": {}, "map_position": {**template["map_position"], "x": 101}}
-    )
-    path.write_text(json.dumps(rows))
     await apply(fresh_migrated_db)
-    monkeypatch.setattr(agent, "START_LOCATION", OLD)
     captured = []
     async with RecapHarness(livekit_server) as harness:
-        pid = await harness.player(location=OLD if beat == 1 else None, beat=beat)
-        if history:
-            await seed(pid, "saved")
+        pid = await harness.player(location=OLD, beat=1)
+        await seed(pid, "saved")
         delivery = agent.deliver_speech
 
         async def capture(session, **kwargs):
@@ -322,9 +312,7 @@ async def test_retired_default_and_onboarding_return(
             assert (await job.wait()).location_id == NEW
         assert (await saved_player(pid))["location_id"] == NEW
         notices = [cue for cue in captured if "East Fallow is no longer reachable" in cue]
-        assert len(notices) == int(history)
-        if beat == 4:
-            assert f"enter_location with '{NEW}'" in job.greetings[0]
+        assert len(notices) == 1
 
 
 def test_journey_cue_names_a_successor_without_navigation():

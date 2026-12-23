@@ -197,7 +197,7 @@ async def compatibility(server, caplog):
             assert "Key events" not in job.greetings[0]
             returning = bool(location or history)
             assert ("returns to the world" in job.greetings[0]) == returning
-            assert sd.location_id == (location or (agent.START_LOCATION if history else "accord_market_square"))
+            assert sd.location_id == (location or "fixture_quay")
             assert any("Recap skipped" in r.getMessage() for r in caplog.records) == (
                 state in ("failed", "mismatch", "missing")
             )

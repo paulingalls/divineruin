@@ -48,43 +48,34 @@ from session_data import ConcentrationState, SessionData
 from veil_ward import WardScope
 
 
-def _retired_references(
-    player: dict, default_location: str | None, locations: dict[str, dict]
-) -> tuple[str | None, str | None, str | None]:
+def _retired_references(player: dict, locations: dict[str, dict]) -> tuple[str | None, str | None, str | None]:
     travel = player.get("travel_state") or {}
     return (
-        retired_successor(player.get("location_id") or default_location, locations),
+        retired_successor(player.get("location_id"), locations),
         retired_successor(player.get("last_rested_settlement_id"), locations),
         retired_successor(travel.get("destination"), locations),
     )
 
 
-async def admit_player_places(
-    player_id: str,
-    player: dict,
-    *,
-    default_location: str | None = None,
-    first_session: bool = False,
-) -> tuple[dict, str]:
+async def admit_player_places(player_id: str, player: dict) -> tuple[dict, str]:
     if not any(
         (
             player.get("location_id"),
-            default_location,
             player.get("last_rested_settlement_id"),
             player.get("travel_state"),
         )
     ):
         return player, ""
     locations = await db_content_queries.get_all_locations()
-    if not any(_retired_references(player, default_location, locations)):
+    if not any(_retired_references(player, locations)):
         return player, ""
 
     async with db.transaction() as conn:
         locked = await db_queries.get_player(player_id, conn=conn, for_update=True)
         if locked is None:
             raise RuntimeError(f"Player {player_id!r} disappeared during place admission")
-        origin = locked.get("location_id") or default_location
-        location, rest, destination = _retired_references(locked, default_location, locations)
+        origin = locked.get("location_id")
+        location, rest, destination = _retired_references(locked, locations)
         if location is not None:
             await db_mutations.update_player_location(player_id, location, conn=conn)
             locked["location_id"] = location
@@ -97,7 +88,7 @@ async def admit_player_places(
             locked["travel_state"] = travel
         cue = relocation_cue(
             locked.get("name") or player_id,
-            (origin, location) if origin is not None and location is not None and not first_session else None,
+            (origin, location) if origin is not None and location is not None else None,
             destination,
             location or origin,
             locations,
