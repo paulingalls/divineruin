@@ -9,6 +9,7 @@ production code.
 
 import json
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
 from livekit.agents.llm import ToolError
@@ -44,6 +45,10 @@ def _player_chassis(archetype: str) -> archetypes.Chassis:
         raise ToolError(f"Unknown archetype: {archetype!r}") from exc
 
 
+async def _can_study_spell(spell: spells.Spell, unfinished_studies: Callable[[], Awaitable[set[str]]]) -> bool:
+    return spell.retired is None or spell.id in await unfinished_studies()
+
+
 async def _query_training_programs_impl(
     context: RunContext[SessionData],
     *,
@@ -64,7 +69,16 @@ async def _query_training_programs_impl(
     known_spell_ids = {row["spell_id"] for row in await character_spells_mod.get_known(player_id)}
     learning_progress = await character_spells_mod.list_learning_progress(player_id)
     programs = await db_content_mod.list_training_programs()
-    unfinished = None
+    unfinished: set[str] | None = None
+
+    async def unfinished_studies() -> set[str]:
+        nonlocal unfinished
+        if unfinished is not None:
+            return unfinished
+        loaded: set[str] = await character_spells_mod.unfinished_study_ids(player_id)
+        unfinished = loaded
+        return loaded
+
     scoped_programs = []
     chassis = None
     for program in programs:
@@ -90,11 +104,8 @@ async def _query_training_programs_impl(
                     continue
                 if not leveling_mod.is_spell_tier_unlocked(archetype, tier, level):
                     continue
-                if spell.retired is not None:
-                    if unfinished is None:
-                        unfinished = await character_spells_mod.unfinished_study_ids(player_id)
-                    if spell.id not in unfinished:
-                        continue
+                if not await _can_study_spell(spell, unfinished_studies):
+                    continue
                 if spell.id not in known_spell_ids:
                     studiable_spell_ids.append(spell.id)
         scoped_programs.append({**program, "studiable_spell_ids": sorted(studiable_spell_ids)})
@@ -139,7 +150,7 @@ async def _initiate_training_cycle_impl(
             spell = spells_mod.get_spell(spell_id)
         except ValueError as exc:
             raise ToolError(f"Unknown spell: {spell_id}") from exc
-        if spell.retired is not None and spell_id not in await character_spells_mod.unfinished_study_ids(player_id):
+        if not await _can_study_spell(spell, lambda: character_spells_mod.unfinished_study_ids(player_id)):
             raise ToolError(f"Spell {spell_id} is retired and cannot be studied.")
         if activity_type != f"spell_{spell.spell_tier}":
             raise ToolError(

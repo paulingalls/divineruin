@@ -1,15 +1,16 @@
 import type { Recipe, Spell } from "@divineruin/shared";
 import { sql } from "./db.ts";
 
-export async function unfinishedStudyIds(
+export async function availableSpells(
   playerId: string,
   spells: readonly Spell[],
-): Promise<ReadonlySet<string>> {
-  if (!spells.some((spell) => spell.retired !== undefined)) return new Set();
+): Promise<Spell[]> {
+  if (!spells.some((spell) => spell.retired !== undefined)) return [...spells];
   const rows = await sql<{ spell_id: string }[]>`
     SELECT spell_id FROM public.unfinished_spell_studies(${playerId})
   `;
-  return new Set(rows.map((row) => row.spell_id));
+  const unfinished = new Set(rows.map((row) => row.spell_id));
+  return spells.filter((spell) => spell.retired === undefined || unfinished.has(spell.id));
 }
 
 export async function availableRecipes(

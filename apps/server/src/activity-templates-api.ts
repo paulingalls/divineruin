@@ -1,7 +1,7 @@
 import { validateAsyncActivityRow } from "./async_activity_row.ts";
 import { validateTrainingActivityRow } from "./training_activity_row.ts";
 import { getAllErrandTemplates, getAllTrainingPrograms } from "./activity_templates.ts";
-import { availableRecipes, unfinishedStudyIds } from "./activity-retirement.ts";
+import { availableRecipes, availableSpells } from "./activity-retirement.ts";
 import { listRecipes } from "./recipes.ts";
 import { getActivityTypeConfig } from "./training_state_machine.ts";
 import { sql } from "./db.ts";
@@ -101,7 +101,7 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       rawTrainingRows,
       player,
       knownSpellRows,
-      unfinished,
+      studiableSpells,
       craftingRecipes,
     ] = await Promise.all([
       inventoryPromise,
@@ -109,7 +109,7 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       trainingPromise,
       playerPromise,
       knownSpellsPromise,
-      unfinishedStudyIds(playerId, spells),
+      availableSpells(playerId, spells),
       availableRecipes(playerId, listRecipes()),
     ]);
 
@@ -167,13 +167,12 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       if (p.training_activity_type.startsWith("spell_")) {
         const tier = p.training_activity_type.slice("spell_".length);
         params.studiable_spell_ids = player.tiers.includes(tier)
-          ? spells
+          ? studiableSpells
               .filter(
                 (spell) =>
                   spell.spell_tier === tier &&
                   player.sources.includes(spell.source) &&
-                  !knownSpellIds.has(spell.id) &&
-                  (spell.retired === undefined || unfinished.has(spell.id)),
+                  !knownSpellIds.has(spell.id),
               )
               .map((spell) => spell.id)
               .sort()
