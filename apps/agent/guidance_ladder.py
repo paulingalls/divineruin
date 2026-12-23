@@ -36,17 +36,33 @@ def _recent_first(value: str | None) -> timedelta:
     return datetime.max.replace(tzinfo=UTC) - datetime.fromisoformat(value)
 
 
-def rank_objectives(quests: list[dict], location_id: str) -> list[QuestObjective]:
+def stage_npc(stage: dict) -> str | None:
+    condition = stage.get("completion_conditions", {})
+    return condition["npc"] if condition.get("type") == "npc_interaction" else None
+
+
+def stage_target_location(stage: dict, npc_locations: dict[str, str | None]) -> str | None:
+    npc_id = stage_npc(stage)
+    if npc_id is not None and (current := npc_locations[npc_id]) is not None:
+        return current
+    return stage.get("target_location_id")
+
+
+def current_objectives(quests: list[dict]) -> list[QuestObjective]:
     objectives = []
     for quest in quests:
         stages = quest.get("stages", [])
         index = quest.get("current_stage", 0)
         if 0 <= index < len(stages) and stages[index].get("objective"):
             objectives.append(QuestObjective(quest, stages[index]))
+    return objectives
+
+
+def rank_objectives(quests: list[dict], location_id: str, npc_locations: dict[str, str | None]) -> list[QuestObjective]:
     return sorted(
-        objectives,
+        current_objectives(quests),
         key=lambda objective: (
-            objective.stage.get("target_location_id") != location_id,
+            stage_target_location(objective.stage, npc_locations) != location_id,
             objective.quest["type"] != "main",
             _recent_first(objective.quest["updated_at"]),
             objective.quest_id,

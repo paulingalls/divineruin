@@ -1,6 +1,7 @@
 import json
 
 import pytest
+from _prompt_render_fixtures import text_instructions
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.merchant_harness import (
     EBB,
@@ -26,12 +27,14 @@ import abilities
 import ability_variants
 import aethos_clock
 import db_activity_queries
+import db_content_queries
 import db_mutations
 import db_queries
 import db_relationship_queries
 import db_training
 import mentor_variant_progress
 from activity_tools import begin_activity
+from background_process import BackgroundProcess
 from check_tools import check
 from event_bus import EventBus
 from fate_tool_boundary import wrap_tool
@@ -194,6 +197,9 @@ async def test_trade_refuses_a_quote_in_a_new_session_after_departure(reset_db_p
             remote = await evening.purchase(SWORD, EBB, 1, quote["offer_id"])
             assert remote.is_error and f"{EBB} isn't here to trade" in remote.output
             assert (await rows(pid), await merchant_row(EBB)) == before
+            room = await db_content_queries.get_location(EBB_ROOM)
+            assert room is not None and room["name"] in remote.output
+            assert EBB_ROOM in remote.output and "tomorrow at 05:00" in remote.output
             assert not evening.packets
             await evening.restage(EBB_ROOM)
             fresh = await evening.purchase(SWORD, EBB, 1)
@@ -210,7 +216,10 @@ async def test_trade_refuses_a_quote_in_a_new_session_after_departure(reset_db_p
 @pytest.mark.parametrize("npc,location,closing", [(EBB, EXCHANGE, 21), (PIP, SUPPLY_LANE, 12)])
 async def test_trade_keeps_entry_merchants_until_exit(reset_db_pool, set_aethos_clock, npc, location, closing):
     walk = MawlingHarness()
-    async with merchant_scope(npc):
+    async with (
+        merchant_scope(npc),
+        npc_schedule_override("fixture_guide", {"05:00-21:00": EXCHANGE, "21:00-05:00": QUAY}),
+    ):
         try:
             await walk.prepare(location=location, companion=None)
             pid = walk.players[0]
@@ -242,6 +251,15 @@ async def test_trade_keeps_entry_merchants_until_exit(reset_db_pool, set_aethos_
                     assert "That consignment has not sold yet." in refusal
                 return
 
+            background = BackgroundProcess(walk.session, walk.sd)
+            await background.refresh_companion_context()
+            held = await walk.command("query_info", {"kind": "npc", "target_id": npc})
+            assert held["current_location"]["id"] == EXCHANGE and "returns_at" not in held
+            holding = next(
+                line for line in text_instructions(walk.session.current_agent).splitlines() if "Away:" in line
+            )
+            assert npc not in holding and "fixture_guide" in holding and QUAY in holding
+
             bought = await walk.command("purchase_item", {**request, "offer_id": quote["offer_id"]})
             assert bought["status"] == "purchased"
             player, inventory = await rows(pid)
@@ -256,6 +274,8 @@ async def test_trade_keeps_entry_merchants_until_exit(reset_db_pool, set_aethos_
             before = await rows(pid), await merchant_row(npc), await merchant_row(PIP)
             other = await walk.command("purchase_item", {**request, "npc_id": PIP}, error=True)
             assert f"{PIP} isn't here to trade" in other
+            pip = await walk.command("query_info", {"kind": "npc", "target_id": PIP})
+            assert pip["current_location"]["id"] != EXCHANGE
             for room in (SMITHY, EXCHANGE):
                 await walk.pool.execute(
                     "UPDATE players SET data=jsonb_set(data, '{location_id}', to_jsonb($1::text)) WHERE player_id=$2",
@@ -266,8 +286,16 @@ async def test_trade_keeps_entry_merchants_until_exit(reset_db_pool, set_aethos_
                 if room == SMITHY:
                     remote = await walk.command("purchase_item", request, error=True)
                     assert f"{npc} isn't here to trade" in remote
+                    assert EBB_ROOM in remote and "back" not in remote
+                    elsewhere = await walk.command("query_info", {"kind": "npc", "target_id": npc})
+                    assert elsewhere["current_location"]["id"] == EBB_ROOM
 
             assert (await walk.command("conclude_trade", {}))["status"] == "concluded_trade"
+            await background.refresh_companion_context()
+            away = await walk.command("query_info", {"kind": "npc", "target_id": npc})
+            assert away["current_location"]["id"] == EBB_ROOM and away["returns_at"] == "tomorrow at 05:00"
+            after = next(line for line in text_instructions(walk.session.current_agent).splitlines() if "Away:" in line)
+            assert npc in after and EBB_ROOM in after and away["returns_at"] in after
             reopened = await walk.command("enter_mode", {"mode": "trade", "encounter_id": ""})
             assert npc not in {row["id"] for row in reopened["present_npcs"]}
             closed = await walk.command("purchase_item", {**request, "offer_id": quote["offer_id"]}, error=True)
@@ -275,3 +303,16 @@ async def test_trade_keeps_entry_merchants_until_exit(reset_db_pool, set_aethos_
             assert (await rows(pid), await merchant_row(npc), await merchant_row(PIP)) == before
         finally:
             await walk.close()
+
+
+async def test_schedule_gap_reports_next_slot_without_a_place(reset_db_pool, set_aethos_clock):
+    walk = MawlingHarness()
+    try:
+        async with npc_schedule_override(SMITH, {"05:00-11:00": SMITHY, "11:00-12:00": QUAY, "15:00-20:00": SMITHY}):
+            await walk.prepare(location=SMITHY, companion=None)
+            set_aethos_clock(13)
+            scene = await walk.command("enter_location", {"location_id": SMITHY})
+            [away] = [npc for npc in scene["away_npcs"] if npc["id"] == SMITH]
+            assert away["current_location"] is None and away["returns_at"] == "today at 15:00"
+    finally:
+        await walk.close()

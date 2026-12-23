@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from livekit.agents.llm import ToolError
 
+from npc_presence import NPCPresence
 from scene_tools import _enter_location_impl
 from tools._helpers import SAMPLE_LOCATION, _make_context
 
@@ -49,7 +50,7 @@ def _make_scene_mocks(location=SAMPLE_LOCATION, npcs=None, dispositions=None, ta
     mock_content = MagicMock()
     mock_content.get_location = AsyncMock(return_value=location)
     mock_queries = MagicMock()
-    mock_queries.get_npcs_at_location = AsyncMock(return_value=npcs if npcs is not None else [])
+    mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], npcs or [], {}))
     mock_queries.get_npc_dispositions = AsyncMock(return_value=dispositions if dispositions is not None else {})
     mock_queries.get_targets_at_location = AsyncMock(return_value=targets if targets is not None else [])
     mock_queries.get_player = AsyncMock(return_value=player)

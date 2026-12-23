@@ -13,6 +13,7 @@ from sample_fixtures import (
 )
 
 from exploration_agent import ExplorationAgent
+from npc_presence import NPCPresence
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
@@ -82,7 +83,7 @@ class TestNewPlayerHandoffChain:
         mock_queries.get_targets_at_location = AsyncMock(return_value=[])
         mock_queries.get_npc_dispositions = AsyncMock(return_value={})
         mock_queries.get_active_player_quests = AsyncMock(return_value=[])
-        mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
+        mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))
         mock_content = fake_location_content(*(dict(row, id=key) for key, row in locations.items()))
 
         agent = ExplorationAgent(initial_location="accord_market_square", region_type=REGION_CITY)
@@ -187,7 +188,7 @@ class TestNewPlayerHandoffChain:
         mock_queries.get_targets_at_location = AsyncMock(return_value=[])
         mock_queries.get_npc_dispositions = AsyncMock(return_value={})
         mock_queries.get_active_player_quests = AsyncMock(return_value=[])
-        mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
+        mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))
         mock_content = fake_location_content(*(dict(row, id=key) for key, row in locations.items()))
 
         agent = ExplorationAgent(initial_location="accord_market_square", region_type=REGION_CITY)

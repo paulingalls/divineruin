@@ -11,6 +11,7 @@ import conditions
 import event_types as E
 import movement_tools
 from movement_tools import _move_player_impl
+from npc_presence import NPCPresence
 from scene_tools import _enter_location_impl
 from travel_tools import _travel_impl
 
@@ -66,7 +67,7 @@ def _mocks(*, navigation="established_road", requires=None, players=None):
         get_player=AsyncMock(side_effect=lambda pid, **_: rows[pid]),
         get_players_for_update=AsyncMock(side_effect=lambda ids, **_: {pid: rows[pid] for pid in ids if pid in rows}),
         get_player_flag=AsyncMock(return_value=False),
-        get_npcs_at_location=AsyncMock(return_value=[]),
+        get_npc_presence=AsyncMock(return_value=NPCPresence([], [], {})),
         get_targets_at_location=AsyncMock(return_value=[]),
         get_npc_dispositions=AsyncMock(return_value={}),
     )
@@ -252,7 +253,7 @@ async def test_forced_march_fails_loud_on_missing_member_row():
 
 async def test_guest_scene_uses_speaking_member():
     ctx, m = _ctx(), _mocks()
-    m.queries.get_npcs_at_location.return_value = [{"id": "keeper", "name": "Keeper"}]
+    m.queries.get_npc_presence.return_value = NPCPresence([], [{"id": "keeper", "name": "Keeper"}], {})
     m.queries.get_npc_dispositions.side_effect = lambda _, pid: {"keeper": "friendly" if pid == IDS[1] else "hostile"}
     with ctx.userdata._bind_authenticated_actor(IDS[1], 4, lambda *_: None):
         scene = json.loads(

@@ -49,5 +49,14 @@ async def witnessed_accusation(state: CombatState, subject_id: str, *, queries: 
     testimony = state.testimony
     if testimony is None or subject_id not in testimony.accused:
         return False
+    return await entry_witness(state, queries=queries, conn=conn) is not None
+
+
+async def entry_witness(state: CombatState, *, queries: Any, conn: Connection | None = None) -> str | None:
+    testimony = state.testimony
+    if testimony is None:
+        return None
     instant = require_entry_instant(state.testimony_entry_instant, state.combat_id)
-    return await witness_present_at(testimony.witness, state.location_id, instant, queries=queries, conn=conn)
+    if await witness_present_at(testimony.witness, state.location_id, instant, queries=queries, conn=conn):
+        return testimony.witness
+    return None

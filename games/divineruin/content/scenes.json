@@ -164,7 +164,7 @@
         "description": "Emris compares the held tablet with the journal notation. Recognition turns to fear.",
         "completion_condition": "Player brings the sealed tablet and journal evidence to Emris",
         "companion_hints": [
-          "Your companion says: 'Emris — the Aelindran archivist in the Dockside Quarter. They'd know what this means.'",
+          "Your companion says: 'Emris, the Aelindran archivist. They'd know what this means.'",
           "Your companion says directly: 'We should find Emris. Now.'"
         ],
         "hint_delay_seconds": 60

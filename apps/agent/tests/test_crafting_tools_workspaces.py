@@ -293,7 +293,7 @@ class TestRentWorkspace:
         mutations = MagicMock()
         inventory = MagicMock(debit_player_gold=AsyncMock(return_value={"new_balance": 14.8}))
         mutations.create_workspace_rental = AsyncMock()
-        with pytest.raises(ToolError):
+        with pytest.raises(ToolError, match="grimjaw isn't here to rent a workspace from"):
             queries = _queries(present_npc_ids=())
             await _rent_workspace_impl(
                 make_context(),
@@ -305,6 +305,7 @@ class TestRentWorkspace:
                 relationship_queries_mod=queries,
                 mutations_mod=mutations,
                 inv_mutations_mod=inventory,
+                content_mod=_content(),
             )
         inventory.debit_player_gold.assert_not_awaited()
         mutations.create_workspace_rental.assert_not_awaited()

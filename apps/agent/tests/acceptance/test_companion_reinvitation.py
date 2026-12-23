@@ -276,6 +276,7 @@ async def joined(run, clock, client, headers, choice, companion_id, invite, gues
     profile = get_companion_profile(companion_id)
     npc = await run.command("query_info", {"kind": "npc", "target_id": companion_id})
     assert npc["name"] == profile.name and npc["reinvitation_action"] == invite
+    assert npc["current_location"]["id"] == run.session.userdata.location_id
     assert ("non-verbal" in npc["voice_notes"]) is profile.non_verbal
     assert profile.non_verbal or profile.voice_id in npc["voice_notes"]
     before = await snapshot(run, companion_id)

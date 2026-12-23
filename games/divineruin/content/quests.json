@@ -15,7 +15,7 @@
       "stage_2_gather_intel": [
         "Talk of the Hollow dies down when strangers come near.",
         "I'd ask Elder Yanna what the villagers have been hearing.",
-        "Ask Yanna and the people at Millhaven's inn about Hollow sightings and lights at the ruins."
+        "Ask Yanna about Hollow sightings. Ask the villagers about lights at the ruins."
       ],
       "stage_3_first_contact": [
         "Beyond the north fields, even the birds have gone quiet.",
@@ -45,7 +45,7 @@
       "stage_5_return": [
         "The journal's strange markings are hard to make sense of here.",
         "I know someone in the Accord who studies old writing like this.",
-        "Return to Emris's study in the Accord of Tides and tell them what you found."
+        "Find Emris and tell them what you found."
       ]
     },
     "stages": [
@@ -247,7 +247,7 @@
       "stage_2_visit_aldric": [
         "So far, you've only heard other people's stories about Aldric.",
         "I'd find Aldric himself. Give him time to answer.",
-        "Visit Aldric at Millhaven's inn and ask what happened to him in the ruins."
+        "Find Aldric and ask what happened to him in the ruins."
       ],
       "stage_3_obtain_stone": [
         "Aldric came back from the ruins with something in his pocket.",
@@ -409,7 +409,7 @@
       "stage_1_assist_research": [
         "The smell of salt and old paper clings to Emris's notes.",
         "I'd bring what we found in Greyvale to someone who can read those marks.",
-        "Help Emris examine the Greyvale artifacts in their study."
+        "Help Emris examine the Greyvale artifacts."
       ],
       "stage_2_mentor_letter": [
         "Emris's voice softens whenever they mention their mentor.",

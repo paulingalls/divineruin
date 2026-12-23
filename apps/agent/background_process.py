@@ -27,9 +27,8 @@ from companion_refusal import get_companion_refusal
 from guidance_ladder import rank_objectives
 from guidance_session import GuidanceSession, wait_for_signal
 from hollowed_hallucinations import HallucinationSelections
-from npc_presence import project_refused_companion
+from npc_presence import quest_npc_locations, warm_npc_presence, warm_present_npcs
 from quest_world_effects import quests_for_player
-from sanitize import sanitize_for_prompt
 from scene_beat_hints import companion_idle, scene_beat_hint
 from session_limits import LimitClock
 from speaker_context import build_speaker_context
@@ -364,10 +363,17 @@ class BackgroundProcess:
         primary = self._sd.primary_player_id
         craft_members, instant = self._sd.present_member_ids, aethos_clock.now()
         try:
-            quests, location, npcs_raw, training, scene_contexts, (decisions, resolved) = await asyncio.gather(
+            (
+                quests,
+                location,
+                (presence, away),
+                training,
+                scene_contexts,
+                (decisions, resolved),
+            ) = await asyncio.gather(
                 db_quest_queries.get_active_player_quests(primary),
                 db_content_queries.get_location(self._sd.location_id),
-                db_queries.get_npcs_at_location(self._sd.location_id, instant=instant),
+                warm_npc_presence(self._sd, self._session.current_agent, instant, queries=db_queries),
                 db_training.get_player_active_training_activities(self._sd.primary_player_id),
                 scenes.warm_contexts(primary, db_quest_queries),
                 asyncio.gather(
@@ -377,13 +383,7 @@ class BackgroundProcess:
                     ),
                 ),
             )
-            scene_ids = list(dict.fromkeys(sid for context in scene_contexts.values() for sid in context.scene_ids))
-            for q in quests:
-                for entry in q.get("scene_graph", []):
-                    sid = entry.get("scene_id")
-                    if sid and sid not in scene_ids:
-                        scene_ids.append(sid)
-            scene_cache = await db_content_queries.get_scenes_batch(scene_ids) if scene_ids else {}
+            scene_cache = await scenes.load_warm_scenes(quests, scene_contexts, content=db_content_queries)
         except TRANSIENT_IO_ERRORS:
             logger.error("Warm layer data fetch failed", exc_info=True)
             return False
@@ -394,15 +394,12 @@ class BackgroundProcess:
         try:
             # Update hot context caches on SessionData (read by voice loop, zero I/O)
             self._sd.cached_location_name = (location or {}).get("name", self._sd.location_id)
-            self._sd.cached_npc_names = [
-                sanitize_for_prompt(n.get("name", n.get("id", "?")), max_len=100) for n in (npcs_raw or [])
-            ]
-
+            npcs_raw = warm_present_npcs(presence, primary_player, self._sd)
+            npc_locations = await quest_npc_locations(
+                quests, instant, {npc_id: fact.current_room for npc_id, fact in presence.facts.items()}
+            )
             present = self._sd.present_member_ids
             hallucinations = await self._hallucinations.for_present_players(players, present, self._sd.location_id)
-            # Hot NPC names above are shared. Project personal encounters only into the owner-labelled warm facts.
-            if primary_player is not None and not self._sd.in_combat:
-                npcs_raw = project_refused_companion(npcs_raw, primary_player, self._sd.location_id)
             base = await build_warm_layer(
                 self._sd.location_id,
                 self._sd.primary_player_id,
@@ -412,6 +409,8 @@ class BackgroundProcess:
                 corruption_level=self._sd.corruption_level,
                 location=location,
                 npcs_raw=npcs_raw,
+                away_npcs=away,
+                npc_locations=npc_locations,
                 scene_cache=scene_cache or None,
                 training_by_player=training_by_player,
                 scene_contexts=scene_contexts,
@@ -436,7 +435,7 @@ class BackgroundProcess:
         guidance_quests = quests_for_player(primary_player, quests)
         companion_refused = primary_player is not None and get_companion_refusal(primary_player) is not None
         if self._guidance.set_objectives(
-            rank_objectives(guidance_quests, self._sd.location_id), companion_refused=companion_refused
+            rank_objectives(guidance_quests, self._sd.location_id, npc_locations), companion_refused=companion_refused
         ):
             self._drop_queued_guidance()
         return True

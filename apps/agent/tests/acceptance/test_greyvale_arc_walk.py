@@ -13,6 +13,7 @@ from acceptance.fragment_door_steps import *  # noqa: F403
 from acceptance.greyvale_arc_walk_harness import ROAD, TOWN, ArcWalk
 from acceptance.greyvale_finish_line import (
     assert_finish,
+    assert_scheduled_quest_direction,
     enter_surfaced_combat,
     quest_corpus,
     refresh,
@@ -464,3 +465,8 @@ async def assert_mobile_map_consumes_packets(initial: dict, arrived: dict, quest
     )
     output, _ = await process.communicate()
     assert process.returncode == 0, output.decode()
+
+
+def test_emris_objective_follows_schedule(harness, set_aethos_clock):
+    arc = harness.run_sync(start_warm(harness))
+    harness.run_sync(assert_scheduled_quest_direction(harness, arc, set_aethos_clock))

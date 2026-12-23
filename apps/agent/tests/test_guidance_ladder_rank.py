@@ -27,5 +27,5 @@ def test_ranked_objectives():
         }
         for quest_id, target, kind, day in reversed(rows)
     ]
-    assert [objective.stage["id"] for objective in rank_objectives(quests, here)] == [row[0] for row in rows]
-    assert rank_objectives([], here) == []
+    assert [objective.stage["id"] for objective in rank_objectives(quests, here, {})] == [row[0] for row in rows]
+    assert rank_objectives([], here, {}) == []

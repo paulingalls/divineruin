@@ -8,6 +8,7 @@ from acceptance._capstone_helpers import _d20
 from sample_fixtures import fake_location_content, load_test_creature, make_db_mod, mock_txn
 from voice_condition_fixtures import place_actors
 
+from npc_presence import NPCPresence
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
 
@@ -227,7 +228,7 @@ class TestCompanionMemoryInTools:
             side_effect=lambda ids, **_: {pid: SAMPLE_PLAYER for pid in ids}
         )
         mock_queries.get_active_player_quests = AsyncMock(return_value=[])
-        mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
+        mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))
         mock_queries.get_npc_dispositions = AsyncMock(return_value={})
         mock_queries.get_targets_at_location = AsyncMock(return_value=[])
         mock_content = fake_location_content(

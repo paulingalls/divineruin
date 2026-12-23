@@ -69,6 +69,7 @@ async def test_guest_npc_disposition_filters_knowledge_for_guest():
         get_npc=AsyncMock(
             return_value={
                 "name": "Keeper",
+                "schedule": {},
                 "default_disposition": "neutral",
                 "knowledge": {
                     "free": ["hello"],
