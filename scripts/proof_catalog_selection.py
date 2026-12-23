@@ -12,6 +12,7 @@ SHARED_INPUTS = {
     "scripts/content_world_rows.py",
     "scripts/seed_content.py",
     "scripts/seed_policy.py",
+    "scripts/content_holdings.py",
     "scripts/release_snapshot.py",
     "scripts/migrations/**",
 }
@@ -86,6 +87,7 @@ def content_readers(inventory, families, content):
                     "scripts/content_world_rows.py",
                     "scripts/seed_content.py",
                     "scripts/seed_policy.py",
+                    "scripts/content_holdings.py",
                 )
             )
         if Path(source).name in SERVER_CATALOGS:

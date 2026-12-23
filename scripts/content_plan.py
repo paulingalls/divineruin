@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import asyncpg
 from content_check import Snapshot
-from content_plan_references import Impact, Target, cascade_counts, player_impacts
+from content_holdings import Impact, Target, cascade_counts, player_impacts
 from seed_catalogs import validate_runtime_rows
 from seed_content import (
     checked_snapshot,
