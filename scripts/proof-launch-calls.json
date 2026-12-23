@@ -148,7 +148,10 @@
       "call": "subprocess.run([sys.executable, '-c', child], cwd=ROOT, capture_output=True, text=True)",
       "roots": ["scripts/seed_content.py"],
       "reason": "Seed CLI import closure with an extended schema registry.",
-      "bindings": ["ROOT = Path(__file__).resolve().parents[4]", "child = '\\nimport asyncio\\nimport sys\\nsys.path[:0] = [\"scripts\", \"apps/agent\"]\\nimport asyncpg\\nfrom content_world_rows import WORLD_SCHEMAS\\n\\nWORLD_SCHEMAS[\"seed_policy_probe.json\"] = (\"items.schema.json\", \"id\")\\nimport seed_content\\n\\ntry:\\n    asyncio.run(seed_content.main())\\nexcept asyncpg.UndefinedTableError as error:\\n    sys.exit(f\"{error.sqlstate}: {error}\")\\n'"]
+      "bindings": [
+        "ROOT = Path(__file__).resolve().parents[4]",
+        "child = '\\nimport asyncio\\nimport sys\\nsys.path[:0] = [\"scripts\", \"apps/agent\"]\\nimport asyncpg\\nfrom content_world_rows import WORLD_SCHEMAS\\n\\nWORLD_SCHEMAS[\"seed_policy_probe.json\"] = (\"items.schema.json\", \"id\")\\nimport seed_content\\n\\ntry:\\n    asyncio.run(seed_content.main())\\nexcept asyncpg.UndefinedTableError as error:\\n    sys.exit(f\"{error.sqlstate}: {error}\")\\n'"
+      ]
     }
   ],
   "apps/agent/tests/acceptance/test_leave_summary.py": [
@@ -327,9 +330,7 @@
   "apps/agent/tests/acceptance/release_pickup_worker_peer.py": [
     {
       "call": "asyncio.create_subprocess_exec(sys.executable, str(Path(__file__).with_name('release_pickup_worker.py')), str(tmp), env={**os.environ, 'DATABASE_URL': operator.dsn, 'CONTENT_CACHE_PREFIX': f'{operator.project}:'}, stdout=asyncio.subprocess.PIPE, stdin=asyncio.subprocess.PIPE, stderr=stderr)",
-      "roots": [
-        "apps/agent/tests/acceptance/release_pickup_worker.py"
-      ],
+      "roots": ["apps/agent/tests/acceptance/release_pickup_worker.py"],
       "reason": "The worker subprocess drives the real polling loop with deterministic provider transports.",
       "bindings": []
     }
@@ -374,9 +375,7 @@
     },
     {
       "call": "asyncio.create_subprocess_exec('bash', 'scripts/content-apply.sh', *args, str(artifact), '-p', self.project, cwd=ROOT, env=self.env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",
-      "roots": [
-        "scripts/content-apply.sh"
-      ],
+      "roots": ["scripts/content-apply.sh"],
       "reason": "The shell runs the deployed migrate image to apply or preview a real artifact.",
       "bindings": [
         "ROOT = Path(__file__).resolve().parents[4]",
@@ -393,6 +392,14 @@
         "self.tmp = tmp",
         "tmp = tmp_path_factory.mktemp('pickup-operator')"
       ]
+    }
+  ],
+  "apps/agent/tests/acceptance/_world_loop_harness.py": [
+    {
+      "call": "asyncio.create_subprocess_exec(sys.executable, 'apps/agent/tests/acceptance/_world_loop_process.py', cwd=ROOT, env=env, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",
+      "roots": ["apps/agent/tests/acceptance/_world_loop_process.py"],
+      "reason": "World worker process through the production entry point with controlled jobs and time.",
+      "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
     }
   ]
 }

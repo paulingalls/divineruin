@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from types import TracebackType
 from typing import Literal
 
-Service = Literal["agent", "worker"]
+Service = Literal["agent", "worker", "world"]
 _service: Service = "agent"
 _installed = False
 _MARK = "_divineruin_error_reported"
@@ -76,7 +76,7 @@ def install(service: Service) -> None:
     previous = sys.excepthook
 
     def fatal(kind: type[BaseException], error: BaseException, tb: TracebackType | None) -> None:
-        report(_service, "Agent fatal" if _service == "agent" else "Worker fatal", error, tb)
+        report(_service, f"{_service.capitalize()} fatal", error, tb)
         previous(kind, error, tb)
 
     sys.excepthook = fatal

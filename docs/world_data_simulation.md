@@ -706,6 +706,34 @@ The Python agent derives one shared calendar from the seeded epoch, day length, 
 - Quest deadlines use real elapsed time. "Find the survivor within 7 days" means 7 real days.
 - Eight real hours away advances the calendar by four Aethos hours. Async activity timers continue to use real elapsed time.
 
+### World Tick Harness
+
+Run `uv run --frozen --project apps/agent python apps/agent/world_loop_worker.py` from
+the repository root with the service environment exported. World preflight loads
+the world clock catalog. The gathering-node respawn job runs every ten minutes.
+The worker's `DATABASE_URL` must connect directly to
+Postgres. A transaction-mode pooler cannot preserve the session advisory lock.
+
+Each job owns a cadence aligned to the UTC Unix epoch. The worker stores the
+latest completed boundary per job in `public.world_tick_watermarks` and derives
+Aethos time through `aethos_clock`. A new job records the current boundary on
+first sight and starts at the next boundary. An existing job receives one span
+from its previous watermark through the latest due boundary, including after
+downtime. Its callback uses the lock session's transaction for all durable
+effects so those effects and the watermark commit together. A rollback leaves
+the whole span available for retry on a later pass while other jobs can commit.
+A future watermark produces a world error with both instants and stays in place.
+
+One worker holds the session lock. Standbys poll for release. A worker that loses
+its session reconnects and competes again before doing work. Structured world
+logs record each run's span, elapsed ticks, duration and lag in seconds, outcome,
+and job failure count since process start. A pass with longer spans emits one
+catch-up summary. World error lines include the failing job and its count.
+
+SIGTERM and SIGINT finish the current job and release the session. The service's
+stop grace period must exceed a tick. The session uses a one-second PostgreSQL
+lock timeout so a blocked row acquisition can fail and roll back promptly.
+
 ### Simulation Layer 1: Time-Driven (every game-minute, deterministic)
 
 These changes are purely a function of the current in-game time. Given the time, the state is computable with no randomness.

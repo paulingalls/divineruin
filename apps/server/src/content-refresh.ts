@@ -44,18 +44,25 @@ function connect(searchPath: string, options: SQL.PostgresOrMySQLOptions): SQL {
   });
 }
 
-async function latestRelease(): Promise<ReceiptId> {
-  const control = connect("public", { max: 1, connectionTimeout: 1 });
-  try {
-    const rows = await withDeadline(
-      control<
-        { id: string }[]
-      >`SELECT id::text FROM public.content_releases ORDER BY content_releases.id DESC LIMIT 1`.execute(),
-      DISCOVERY_MS,
-    );
-    return rows[0]?.id ?? null;
-  } finally {
-    await control.close({ timeout: 0 });
+class ReleaseDiscovery {
+  private client: SQL | undefined;
+
+  async latest(): Promise<ReceiptId> {
+    const client = (this.client ??= connect("public", { max: 1, connectionTimeout: 1 }));
+    try {
+      const rows = await withDeadline(
+        client<
+          { id: string }[]
+        >`SELECT id::text FROM public.content_releases ORDER BY content_releases.id DESC LIMIT 1`.execute(),
+        DISCOVERY_MS,
+      );
+      return rows[0]?.id ?? null;
+    } catch (error) {
+      // A stalled query holds the only connection, so the next check needs a new client.
+      this.client = undefined;
+      await client.close({ timeout: 0 });
+      throw error;
+    }
   }
 }
 
@@ -177,6 +184,7 @@ async function prepare(): Promise<Edition> {
 
 export class ContentRefresh {
   private pending: Promise<void> | undefined;
+  private readonly discovery = new ReleaseDiscovery();
 
   private constructor(private active: Edition) {}
 
@@ -195,7 +203,7 @@ export class ContentRefresh {
   private async refresh(): Promise<void> {
     let id: ReceiptId = this.active.id;
     try {
-      id = await latestRelease();
+      id = await this.discovery.latest();
       if (id === this.active.id && this.active.usable()) return;
       const candidate = await prepare();
       const previous = this.active;

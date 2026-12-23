@@ -38,7 +38,7 @@ def catalog_update_data(table: str, production: bool, stored: str, incoming: str
         from gathering_state_fields import GATHERING_STATE_KEYS
 
         state = ", ".join(f"'{key}', {stored}->'{key}'" for key in GATHERING_STATE_KEYS)
-        return f"{incoming} || jsonb_build_object({state})"
+        return f"{incoming} || jsonb_strip_nulls(jsonb_build_object({state}))"
     return incoming
 
 

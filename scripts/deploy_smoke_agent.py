@@ -1,4 +1,4 @@
-"""Image-boundary deployment checks for the agent and worker."""
+"""Image-boundary deployment checks for the Python services."""
 
 import json
 import pathlib
@@ -8,13 +8,50 @@ import time
 
 from game_pack import pack_file
 
+from advisory_locks import WORLD_LOOP
 from aethos_clock import parse_world_clock
+
+WORLD_RUNNING = '"event": "loop_running"'
+
+
+def world_receipt(output):
+    records = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
+    events = [row["event"] for row in records if row.get("service") == "world" and "event" in row]
+    assert events.index("lock_acquired") < events.index("loop_running"), output
+    running = next(row for row in records if row.get("service") == "world" and row.get("event") == "loop_running")
+    assert "gathering_respawn" in running["jobs"], running
+
+
+def check_world_stop(h, container):
+    def lock_count():
+        return int(
+            h.bun(f"""const s = new Bun.SQL(process.env.DATABASE_URL);
+const [row] = await s`SELECT count(*)::int AS count FROM pg_locks
+WHERE database = (SELECT oid FROM pg_database WHERE datname = current_database())
+AND locktype = 'advisory' AND classid = {WORLD_LOOP} AND objid = 0 AND objsubid = 2 AND granted`;
+console.log(row.count); await s.close();""")
+        )
+
+    assert lock_count() == 1
+    started = time.monotonic()
+    h.command([*h.compose, "stop", "world"])
+    elapsed = time.monotonic() - started
+    state = h.inspect(container)["State"]
+    assert elapsed < 60 and state["ExitCode"] == 0 and not state["OOMKilled"], (
+        elapsed,
+        state,
+    )
+    deadline = time.monotonic() + 5
+    while lock_count():
+        assert time.monotonic() < deadline, "world still owns its advisory lock after stopping"
+        time.sleep(0.2)
+    print(f"world stopped in {elapsed:.2f}s, exit 0, advisory lock released", flush=True)
 
 
 def configure(override, project):
     override["networks"]["isolated"] = {"internal": True}
     override["services"]["proxy"]["networks"].append("isolated")
-    for service in ("agent", "worker"):
+    for service in ("agent", "worker", "world"):
         override["services"][service] = {
             "image": project + "-agent",
             "networks": ["isolated"],
@@ -101,6 +138,7 @@ def image_checks(h, image, uid):
     for path in (
         "app/apps/agent/agent.py",
         "app/apps/agent/async_worker.py",
+        "app/apps/agent/world_loop_worker.py",
         "app/schema/location.schema.json",
         "app/schema/npc.schema.json",
         "app/assets/audio/prologue.mp3",
@@ -272,7 +310,15 @@ console.log(JSON.stringify(r)); await s.close();""")
                             time.sleep(0.2)
                             continue
                         assert state["ExitCode"] != 0
-                        assert "failed to connect to livekit" not in output and "Polling pass complete" not in output
+                        assert all(
+                            receipt not in output
+                            for receipt in (
+                                "failed to connect to livekit",
+                                "Polling pass complete",
+                                "lock_acquired",
+                                WORLD_RUNNING,
+                            )
+                        ), output
                     else:
                         markers = [
                             "Preflight environment validated",
@@ -285,6 +331,9 @@ console.log(JSON.stringify(r)); await s.close();""")
                         positions = [output.index(item) for item in markers]
                         assert positions == sorted(positions), output
                         assert h.inspect(container)["State"]["Running"]
+                        if service == "world":
+                            world_receipt(output)
+                            check_world_stop(h, container)
                         if service == "worker":
                             assert "Traceback" not in output and "ERROR" not in output
                     print(service + ": " + marker, flush=True)
@@ -296,6 +345,7 @@ console.log(JSON.stringify(r)); await s.close();""")
             h.command([*h.compose, "logs", "--no-color", service])
             h.command([*h.compose, "rm", "-s", "-f", service])
 
+    case("world", WORLD_RUNNING)
     content_receipts(h, pack_file(""))
     missing_catalogs(h)
     case("agent", "failed to connect to livekit")
@@ -307,7 +357,10 @@ console.log(JSON.stringify(r)); await s.close();""")
     path = proxy + "/proxies/postgres"
     assert h.http(path, {"enabled": False})[0] == 200
     case("worker", "Postgres preflight failed", failure=True)
+    case("world", "Postgres preflight failed", failure=True)
     assert h.http(path, {"enabled": True})[0] == 200
     mutate_catalog_views(h, "DELETE FROM @.npcs")
     case("agent", "Content preflight failed: npcs", failure=True)
     case("worker", "Content preflight failed: npcs", failure=True)
+    h.bun("const s = new Bun.SQL(process.env.DATABASE_URL); await s`DELETE FROM world_clock`; await s.close();")
+    case("world", "Content preflight failed: world_clock", failure=True)

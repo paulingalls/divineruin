@@ -1,0 +1,126 @@
+"""Run the operator's SQL against persisted state and the real world process."""
+
+import json
+import re
+from datetime import datetime, timedelta
+from typing import NamedTuple
+
+import asyncpg
+from acceptance._world_loop_harness import ROOT, STEP, Harness, completed
+from acceptance._world_loop_harness import world as world
+
+from world_loop_worker import JOBS
+
+JOB = "gathering_respawn"
+BRUSH = "fixture_path_brush"
+
+
+class RunbookSQL(NamedTuple):
+    inspect: str
+    reset: str
+    clean_nodes: str
+
+
+def runbook_sql() -> RunbookSQL:
+    text = (ROOT / "docs/ops/world-tick.md").read_text()
+    blocks = re.findall(r"^ *```sql\n(.*?)^ *```$", text, re.MULTILINE | re.DOTALL)
+    assert len(blocks) == 3, "Expected inspection, watermark reset and node cleanup SQL"
+    return RunbookSQL(*blocks)
+
+
+async def current_boundary(conn: asyncpg.Connection) -> datetime:
+    now = await conn.fetchval("SELECT now()")
+    assert isinstance(now, datetime)
+    return JOBS[0].boundary(now)
+
+
+async def test_runbook_watermark_reset_skips_span_then_ticks(world: Harness) -> None:
+    sql = runbook_sql()
+    boundary = await current_boundary(world.db)
+    lagging, future = world.jobs
+    await world.seed(boundary - 6 * STEP, lagging)
+    await world.seed(boundary + 6 * STEP, future)
+
+    rows = {row["job_name"]: row for row in await world.db.fetch(sql.inspect)}
+    assert rows[lagging]["last_completed_at"] == boundary - 6 * STEP
+    assert rows[future]["last_completed_at"] == boundary + 6 * STEP
+    assert rows[lagging]["age"] >= 6 * STEP and rows[lagging]["future"] is False
+    assert rows[future]["age"] < timedelta() and rows[future]["future"] is True
+
+    child = await world.start(boundary)
+    await completed(child, lagging, boundary, ticks=6)
+    await child.wait(lambda row: row.get("message", "").startswith(f"Future watermark for {future}:"))
+    await child.close()
+    neighbor = await world.state(lagging)
+    assert neighbor[:2] == (6, boundary)
+    deleted = await world.db.fetch(sql.reset, future)
+    assert await world.state(lagging) == neighbor
+    assert [(row["job_name"], row["last_completed_at"]) for row in deleted] == [(future, boundary + 6 * STEP)]
+    assert (await world.state(future))[:2] == (0, None)
+
+    restarted = await world.start(boundary)
+    await world.state(future, ticks=0, boundary=boundary)
+    assert all(row["job"] != future for row in restarted.events("job_run"))
+    await restarted.turn(boundary + STEP)
+    await completed(restarted, future, boundary + STEP)
+    assert (await world.state(future))[:2] == (1, boundary + STEP)
+
+
+async def nodes(conn: asyncpg.Connection) -> dict[str, dict]:
+    return {
+        row["id"]: json.loads(row["data"]) for row in await conn.fetch("SELECT id, data FROM public.gathering_nodes")
+    }
+
+
+async def test_runbook_future_node_cleanup_allows_gathering_pass(world: Harness) -> None:
+    sql = runbook_sql()
+    boundary = await current_boundary(world.db)
+    originals = await nodes(world.db)
+    prior_watermark = await world.db.fetchrow("SELECT * FROM public.world_tick_watermarks WHERE job_name = $1", JOB)
+    earlier_id = "runbook_earlier_node"
+    future = dict(originals[BRUSH], depleted_at=(boundary + 6 * STEP).isoformat())
+    earlier = dict(originals[BRUSH], id=earlier_id, depleted_at=(boundary - STEP).isoformat())
+    try:
+        await world.db.execute("UPDATE public.gathering_nodes SET data = $2 WHERE id = $1", BRUSH, json.dumps(future))
+        await world.db.execute(
+            "INSERT INTO public.gathering_nodes (id, data) VALUES ($1, $2)", earlier_id, json.dumps(earlier)
+        )
+        await world.db.execute("DELETE FROM public.world_tick_watermarks WHERE job_name = $1", JOB)
+        await world.seed(boundary - STEP, JOB)
+
+        child = await world.start(boundary, production_jobs=True)
+        error = await child.wait(lambda row: row.get("message") == f"World job {JOB} failure_count=1: ValueError")
+        assert "gathering_respawn.py:" in error["stack"]
+        await child.wait(lambda row: row.get("event") == "job_run" and row["job"] == JOB and row["outcome"] == "failed")
+        await child.close()
+        query = "SELECT last_completed_at FROM public.world_tick_watermarks WHERE job_name = $1"
+        assert await world.db.fetchval(query, JOB) == boundary - STEP
+
+        repaired = await world.db.fetch(sql.clean_nodes)
+        assert await nodes(world.db) == {**originals, earlier_id: earlier}
+        assert [row["id"] for row in repaired] == [BRUSH]
+
+        restarted = await world.start(boundary, production_jobs=True)
+        await completed(restarted, JOB, boundary)
+        assert await world.db.fetchval(query, JOB) == boundary
+        assert await nodes(world.db) == {
+            **originals,
+            BRUSH: dict(originals[BRUSH], depleted_at=boundary.isoformat()),
+            earlier_id: earlier,
+        }
+    finally:
+        for child in world.children:
+            await child.close()
+        await world.db.execute("DELETE FROM public.world_tick_watermarks WHERE job_name = $1", JOB)
+        if prior_watermark is not None:
+            await world.db.execute(
+                """INSERT INTO public.world_tick_watermarks (job_name, last_completed_at, updated_at)
+                   VALUES ($1, $2, $3)""",
+                JOB,
+                prior_watermark["last_completed_at"],
+                prior_watermark["updated_at"],
+            )
+        await world.db.execute("DELETE FROM public.gathering_nodes WHERE id = $1", earlier_id)
+        await world.db.execute(
+            "UPDATE public.gathering_nodes SET data = $2 WHERE id = $1", BRUSH, json.dumps(originals[BRUSH])
+        )
