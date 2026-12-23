@@ -6,7 +6,19 @@ import asyncpg
 import seed_policy
 from content_release import ContentRelease
 
+from release_pin import latest_content_release
 from session_cap import SESSION_CAP_SECONDS
+
+
+async def base_refusal(conn: asyncpg.Connection, release: ContentRelease) -> str | None:
+    if release.composed_against is not None:
+        newest = await latest_content_release(conn)
+        if newest != release.composed_against:
+            return (
+                f"Rollback was composed against content release {release.composed_against}, "
+                f"but the newest content release is {newest}. Compose it again."
+            )
+    return None
 
 
 async def record(conn: asyncpg.Connection, release: ContentRelease, operator: str) -> None:

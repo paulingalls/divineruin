@@ -7,7 +7,9 @@ from dataclasses import dataclass
 import asyncpg
 from content_check import Snapshot
 from content_holdings import Impact, Target, player_impacts
+from content_release import ContentRelease
 from content_removal import compares_omissions, evaluate_removals
+from release_snapshot import base_refusal
 from seed_catalogs import validate_runtime_rows
 from seed_content import (
     checked_snapshot,
@@ -85,7 +87,8 @@ def changed_stages(quest_id: str, previous: dict, current: dict | None) -> list[
     return [Target("quests", quest_id, stage["id"]) for stage in previous["stages"] if stage != stages.get(stage["id"])]
 
 
-async def collect(conn: asyncpg.Connection, version: str, digest: str, snapshot: Snapshot) -> str:
+async def collect(conn: asyncpg.Connection, release: ContentRelease) -> str:
+    snapshot = release.catalogs
     if await conn.fetchval("SELECT to_regclass('content_releases')") is None:
         raise ValueError("content_releases table is missing. Apply the database migrations before planning.")
 
@@ -128,6 +131,8 @@ async def collect(conn: asyncpg.Connection, version: str, digest: str, snapshot:
     quests = dict(catalog_rows(snapshot, "quests.json", "quests"))
     edits = await passed_stage_edits(conn, quests)
     refusals = await seed_refusals(conn, snapshot, edits, production=True)
+    if refusal := await base_refusal(conn, release):
+        refusals.append(refusal)
     removals = await evaluate_removals(conn, absent_rows)
     refusals.extend(refusal for removal in removals if (refusal := removal.refusal))
     if not refusals:
@@ -151,7 +156,7 @@ async def collect(conn: asyncpg.Connection, version: str, digest: str, snapshot:
             cascades[target] = removal.cascades
     changes.sort(key=lambda change: change.target)
 
-    lines = [f"Release {version} ({digest})"]
+    lines = [f"Release {release.version} ({release.hash})"]
     if refusals:
         lines.append("Production seed would refuse this release and write nothing:")
         lines.extend(f"  - {refusal}" for refusal in refusals)
@@ -201,18 +206,18 @@ def describe_impact(impact: Impact | None) -> str:
     return f"players ({len(impact.players)}) [{players}] | rows [{breakdown}]"
 
 
-async def plan(version: str, digest: str, snapshot: Snapshot) -> str:
+async def plan(release: ContentRelease) -> str:
     database_url = os.environ.get("DATABASE_URL")
     if not database_url:
         raise ValueError("DATABASE_URL must be set to plan content")
     try:
         target = database_target(database_url)
-        checked_snapshot(snapshot)
+        checked_snapshot(release.catalogs)
     except (InvalidContent, RuntimeError) as error:
         raise ValueError(str(error)) from error
     conn = await asyncpg.connect(database_url)
     try:
         async with conn.transaction(isolation="repeatable_read", readonly=True):
-            return f"Target database: {target}\n" + await collect(conn, version, digest, snapshot)
+            return f"Target database: {target}\n" + await collect(conn, release)
     finally:
         await conn.close()

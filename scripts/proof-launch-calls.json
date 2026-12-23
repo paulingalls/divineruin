@@ -306,6 +306,17 @@
       "reason": "The isolated fixture interpreter runs the agent startup catalogs and imports its tool composition."
     }
   ],
+  "apps/agent/tests/acceptance/release_rollback_cli.py": [
+    {
+      "call": "subprocess.run([sys.executable, 'scripts/content_release.py', 'rollback', '--to', str(target), '--out', str(output), *flags], cwd=ROOT, capture_output=True, text=True)",
+      "roots": ["scripts/content_release.py"],
+      "reason": "Content rollback CLI import closure.",
+      "bindings": [
+        "ROOT = Path(__file__).resolve().parents[4]",
+        "flags = [argument for mapping in successors for argument in ('--successor', mapping)]"
+      ]
+    }
+  ],
   "apps/agent/tests/acceptance/test_release_snapshot.py": [
     {
       "call": "asyncio.create_subprocess_exec('bun', '--no-env-file', 'apps/server/src/index.ts', cwd=ROOT, env={**os.environ, 'NODE_ENV': 'development', 'PORT': '0'}, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",

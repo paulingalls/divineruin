@@ -1,6 +1,7 @@
 """Resolve cross-references in authored world content."""
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from content_retirement import is_retired
 from inventory_pools import parse_inventory_pools
@@ -14,6 +15,24 @@ from world_schema import ContentSchemaError
 RETIRABLE_CATALOGS = frozenset({"items", "spells", "recipes", "quests", "npcs", "locations"})
 
 
+@dataclass(frozen=True)
+class RequiredRow:
+    source: tuple[str, str]
+    target: tuple[str, str]
+    return_exit: bool = False
+
+
+def record_requirement(
+    requirements: list[RequiredRow] | None,
+    source: tuple[str, str],
+    target: tuple[str, str],
+    *,
+    return_exit: bool = False,
+) -> None:
+    if requirements is not None:
+        requirements.append(RequiredRow(source, target, return_exit))
+
+
 def admit_reference(
     indexes: dict,
     report: Callable[[str, str, str, str], None],
@@ -23,6 +42,9 @@ def admit_reference(
     value: str,
     target: str,
     label: str,
+    *,
+    requirements: list[RequiredRow] | None = None,
+    allow_retired: bool = False,
 ) -> bool:
     index = indexes[target]
     if index is None:
@@ -32,7 +54,8 @@ def admit_reference(
         return False
     source_retired = kind in RETIRABLE_CATALOGS and is_retired((indexes[kind] or {}).get(entity, {}))
     if (
-        target in RETIRABLE_CATALOGS
+        not allow_retired
+        and target in RETIRABLE_CATALOGS
         and is_retired(index[value])
         and (
             not source_retired
@@ -41,12 +64,17 @@ def admit_reference(
             or (kind == "spells" and field == "creates_item.item_id")
         )
     ):
+        record_requirement(requirements, (kind, entity), (target, value))
         report(kind, entity, field, f"retired {label} {value!r}")
         return False
     return True
 
 
-def check_loot_drops(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
+def check_loot_drops(
+    indexes: dict,
+    report: Callable[[str, str, str, str], None],
+    requirements: list[RequiredRow] | None = None,
+) -> None:
     items, materials = indexes["items"], indexes["materials_catalog"]
     if items is None or materials is None:
         return
@@ -58,17 +86,25 @@ def check_loot_drops(indexes: dict, report: Callable[[str, str, str, str], None]
                 issue = "unknown" if owners == 0 else "ambiguous"
                 report("loot_tables", entity, field, f"{issue} drop {item!r}")
             elif item in items:
-                admit_reference(indexes, report, "loot_tables", entity, field, item, "items", "item")
+                admit_reference(
+                    indexes, report, "loot_tables", entity, field, item, "items", "item", requirements=requirements
+                )
 
 
 def check_retirement_references(
-    indexes: dict, report: Callable[[str, str, str, str], None], *, scene_manifest: object
+    indexes: dict,
+    report: Callable[[str, str, str, str], None],
+    *,
+    scene_manifest: object,
+    requirements: list[RequiredRow] | None = None,
 ) -> None:
     def entities(kind: str) -> dict:
         return indexes[kind] or {}
 
     def reference(kind: str, identity: str, field: str, target: str, value: str) -> None:
-        admit_reference(indexes, report, kind, identity, field, value, target, f"{target} reference")
+        admit_reference(
+            indexes, report, kind, identity, field, value, target, f"{target} reference", requirements=requirements
+        )
 
     for kind, field, target in (
         ("mentor_variants", "mentor_id", "npcs"),
@@ -94,7 +130,18 @@ def check_retirement_references(
 
     for identity, row in entities("npcs").items():
         if trigger := row["knowledge"].get("quest_triggered"):
-            reference("npcs", identity, "knowledge.quest_triggered.quest", "quests", trigger["quest"])
+            # This lore requires quest progress and cannot start the quest.
+            admit_reference(
+                indexes,
+                report,
+                "npcs",
+                identity,
+                "knowledge.quest_triggered.quest",
+                trigger["quest"],
+                "quests",
+                "quests reference",
+                allow_retired=True,
+            )
 
     for identity, row in entities("encounter_templates").items():
         if (witness := row.get("witness")) in entities("npcs"):
@@ -156,6 +203,7 @@ def itinerary_errors(
     pool_rows: object,
     *,
     day_start_hour: int,
+    requirements: list[RequiredRow] | None = None,
 ) -> list[tuple[str, str]]:
     try:
         itinerary = itinerary_from_validated_npc(
@@ -204,6 +252,7 @@ def itinerary_errors(
         if items is not None and item_id not in items:
             errors.append(("itinerary.feature_rotation", f"references unknown item {item_id!r}"))
         elif items is not None and not is_retired(npc) and is_retired(items[item_id]):
+            record_requirement(requirements, ("npcs", entity), ("items", item_id))
             errors.append(("itinerary.feature_rotation", f"references retired item {item_id!r}"))
         if item_id in ordinary_stock:
             errors.append(
@@ -223,6 +272,7 @@ def itinerary_errors(
         if items is not None and item_id not in items:
             errors.append((field, f"references unknown item {item_id!r}"))
         elif items is not None and not is_retired(npc) and is_retired(items[item_id]):
+            record_requirement(requirements, ("npcs", entity), ("items", item_id))
             errors.append((field, f"references retired item {item_id!r}"))
         if item_id in cart_stock:
             errors.append((field, f"item {item_id!r} overlaps shared cart stock"))
@@ -230,6 +280,7 @@ def itinerary_errors(
             if quest_id not in quests:
                 errors.append((field, f"references unknown quest {quest_id!r}"))
             elif not is_retired(npc) and is_retired(quests[quest_id]):
+                record_requirement(requirements, ("npcs", entity), ("quests", quest_id))
                 errors.append((field, f"references retired quest {quest_id!r}"))
             elif not any(stage["id"] == stage_id for stage in quests[quest_id]["stages"]):
                 errors.append(

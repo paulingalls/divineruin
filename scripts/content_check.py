@@ -22,10 +22,12 @@ from content_agent_catalogs import (
 from content_world_rows import WORLD_SCHEMAS, world_indexes
 from loot_validation import loot_table_errors
 from world_content_references import (
+    RequiredRow,
     admit_reference,
     check_loot_drops,
     check_retirement_references,
     itinerary_errors,
+    record_requirement,
     voice_reference_errors,
 )
 
@@ -59,11 +61,12 @@ def load_tree(directory: Path) -> tuple[Snapshot, list[str]]:
 
 
 class ReferenceCheck:
-    def __init__(self, rows: Snapshot) -> None:
+    def __init__(self, rows: Snapshot, requirements: list[RequiredRow] | None) -> None:
         self.errors: list[str] = []
         self.notices: list[str] = []
         self.indexes = world_indexes(rows, self.errors)
         self.aliases: dict[str, str] = {}
+        self.requirements = requirements
 
     def error(self, name: str, entity: str, field: str, message: str) -> None:
         self.errors.append(f"{name}.json: {entity}: {field}: {message}")
@@ -72,7 +75,9 @@ class ReferenceCheck:
         return self.indexes[name] or {}
 
     def reference(self, name: str, entity: str, field: str, value: str, target: str, label: str) -> bool:
-        return admit_reference(self.indexes, self.error, name, entity, field, value, target, label)
+        return admit_reference(
+            self.indexes, self.error, name, entity, field, value, target, label, requirements=self.requirements
+        )
 
     def errand_frames(self) -> None:
         templates = self.entities("errand_templates")
@@ -146,10 +151,8 @@ class ReferenceCheck:
                     elif not is_retired(row) and not any(
                         edge["destination"] == entity for edge in locations[dest]["exits"].values()
                     ):
-                        error(
-                            f"{field}.destination",
-                            f"exit to {dest!r} has no return exit",
-                        )
+                        record_requirement(self.requirements, (name, entity), (name, dest), return_exit=True)
+                        error(f"{field}.destination", f"exit to {dest!r} has no return exit")
                 requires = route.get("requires", "")
                 for i, branch in enumerate(requires.split("||")):
                     if branch.strip().startswith("item:"):
@@ -354,6 +357,7 @@ class ReferenceCheck:
                     self.indexes["quests"],
                     pools,
                     day_start_hour=clock.day_start_hour,
+                    requirements=self.requirements,
                 ):
                     self.error("npcs", entity, field, message)
 
@@ -399,7 +403,7 @@ class ReferenceCheck:
         for entity, row in self.entities("loot_tables").items():
             for field, problem in loot_table_errors(row, factions):
                 self.error("loot_tables", entity, field, problem)
-        check_loot_drops(self.indexes, self.error)
+        check_loot_drops(self.indexes, self.error, self.requirements)
         for entity, row in self.entities("gathering_nodes").items():
             if row["quantity"] > row["capacity"]:
                 self.error("gathering_nodes", entity, "quantity", "exceeds capacity")
@@ -427,8 +431,9 @@ def validate_rows(
     root: Path = ROOT,
     check_assets: bool = True,
     check_retirement: bool = True,
+    requirements: list[RequiredRow] | None = None,
 ) -> tuple[list[str], list[str]]:
-    check = ReferenceCheck(rows)
+    check = ReferenceCheck(rows, requirements)
     if unbound := rows.keys() - WORLD_SCHEMAS.keys():
         check.errors.extend(f"unbound: {filename}" for filename in sorted(unbound))
         return check.errors, check.notices
@@ -440,11 +445,11 @@ def validate_rows(
             admit_creation_offer(roster["creation_offer"], races, classes, gods)
         except ContentSchemaError as error:
             check.errors.append(str(error))
-    named_owner_ids, family_rules = catalog_references(check.indexes, check.error)
+    named_owner_ids, family_rules = catalog_references(check.indexes, check.error, requirements)
     check_economy_catalogs(check.indexes, check.error)
     if check_retirement:
         registry = check.entities("scene_encounters").get("scene_encounters")
-        check_retirement_references(check.indexes, check.error, scene_manifest=registry)
+        check_retirement_references(check.indexes, check.error, scene_manifest=registry, requirements=requirements)
     check.errors.extend(voice_reference_errors(check.indexes))
     if check_assets:
         check_catalog_parsers(rows, check.indexes, root, check.error)

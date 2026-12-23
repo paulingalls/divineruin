@@ -258,7 +258,6 @@ async def test_seed_waits_for_the_first_consignment_write(
         ("training_programs", "mentor_id", "npcs", "fixture_pip"),
         ("recipes", "discovery_sources", "npcs", "fixture_pip"),
         ("archetype_abilities", "spell_id", "spells", "arcane_invisibility"),
-        ("npcs", "knowledge.quest_triggered.quest", "quests", "fixture_lamp_rounds"),
     ],
 )
 def test_retirement_rejects_catalog_edges(
@@ -286,8 +285,6 @@ def test_retirement_rejects_catalog_edges(
     source = next(row for row in rows if "spell_id" in row) if field == "spell_id" else rows[0]
     if field == "entry_conditions.location":
         source.setdefault("entry_conditions", {})["location"] = target
-    elif field == "knowledge.quest_triggered.quest":
-        source["knowledge"]["quest_triggered"] = {"quest": target, "stage": 0, "reveals": "Listen for a bell."}
     elif field in {"valid_destinations", "temple_locations", "territory", "discovery_sources"}:
         source[field] = [target]
     else:
@@ -299,6 +296,26 @@ def test_retirement_rejects_catalog_edges(
     diagnostic_field = "/mentor_id" if catalog == "training_programs" else field
     diagnostic = f"{catalog}.json: {identity}: {diagnostic_field}: retired {target_catalog} reference '{target}'"
     assert diagnostic in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("exists", [True, False], ids=["retired-quest", "unknown-quest"])
+def test_quest_lore_only_requires_a_known_quest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], exists: bool
+) -> None:
+    import content_check  # type: ignore[import-not-found]
+
+    pack = scratch_pack(tmp_path, monkeypatch)
+    target = "fixture_lamp_rounds" if exists else "missing_lore_quest"
+    replace_row(pack, "quests", "fixture_lamp_rounds", retired={})
+    npcs = pack / "npcs.json"
+    rows = json.loads(npcs.read_text())
+    source = rows[0]
+    source["knowledge"]["quest_triggered"] = {"quest": target, "stage": 0, "reveals": "Listen for a bell."}
+    npcs.write_text(json.dumps(rows))
+
+    assert content_check.main() == (0 if exists else 1)
+    if not exists:
+        assert f"knowledge.quest_triggered.quest: unknown quests reference '{target}'" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("edge", ["witness", "feature", "rumor_item", "rumor_quest", "disposition", "starting_spell"])
