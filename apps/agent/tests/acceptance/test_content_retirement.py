@@ -341,6 +341,7 @@ async def test_study_keeps_running_then_reopens_remaining_cycles(
     scout["valid_destinations"].append("fixture_fallow")
     template_path.write_text(json.dumps(templates))
     replace_row(content, "locations", "fixture_fallow", danger_level=3)
+    replace_row(content, "training_programs", "perception_drills", mentor_id="fixture_pip")
 
     first = await apply(fresh_migrated_db)
     assert (await capture()).content_release_id == first
@@ -350,10 +351,13 @@ async def test_study_keeps_running_then_reopens_remaining_cycles(
     await pool.execute("UPDATE players SET data=data || '{\"level\":3}'::jsonb WHERE player_id=$1", HOLDER)
     started = await start_program(HOLDER, **STUDY)
     errand_params = await _errand_setup(pool, STRANGER, location_id=LOCATION, destination="fixture_fallow")
+    await pool.execute("UPDATE players SET data=data || '{\"level\":3}'::jsonb WHERE player_id=$1", STRANGER)
     errand = await tools(STRANGER)("begin_activity", activity={"kind": "companion_errand", **errand_params})
     skill = await start_program(STRANGER, "perception_drills", location_id=LOCATION)
 
     replace_row(content, "spells", SPELL, retired={})
+    replace_row(content, "training_programs", "perception_drills", mentor_id="fixture_guide")
+    replace_row(content, "npcs", "fixture_pip", retired={})
     retire_destination(content)
     template_path.write_text(original)
     second = await apply(fresh_migrated_db)
@@ -364,11 +368,12 @@ async def test_study_keeps_running_then_reopens_remaining_cycles(
     await finish(skill["activity_id"], STRANGER)
     trained = await get_training_activity(skill["activity_id"])
     assert trained is not None and trained["state"] == "complete"
+    assert trained["data"]["mentor_id"] == "fixture_pip"
     assert await (await db.get_pool()).fetchval(
         "SELECT 1 FROM training_cycle_accruals WHERE activity_id=$1", skill["activity_id"]
     )
     await db_mutations.update_activity(errand["activity_id"], {"resolve_at": "2000-01-01T00:00:00Z"})
-    resolve = partial(async_worker.resolve_errand_outcome, rng=FixedRng(1))
+    resolve = partial(async_worker.resolve_errand_outcome, rng=FixedRng(11))
     monkeypatch.setattr(async_worker, "resolve_errand_outcome", resolve)
     with worker_services():
         assert await async_worker.resolve_due_activities() == 1
@@ -381,6 +386,8 @@ async def test_study_keeps_running_then_reopens_remaining_cycles(
 
     listed = await tools(HOLDER)("query_info", kind="training_programs")
     assert SPELL in next(row for row in listed["programs"] if row["id"] == STUDY["program_id"])["studiable_spell_ids"]
+    with pytest.raises(ToolError, match=f"Spell {SPELL} is retired"):
+        await tools(STRANGER)("begin_activity", activity={"kind": "training", **STUDY})
     await finish(started["activity_id"])
     assert (await character_spells.list_learning_progress(HOLDER))[0]["cycles_completed"] == 1
 
