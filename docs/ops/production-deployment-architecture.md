@@ -84,7 +84,7 @@ The agent validates voice/session dependencies eagerly; production agent and wor
 
   Player references come from durable fields with known writers. This includes resolved activities awaiting collection, unfinished training and unexpired rentals. Composed flag keys, nested option ids, session-scoped state, history rows, prose and copied names are outside the report.
 
-- **Apply:** The seed uses a release selected by `CONTENT_RELEASE` if set. Otherwise an explicit `GAME_PACK_DIR` in the migrate container builds from that pack. The default deploy uses the image artifact. Outside the image, a seed with no artifact builds from the selected pack. Every production seed, including a manual `SEED_PRODUCTION=1 bun run seed`, requires `RELEASE_VERSION` and `CONTENT_APPLIED_BY`. Local seeds default to version `dev` and operator `local`.
+- **Apply:** The seed uses a release selected by `CONTENT_RELEASE` if set. Otherwise an explicit `GAME_PACK_DIR` in the migrate container builds from that pack. A default deploy applies the checkout’s pack from the image artifact. See [content changes before redeploying](#roll-back-a-content-release). Outside the image, a seed with no artifact builds from the selected pack. Every production seed, including a manual `SEED_PRODUCTION=1 bun run seed`, requires `RELEASE_VERSION` and `CONTENT_APPLIED_BY`. Local seeds default to version `dev` and operator `local`.
 - **Record:** After the last validation, the seed appends the applied artifact's version and hash, the operator and the database time to `content_releases` in the same transaction as the content. Applying the same release again leaves the content as it was and appends another receipt. Validation or a receipt write failure rolls back the apply. Cache invalidation runs after commit. A cache failure returns a failed command while the content and receipt stay committed.
 
 - **Pickup.** The server checks at authenticated request admission and pins both catalogs and queries for the request. The worker checks before each polling pass. Both keep the previous release if a candidate fails to load and retry at the next boundary. The worker skips polling if it cannot restore the previous catalogs. New DM sessions take the latest release and reconnecting sessions keep their starting release. The world scheduler needs no pickup: it reads live node rows on every run, and the day length it loads at startup cannot change in production.
@@ -122,6 +122,12 @@ preview refusals before applying. Recompose if a newer receipt was applied or
 a player advanced onto a stage the artifact would remove. The calendar and
 quest guards still run at apply. To reopen the retired additions, preview and
 apply the original newer artifact through the same operator command.
+
+A default run of `deploy-up.sh` applies the checkout’s pack again, even after
+a rollback or a separate content apply. This can bring back the changes you
+rolled back or overwrite the separately applied edits. Before redeploying,
+bring the checkout’s pack in line with the content you intend to keep.
+Preview the new image’s release artifact with `content-apply.sh --plan`.
 
 ## Stop writers for one-way releases
 
