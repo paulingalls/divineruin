@@ -79,7 +79,9 @@ async def _query_available_workspaces_impl(
         _validate_id(npc_id, "npc_id")
     accessible = await crafting_queries_mod.read_workspace_access(player_id, location_id)
     if npc_id is not None:
-        await require_npc_present(location_id, npc_id, queries=queries_mod, suffix=" to quote a workspace rental")
+        await require_npc_present(
+            location_id, npc_id, queries=queries_mod, content=content_mod, suffix=" to quote a workspace rental"
+        )
         disposition = await resolve_disposition(
             npc_id, player_id, relationship_queries_mod=relationship_queries_mod, content_mod=content_mod
         )
@@ -165,7 +167,9 @@ async def _rent_workspace_impl(
 
     # Co-location gate (concern bec87679b223): you can only rent from an NPC who is
     # actually here — disposition alone is not enough.
-    await require_npc_present(location_id, npc_id, queries=queries_mod, suffix=" to rent a workspace from")
+    await require_npc_present(
+        location_id, npc_id, queries=queries_mod, content=content_mod, suffix=" to rent a workspace from"
+    )
 
     # Disposition gates the price; resolve_disposition falls back to the NPC's
     # content default_disposition when the player has no recorded standing.

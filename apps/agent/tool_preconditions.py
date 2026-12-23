@@ -15,21 +15,23 @@ import db_queries
 from npc_presence import describe_whereabouts, npc_whereabouts, whereabouts_text
 
 
-async def require_npc_present(location_id: str, npc_id: str, *, queries=db_queries, suffix: str = "") -> None:
+async def require_npc_present(
+    location_id: str, npc_id: str, *, queries=db_queries, content=db_content_queries, suffix: str = ""
+) -> None:
     """Raise ToolError unless ``npc_id`` is present at ``location_id``.
 
     Presence uses the NPC schedule at the current Aethos instant, including
     any applicable merchant visit.
     Reads the authoritative Stage, never an agent's cached region. ``suffix`` tailors
     the refusal to the calling verb (e.g. " to repair your gear"); ``queries`` is a
-    seam for unit tests.
+    seam for the roster read and ``content`` supplies whereabouts on refusal.
     """
     instant = aethos_clock.now()
     present = await queries.get_npcs_at_location(location_id, instant=instant)
     if npc_id not in {npc["id"] for npc in present}:
         refusal = f"{npc_id} isn't here{suffix}."
-        if (npc := await db_content_queries.get_npc(npc_id)) is not None:
+        if (npc := await content.get_npc(npc_id)) is not None:
             whereabouts = npc_whereabouts(npc_id, npc, location_id, instant)
-            [fact] = await describe_whereabouts([(npc_id, npc, whereabouts)], instant)
+            [fact] = await describe_whereabouts([(npc_id, npc, whereabouts)], instant, content=content)
             refusal += f" {npc['name']} is {whereabouts_text(fact)}."
         raise ToolError(refusal)

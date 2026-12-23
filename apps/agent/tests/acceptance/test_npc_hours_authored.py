@@ -132,7 +132,10 @@ async def test_guild_hall_whereabouts(reset_db_pool, set_aethos_clock, hour, ret
             remote = await walk.command("query_info", {"kind": "npc", "target_id": TORIN})
             assert remote["current_location"] == {"id": QUARTERS, "name": "Torin's Quarters"}
             assert "returns_at" not in remote
-        scene = await walk.command("move_player", {"destination_id": HALL})
+        market = await walk.command("enter_location", {"location_id": MARKET})
+        destination = market["location"]["exits"]["north"]["destination"]
+        assert destination == HALL
+        scene = await walk.command("move_player", {"destination_id": destination})
         player = await db_queries.get_player(walk.players[0])
         assert player is not None and player["location_id"] == HALL
         explicit = await walk.command("enter_location", {"location_id": HALL})

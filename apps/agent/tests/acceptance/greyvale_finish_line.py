@@ -147,7 +147,7 @@ async def enter_surfaced_combat(arc, line, stage=2, location="greyvale_wildernes
 async def assert_scheduled_quest_direction(harness, arc, set_clock):
     from acceptance.npc_schedule_harness import npc_schedule_override
     from acceptance.session_limits_harness import ManualClock
-    from acceptance.test_npc_hours_authored import at
+    from aethos_clock_fixture import dial_instant
 
     from guidance_session import GuidanceSession
     from session_limits import LimitClock
@@ -159,7 +159,7 @@ async def assert_scheduled_quest_direction(harness, arc, set_clock):
     await arc.quest_row(QUEST, index)
 
     async def check(hour, minute, target, first, hint):
-        set_clock(at(hour, minute))
+        set_clock(dial_instant(hour, day=2, minute=minute))
         clock = ManualClock()
         arc.bg._guidance = GuidanceSession(arc.session, arc.sd, cast(LimitClock, clock))
         await arc.bg.refresh_companion_context()
