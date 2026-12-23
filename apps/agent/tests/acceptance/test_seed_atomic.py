@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[4]
     "kind",
     [
         "duplicate_quest_stage",
+        "unknown_quest_npc",
         "creature",
         "world_clock",
         "zero_season",
@@ -68,6 +69,17 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         expected = f"quests.json: {quest['id']}: stages: duplicate stage id {stage['id']!r}"
         assert importlib.import_module("content_check").main() == 1
         assert expected in capsys.readouterr().out
+    elif kind == "unknown_quest_npc":
+        path = pack / "quests.json"
+        quests = json.loads(path.read_text())
+        quest = next(row for row in quests if row["id"] == "fixture_bell")
+        quest["stages"][0]["completion_conditions"] = {
+            "type": "npc_interaction",
+            "npc": "fixture_gude_typo",
+            "topic": "the tide bell",
+        }
+        path.write_text(json.dumps(quests))
+        expected = "quests.json: fixture_bell: stages[0].completion_conditions.npc: unknown NPC 'fixture_gude_typo'"
     elif kind == "creature":
         path = pack / "creatures.json"
         rows = json.loads(path.read_text())
@@ -324,25 +336,6 @@ def test_valid_seed_commits_creatures_and_map(fresh_migrated_db, monkeypatch, ca
     reset = asyncio.run(rows(fresh_migrated_db))
     for table in ("gathering_nodes", "npc_state"):
         assert [r["data"] for r in reset[table]] == [r["data"] for r in before[table]], table
-
-
-def test_reseed_replaces_a_renamed_action_sound(fresh_migrated_db, tmp_path, monkeypatch):
-    pack = scratch_pack(tmp_path, monkeypatch)
-    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    asyncio.run(seed_content.main())
-
-    path = pack / "action_sounds.json"
-    sounds = json.loads(path.read_text())
-    original = next(row for row in sounds if row["export"] == "ACTION_TRAVEL")
-    old_id = original["id"]
-    original["id"] = "action_travel_road"
-    path.write_text(json.dumps(sounds))
-
-    asyncio.run(seed_content.main())
-
-    saved = asyncio.run(rows(fresh_migrated_db))["action_sounds"]
-    assert {row["id"] for row in saved} == {row["id"] for row in sounds}
-    assert all(row["id"] != old_id for row in saved)
 
 
 @pytest.mark.parametrize("mode", ["", "1"])

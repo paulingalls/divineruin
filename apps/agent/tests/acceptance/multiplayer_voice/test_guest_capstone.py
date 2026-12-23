@@ -7,6 +7,7 @@ import os
 import pytest
 from acceptance._live_voice import has_live_voice_key
 from acceptance.multiplayer_voice._harness import MultiplayerVoiceHarness, SpeechFixture
+from acceptance.npc_schedule_harness import npc_schedule_override
 from acceptance.seeds import seed_player_with_pools
 from livekit import rtc
 from livekit.agents import AgentSession, llm
@@ -63,6 +64,12 @@ GUEST_REQUESTS = SpeechFixture(
 EXPECTED_CALLS = ("check", "travel", "enter_mode", "begin_activity")
 
 
+@pytest.fixture
+async def roadside_torin(reset_db_pool):
+    async with npc_schedule_override("guildmaster_torin", {"00:00-24:00": "greyvale_south_road"}):
+        yield
+
+
 @pytest.fixture(autouse=True)
 def _require_default_luna_key(monkeypatch: pytest.MonkeyPatch) -> None:
     key = os.environ.get("OPENAI_API_KEY", "").strip()
@@ -74,7 +81,7 @@ def _require_default_luna_key(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 async def test_guest_speech_drives_luna_check_travel_and_activity(
-    livekit_server: dict[str, str], reset_db_pool: str, monkeypatch: pytest.MonkeyPatch
+    livekit_server: dict[str, str], roadside_torin, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # The capstone grades the DM's choices, not the dice: a failed persuasion or navigation roll
     # would leave the asserted rows unchanged and cost a second paid run.

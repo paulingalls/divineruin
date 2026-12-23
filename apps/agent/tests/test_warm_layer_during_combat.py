@@ -29,13 +29,14 @@ from background_process import BackgroundProcess
 from combat_agent import CombatAgent
 from event_bus import GameEvent
 from exploration_agent import ExplorationAgent
+from npc_presence import NPCPresence
 from prompt_world import prompts
 from session_data import CombatParticipant, CombatState, SessionData
 
 DB_SEAMS = (
     "db_quest_queries.get_active_player_quests",
     "background_process.db_content_queries.get_location",
-    "background_process.db_queries.get_npcs_at_location",
+    "background_process.db_queries.get_npc_presence",
     "background_process.db_training.get_player_active_training_activities",
 )
 
@@ -49,7 +50,7 @@ def _mock_db():
         patch("background_process.db_activity_queries.get_player_activities", new_callable=AsyncMock, return_value=[]),
         patch(DB_SEAMS[0], new_callable=AsyncMock, return_value=[]) as quests,
         patch(DB_SEAMS[1], new_callable=AsyncMock, return_value=SAMPLE_LOCATION) as location,
-        patch(DB_SEAMS[2], new_callable=AsyncMock, return_value=[]) as npcs,
+        patch(DB_SEAMS[2], new_callable=AsyncMock, return_value=NPCPresence([], [], {})) as npcs,
         patch(DB_SEAMS[3], new_callable=AsyncMock, return_value=[]) as training,
         patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={}),
     ):
@@ -140,7 +141,7 @@ class TestProcessSurvivesTheHandoff:
         session.userdata = sd
 
         with _mock_startup_db() as (quests, _location, npcs, _training):
-            npcs.return_value = [SAMPLE_NPC_RAW]
+            npcs.return_value = NPCPresence([], [SAMPLE_NPC_RAW], {})
             exploration = await _enter_exploration(session, sd)
             bg = sd.background
             assert bg is not None

@@ -69,6 +69,12 @@ class MerchantVisit:
         return payload["new_balance"]
 
 
+def in_entry_trade_roster(agent: object, location_id: str, npc_id: str) -> bool:
+    from merchant_agent import MerchantAgent
+
+    return isinstance(agent, MerchantAgent) and agent.entry_location_id == location_id and npc_id in agent.entry_npc_ids
+
+
 @asynccontextmanager
 async def merchant_visit(
     context: RunContext[SessionData], npc_id: str, *, no_pool_verb: str = "buy"
@@ -85,7 +91,8 @@ async def merchant_visit(
     slot = None
     try:
         if itinerary is None:
-            await require_npc_present(location_id, npc_id, suffix=" to trade")
+            if not in_entry_trade_roster(context.session.current_agent, location_id, npc_id):
+                await require_npc_present(location_id, npc_id, suffix=" to trade")
         else:
             instant = aethos_clock.now()
             slot = traveling_merchant.opening(npc_id, itinerary, instant)
@@ -367,10 +374,9 @@ async def _enter_trade_impl(context: RunContext[SessionData]) -> tuple[Agent, st
 
     session = context.userdata
     caller = context.session.current_agent
-    region = getattr(caller, "_agent_type", None) or await db_content_queries.get_location_region_type(
-        session.location_id
-    )
-    present = await db_queries.get_npcs_at_location(session.location_id)
+    location_id = session.location_id
+    region = getattr(caller, "_agent_type", None) or await db_content_queries.get_location_region_type(location_id)
+    present = await db_queries.get_npcs_at_location(location_id)
     npcs = []
     for npc in present:
         entry = {"id": npc["id"], "name": npc["name"], "voice_id": npc.get("voice_id")}
@@ -380,7 +386,7 @@ async def _enter_trade_impl(context: RunContext[SessionData]) -> tuple[Agent, st
     chat = ChatContext()
     chat.add_message(
         role="system",
-        content=f"Present NPCs at {session.location_id}:\n{json.dumps(npcs)}",
+        content=f"Present NPCs at {location_id}:\n{json.dumps(npcs)}",
     )
 
     for message in reversed(caller.chat_ctx.messages()):
@@ -388,9 +394,13 @@ async def _enter_trade_impl(context: RunContext[SessionData]) -> tuple[Agent, st
             chat.add_message(role="user", content=message.text_content)
             break
 
-    merchant = MerchantAgent(chat_ctx=chat)
+    merchant = MerchantAgent(
+        chat_ctx=chat,
+        entry_location_id=location_id,
+        entry_npc_ids=frozenset(npc["id"] for npc in present if npc.get("inventory_pool") is not None),
+    )
     session.pre_trade_agent_type = region
-    return merchant, json.dumps({"status": "entered_trade", "location_id": session.location_id, "present_npcs": npcs})
+    return merchant, json.dumps({"status": "entered_trade", "location_id": location_id, "present_npcs": npcs})
 
 
 @function_tool()

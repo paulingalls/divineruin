@@ -41,6 +41,7 @@ SAMPLE_NPC = {
     },
     "secrets": ["his missing scout is personal"],
     "voice_notes": "deep baritone",
+    "schedule": {},
 }
 
 

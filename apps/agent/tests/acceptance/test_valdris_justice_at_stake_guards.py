@@ -2,17 +2,23 @@
 
 import json
 from copy import deepcopy
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import attack, game_tools
+from acceptance._enemy_opportunity_helpers import attack as equipped_attack
+from acceptance._enemy_opportunity_helpers import declare
+from acceptance.combat_harness_helpers import pos
 from acceptance.synergy_discovery import discover
 from acceptance.test_synergy_context import payload, setup_actor
 from acceptance.test_valdris_oath_breach import dev_db_pool as dev_db_pool
 from acceptance.test_valdris_oath_breach import oath_book, registered, swear
 from acceptance.test_valdris_party_yield import yield_action
 from acceptance.test_valdris_sanctuary import TEMPLE
+from acceptance.test_valdris_witness import ACCUSED, entered
+from aethos_clock_fixture import schedule_instant
 from livekit.agents.llm import ToolError
 from test_encounter_facts_damage import GOBLIN, OTHER, dice, fight, goblin_strike
 from test_encounter_facts_heal import save as death_save
@@ -23,9 +29,9 @@ import db_mutations
 import patron_synergy
 from check_tools import check
 from combat_death_save import request_death_save
+from combat_spatial import require_spatial
 from combat_support import _resolve_attack_packet
 from dice import DiceResult
-from encounter_testimony import Testimony as EncounterTestimony
 from mode_tools import enter_mode
 
 pytestmark = pytest.mark.pack_acceptance
@@ -56,8 +62,6 @@ async def test_combat_skill_has_zero_receipt(world) -> None:
         ("broken_promise", "grievance", 2),
         ("injustice", "grievance", 2),
         ("yielded_ally", "yielded_ally", 2),
-        ("present_witness", "testimony", 2),
-        ("absent_witness", "no_wrongdoer", 0),
         ("breaking_oath", "breaking_oath", 0),
     ],
 )
@@ -77,9 +81,6 @@ async def test_only_exact_recorded_wrongdoing_counts(world, evidence, reason, mo
         state = f.session.combat_state
         if evidence == "initiator":
             state.initiated_by = "enemies"
-        if evidence.endswith("witness"):
-            state.location_id = "millhaven" if evidence == "present_witness" else "greyvale_ruins_entrance"
-            state.testimony = EncounterTestimony("elder_yanna", [GOBLIN])
         participant(state, GOBLIN).ac = 6
         packets = await f.round(attack(f.hero, GOBLIN), faces=(6,))
         packet = next(p for p in packets if p["actor_id"] == f.hero)
@@ -95,6 +96,61 @@ async def test_only_exact_recorded_wrongdoing_counts(world, evidence, reason, mo
         if evidence == "breaking_oath":
             assert packet["oath_breach"]["oath_id"] == oath["oath_id"]
             assert (await oath_book(f.hero))["records"][0]["status"] == "broken"
+
+
+@pytest.mark.parametrize(
+    "present,held,target,modifier",
+    [(True, False, ACCUSED, 2), (True, True, ACCUSED, 2), (False, False, ACCUSED, 0), (True, False, "cultist_2", 0)],
+)
+async def test_justice_testimony_uses_combat_entry(
+    reset_db_pool, set_aethos_clock, rolls, present, held, target, modifier
+):
+    set_aethos_clock(schedule_instant(19, 59) if present else schedule_instant(20))
+    async with entered(archetype="paladin", ally=True) as (h, _, _):
+        hero, ally = h.players
+        oath = await swear(h.sd)
+        positions = require_spatial(await h.reload())["positions"]
+        positions.update({hero: pos(0), ally: pos(0), target: pos(5)})
+        for enemy in h.enemies:
+            if enemy != target:
+                positions[enemy] = pos(25)
+        await h.persist()
+        await declare(h, equipped_attack(ally, target, "Longsword"))
+        with rolls({20: [1]}):
+            await h.drain()
+
+        set_aethos_clock(schedule_instant(20) if present else schedule_instant(5))
+        await h.reload()
+        if held:
+            await h.pool.execute(
+                "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
+                ally,
+                '{"divine_favor":{"patron":"zhael","level":0,"max":100}}',
+            )
+        await declare(h, equipped_attack(hero, target, "Longsword"))
+        lifecycle = SimpleNamespace(is_live=h.players.__contains__)
+        with patch.object(h.sd, "multiplayer_owner", SimpleNamespace(lifecycle=lifecycle)), rolls({20: [8], 8: 4}):
+            if held:
+                result = await h.command("resolve_phase", {})
+                offer = result["fate_offer"]
+                assert (offer["roller_id"], offer["eligible_followers"], offer["total"]) == (hero, [ally], 13)
+                await h.reload()
+                kept = await h.command("query_info", {"kind": "patron"})
+                packets = (
+                    kept["settled_fate"]["packets"] if "settled_fate" in kept else kept["packets"] + await h.drain()
+                )
+            else:
+                packets = await h.drain()
+        [packet] = [packet for packet in packets if packet.get("actor_id") == hero and "attack_total" in packet]
+        assert packet["oath_justice"] == {
+            "oath_id": oath["oath_id"],
+            "context": "attack",
+            "target_id": target,
+            "modifier": modifier,
+            "reason": "testimony" if modifier else "no_wrongdoer",
+        }
+        assert packet["attack_total"] == 11 + modifier
+        assert packet["hit"] is bool(modifier)
 
 
 @pytest.mark.parametrize(

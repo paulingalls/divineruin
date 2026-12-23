@@ -44,8 +44,9 @@ async def select(session: SessionData, actor: str, companion_id: str, option: st
             session.validate_acting_player(actor)
             companion = None
             if option == "seek":
-                if not can_seek_companion(refusal, location):
-                    raise ToolError("You can only seek a hard-refused companion at the guild hall.")
+                present = await db_queries.get_npcs_at_location(location, conn=conn)
+                if not any(can_seek_companion(refusal, npc) for npc in present):
+                    raise ToolError("You can only seek a hard-refused companion when someone with the lead is here.")
                 await db_mutations.set_player_flag(
                     actor, REFUSAL_FLAG, {**refusal, "asked_at_guild_hall": True}, conn=conn
                 )

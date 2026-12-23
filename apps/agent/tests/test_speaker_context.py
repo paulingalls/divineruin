@@ -14,6 +14,7 @@ from bg_speech import PendingSpeech, SpeechPriority
 from caster_state import ConcentrationState, ResonanceTrack
 from combat_agent import CombatAgent
 from exploration_agent import ExplorationAgent
+from npc_presence import NPCPresence
 from party_state import PartyMember
 from session_data import SessionData
 from session_tools import end_session
@@ -91,9 +92,9 @@ async def test_hot_context_tracks_authenticated_speaker_on_each_turn():
         ),
         patch("background_process.db_content_queries.get_location", new_callable=AsyncMock, return_value=None),
         patch(
-            "background_process.db_queries.get_npcs_at_location",
+            "background_process.db_queries.get_npc_presence",
             new_callable=AsyncMock,
-            return_value=[{"name": "Barkeep"}],
+            return_value=NPCPresence([], [{"name": "Barkeep"}], {}),
         ),
         patch("background_process.build_warm_layer", new_callable=AsyncMock, return_value="host warm"),
         patch.object(background, "_apply_warm", new_callable=AsyncMock),
@@ -326,7 +327,11 @@ async def test_background_rebuild_reads_host_under_guest_binding():
         ),
         patch("background_process.db_activity_queries.get_player_activities", new_callable=AsyncMock, return_value=[]),
         patch("background_process.db_content_queries.get_location", new_callable=AsyncMock, return_value=None),
-        patch("background_process.db_queries.get_npcs_at_location", new_callable=AsyncMock, return_value=[]),
+        patch(
+            "background_process.db_queries.get_npc_presence",
+            new_callable=AsyncMock,
+            return_value=NPCPresence([], [], {}),
+        ),
         patch("background_process.build_warm_layer", new_callable=AsyncMock, return_value="host warm") as build,
         patch.object(background, "_apply_warm", new_callable=AsyncMock),
     ):

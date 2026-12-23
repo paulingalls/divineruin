@@ -8,6 +8,7 @@ from quest_fixtures import quest_progress
 from sample_fixtures import fake_location_content, make_context, mock_txn
 from session_lifecycle._helpers import _make_context
 
+from npc_presence import NPCPresence
 from session_data import SessionData
 
 SAMPLE_PLAYER = {
@@ -260,7 +261,7 @@ class TestMetricsAccumulation:
             side_effect=lambda ids, **_: {pid: SAMPLE_PLAYER for pid in ids}
         )
         mock_queries.get_active_player_quests = AsyncMock(return_value=[])
-        mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
+        mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))
         mock_queries.get_npc_dispositions = AsyncMock(return_value={})
         mock_queries.get_targets_at_location = AsyncMock(return_value=[])
         mock_content = fake_location_content(SAMPLE_LOCATION, SAMPLE_DESTINATION)

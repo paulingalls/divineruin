@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Literal
 
 import ability_persistence
 import encounter_facts
+import encounter_testimony
 from communication_voice_rules import DeliveryRefused, require_source
 from dice import roll as dice_roll
 from patron_location import first_stay_at_location
@@ -145,18 +146,10 @@ def encounter_damage_clause(
 async def witness_defense(
     defender: dict | None, state: CombatState | None, attacker: CombatParticipant, *, queries, conn
 ) -> int:
-    if (
-        state is None
-        or state.testimony is None
-        or attacker.id not in state.testimony.accused
-        or defender is None
-        or not has_engine_synergy(defender, VALDRIS_WITNESS_SHIELD)
-    ):
+    if state is None or defender is None or not has_engine_synergy(defender, VALDRIS_WITNESS_SHIELD):
         return 0
 
-    witness = state.testimony.witness
-    present = await queries.get_npcs_at_location(state.location_id, conn=conn)
-    return int(any(npc["id"] == witness for npc in present))
+    return int(await encounter_testimony.witnessed_accusation(state, attacker.id, queries=queries, conn=conn))
 
 
 def first_attack_defense(defender: dict | None, state: CombatState | None, target: CombatParticipant) -> int:

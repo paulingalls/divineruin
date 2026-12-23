@@ -4,7 +4,7 @@ import pytest
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import game_tools
-from _zhael_fate_skills_fixtures import FATE, ORIGIN, SOCIAL
+from _zhael_fate_skills_fixtures import FATE, SOCIAL, place_party
 from _zhael_fate_skills_fixtures import party as party
 from livekit.agents.llm import ToolContext, ToolError
 from sample_fixtures import make_context, published_payloads
@@ -19,18 +19,20 @@ pytestmark = pytest.mark.pack_acceptance
 
 CLAUSE = "zhael_foretold_words"
 NPC = SOCIAL["npc_id"]
-OTHER_NPC = "elder_yanna"
+OTHER_NPC = "faction_investigator_valdris"
+HALL = "accord_guild_hall"
 ATTEMPT = {**SOCIAL, "difficulty": "moderate"}
 FORETELL = {key: value for key, value in ATTEMPT.items() if key != "synergy_context"} | {"kind": "foretell_social"}
 
 
 async def follower(world, archetype="bard", *, patron="zhael", fate=False) -> None:
+    await place_party(world, HALL)
     await configure(
         world,
         patron,
         archetype,
         conditions=[],
-        location_id=ORIGIN,
+        location_id=HALL,
         attributes={"charisma": 10},
         patron_gifts={FATE: {"uses_spent": 0 if fate else 1}},
     )
@@ -120,7 +122,7 @@ async def test_budget_by_actor_npc_and_session(world, party) -> None:
     await db_mutations.set_npc_disposition(NPC, world.ids[1], "neutral", "setup")
     await call(1, "check", roll=FORETELL)
 
-    fresh = make_context(player_id=world.ids[0]).userdata
+    fresh = make_context(player_id=world.ids[0], location_id=HALL).userdata
     next_session = fresh.session_id
     fresh.session_id = original_session
     reload_call = game_tools(fresh, check, query_info)
@@ -214,7 +216,7 @@ async def test_held_roll_cancels_if_another_connection_settled_the_binding(world
     call, _ = party
     await follower(world, fate=True)
     await call(0, "check", roll=FORETELL)
-    reconnected = make_context(player_id=world.ids[0]).userdata
+    reconnected = make_context(player_id=world.ids[0], location_id=HALL).userdata
     reconnected.session_id = world.ctx.userdata.session_id
     reconnect_call = game_tools(reconnected, check)
     with world.rolls({20: [11, 18, 13]}):

@@ -1,9 +1,7 @@
 """Greyvale arc through the registered CLI agent tools and real reward authority."""
 
-import asyncio
 import json
 import os
-from pathlib import Path
 
 import pytest
 from acceptance.artifact_choice_steps import *  # noqa: F403
@@ -13,6 +11,7 @@ from acceptance.fragment_door_steps import *  # noqa: F403
 from acceptance.greyvale_arc_walk_harness import ROAD, TOWN, ArcWalk
 from acceptance.greyvale_finish_line import (
     assert_finish,
+    assert_scheduled_quest_direction,
     enter_surfaced_combat,
     quest_corpus,
     refresh,
@@ -26,6 +25,7 @@ from acceptance.quest_decision_walk import (
     command,
     decision_walk,
 )
+from acceptance.quest_marker_walk import enter_emris_stage, refresh_emris_marker, replay_mobile_packets
 from acceptance.rest_walk import *  # noqa: F403
 from acceptance.ruins_fight_steps import *  # noqa: F403
 from acceptance.test_creature_catalog import seed_content
@@ -42,7 +42,6 @@ from background_process import BackgroundProcess
 # Pins the Greyvale quest decisions, aliases, and story prompts.
 pytestmark = pytest.mark.pack_acceptance
 
-MOBILE = Path(__file__).resolve().parents[4] / "apps/mobile"
 
 scenarios("features/greyvale_arc_walk.feature")
 
@@ -401,7 +400,9 @@ def test_arrival_uses_seeded_corruption_and_map_positions(harness, tool):
             ] == [(TOWN, 0, 2), (ROAD, 2, 0)]
             quest_update = next(packet for packet in arc.events if packet["type"] == E.QUEST_UPDATED)
             assert arc.events.index(arrived) < arc.events.index(quest_update)
-            await assert_mobile_map_consumes_packets(initial, arrived, quest_update)
+            await replay_mobile_packets(
+                "seeded map packets", "DATA_CHANNEL_MAP_PACKETS", [initial, arrived, quest_update]
+            )
         finally:
             await arc.pool.execute("UPDATE locations SET data = $2::jsonb WHERE id = $1", TOWN, original)
             await redis.delete(*cache_keys)
@@ -450,17 +451,15 @@ def test_road_quest_resolves_reassigned_npc_alias(harness):
     harness.run_sync(check())
 
 
-async def assert_mobile_map_consumes_packets(initial: dict, arrived: dict, quest_update: dict) -> None:
-    process = await asyncio.create_subprocess_exec(
-        "bun",
-        "test",
-        "./src/__tests__/use-game-events.panel.test.ts",
-        "--test-name-pattern",
-        "seeded map packets",
-        cwd=MOBILE,
-        env={**os.environ, "DATA_CHANNEL_MAP_PACKETS": json.dumps([initial, arrived, quest_update])},
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.STDOUT,
-    )
-    output, _ = await process.communicate()
-    assert process.returncode == 0, output.decode()
+def test_emris_objective_follows_schedule(harness, set_aethos_clock):
+    arc = harness.run_sync(start_warm(harness))
+    harness.run_sync(assert_scheduled_quest_direction(harness, arc, set_aethos_clock))
+
+
+@pytest.mark.parametrize(("hour", "minute", "room"), [(10, 0, "accord_dockside"), (23, 30, "emris_study")])
+def test_emris_marker_on_entry(harness, set_aethos_clock, hour, minute, room):
+    harness.run_sync(enter_emris_stage(harness, set_aethos_clock, hour, minute, room))
+
+
+def test_emris_marker_on_snapshot(harness, set_aethos_clock):
+    harness.run_sync(refresh_emris_marker(harness, set_aethos_clock))

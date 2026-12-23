@@ -27,6 +27,8 @@ EXCHANGE = "fixture_exchange"
 SMITH_POOL = "fixture_exchange_stock"
 PIP = "fixture_pip"
 SUPPLY_HOUSE = "fixture_supply_house"
+SUPPLY_LANE = "fixture_supply_lane"
+EBB_ROOM = "fixture_ebb_room"
 
 TRADE_EVENTS = (E.CURRENCY_GAINED, E.CURRENCY_SPENT, E.INVENTORY_UPDATED)
 
@@ -192,6 +194,10 @@ class SaleSession:
         self.packets: list[dict] = []
         self.publications: list[tuple[dict, tuple[dict, dict]]] = []
         self.inventory_destinations: dict[str, object] = {}
+
+    async def restage(self, location: str) -> None:
+        await db_mutations.update_player_location(self.player_id, location)
+        self.data.location_id = location
 
     async def capture_packet(self, payload: bytes, **kwargs: object) -> None:
         packet = json.loads(payload)

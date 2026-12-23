@@ -13,6 +13,7 @@ import pytest
 from sample_fixtures import fake_location_content, mock_txn
 
 from exploration_agent import ExplorationAgent
+from npc_presence import NPCPresence
 from session_data import CompanionState, SessionData
 
 
@@ -33,7 +34,7 @@ def _move_mocks(location_map: dict) -> dict:
     mock_queries.get_targets_at_location = AsyncMock(return_value=[])
     mock_queries.get_npc_dispositions = AsyncMock(return_value={})
     mock_queries.get_active_player_quests = AsyncMock(return_value=[])
-    mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
+    mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))
     mock_content = fake_location_content(*(dict(row, id=key) for key, row in location_map.items()))
     return {
         "db_mod": mock_db,

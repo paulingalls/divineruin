@@ -2,6 +2,7 @@
 
 import json
 import logging
+from datetime import datetime
 
 import asyncpg
 
@@ -11,7 +12,7 @@ from db_inventory_snapshot import get_inventory_snapshot as get_inventory_snapsh
 from db_inventory_snapshot import get_player_inventory as get_player_inventory
 from inventory_allocation import consumable_stacks as consumable_stacks
 from inventory_allocation import first_consumable_stack as first_consumable_stack
-from npc_presence import npcs_at_location, project_refused_companion
+from npc_presence import NPCPresence, PresenceHold, npcs_at_location, project_refused_companion, read_npc_presence
 
 logger = logging.getLogger("divineruin.db")
 
@@ -102,11 +103,19 @@ async def get_players_for_update(
     return result
 
 
+async def get_npc_presence(location_id: str, *, instant: datetime, hold: PresenceHold | None = None) -> NPCPresence:
+    return await read_npc_presence(location_id, await db.get_pool(), instant=instant, hold=hold)
+
+
 async def get_npcs_at_location(
-    location_id: str, *, player_id: str | None = None, conn: asyncpg.Connection | asyncpg.Pool | None = None
+    location_id: str,
+    *,
+    player_id: str | None = None,
+    conn: asyncpg.Connection | asyncpg.Pool | None = None,
+    instant: datetime | None = None,
 ) -> list[dict]:
     connection = conn or await db.get_pool()
-    present = await npcs_at_location(location_id, connection)
+    present = await npcs_at_location(location_id, connection, instant=instant)
     if player_id is None:
         return present
     player = await get_player(player_id, conn=connection)

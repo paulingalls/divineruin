@@ -23,6 +23,7 @@ from content_world_rows import WORLD_SCHEMAS, world_indexes
 from loot_validation import loot_table_errors
 from world_content_references import (
     admit_reference,
+    check_loot_drops,
     check_retirement_references,
     itinerary_errors,
     voice_reference_errors,
@@ -305,6 +306,8 @@ class ReferenceCheck:
                         "encounter_templates",
                         "encounter",
                     )
+                if "npc" in cc:
+                    self.reference(name, entity, f"{condition}.npc", cc["npc"], "npcs", "NPC")
                 for j, item in enumerate(cc.get("items", [])):
                     self.reference(name, entity, f"{condition}.items[{j}]", item, "items", "item")
                 complete = stage["on_complete"]
@@ -392,25 +395,11 @@ class ReferenceCheck:
                 ):
                     field, _, message = problem.partition(": ")
                     self.error("creatures", entity, field, message)
-        items, materials = self.indexes["items"], self.indexes["materials_catalog"]
         factions = self.indexes["factions"]
         for entity, row in self.entities("loot_tables").items():
             for field, problem in loot_table_errors(row, factions):
                 self.error("loot_tables", entity, field, problem)
-            if items is not None and materials is not None:
-                for i, drop in enumerate(row["drops"]):
-                    item = drop["item_id"]
-                    owners = int(item in items) + int(item in materials)
-                    if owners != 1:
-                        issue = "unknown" if owners == 0 else "ambiguous"
-                        self.error(
-                            "loot_tables",
-                            entity,
-                            f"drops[{i}].item_id",
-                            f"{issue} drop {item!r}",
-                        )
-                    elif item in items:
-                        self.reference("loot_tables", entity, f"drops[{i}].item_id", item, "items", "item")
+        check_loot_drops(self.indexes, self.error)
         for entity, row in self.entities("gathering_nodes").items():
             if row["quantity"] > row["capacity"]:
                 self.error("gathering_nodes", entity, "quantity", "exceeds capacity")

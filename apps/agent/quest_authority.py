@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from livekit.agents.llm import ToolError
 
+import aethos_clock
 import combat_rewards
 import db_activity_queries
 import db_content_queries
@@ -16,10 +17,12 @@ import db_quest_queries
 import db_relationship_queries
 import event_types as E
 import milestones
+import npc_presence
 import progression_tools
 from combat_events import EventSink
 from companion_refusal import get_companion_refusal
 from content_retirement import is_retired
+from guidance_ladder import stage_target_location
 from quest_path import project_quest, record_stage
 from quest_world_effects import COMPANION_SHARE, _apply_world_effects, decision_option, quests_for_player
 from session_data import SessionData
@@ -249,6 +252,7 @@ async def _advance_one(
         new_stage = quests_for_player(player, [quest])[0]["stages"][new_stage_id]
     validate()
     members: dict[str, dict] = {}
+    member_stages: dict[str, dict] = {}
     for pid, previous in party_quests.items():
         if previous is None and pid not in paid_ids and pid != primary_id:
             continue
@@ -267,14 +271,17 @@ async def _advance_one(
         place = data.get("stage_id")
         if previous is not None and place == previous.get("stage_id"):
             continue
-        members[pid] = (
-            {"completed": True}
-            if place is None
-            else {
-                "stage_id": place,
-                "objective": await _own_objective(authored_quest, quest_id, place, pid, queries, conn),
-            }
-        )
+        if place is None:
+            members[pid] = {"completed": True}
+        else:
+            stage = await _own_stage(authored_quest, quest_id, place, pid, queries, conn)
+            member_stages[pid] = stage
+            members[pid] = {"stage_id": place, "objective": stage.get("objective", "")}
+
+    npc_locations = await npc_presence.quest_npc_locations(member_stages.values(), aethos_clock.now())
+    for pid, stage in member_stages.items():
+        if (target := stage_target_location(stage, npc_locations)) is not None:
+            members[pid]["target_location_id"] = target
 
     quest_updated_payload: dict = {
         "quest_id": quest_id,
@@ -285,8 +292,8 @@ async def _advance_one(
     }
     if is_completion:
         quest_updated_payload["completed"] = True
-    target_loc = new_stage.get("target_location_id")
-    if target_loc:
+    target_loc = members.get(primary_id, {}).get("target_location_id")
+    if target_loc is not None:
         quest_updated_payload["target_location_id"] = target_loc
     pending_events.append((E.QUEST_UPDATED, quest_updated_payload))
     quest_name = quest.get("name", quest_id)
@@ -319,13 +326,13 @@ async def _advance_one(
     return PendingQuest(response, pending_events, pending_notes, tuple(party_ids), item_recipients, outcome), quest
 
 
-async def _own_objective(quest: dict, quest_id: str, stage_id: str, player_id: str, queries, conn) -> str:
+async def _own_stage(quest: dict, quest_id: str, stage_id: str, player_id: str, queries, conn) -> dict:
     stage = next(stage for stage in quest["stages"] if stage["id"] == stage_id)
     if COMPANION_SHARE in stage.get("completion_conditions", {}).get("options", {}):
         player = await queries.get_player(player_id, conn=conn)
         (own,) = quests_for_player(player, [{**quest, "quest_id": quest_id, "stages": [stage]}])
         stage = own["stages"][0]
-    return stage.get("objective", "")
+    return stage
 
 
 async def _scene_transition(response: dict, quest: dict, original_stage: int, content) -> None:

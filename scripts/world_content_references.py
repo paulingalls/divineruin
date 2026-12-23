@@ -46,6 +46,21 @@ def admit_reference(
     return True
 
 
+def check_loot_drops(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
+    items, materials = indexes["items"], indexes["materials_catalog"]
+    if items is None or materials is None:
+        return
+    for entity, row in (indexes["loot_tables"] or {}).items():
+        for i, drop in enumerate(row["drops"]):
+            item, field = drop["item_id"], f"drops[{i}].item_id"
+            owners = int(item in items) + int(item in materials)
+            if owners != 1:
+                issue = "unknown" if owners == 0 else "ambiguous"
+                report("loot_tables", entity, field, f"{issue} drop {item!r}")
+            elif item in items:
+                admit_reference(indexes, report, "loot_tables", entity, field, item, "items", "item")
+
+
 def check_retirement_references(
     indexes: dict, report: Callable[[str, str, str, str], None], *, scene_manifest: object
 ) -> None:
@@ -102,13 +117,9 @@ def check_retirement_references(
 
     for identity, row in entities("quests").items():
         for index, stage in enumerate(row["stages"]):
-            conditions = stage["completion_conditions"]
-            prefix = f"stages[{index}].completion_conditions"
-            if npc := conditions.get("npc"):
-                reference("quests", identity, f"{prefix}.npc", "npcs", npc)
-            for source in conditions.get("sources", []):
+            for source in stage["completion_conditions"].get("sources", []):
                 if source in entities("npcs"):
-                    reference("quests", identity, f"{prefix}.sources", "npcs", source)
+                    reference("quests", identity, f"stages[{index}].completion_conditions.sources", "npcs", source)
 
     for identity, row in entities("recipes").items():
         for source in row["discovery_sources"]:

@@ -6,7 +6,7 @@ from pytest_bdd import given, parsers, then
 
 @given(parsers.parse("an artifact bearer of {patron} meeting Emris at {location}"))
 def emris_bearer(harness, patron, location, set_aethos_clock):
-    set_aethos_clock(21 if location == "emris_study" else 14)
+    set_aethos_clock(23 if location == "emris_study" else 14)
     harness.state["emris"] = harness.run_sync(setup(harness, patron, location))
 
 

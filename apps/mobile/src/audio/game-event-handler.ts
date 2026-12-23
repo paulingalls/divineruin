@@ -259,12 +259,14 @@ export function handleGameEvent(event: DataChannelEvent): void {
       let isCompleted = event.completed === true;
       let objective = event.objective;
       let newStage = event.new_stage;
+      let targetLocationId = event.target_location_id;
       if (event.members !== undefined) {
         const localPlayerId = getLocalPlayerId();
         if (!localPlayerId || !Object.hasOwn(event.members, localPlayerId)) return;
         const place = event.members[localPlayerId];
         isCompleted = "completed" in place;
         objective = "stage_id" in place ? place.objective : "";
+        targetLocationId = "stage_id" in place ? place.target_location_id : undefined;
         newStage = undefined;
         if ("stage_id" in place) {
           // A quest started this session is absent from the log until the next snapshot.
@@ -291,7 +293,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
           updatedAt: Date.now(),
         });
         if (event.quest_id !== undefined && newStage !== undefined) {
-          panel.advanceQuest(event.quest_id, newStage);
+          panel.advanceQuest(event.quest_id, newStage, targetLocationId);
         }
       }
       playSfx("quest_sting");

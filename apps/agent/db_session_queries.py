@@ -15,12 +15,14 @@ import db_activity_queries
 import db_content_queries
 import db_queries
 import db_quest_queries
+import npc_presence
 import rules_engine
 import spell_knowledge
 import spells
 import temp_hp
 from companion_profiles import get_companion_profile
 from companion_refusal import get_companion_refusal
+from guidance_ladder import current_stage, stage_target_location
 from patron_passives import effective_hp
 from session_map import map_locations, visible_progress
 from tool_support import location_for_period
@@ -148,7 +150,8 @@ def _character_projection(player_id: str, player: dict, favor: dict | None, loca
 
 async def get_session_init_payload(player_id: str) -> dict:
     """Build the full session_init payload for a player."""
-    period = aethos_clock.period(aethos_clock.now())
+    instant = aethos_clock.now()
+    period = aethos_clock.period(instant)
     # Fetch player first (need location_id), then parallelize the rest
     player, revision = await db_queries.get_player_at_patron_revision(player_id)
     from patron_ability_events import snapshot
@@ -165,7 +168,7 @@ async def get_session_init_payload(player_id: str) -> dict:
     )
 
     if location is not None:
-        location = location_for_period(location, period)
+        location = {key: value for key, value in location_for_period(location, period).items() if key != "conditions"}
 
     # The companion's identity: resolved ONCE and passed into the portrait builder so the
     # payload and the portrait can never name two different companions. Nothing shipped a
@@ -178,6 +181,14 @@ async def get_session_init_payload(player_id: str) -> dict:
     from quest_world_effects import quests_for_player
 
     quests = quests_for_player(player, quests)
+    npc_locations = await npc_presence.quest_npc_locations(map(current_stage, quests), instant)
+    for index, quest in enumerate(quests):
+        stage = current_stage(quest)
+        if stage is None or (target := stage_target_location(stage, npc_locations)) is None:
+            continue
+        stages = list(quest["stages"])
+        stages[quest["current_stage"]] = {**stage, "target_location_id": target}
+        quests[index] = {**quest, "stages": stages}
     if player is not None and get_companion_refusal(player) is not None:
         quests = [{**quest, "hints": []} for quest in quests]
     else:

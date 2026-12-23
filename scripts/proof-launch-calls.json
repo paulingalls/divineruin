@@ -26,9 +26,9 @@
       "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
     }
   ],
-  "apps/agent/tests/acceptance/test_greyvale_arc_walk.py": [
+  "apps/agent/tests/acceptance/quest_marker_walk.py": [
     {
-      "call": "asyncio.create_subprocess_exec('bun', 'test', './src/__tests__/use-game-events.panel.test.ts', '--test-name-pattern', 'seeded map packets', cwd=MOBILE, env={**os.environ, 'DATA_CHANNEL_MAP_PACKETS': json.dumps([initial, arrived, quest_update])}, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",
+      "call": "asyncio.create_subprocess_exec('bun', 'test', './src/__tests__/use-game-events.panel.test.ts', '--test-name-pattern', test_name, cwd=MOBILE, env={**os.environ, variable: json.dumps(packets)}, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",
       "roots": [
         "apps/mobile/src/__tests__/use-game-events.panel.test.ts",
         "apps/mobile/test-preload.ts"

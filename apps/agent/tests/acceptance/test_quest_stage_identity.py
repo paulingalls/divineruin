@@ -10,6 +10,7 @@ from acceptance.greyvale_arc_walk_harness import ArcWalk
 from acceptance.migration_fixtures import run_migration
 from acceptance.quest_decision_walk import command
 from acceptance.quest_edit_walk import QUAY, QUEST, quest_pack_fixture, quest_walk_fixture, reseed, step  # noqa: F401
+from acceptance.quest_marker_walk import marker_case, replay_quest_marker
 from pack_files import pack_file
 
 import aethos_clock
@@ -174,7 +175,8 @@ def test_party_completion_keeps_a_behind_guest_and_never_pays_twice(harness, que
     harness.run_sync(walk())
 
 
-def test_party_members_follow_their_own_paths_from_a_shared_stage(harness, quest_walk):
+@pytest.mark.parametrize("beside_target", ["fixture_cave", None], ids=["own-places", "removed"])
+def test_party_members_follow_their_own_paths_from_a_shared_stage(harness, quest_walk, beside_target):
     arc = quest_walk
 
     async def walk():
@@ -214,13 +216,34 @@ def test_party_members_follow_their_own_paths_from_a_shared_stage(harness, quest
         for pid in guests:
             assert await lifecycle.authorize(pid) is not None
 
+        shared["target_location_id"] = "fixture_inn"
+        for stage in (first, last):
+            stage.pop("target_location_id", None)
+        if beside_target is None:
+            first["target_location_id"] = "fixture_cave"
+        await edited_quest(arc, [shared, first, gather, last])
+        start = len(arc.events)
+        await publish_snapshots(arc.sd, [arc.player, beside.player])
+        snapshots = {
+            event["character"]["player_id"]: event for event in arc.events[start:] if event["type"] == E.SESSION_INIT
+        }
+        last["target_location_id"] = "fixture_inn"
+        first.pop("target_location_id", None)
+        if beside_target is not None:
+            first["target_location_id"] = beside_target
+        await edited_quest(arc, [shared, first, gather, last])
+
         assert (await step(arc, 2))["objective"] == last["objective"]
         update = [event for event in arc.events if event["type"] == E.QUEST_UPDATED][-1]
-        assert update["members"] == {
-            arc.player: {"stage_id": last["id"], "objective": last["objective"]},
-            beside.player: {"stage_id": first["id"], "objective": first["objective"]},
-            newcomer.player: {"stage_id": last["id"], "objective": last["objective"]},
-        }
+        await replay_quest_marker(
+            marker_case(beside.player, QUEST, [snapshots[beside.player], update], first["id"], beside_target),
+            marker_case(arc.player, QUEST, [snapshots[arc.player], update], last["id"], "fixture_inn"),
+        )
+        final = {"stage_id": last["id"], "objective": last["objective"], "target_location_id": "fixture_inn"}
+        beside_place = {"stage_id": first["id"], "objective": first["objective"]}
+        if beside_target is not None:
+            beside_place["target_location_id"] = beside_target
+        assert update["members"] == {arc.player: final, beside.player: beside_place, newcomer.player: final}
         paid = [event["player_id"] for event in arc.events if event["type"] == E.XP_AWARDED]
         assert sorted(paid) == sorted([arc.player, *guests])
         done = await db_quest_queries.get_player_quest(finished.player, QUEST)

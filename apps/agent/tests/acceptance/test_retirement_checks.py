@@ -133,7 +133,7 @@ async def test_seed_counts_pending_and_sold_consignments_until_collection(
 ) -> None:
     from acceptance.merchant_harness import (
         PIP,
-        SUPPLY_HOUSE,
+        SUPPLY_LANE,
         SWORD,
         fund_merchant,
         merchant_row,
@@ -158,7 +158,7 @@ async def test_seed_counts_pending_and_sold_consignments_until_collection(
     day = 10
     monkeypatch.setattr(aethos_clock, "now", lambda: dial_instant(10, day=day))
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
-    async with merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=3) as sale:
+    async with merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=3) as sale:
         await fund_merchant(PIP, 0)
         with rolls({4: [1, 2]}):
             sold = await consign(sale)
@@ -194,7 +194,7 @@ async def test_seed_waits_for_the_first_consignment_write(
 
     from acceptance.merchant_harness import (
         PIP,
-        SUPPLY_HOUSE,
+        SUPPLY_LANE,
         SWORD,
         fund_merchant,
         merchant_session,
@@ -219,7 +219,7 @@ async def test_seed_waits_for_the_first_consignment_write(
         await record_sale(*args, **kwargs)
 
     monkeypatch.setattr(db_mutations_merchant, "record_sale", paused_record_sale)
-    async with merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1) as sale:
+    async with merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=1) as sale:
         await fund_merchant(PIP, 0)
         quote = await consignment_offer(sale)
         accepted = asyncio.create_task(sale.sell(SWORD, PIP, 1, quote))

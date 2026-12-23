@@ -247,13 +247,11 @@ export interface Condition {
   description_override?: string;
   atmosphere?: string;
   atmosphere_add?: string;
-  npcs_remove?: string[];
   npcs_add?: string[];
   key_features_add?: string[];
   new_encounters?: string[];
   danger_level?: number;
   danger_level_add?: number;
-  [k: string]: unknown;
 }
 export interface Quest {
   quest_id: string;

@@ -184,7 +184,13 @@ def runtime_inputs(inventory, runtime):
                 ACCEPTANCE + "test_content_removal_races.py",
                 ACCEPTANCE + "test_traveling_merchant_seed.py",
             }
-            readers.setdefault(path, set()).update(callers if module == "scripts/seed_catalogs.py" else {module})
+            if module == "scripts/seed_catalogs.py":
+                modules = callers
+            elif module == ACCEPTANCE + "quest_marker_walk.py":
+                modules = {meta["path"] for meta in inventory.values() if module in meta["closure"]}
+            else:
+                modules = {module}
+            readers.setdefault(path, set()).update(modules)
     readers.setdefault("games/divineruin/content/creatures.json", set()).update(
         {
             ACCEPTANCE + "test_seed_atomic.py",

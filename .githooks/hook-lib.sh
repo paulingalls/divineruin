@@ -23,7 +23,8 @@ secrets_scan_index() {
 
 secrets_scan_push() {
   secrets_require_gitleaks || return 1
-  push_remote="$1"
+  # gitleaks splits --log-opts on spaces and exits 0 when git fails; ? is git's one-character glob.
+  push_remote="$(printf '%s' "$1" | tr ' ' '?')"
   refs=0
   while read -r local_ref local_sha remote_ref remote_sha; do
     refs=$((refs + 1))
@@ -31,6 +32,10 @@ secrets_scan_push() {
       ""|*[!0]*) ;;
       *) continue;;
     esac
+    if [ -z "$push_remote" ]; then
+      echo "refused: the pre-push remote name did not reach secrets_scan_push — pass \"\$1\" to it, then retry" >&2
+      return 1
+    fi
     case "$remote_sha" in
       ""|*[!0]*)
         # gitleaks exits 0 on a range git cannot resolve, so prove it resolves here.
@@ -38,12 +43,8 @@ secrets_scan_push() {
           echo "refused: $remote_ref is at $remote_sha, which this clone lacks, so nothing was scanned — run git fetch, then retry" >&2
           return 1
         fi
-        scan_range="$remote_sha..$local_sha";;
+        scan_range="$local_sha --not $remote_sha --remotes=$push_remote";;
       *)
-        if [ -z "$push_remote" ]; then
-          echo "refused: the pre-push remote name did not reach secrets_scan_push — pass \"\$1\" to it, then retry" >&2
-          return 1
-        fi
         scan_range="$local_sha --not --remotes=$push_remote";;
     esac
     if ! gitleaks git --log-opts="$scan_range" --no-banner --redact --verbose </dev/null; then

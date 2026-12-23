@@ -140,7 +140,14 @@ async def _rows(pool: asyncpg.Pool, player_id: str) -> list[asyncpg.Record]:
             None,
             "Companion fixture_kite cannot perform social errands",
         ),
-        ("relationship_2", "relationship", RUINS, "mage", None, "relationship errands not available at danger level 2"),
+        (
+            "relationship_2_at_night",
+            "relationship",
+            RUINS,
+            "mage",
+            ("locations", RUINS, "conditions", '{"time_night":{"danger_level":0}}'),
+            "relationship errands not available at danger level 2",
+        ),
         (
             "relationship_3",
             "relationship",
@@ -173,6 +180,7 @@ async def test_both_surfaces_refuse_without_creating_an_activity(
     errand_server: dict[str, str],
     reset_db_pool: str,
     content_cache_namespace: None,
+    set_aethos_clock,
     case: str,
     kind: str,
     destination: str,
@@ -181,6 +189,7 @@ async def test_both_surfaces_refuse_without_creating_an_activity(
     reason: str,
 ) -> None:
     pool = await db.get_pool()
+    set_aethos_clock(18)
     player_id = f"player_errand_{case}"
     params = await _player(pool, player_id, class_, kind, destination)
     async with _catalog_edit(pool, edit):

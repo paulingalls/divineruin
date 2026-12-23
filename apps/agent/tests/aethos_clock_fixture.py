@@ -11,6 +11,12 @@ def dial_instant(hour: int, *, day: int = 101, minute: int = 0) -> datetime:
     return aethos_clock.dial_instant(day, hour * 60 + minute)
 
 
+def schedule_instant(hour: int, minute: int = 0, *, day: int = 2) -> datetime:
+    if hour < aethos_clock.world_clock().day_start_hour:
+        hour += 24
+    return dial_instant(hour, minute=minute, day=day)
+
+
 @contextmanager
 def fixed_clock(hour: int = 10) -> Iterator[None]:
     with patch.object(aethos_clock, "now", return_value=dial_instant(hour)):

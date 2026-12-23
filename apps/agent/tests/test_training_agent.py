@@ -11,6 +11,7 @@ from activity_tools import begin_activity, resolve_activity
 from dispatch_agent import DISPATCH_TOOLS, DispatchAgent
 from exploration_agent import EXPLORATION_TOOLS, ExplorationAgent
 from movement_tools import _move_player_impl
+from npc_presence import NPCPresence
 from session_data import SessionData
 
 _CITY_LOC = {
@@ -52,7 +53,7 @@ def _move_mocks(current_loc: dict, dest_loc: dict):
         side_effect=lambda ids, **_: {pid: {"player_id": "player_1", "class": "skirmisher"} for pid in ids}
     )
     mock_queries.get_active_player_quests = AsyncMock(return_value=[])
-    mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
+    mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))
     mock_queries.get_npc_dispositions = AsyncMock(return_value={})
     mock_queries.get_targets_at_location = AsyncMock(return_value=[])
     mock_content = fake_location_content(current_loc, dest_loc)

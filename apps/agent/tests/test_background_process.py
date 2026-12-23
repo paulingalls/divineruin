@@ -8,6 +8,7 @@ import event_types as E
 from background_process import BackgroundProcess
 from bg_speech import PendingSpeech, SpeechPriority
 from event_bus import GameEvent
+from npc_presence import NPCPresence
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
 
@@ -20,7 +21,11 @@ def _mock_db_for_warm_layer(quests=None, location=None, npcs=None, training=None
         patch("background_process.db_activity_queries.get_player_activities", new_callable=AsyncMock, return_value=[]),
         patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock, return_value=quests or []),
         patch("background_process.db_content_queries.get_location", new_callable=AsyncMock, return_value=location),
-        patch("background_process.db_queries.get_npcs_at_location", new_callable=AsyncMock, return_value=npcs or []),
+        patch(
+            "background_process.db_queries.get_npc_presence",
+            new_callable=AsyncMock,
+            return_value=NPCPresence([], npcs or [], {}),
+        ),
         patch(
             "background_process.db_training.get_player_active_training_activities",
             new_callable=AsyncMock,
