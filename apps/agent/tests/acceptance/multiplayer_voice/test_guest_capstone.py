@@ -183,7 +183,11 @@ async def test_guest_speech_drives_luna_check_travel_and_activity(
                     await asyncio.sleep(0.1)
         except TimeoutError as exc:
             completed = _successful_calls(dm_session.history)
-            stalled = GuestTrainingNotReached if tuple(completed) == EXPECTED_CALLS[:-1] else TimeoutError
+            at_ruins = (
+                "travel" in completed
+                and json.loads(completed["travel"].arguments).get("destination_id") == "greyvale_ruins_exterior"
+            )
+            stalled = GuestTrainingNotReached if at_ruins and tuple(completed) == EXPECTED_CALLS[:-1] else TimeoutError
             raise stalled(_call_report(dm_session.history, heard)) from exc
         report = _call_report(dm_session.history, heard)
         assert heard and all(identity == guest for identity, _ in heard), report
