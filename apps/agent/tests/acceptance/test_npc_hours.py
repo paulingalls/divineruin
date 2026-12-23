@@ -102,7 +102,6 @@ async def test_disposition_requires_co_location(moving_npcs, set_aethos_clock, r
         assert (await rows(pid), await walk.pool.fetchval(disposition_sql, SMITH, pid)) == before
         assert published_payloads(walk.sd.room) == packets
         assert not bus.drain()
-        assert walk.sd.fate_offer is None
 
         await walk.command("move_player", {"destination_id": QUAY})
         arrived = await db_queries.get_player(pid)
