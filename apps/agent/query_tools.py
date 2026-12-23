@@ -32,8 +32,9 @@ import spell_knowledge
 import spells
 import training_tools
 from combat_ability_gate import MARSHAL_RALLY, SHADOW_STEP, attack_recipe, combat_ability
+from companion_refusal import HARD_REFUSAL_LEAD
 from db_errors import db_tool
-from npc_presence import HARD_REFUSAL_LEAD, project_refused_companion
+from npc_presence import project_refused_companion
 from patron_synergy import has_engine_synergy
 from session_data import SessionData
 from settlement_generation import generate_settlement_npcs, generate_settlement_roster
@@ -353,13 +354,15 @@ async def _query_npc_impl(
     disposition = await _resolve_disposition(npc_id, actor, npc, relationship_queries=relationship_queries)
     knowledge = filter_knowledge(npc.get("knowledge", {}), disposition)
     narration = _npc_for_narration(npc, disposition, knowledge)
-    await scene_encounter_registry.npc_facts(session, npc_id, npc, narration, queries=queries)
+    present = None
     facts = npc.get("reinvitation")
     if actor == session.primary_player_id and HARD_REFUSAL_LEAD in npc.get("knowledge", {}):
         player = await queries.get_player(session.primary_player_id)
-        if player is not None:
-            holder, *_ = project_refused_companion([npc], player, session.location_id)
-            facts = holder.get("reinvitation")
+        if player is not None and player["location_id"] == session.location_id:
+            present = await queries.get_npcs_at_location(session.location_id)
+            projected = project_refused_companion(present, player, session.location_id)
+            facts = next((row.get("reinvitation") for row in projected if row["id"] == npc_id), None)
+    await scene_encounter_registry.npc_facts(session, npc_id, npc, narration, queries=queries, present=present)
     if facts is not None:
         if "lead" in facts:
             knowledge.append(facts["lead"])

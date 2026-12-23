@@ -6,10 +6,11 @@ from datetime import timedelta
 import pytest
 from acceptance.merchant_harness import (
     EBB,
+    EBB_ROOM,
     EXCHANGE,
     PIP,
     SMITH_POOL,
-    SUPPLY_HOUSE,
+    SUPPLY_LANE,
     SWORD,
     SaleSession,
     audit_merchant_updates,
@@ -164,9 +165,9 @@ async def test_concurrent_ledger_reads_refresh_once_at_dawn_per_merchant(
     async with (
         pool_override(SMITH_POOL, **GOLDEN_STOCK),
         pool_override("general_supplies", tier_1_items=[], tier_2_items=TIER_2),
-        merchant_session(npc=EBB, location=EXCHANGE, held=0) as first,
+        merchant_session(npc=EBB, location=EBB_ROOM, held=0) as first,
         merchant_session(npc=EBB, location=EXCHANGE, held=0, own_merchant=False) as second,
-        merchant_session(npc=PIP, location=SUPPLY_HOUSE, held=0) as other,
+        merchant_session(npc=PIP, location=SUPPLY_LANE, held=0) as other,
         audit_merchant_updates(),
     ):
         pending = [
@@ -202,6 +203,7 @@ async def test_concurrent_ledger_reads_refresh_once_at_dawn_per_merchant(
         assert await merchant_updates(EBB) == 0
 
         now = dawn
+        await first.restage(EXCHANGE)
         async with asyncio.TaskGroup() as tasks:
             async with db.transaction() as blocker:
                 await blocker.fetchval("SELECT data FROM merchant_state WHERE npc_id=$1 FOR UPDATE", EBB)

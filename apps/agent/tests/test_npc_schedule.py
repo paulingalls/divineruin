@@ -1,7 +1,7 @@
 import json
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from pathlib import Path
 from re import escape
 
@@ -25,17 +25,6 @@ def at(hour: int, minute: int, *, day: int = 2) -> datetime:
     if hour < world_clock().day_start_hour:
         hour += 24
     return dial_instant(day, hour * 60 + minute)
-
-
-def test_torin_changes_location_at_adjacent_schedule_boundaries(npc_rows: dict[str, dict]) -> None:
-    schedule = npc_rows["guildmaster_torin"]["schedule"]
-    assert schedule == {"07:00-22:00": "accord_guild_hall", "22:00-07:00": "torin_quarters"}
-    assert location_for_schedule(schedule, at(21, 59)) == "accord_guild_hall"
-    assert location_for_schedule(schedule, at(22, 0)) == "torin_quarters"
-    assert location_for_schedule(schedule, at(0, 0)) == "torin_quarters"
-    assert location_for_schedule(schedule, at(2, 0, day=3).astimezone(timezone(timedelta(hours=9)))) == "torin_quarters"
-    assert location_for_schedule(schedule, at(6, 59)) == "torin_quarters"
-    assert location_for_schedule(schedule, at(7, 0)) == "accord_guild_hall"
 
 
 def test_lookup_reports_a_gap_between_slots() -> None:

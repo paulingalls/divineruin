@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from copy import deepcopy
 from unittest.mock import patch
 
@@ -11,6 +11,7 @@ from _zhael_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy
 from acceptance._catalog_cutover_helpers import started as started
 from acceptance.mawling_harness import MawlingHarness
+from acceptance.npc_schedule_harness import npc_schedule_override
 from acceptance.quick_fingers_harness import FingersFight
 from acceptance.quick_fingers_harness import fingers as fingers
 from acceptance.seeds import seed_player, seed_player_with_pools
@@ -126,25 +127,31 @@ async def test_exploration_skill_rolls(
 ) -> None:
     pool = await db.get_pool()
     packets, dcs = [], []
-    for active in (False, True):
-        player_id = f"context_{skill}_{int(active)}"
-        await seed_player(pool, player_id=player_id, class_="diplomat", location_id=location)
-        await mark_roller(player_id, flags={"ressa_corrow_scout_token.discovered": True})
-        session = SessionData(player_id=player_id, location_id=location, room=make_mock_room())
-        call = game_tools(session, *EXPLORATION_TOOLS)
-        with attunement(skill, active=active), patch("check_resolution.dice_roll", side_effect=[_d20(5), _d20(19)]):
-            if roll is None:
-                result = await call("travel", destination_id=FOREST, mode="dangerous", hours=4, forced_march=False)
-            else:
-                result = await call("check", roll=roll)
-        packet = dice_packet(session, roll_type)
-        assert (packet["roll"], packet["total"]) == (result["roll"], result["total"])
-        if "modifier" in result:
-            assert packet["modifier"] == result["modifier"]
-        if skill == "persuasion":
-            assert packet["roll"] == 5
-        packets.append(packet)
-        dcs.append(result["dc"])
+    schedule = (
+        npc_schedule_override("guildmaster_torin", {"00:00-24:00": location})
+        if roll_type == "social_check"
+        else nullcontext()
+    )
+    async with schedule:
+        for active in (False, True):
+            player_id = f"context_{skill}_{int(active)}"
+            await seed_player(pool, player_id=player_id, class_="diplomat", location_id=location)
+            await mark_roller(player_id, flags={"ressa_corrow_scout_token.discovered": True})
+            session = SessionData(player_id=player_id, location_id=location, room=make_mock_room())
+            call = game_tools(session, *EXPLORATION_TOOLS)
+            with attunement(skill, active=active), patch("check_resolution.dice_roll", side_effect=[_d20(5), _d20(19)]):
+                if roll is None:
+                    result = await call("travel", destination_id=FOREST, mode="dangerous", hours=4, forced_march=False)
+                else:
+                    result = await call("check", roll=roll)
+            packet = dice_packet(session, roll_type)
+            assert (packet["roll"], packet["total"]) == (result["roll"], result["total"])
+            if "modifier" in result:
+                assert packet["modifier"] == result["modifier"]
+            if skill == "persuasion":
+                assert packet["roll"] == 5
+            packets.append(packet)
+            dcs.append(result["dc"])
     assert dcs[0] == dcs[1]
     assert_bonus(packets, skill)
 

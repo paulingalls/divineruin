@@ -1,0 +1,201 @@
+import json
+
+import pytest
+from acceptance.mawling_harness import MawlingHarness
+from acceptance.merchant_harness import (
+    EBB,
+    EBB_ROOM,
+    EXCHANGE,
+    SaleSession,
+    merchant_row,
+    merchant_session,
+    rows,
+)
+from acceptance.npc_schedule_harness import npc_schedule_override
+from acceptance.seeds import seed_mentor_training_gates, seed_warrior_owning_base
+from acceptance.test_durability_e2e import _seed_inventory_item, _set_gold_and_crafting
+from sample_fixtures import published_payloads
+
+import abilities
+import ability_variants
+import aethos_clock
+import db_activity_queries
+import db_mutations
+import db_queries
+import db_relationship_queries
+import db_training
+import mentor_variant_progress
+from activity_tools import begin_activity
+from check_tools import check
+from event_bus import EventBus
+from fate_tool_boundary import wrap_tool
+from merchant_agent import MerchantAgent
+from movement_tools import move_player
+from recipe_tools import learn
+from repair_item import repair_item
+from session_tools import update_npc_disposition
+
+pytestmark = pytest.mark.asyncio
+
+SMITH = "fixture_artisan"
+SMITHY = "fixture_smithy"
+MENTOR = "fixture_mentor"
+YARD = "fixture_training_yard"
+QUAY = "fixture_quay"
+SWORD = "shortsword_basic"
+BASE = "warrior_cleaving_blow"
+VARIANT = "fixture_wide_swing"
+
+
+@pytest.fixture
+async def moving_npcs(reset_db_pool):
+    async with (
+        npc_schedule_override(SMITH, {"00:00-12:00": SMITHY, "12:00-24:00": QUAY}),
+        npc_schedule_override(MENTOR, {"00:00-12:00": YARD, "12:00-24:00": QUAY}),
+    ):
+        yield
+
+
+@pytest.mark.parametrize(
+    "tool, args",
+    [
+        (update_npc_disposition, {"npc_id": SMITH, "delta": 1, "reason": "Helped Ollo", "grievance": "none"}),
+        (
+            check,
+            {
+                "roll": {
+                    "kind": "social",
+                    "npc_id": SMITH,
+                    "skill": "persuasion",
+                    "difficulty": "easy",
+                    "synergy_context": "none",
+                }
+            },
+        ),
+    ],
+)
+async def test_disposition_requires_co_location(moving_npcs, set_aethos_clock, rolls, tool, args):
+    walk = MawlingHarness()
+    try:
+        await walk.prepare(location=SMITHY, companion=None, tools=[wrap_tool(move_player), wrap_tool(tool)])
+        pid = walk.players[0]
+        set_aethos_clock(13)
+        await db_mutations.set_npc_disposition(SMITH, pid, "neutral", "setup")
+        disposition_sql = "SELECT data FROM npc_dispositions WHERE npc_id=$1 AND player_id=$2"
+        before = await rows(pid), await walk.pool.fetchval(disposition_sql, SMITH, pid)
+        bus = walk.sd.event_bus = EventBus()
+        packets = published_payloads(walk.sd.room)
+        with rolls({20: 20}):
+            refusal = await walk.command(tool.__name__, args, error=True)
+        assert f"{SMITH} isn't here" in refusal
+        assert (await rows(pid), await walk.pool.fetchval(disposition_sql, SMITH, pid)) == before
+        assert published_payloads(walk.sd.room) == packets
+        assert not bus.drain()
+        assert walk.sd.fate_offer is None
+
+        await walk.command("move_player", {"destination_id": QUAY})
+        arrived = await db_queries.get_player(pid)
+        assert arrived is not None and arrived["location_id"] == QUAY
+        with rolls({20: 20}):
+            await walk.command(tool.__name__, args)
+        assert await db_relationship_queries.get_npc_disposition(SMITH, pid) == (
+            "trusted" if tool is check else "friendly"
+        )
+    finally:
+        await walk.close()
+
+
+@pytest.mark.parametrize("verb", ["repair_item", "query_info", "begin_activity", "learn"])
+async def test_services_require_co_location(moving_npcs, set_aethos_clock, verb):
+    walk = MawlingHarness()
+    home = YARD if verb == "learn" else SMITHY
+    try:
+        await walk.prepare(
+            location=home,
+            companion=None,
+            tools=[wrap_tool(tool) for tool in (move_player, repair_item, begin_activity, learn)],
+        )
+        pid = walk.players[0]
+        if verb == "learn":
+            await seed_warrior_owning_base(walk.pool, pid, BASE, location_id=home)
+            await seed_mentor_training_gates(walk.pool, pid, MENTOR)
+            await abilities.load_abilities()
+            await ability_variants.load_ability_variants()
+        else:
+            await _set_gold_and_crafting(walk.pool, pid, 100, "expert")
+            await _seed_inventory_item(walk.pool, pid, SWORD, 1)
+        args = {
+            "repair_item": {"item_id": SWORD, "npc_id": SMITH},
+            "query_info": {"kind": "workspaces", "target_id": SMITH},
+            "begin_activity": {
+                "activity": {"kind": "workspace", "workspace_type": "forge", "npc_id": SMITH, "days": 1}
+            },
+            "learn": {"kind": "variant", "id": VARIANT},
+        }[verb]
+        set_aethos_clock(13)
+        before = await rows(pid)
+        packets = published_payloads(walk.sd.room)
+        refusal = await walk.command(verb, args, error=True)
+        npc = MENTOR if verb == "learn" else SMITH
+        assert f"{npc} isn't here" in refusal
+        assert await rows(pid) == before
+        assert published_payloads(walk.sd.room) == packets
+        assert not await db_activity_queries.get_player_activities(pid)
+        assert not await db_training.get_player_training_activities(pid)
+        assert await mentor_variant_progress.get_learning_progress(pid, VARIANT, conn=walk.pool) is None
+        assert not await walk.pool.fetchval("SELECT count(*) FROM workspace_rentals WHERE player_id=$1", pid)
+
+        if verb in ("repair_item", "learn"):
+            await walk.command("move_player", {"destination_id": QUAY})
+            arrived = await db_queries.get_player(pid)
+            assert arrived is not None and arrived["location_id"] == QUAY
+        else:
+            next_day = aethos_clock.aethos_day(aethos_clock.now()) + 1
+            set_aethos_clock(aethos_clock.dial_instant(next_day, 10 * 60))
+        result = await walk.command(verb, args)
+        if verb == "repair_item":
+            player, inventory = await rows(pid)
+            assert player["gold"] < before[0]["gold"]
+            assert inventory[SWORD, False]["current_hits"] == 10
+        elif verb == "learn":
+            assert result["training_started"] == VARIANT
+            assert await db_training.get_player_active_training_activities(pid)
+        elif verb == "begin_activity":
+            assert (await rows(pid))[0]["gold"] < before[0]["gold"]
+            assert (
+                await walk.pool.fetchval("SELECT workspace_type FROM workspace_rentals WHERE player_id=$1", pid)
+                == "forge"
+            )
+        else:
+            assert result["rentable"]
+    finally:
+        await walk.close()
+
+
+async def test_trade_refuses_a_quote_in_a_new_session_after_departure(reset_db_pool, set_aethos_clock):
+    async with merchant_session(npc=EBB, location=EXCHANGE, held=0, gold=100) as day:
+        quoted = await day.purchase(SWORD, EBB, 1)
+        assert not quoted.is_error, quoted.output
+        quote = json.loads(quoted.output)
+        pid = day.player_id
+        await day.session.aclose()
+        set_aethos_clock(23)
+
+        evening = SaleSession(pid, pid, EXCHANGE)
+        try:
+            await evening.session.start(MerchantAgent())
+            before = await rows(pid), await merchant_row(EBB)
+            remote = await evening.purchase(SWORD, EBB, 1, quote["offer_id"])
+            assert remote.is_error and f"{EBB} isn't here to trade" in remote.output
+            assert (await rows(pid), await merchant_row(EBB)) == before
+            assert not evening.packets
+            await evening.restage(EBB_ROOM)
+            fresh = await evening.purchase(SWORD, EBB, 1)
+            assert not fresh.is_error, fresh.output
+            bought = await evening.purchase(SWORD, EBB, 1, json.loads(fresh.output)["offer_id"])
+            assert not bought.is_error and json.loads(bought.output)["status"] == "purchased", bought.output
+            player, inventory = await rows(pid)
+            assert player["gold"] < before[0][0]["gold"]
+            assert inventory[SWORD, False]["quantity"] == 1
+        finally:
+            await evening.session.aclose()

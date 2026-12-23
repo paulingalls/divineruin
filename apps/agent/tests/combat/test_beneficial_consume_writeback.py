@@ -371,6 +371,7 @@ async def test_discover_tool_no_condition_does_not_persist(mock_discovery_events
 def _social_consume_mocks(conditions: list) -> tuple[MagicMock, MagicMock, MagicMock]:
     queries = MagicMock()
     queries.get_player = AsyncMock(return_value={**SAMPLE_PLAYER, "conditions": conditions})
+    queries.get_npcs_at_location = AsyncMock(return_value=[{"id": "merchant_1"}])
     queries.get_npc_disposition = AsyncMock(return_value="neutral")
     mutations = MagicMock()
     mutations.set_npc_disposition = AsyncMock()

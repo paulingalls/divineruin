@@ -145,7 +145,7 @@ async def _apply_world_effects(
                 npc_name, default_disposition = session.companion.name, "neutral"
             else:
                 npc_id = disposition_npc_id(shorthand)
-                npc_name, default_disposition = await resolve_disposition_target(
+                npc_name, default_disposition, _ = await resolve_disposition_target(
                     npc_id, session.companion, content_mod=content
                 )
             reason = f"world_effect: {effect_str}"

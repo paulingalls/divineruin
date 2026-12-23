@@ -5,7 +5,7 @@ from acceptance.merchant_harness import (
     EBB,
     EXCHANGE,
     PIP,
-    SUPPLY_HOUSE,
+    SUPPLY_LANE,
     SWORD,
     fund_merchant,
     merchant_row,
@@ -70,8 +70,8 @@ async def test_confirmation_requires_the_current_offer(
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: 8)
     async with (
         merchant_scope(EBB),
-        merchant_session(npc=PIP, location=SUPPLY_HOUSE, held=2) as first,
-        merchant_session(npc=PIP, location=SUPPLY_HOUSE, held=2, own_merchant=False) as second,
+        merchant_session(npc=PIP, location=SUPPLY_LANE, held=2) as first,
+        merchant_session(npc=PIP, location=SUPPLY_LANE, held=2, own_merchant=False) as second,
     ):
         await fund_merchant(PIP, 13)
         # Pre-stock both actors so an item/actor change can still sell legally.
@@ -133,7 +133,7 @@ async def test_confirmation_requires_the_current_offer(
 
 @pytest.mark.parametrize("change", ["equipped", "tainted", "full_price"])
 async def test_confirmation_does_not_fall_through_to_a_sale(reset_db_pool: str, change: str) -> None:
-    async with merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1) as sale:
+    async with merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=1) as sale:
         await fund_merchant(PIP, 13)
         offer = json.loads((await sale.sell(SWORD, PIP, 1)).output)
         _, consignment = offer["options"]

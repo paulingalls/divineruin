@@ -5,9 +5,10 @@ from datetime import timedelta
 import pytest
 from acceptance.merchant_harness import (
     EBB,
+    EBB_ROOM,
     EXCHANGE,
     PIP,
-    SUPPLY_HOUSE,
+    SUPPLY_LANE,
     SWORD,
     fund_merchant,
     merchant_player_gold,
@@ -87,7 +88,7 @@ async def test_finite_purse_and_empty_refusal(reset_db_pool: str) -> None:
 async def test_pip_partial_offer(
     reset_db_pool: str, standing: str | None, ordinary: int, options: list[str], bought: int
 ) -> None:
-    async with merchant_session(location=SUPPLY_HOUSE, npc=PIP, disposition=standing, held=1) as sale:
+    async with merchant_session(location=SUPPLY_LANE, npc=PIP, disposition=standing, held=1) as sale:
         await fund_merchant(PIP, 13, buyback_history={SWORD: bought})
         before = await rows(sale.player_id), await merchant_row(PIP)
         receipt = await sale.sell(SWORD, PIP, 1)
@@ -135,7 +136,7 @@ async def test_pip_partial_offer(
         (EBB, "fixture_exchange", "chain_shirt", 3, 175),
         (EBB, "fixture_exchange", "shield_wooden", 3, 5),
         (EBB, "fixture_exchange", "sling_stones", 5, 3),
-        (PIP, SUPPLY_HOUSE, "lantern_hooded", 5, 3),
+        (PIP, SUPPLY_LANE, "lantern_hooded", 5, 3),
         (FEN, AID_STALL, "healing_salve", 5, 4),
         (FEN, AID_STALL, "healing_potion_minor", 2, 7),
         (FEN, AID_STALL, "healing_potion_standard", 1, 25),
@@ -221,7 +222,7 @@ async def test_two_sellers_share_one_dawn_refresh(reset_db_pool: str, monkeypatc
     day = aethos_day(now)
     async with (
         merchant_scope(EBB),
-        merchant_session(npc=EBB, location=EXCHANGE, own_merchant=False, held=3) as first,
+        merchant_session(npc=EBB, location=EBB_ROOM, own_merchant=False, held=3) as first,
         merchant_session(npc=EBB, location=EXCHANGE, own_merchant=False, held=1) as second,
     ):
         ledger = [
@@ -242,6 +243,7 @@ async def test_two_sellers_share_one_dawn_refresh(reset_db_pool: str, monkeypatc
         assert response["status"] == "refused" and await merchant_row(EBB) == before
         assert not first.packets
         now = dawn
+        await first.restage(EXCHANGE)
 
         async with asyncio.TaskGroup() as tasks:
             async with db.transaction() as blocker:

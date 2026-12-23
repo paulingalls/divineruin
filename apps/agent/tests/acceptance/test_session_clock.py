@@ -116,20 +116,23 @@ async def test_first_greeting_leaves_time_to_the_scene(livekit_server, reset_db_
         assert scene["location"]["description"] == location["description"]
 
 
-async def test_arrival_keeps_first_period_across_nightfall(reset_db_pool, monkeypatch):
+@pytest.mark.parametrize("destination", [DOCK, "accord_forge"])
+async def test_arrival_keeps_first_period_across_nightfall(reset_db_pool, monkeypatch, destination):
     walk = MawlingHarness()
     try:
         await walk.prepare(location=MARKET, tools=[wrap_tool(move_player)])
-        location = await db_content_queries.get_location(DOCK)
+        location = await db_content_queries.get_location(destination)
         assert location is not None
         dusk = dial_instant(17, minute=59)
         night = dial_instant(18)
         instants = iter((dusk,))
         monkeypatch.setattr(aethos_clock, "now", lambda: next(instants, night))
 
-        scene = await walk.command("move_player", {"destination_id": DOCK})
+        scene = await walk.command("move_player", {"destination_id": destination})
         assert scene["location"]["description"] == location["description"]
         assert scene["location"]["atmosphere"] == location["atmosphere"]
+        if destination == "accord_forge":
+            assert "mentor_keldaran_forgemaster" in {npc["id"] for npc in scene["npcs"]}
         assert walk.sd.room is not None
         (packet,) = (event for event in published_payloads(walk.sd.room) if event["type"] == E.LOCATION_CHANGED)
         assert (packet["time_of_day"], packet["atmosphere"], packet["ambient_sounds"]) == (

@@ -38,6 +38,7 @@ from disposition import build_disposition_changed_payload, resolve_disposition, 
 from game_events import publish_game_event
 from session_data import SessionData
 from skill_fate import SkillScope, StaleSkillOperation, prepare_skill_offer
+from tool_preconditions import require_npc_present
 from tool_support import _validate_id
 
 logger = logging.getLogger("divineruin.tools")
@@ -101,9 +102,11 @@ async def _check_social_impl(
     except ValueError as e:
         raise ToolError(str(e)) from e
 
-    npc_name, default_disposition = await resolve_disposition_target(
+    npc_name, default_disposition, scheduled_npc = await resolve_disposition_target(
         npc_id, session.companion, content_mod=content, combat_state=session.combat_state
     )
+    if scheduled_npc:
+        await require_npc_present(session.location_id, npc_id, queries=queries)
     base_dc = rules_engine.dc_for_tier(difficulty.lower())
     forecast = social_forecast()
     effect = (

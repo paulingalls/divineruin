@@ -70,7 +70,8 @@ async def activate_locked(context: RunContext[SessionData], actor: str, *, targe
             raise ToolError(f"Current location '{origin_id}' not found.")
         encounter_registry.require_departure(players, target_id)
         await _write_spend(conn, session, actor, GATEWAY)
-        period = aethos_clock.period(aethos_clock.now())
+        instant = aethos_clock.now()
+        period = aethos_clock.period(instant)
         apply = await movement_tools.write_arrival(
             session, target_id, destination, origin_id, party_ids, conn=conn, period=period
         )
@@ -88,7 +89,7 @@ async def activate_locked(context: RunContext[SessionData], actor: str, *, targe
     quest_updates = await quest_progress.advance_on_arrival(context, target_id)
     session.record_event(f"Opened Beyond the Horizon to {target_id}")
 
-    scene = await _build_scene_context(target_id, session, location=destination, period=period)
+    scene = await _build_scene_context(target_id, session, location=destination, instant=instant)
     return movement_tools.arrival_result(
         context,
         target_id,

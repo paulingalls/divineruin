@@ -7,7 +7,6 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from pack_files import pack_file
 
-import db_queries
 import db_quest_queries
 import db_relationship_queries
 
@@ -54,20 +53,6 @@ class TestStateQueries:
         for catalog in ("items.json", "materials_catalog.json"):
             rows = json.loads(pack_file(catalog).read_text())
             assert any(row["id"] == "crystal_flask" for row in rows)
-
-    @pytest.mark.asyncio
-    async def test_get_npcs_at_location_queries_schedule(self):
-        """get_npcs_at_location should query NPCs by schedule."""
-        npc_data = {"id": "torin", "name": "Torin", "schedule": {"evening": "tavern"}}
-        mock_pool = AsyncMock()
-        mock_pool.fetch = AsyncMock(return_value=[{"id": "torin", "data": json.dumps(npc_data)}])
-
-        with patch("db.get_pool", return_value=mock_pool):
-            result = await db_queries.get_npcs_at_location("tavern")
-
-        assert len(result) == 1
-        assert result[0]["id"] == "torin"
-        assert result[0]["name"] == "Torin"
 
     @pytest.mark.asyncio
     async def test_get_active_player_quests_joins_quest_data(self):
