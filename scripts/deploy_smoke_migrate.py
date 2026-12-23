@@ -8,7 +8,7 @@ import subprocess
 import time
 
 from content_release import build
-from deploy_smoke_agent import content_receipts, image_checks
+from deploy_smoke_agent import WORLD_RUNNING, content_receipts, image_checks, world_receipt
 from deploy_smoke_images import image_sources
 from deploy_smoke_server import fixture
 from game_pack import pack_file
@@ -16,7 +16,7 @@ from game_pack import pack_file
 PACK_MOUNT = "/review/game-pack"
 REVIEW_LOCATION = "Deployment smoke pack location"
 
-SERVICES = ("server", "agent", "worker")
+SERVICES = ("server", "agent", "worker", "world")
 
 
 def revise_unbound(row):
@@ -114,6 +114,11 @@ def run(h, override):
                     info["State"]["StartedAt"],
                 )
         return result
+
+    def runtime_image(image):
+        # BuildKit can refresh attestations on an otherwise identical rebuild.
+        info = h.inspect(image)
+        return info["RootFS"], info["Config"]
 
     def snapshot():
         state = json.loads(
@@ -273,7 +278,7 @@ await s.close();
         locations_path.write_text(valid_locations)
         job, _ = deploy(True)
         state = serving()
-        assert set(state) == set(SERVICES)
+        assert set(state) == set(SERVICES), (set(state), set(SERVICES))
         recorded = all_events()
         starts = [
             e
@@ -282,7 +287,7 @@ await s.close();
         ]
         assert {e["Actor"]["Attributes"]["com.docker.compose.service"] for e in starts} == set(SERVICES)
         assert all(e["timeNano"] > job["timeNano"] for e in starts), "serving started before migration completed"
-        print("successful migrate die precedes all three serving starts", flush=True)
+        print("successful migrate die precedes all serving starts", flush=True)
         h.ready(url)
         h.health(url)
         image_sources(h, state["server"][1])
@@ -290,11 +295,14 @@ await s.close();
         for service, marker in (
             ("agent", "failed to connect to livekit"),
             ("worker", "Polling pass complete"),
+            ("world", WORLD_RUNNING),
         ):
             for _ in range(240):
                 output = h.command(["docker", "logs", state[service][0]], capture=True, merged=True)
                 if marker in output:
                     assert "Preflight resources closed; preflight complete" in output
+                    if service == "world":
+                        world_receipt(output)
                     break
                 time.sleep(0.5)
             else:
@@ -303,6 +311,7 @@ await s.close();
         assert any(entry["row"]["data"]["name"] == REVIEW_LOCATION for entry in baseline["locations"])
         print(f"alternate pack persisted location: {REVIEW_LOCATION}", flush=True)
         agent_image = state["agent"][1]
+        assert state["world"][1] == agent_image
         agent_uid = h.command(
             ["docker", "run", "--rm", "--entrypoint", "id", agent_image, "-u"],
             capture=True,
@@ -312,6 +321,8 @@ await s.close();
         print(f"runtime images {state['server'][1]} and {agent_image}", flush=True)
         content_receipts(h, corpus, revised=True)
         migrate_image = h.inspect(h.project + "-migrate")["Id"]
+        migrate_runtime = runtime_image(migrate_image)
+        serving_images = {service: runtime_image(info[1]) for service, info in state.items()}
         version = h.command(["git", "-C", str(h.root), "describe", "--tags", "--always", "--dirty"], capture=True)
         for image in (migrate_image, state["server"][1], agent_image):
             versions = [value for value in h.inspect(image)["Config"]["Env"] if value.startswith("RELEASE_VERSION=")]
@@ -325,14 +336,14 @@ await s.close();
 
         _, output = deploy(True)
         assert "No new migrations to apply." in output
-        assert h.inspect(h.project + "-migrate")["Id"] == migrate_image
+        assert runtime_image(h.project + "-migrate") == migrate_runtime
         refreshed_rows = snapshot()
         assert refreshed_rows == baseline, {
             table: (baseline[table][:1], rows[:1]) for table, rows in refreshed_rows.items() if rows != baseline[table]
         }
         refreshed = serving()
         assert all(refreshed[service][0] != state[service][0] for service in SERVICES)
-        assert all(refreshed[service][1] == state[service][1] for service in SERVICES)
+        assert all(runtime_image(refreshed[service][1]) == serving_images[service] for service in SERVICES)
         state = refreshed
         h.ready(url)
         print(
@@ -347,12 +358,12 @@ await s.close();
             next(line for line in output.splitlines() if "missing_smoke_location" in line),
             flush=True,
         )
-        assert h.inspect(h.project + "-migrate")["Id"] == migrate_image
+        assert runtime_image(h.project + "-migrate") == migrate_runtime
         changed = {
-            service: h.inspect(h.project + "-" + ("agent" if service == "worker" else service))["Id"]
+            service: runtime_image(h.project + "-" + ("agent" if service in ("worker", "world") else service))
             for service in SERVICES
         }
-        assert all(changed[service] != state[service][1] for service in SERVICES)
+        assert all(changed[service] != serving_images[service] for service in SERVICES)
         assert serving() == state
         h.health(url)
         assert snapshot() == baseline
@@ -376,7 +387,7 @@ await s.close();
         h.ready(url)
         h.health(url)
         current = serving()
-        assert all(current[service][1] == changed[service] for service in SERVICES)
+        assert all(runtime_image(current[service][1]) == changed[service] for service in SERVICES)
         assert assert_content() == baseline
         account = fixture(h)
         status, auth, _ = h.http(url + "/api/auth/verify-code", {"email": account["email"], "code": "123456"})
@@ -395,11 +406,11 @@ await s.close();
         assert recipe_name() == recipe["name"]
         recipe["name"] = "Deployment smoke revised recipe"
         recipes_path.write_text(json.dumps(recipes))
-        unchanged_image = h.inspect(h.project + "-server")["Id"]
+        unchanged_image = runtime_image(h.project + "-server")
         deploy(True)
         h.ready(url)
         h.health(url)
-        assert h.inspect(h.project + "-server")["Id"] == unchanged_image
+        assert runtime_image(h.project + "-server") == unchanged_image
         assert recipe_name() == recipe["name"], "HTTP catalog retained pre-deployment recipe"
         print("content-only deployment refreshes the HTTP catalog", flush=True)
         accepted = serving()
@@ -424,7 +435,7 @@ await s.close();
         h.ready(url)
         artifact = json.loads(
             h.command(
-                ["docker", "run", "--rm", "--entrypoint", "cat", migrate_image, "/app/content-release.json"],
+                ["docker", "run", "--rm", "--entrypoint", "cat", h.project + "-migrate", "/app/content-release.json"],
                 capture=True,
             )
         )

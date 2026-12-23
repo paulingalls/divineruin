@@ -408,7 +408,7 @@ Worktree bootstrap design brief and measured implementation outcome.
 
 ---
 
-## world_data_simulation.md (1024 lines)
+## world_data_simulation.md (1052 lines)
 
 DB schemas, JSON entity formats, world sim rules, content style guide.
 
@@ -419,10 +419,10 @@ Additional topics: Authoring a Location: required fields, terrain/region_type ru
 | Purpose | 3-10 | Content authoring format, world simulation rules, and data model; sparse data, DM narrates |
 | Content Authoring Format | 11-535 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
 | Content Style Guide | 536-695 | Write for the ear, description limits, NPC content, Hollow wrongness |
-| World Simulation Rules | 696-885 | 48-real-hour Aethos calendar, 4 simulation layers (per-minute through event-driven) |
-| Data Model | 886-983 | PostgreSQL + Redis: 10 content tables, 12 state tables, 7 Redis patterns |
-| MVP Content Scope | 984-1012 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
-| Cross-References | 1013-1024 | Where these schemas and rules connect to the other design docs |
+| World Simulation Rules | 696-913 | 48-real-hour Aethos calendar, 4 simulation layers (per-minute through event-driven) |
+| Data Model | 914-1011 | PostgreSQL + Redis: 10 content tables, 12 state tables, 7 Redis patterns |
+| MVP Content Scope | 1012-1040 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
+| Cross-References | 1041-1052 | Where these schemas and rules connect to the other design docs |
 
 ---
 
@@ -749,20 +749,20 @@ NPC schemas, role archetypes, mentors, settlements, companions.
 
 ---
 
-## game_mechanics/veil_ward_scope_model.md (216 lines)
+## game_mechanics/veil_ward_scope_model.md (213 lines)
 
 The Veil Ward's scope, duration, and multiplayer model (M24). Read before touching ward code.
 
 | Section | Lines | What's There |
 |---|---|---|
 | 1. A ward is owned by a scope, never by a caster | 16-35 | Scope-owned ward; effects apply per-caster-in-scope; Resonance/Echo stay per-caster |
-| 2. Two scope kinds, two homes | 36-74 | `encounter` on CombatState JSONB vs `location` in the `veil_wards` table; why not one table; why no world clock is needed |
-| 3. Ward resolution: any covering scope | 75-104 | The OR rule; coexistence and single-scope-expiry HUD semantics |
-| 4. Sources and durations | 105-146 | Five-source table; Paladin combat-only; the Artificer's small (1h) and large (permanent) anchors |
-| 5. Dismissal | 147-154 | Any in-scope member; permanent wards are not dismissible |
-| 6. Wire contract | 155-174 | `VEIL_WARD_CHANGED` carries resolved state, no raiser id; the deliberate asymmetry with `RESONANCE_CHANGED` |
-| 7. Phase boundaries | 175-199 | Phase-10 Druid terrain gate; Phase-11 world-sim wards; the `sacred_site` hook |
-| 8. Migration off the per-player boolean | 200-216 | Migration 057; first `players.data` key removal; no dual-state window |
+| 2. Two scope kinds, two homes | 36-71 | `encounter` on CombatState JSONB vs `location` in the `veil_wards` table; why not one table; why no world clock is needed |
+| 3. Ward resolution: any covering scope | 72-101 | The OR rule; coexistence and single-scope-expiry HUD semantics |
+| 4. Sources and durations | 102-143 | Five-source table; Paladin combat-only; the Artificer's small (1h) and large (permanent) anchors |
+| 5. Dismissal | 144-151 | Any in-scope member; permanent wards are not dismissible |
+| 6. Wire contract | 152-171 | `VEIL_WARD_CHANGED` carries resolved state, no raiser id; the deliberate asymmetry with `RESONANCE_CHANGED` |
+| 7. Phase boundaries | 172-196 | Phase-10 Druid terrain gate; Phase-11 world-sim wards; the `sacred_site` hook |
+| 8. Migration off the per-player boolean | 197-213 | Migration 057; first `players.data` key removal; no dual-state window |
 
 ---
 
@@ -835,22 +835,23 @@ Additional topics: When to use: The "reverted N times" worker warning + why the 
 
 ---
 
-## ops/production-deployment-architecture.md (133 lines)
+## ops/production-deployment-architecture.md (151 lines)
 
-Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, all-managed** — managed Postgres + Valkey, LiveKit Cloud, DO Spaces for assets; agent + server as containers. Local infra maps to this target on unique dev ports (Postgres 55432, Valkey 56379). Resolves the AWS/GCP-vs-DO and LiveKit Cloud-vs-self-hosted contradictions.
+Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, all-managed** — managed Postgres + Valkey, LiveKit Cloud, DO Spaces for assets; server, voice agent, activity worker and world scheduler as containers. Local infra maps to this target on unique dev ports (Postgres 55432, Valkey 56379). Resolves the AWS/GCP-vs-DO and LiveKit Cloud-vs-self-hosted contradictions.
 
 | Section | Lines | What's There |
 |---|---|---|
 | Summary | 5-10 | DigitalOcean all-managed; cost-conscious/low-ops principle |
-| Target architecture | 11-32 | Topology diagram + per-component prod hosting table |
-| Local → production mapping | 33-47 | Containerized stand-ins; unique dev ports; env-only difference |
-| Environment & secrets | 48-55 | Canonical required env set; platform secrets in prod |
-| Deploy checklist | 56-64 |  |
-| Migrations & seed on deploy | 65-94 | migrate.ts + seed_content.py as deploy steps |
-| Asset storage | 95-98 | Defers to the object-storage migration spec (DO Spaces) |
-| Contradictions this doc resolves | 99-106 | Provider, LiveKit hosting, cost-model follow-up |
-| Finding process errors | 107-128 |  |
-| Open follow-ups | 129-133 | cost_model recompute, asset migration, Dockerfiles |
+| Target architecture | 11-34 | Topology diagram + per-component prod hosting table |
+| Local → production mapping | 35-49 | Containerized stand-ins; unique dev ports; env-only difference |
+| Environment & secrets | 50-57 | Canonical required env set; platform secrets in prod |
+| Deploy checklist | 58-66 |  |
+| Migrations & seed on deploy | 67-96 | migrate.ts + seed_content.py as deploy steps |
+| Stop writers for one-way releases | 97-111 | Writer shutdown before migration, reseed and restore |
+| Asset storage | 112-115 | Defers to the object-storage migration spec (DO Spaces) |
+| Contradictions this doc resolves | 116-123 | Provider, LiveKit hosting, cost-model follow-up |
+| Finding process errors | 124-146 |  |
+| Open follow-ups | 147-151 | cost_model recompute, asset migration, Dockerfiles |
 
 ---
 
@@ -866,6 +867,20 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 | Native plugin release review | 201-221 |  |
 | Credential-free generation evidence | 222-241 |  |
 | Expo SDK 58 update (2026-11-26) | 242-258 |  |
+
+---
+
+## ops/world-tick.md (102 lines)
+
+Operate the world scheduler using Compose logs, Postgres watermarks and targeted repair SQL.
+
+| Section | Lines | What's There |
+|---|---|---|
+| Read startup and tick logs | 7-29 | Preflight, lock and job receipts |
+| Inspect job watermarks | 30-44 | Watermark age and future instants |
+| Recover a lagging or failing job | 45-56 | Restart and verify catch-up |
+| Correct a future watermark | 57-95 | Clock correction, targeted reset and gathering timestamp cleanup |
+| Identify a second instance | 96-102 | Lock holder and standby |
 
 ---
 
@@ -989,7 +1004,7 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 
 ---
 
-## milestones/REMAINING.md (205 lines)
+## milestones/REMAINING.md (203 lines)
 
 ---
 

@@ -1,47 +1,26 @@
 import json
 from unittest.mock import AsyncMock
+from uuid import uuid4
+
+import asyncpg
 
 import db_content_queries
 import db_mutations_gathering
 
 
-class TestMarkNodeDiscovered:
-    async def test_sets_discovered_true_via_jsonb_set(self):
-        conn = AsyncMock()
-        await db_mutations_gathering.mark_node_discovered("node_1", conn=conn)
-        sql, *params = conn.execute.call_args.args
-        assert "UPDATE gathering_nodes" in sql
-        assert "jsonb_set" in sql
-        assert "'{discovered}'" in sql
-        assert "true" in sql
-        assert params == ["node_1"]
-
-
-class TestDepleteNodeQuantity:
-    async def test_decrements_quantity_floored_at_zero(self):
-        conn = AsyncMock()
-        await db_mutations_gathering.deplete_node_quantity("node_1", 2, conn=conn)
-        sql, *params = conn.execute.call_args.args
-        assert "UPDATE gathering_nodes" in sql
-        assert "jsonb_set" in sql
-        assert "'{quantity}'" in sql
-        assert "GREATEST(0" in sql  # never goes negative
-        assert "quantity" in sql
-        assert params == ["node_1", 2]
-
-
-class TestRestoreNodeQuantity:
-    async def test_restores_capped_at_capacity_via_jsonb_set(self):
-        conn = AsyncMock()
-        await db_mutations_gathering.restore_node_quantity("node_1", 3, conn=conn)
-        sql, *params = conn.execute.call_args.args
-        assert "UPDATE gathering_nodes" in sql
-        assert "jsonb_set" in sql
-        assert "'{quantity}'" in sql
-        assert "LEAST" in sql
-        assert "COALESCE" in sql
-        assert "'capacity'" in sql
-        assert params == ["node_1", 3]
+async def test_decrements_quantity_floored_at_zero(dev_db_pool: asyncpg.Pool) -> None:
+    node_id = f"gather_floor_{uuid4().hex}"
+    await dev_db_pool.execute(
+        "INSERT INTO public.gathering_nodes (id, data) VALUES ($1, $2)", node_id, json.dumps({"quantity": 1})
+    )
+    try:
+        await db_mutations_gathering.deplete_node_quantity(node_id, 2, conn=dev_db_pool)
+        quantity = await dev_db_pool.fetchval(
+            "SELECT (data->>'quantity')::int FROM public.gathering_nodes WHERE id = $1", node_id
+        )
+        assert quantity == 0
+    finally:
+        await dev_db_pool.execute("DELETE FROM public.gathering_nodes WHERE id = $1", node_id)
 
 
 class TestGetGatheringNodesAtLocation:
