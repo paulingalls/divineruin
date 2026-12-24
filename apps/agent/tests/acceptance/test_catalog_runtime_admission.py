@@ -92,9 +92,9 @@ from world_schema import ContentSchemaError
         (
             "prompt_world",
             "prompt_world",
-            [{"name": "Name", "say": "name", "hint": True}, {"name": "Name", "say": "naym", "hint": False}],
+            [{"name": "Name", "say": "name", "hint": True}, {"name": " NAME", "say": "naym", "hint": False}],
             "/names",
-            "/names/1/name: duplicate name 'Name'",
+            "/names/1/name: duplicate name ' NAME'",
         ),
         (
             "prompt_world",
