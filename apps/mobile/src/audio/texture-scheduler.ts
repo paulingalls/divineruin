@@ -1,13 +1,14 @@
 import { createAudioPlayer } from "expo-audio";
-import { lookupSoundscape } from "./soundscape-registry";
+import { lookupSoundscape, type TextureConfig } from "./soundscape-registry";
 import { getEffectiveVolume } from "./volume";
-import type { TextureConfig } from "./soundscape-registry";
 
 const SAFETY_TIMEOUT_MS = 30_000;
 
-let activeTimers: ReturnType<typeof setTimeout>[] = [];
+const activeTimers = new Set<ReturnType<typeof setTimeout>>();
+const liveTextures = new Set<() => void>();
 let paused = false;
-let pausedConfigs: TextureConfig[] = [];
+let gap = false;
+let waiting: TextureConfig[] = [];
 
 function randomDelay(config: TextureConfig): number {
   const min = config.minInterval * 1000;
@@ -15,65 +16,70 @@ function randomDelay(config: TextureConfig): number {
   return min + Math.random() * (max - min);
 }
 
+function playTexture(config: TextureConfig): void {
+  const player = createAudioPlayer(config.asset);
+  player.volume = getEffectiveVolume("effects") * config.volumeScale;
+
+  const cleanup = () => {
+    liveTextures.delete(cleanup);
+    clearTimeout(safetyTimer);
+    subscription.remove();
+    player.remove();
+  };
+  const subscription = player.addListener("playbackStatusUpdate", (status) => {
+    if (status.didJustFinish) cleanup();
+  });
+  const safetyTimer = setTimeout(cleanup, SAFETY_TIMEOUT_MS);
+  liveTextures.add(cleanup);
+
+  try {
+    player.play();
+  } catch {
+    cleanup();
+  }
+}
+
 function scheduleTexture(config: TextureConfig): void {
   const timer = setTimeout(() => {
-    const idx = activeTimers.indexOf(timer);
-    if (idx !== -1) activeTimers.splice(idx, 1);
-
-    if (paused) {
-      pausedConfigs.push(config);
+    activeTimers.delete(timer);
+    if (paused || gap) {
+      waiting.push(config);
       return;
     }
 
-    const player = createAudioPlayer(config.asset);
-    player.volume = getEffectiveVolume("effects") * config.volumeScale;
-
-    const safetyTimer = setTimeout(() => {
-      subscription.remove();
-      player.remove();
-    }, SAFETY_TIMEOUT_MS);
-
-    const subscription = player.addListener("playbackStatusUpdate", (status) => {
-      if (status.didJustFinish) {
-        clearTimeout(safetyTimer);
-        subscription.remove();
-        player.remove();
-      }
-    });
-
-    try {
-      player.play();
-    } catch {
-      clearTimeout(safetyTimer);
-      subscription.remove();
-      player.remove();
-    }
-
-    // Schedule next occurrence
+    playTexture(config);
     scheduleTexture(config);
   }, randomDelay(config));
-
-  activeTimers.push(timer);
+  activeTimers.add(timer);
 }
 
 export function startTextures(tag: string): void {
   stopTextures();
-  paused = false;
   const entry = lookupSoundscape(tag);
   if (!entry) return;
-
-  for (const texture of entry.textures) {
-    scheduleTexture(texture);
-  }
+  for (const texture of entry.textures) scheduleTexture(texture);
 }
 
 export function stopTextures(): void {
-  for (const timer of activeTimers) {
-    clearTimeout(timer);
+  for (const timer of activeTimers) clearTimeout(timer);
+  activeTimers.clear();
+  waiting = [];
+  for (const cleanup of liveTextures) cleanup();
+}
+
+function scheduleWaiting(): void {
+  if (paused || gap) return;
+  for (const config of waiting) scheduleTexture(config);
+  waiting = [];
+}
+
+export function setTextureGap(silent: boolean): void {
+  gap = silent;
+  if (silent) {
+    for (const cleanup of liveTextures) cleanup();
+  } else {
+    scheduleWaiting();
   }
-  activeTimers = [];
-  pausedConfigs = [];
-  paused = false;
 }
 
 export function pauseTextures(): void {
@@ -82,14 +88,10 @@ export function pauseTextures(): void {
 
 export function resumeTextures(): void {
   paused = false;
-  const configs = pausedConfigs;
-  pausedConfigs = [];
-  for (const config of configs) {
-    scheduleTexture(config);
-  }
+  scheduleWaiting();
 }
 
 /** For testing — returns the number of active timers. */
 export function _activeTimerCount(): number {
-  return activeTimers.length;
+  return activeTimers.size;
 }

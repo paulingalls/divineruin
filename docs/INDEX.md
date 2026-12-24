@@ -125,7 +125,7 @@ core verb vocabulary, locations as dynamically-assembled stages.
 
 ---
 
-## audio_design.md (718 lines)
+## audio_design.md (738 lines)
 
 Soundscapes, SFX, music, voice design.
 
@@ -137,16 +137,16 @@ Additional topics: UI Sounds: Physical-feeling (wood, leather, parchment), dice 
 | Audio Philosophy | 18-47 | "Sound Is Sight", four channels, ducking rules |
 | The Audio Stack — What the Player Hears | 48-77 | Seven-layer priority hierarchy and mixing rules |
 | Environmental Soundscapes | 78-178 | Layered ambient (foundation + detail + motion + seasonal), corruption audio |
-| The Sound of the Hollow | 179-229 | Hollow breaks rules: reversed sounds, impossible frequencies |
-| Voice Design | 230-326 | DM narrator, companion voices (Kael, Sable), god voices, NPC pools |
-| Combat Audio | 327-378 | Spatial positioning, intensity layers, boss fights, critical hits |
-| Music Design | 379-432 | Adaptive stems (8 types), crossfade rules, layering |
-| UI and Feedback Audio | 433-470 | Non-diegetic UI sound principles and categories |
-| Spatial Audio Design | 471-496 | MVP stereo positioning and post-MVP binaural 3D audio |
-| Async Audio Design | 497-527 | The Catch-Up layer uses pre-rendered audio, not live voice. This audio has distinct design requirements from the real-time sync experience. |
-| Audio Asset Inventory — MVP Requirements | 528-669 | Complete asset list with IDs and generation prompts |
-| Audio Technical Requirements | 670-703 | Format, spatialization, mixing, and playback requirements. |
-| Open Audio Design Questions | 704-718 | Middleware, binaural library, generation consistency, accessibility and other open questions |
+| The Sound of the Hollow | 179-249 | Hollow breaks rules: reversed sounds, impossible frequencies |
+| Voice Design | 250-346 | DM narrator, companion voices (Kael, Sable), god voices, NPC pools |
+| Combat Audio | 347-398 | Spatial positioning, intensity layers, boss fights, critical hits |
+| Music Design | 399-452 | Adaptive stems (8 types), crossfade rules, layering |
+| UI and Feedback Audio | 453-490 | Non-diegetic UI sound principles and categories |
+| Spatial Audio Design | 491-516 | MVP stereo positioning and post-MVP binaural 3D audio |
+| Async Audio Design | 517-547 | The Catch-Up layer uses pre-rendered audio, not live voice. This audio has distinct design requirements from the real-time sync experience. |
+| Audio Asset Inventory — MVP Requirements | 548-689 | Complete asset list with IDs and generation prompts |
+| Audio Technical Requirements | 690-723 | Format, spatialization, mixing, and playback requirements. |
+| Open Audio Design Questions | 724-738 | Middleware, binaural library, generation consistency, accessibility and other open questions |
 
 ---
 

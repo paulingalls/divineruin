@@ -1,6 +1,7 @@
 import { packAcceptanceFile, packFile } from "../../../../packages/shared/fixtures/pack-file";
 import { expect, test } from "bun:test";
 import { resolveLocationArt } from "@/constants/location-art-registry";
+import type { MixingSettings } from "./mixing";
 import { knownMusicStates, lookupMusic } from "./music-registry";
 import { knownSoundNames, lookupSound } from "./sound-registry";
 import {
@@ -18,6 +19,7 @@ type BundledRow = {
   kind: "sfx" | "texture" | "soundscape" | "music";
   loop: boolean;
   duration_ms: number;
+  mixing?: MixingSettings;
   textures: {
     texture_id: string;
     min_interval: number;
@@ -61,6 +63,7 @@ test("bundled media rows resolve to their files and playback settings", () => {
     if (row.kind === "texture") expect(lookupTexture(row.id)).toEqual(sourceById.get(row.id)!);
     if (row.kind === "music") {
       expect(lookupMusic(row.id)).toEqual({
+        ...(row.mixing ? { mixing: row.mixing } : {}),
         asset: sourceById.get(row.id)!,
         loop: row.loop,
         durationMs: row.duration_ms,
@@ -68,6 +71,7 @@ test("bundled media rows resolve to their files and playback settings", () => {
     }
     if (row.kind === "soundscape") {
       expect(lookupSoundscape(row.id)).toEqual({
+        ...(row.mixing ? { mixing: row.mixing } : {}),
         asset: sourceById.get(row.id)!,
         textures: row.textures.map((texture) => ({
           asset: sourceById.get(texture.texture_id)!,

@@ -358,6 +358,9 @@
         "imports-of": "apps/mobile/src/__tests__/invite-link.test.ts"
       },
       {
+        "imports-of": "apps/mobile/src/__tests__/hollow-mixing.test.ts"
+      },
+      {
         "imports-of": "apps/mobile/src/__tests__/music-player.test.ts"
       },
       {

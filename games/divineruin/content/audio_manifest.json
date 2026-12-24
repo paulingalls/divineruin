@@ -604,6 +604,10 @@
   },
   {
     "id": "hollow_dissolution",
+    "mixing": {
+      "duck": 0.5,
+      "drift": { "depth": 0.04, "period_ms": 20000 }
+    },
     "kind": "music",
     "asset": "apps/mobile/assets/sounds/music/hollow_dissolution.mp3",
     "loop": false,
@@ -623,6 +627,12 @@
   },
   {
     "id": "hollow_wrongness",
+    "mixing": {
+      "level": 0.6,
+      "duck": 1,
+      "dropout": { "interval_ms": 12000, "length_ms": 750 },
+      "drift": { "depth": 0.02, "period_ms": 16000 }
+    },
     "kind": "soundscape",
     "asset": "apps/mobile/assets/sounds/soundscapes/hollow_wrongness.mp3",
     "textures": [

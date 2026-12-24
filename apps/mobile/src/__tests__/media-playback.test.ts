@@ -12,7 +12,7 @@ if (process.env[CHILD]) {
   const { mockPlayers } = await import("./audio-player.mock");
   const texture = "apps/mobile/assets/sounds/textures/water_drip.mp3";
   const bed = "apps/mobile/assets/sounds/soundscapes/scratch_bed.mp3";
-  test("a generated scratch row starts a loop and plays its texture at the authored gain", async () => {
+  test("a generated scratch row starts a loop and applies authored ducking, texture gain and silence", async () => {
     const scratch = await mkdtemp(join(await realpath(tmpdir()), "media-playback-"));
     try {
       const pack = join(scratch, "content");
@@ -43,6 +43,11 @@ if (process.env[CHILD]) {
             ...originalBed,
             id: "scratch_bed",
             asset: bed,
+            mixing: {
+              level: 0.32,
+              duck: 0.5,
+              dropout: { interval_ms: 4000, length_ms: 500 },
+            },
             textures: [
               {
                 texture_id: "water_drip",
@@ -69,11 +74,12 @@ if (process.env[CHILD]) {
         },
       });
 
-      const { transitionToSoundscape, _resetForTesting } =
+      const { transitionToSoundscape, setDucking, _resetForTesting } =
         await import("@/audio/soundscape-player");
       const { getEffectiveVolume } = await import("@/audio/volume");
       jest.useFakeTimers();
       try {
+        setDucking(true);
         transitionToSoundscape("scratch_bed");
         expect(mockPlayers).toHaveLength(1);
         expect(mockPlayers[0]).toMatchObject({
@@ -91,6 +97,23 @@ if (process.env[CHILD]) {
           playCalls: 1,
         });
         expect(mockPlayers[1].volume).toBeCloseTo(getEffectiveVolume("effects") * 0.37);
+        jest.advanceTimersByTime(2500);
+        const loop = mockPlayers[0];
+        expect(loop.volume).toBeCloseTo(getEffectiveVolume("ambience") * 0.16, 5);
+        setDucking(false);
+        jest.advanceTimersByTime(300);
+        expect(loop.volume).toBeCloseTo(getEffectiveVolume("ambience") * 0.32, 5);
+
+        jest.advanceTimersByTime(1100);
+        expect(loop.volume).toBe(0);
+        expect(mockPlayers.slice(1).every((player) => player.removed)).toBe(true);
+        const count = mockPlayers.length;
+        jest.advanceTimersByTime(499);
+        expect(mockPlayers).toHaveLength(count);
+        expect(loop.volume).toBe(0);
+        jest.advanceTimersByTime(201);
+        expect(mockPlayers).toHaveLength(count + 2);
+        expect(loop.volume).toBeCloseTo(getEffectiveVolume("ambience") * 0.32, 5);
       } finally {
         _resetForTesting();
         jest.useRealTimers();

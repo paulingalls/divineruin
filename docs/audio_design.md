@@ -196,6 +196,26 @@ The Hollow is Divine Ruin's signature audio design challenge and its most import
 
 **Stage 4 — Violation.** The mixing rules break. Sounds at wrong priority levels. Ambient textures that override voice briefly. Music that distorts. A sound that seems to come from inside the player's head rather than the game world. The companion says "Did you hear that?" — and the player isn't sure if the companion is scripted to say that or if the companion *actually heard something.*
 
+The bundled `audio_manifest.json` can give any soundscape or music row a `mixing`
+block. `level` scales its bus gain, above 0 through 1. `duck` scales that level
+during speech, from 0 through 1. Omitted values use full level and the bus's
+usual speech duck. The checker caps explicit `level × duck` at 0.60 per track at
+full sliders. This cap measures digital gain per track. Dialogue intelligibility
+also depends on the assets and the combined mix.
+
+`dropout` takes integer `interval_ms` (1,000–120,000) and `length_ms` (1–3,000,
+shorter than the interval). Gaps repeat from playback start and recover the
+current gain. A soundscape gap also cuts live textures and suspends new ones.
+A music gap silences its own track. `drift` applies a sine wave around rate 1
+with fractional `depth` above 0 through 0.05 and integer `period_ms`
+(4,000–120,000). Drift varies pitch and resets the rate on departure.
+
+The Hollow bed `hollow_wrongness` stays at level 0.60 under speech, drops out for
+750 ms every 12 seconds, and detunes by up to 2% over 16 seconds. The
+`hollow_dissolution` cue uses a 0.50 speech multiplier and detunes by up to 4%
+over 20 seconds. Pack edits reach playback when the media registry is regenerated
+and the app is rebuilt.
+
 **Stage 5 — Presence.** The Hollow has a voice. Not words — a presence in the audio field that feels aware. A sustained sound that responds to the player's actions (volume shifts when they speak, pitch changes when they move). The subsonic pressure becomes rhythmic, like breathing. The player feels watched through their ears.
 
 **4. The Hollow is personal.** In the full MMO, different players in the same corrupted area might hear different Hollow manifestations based on their divine patronage, psychological profile (play history), and corruption exposure. One player hears their dead companion's voice. Another hears a lullaby from their starting culture. The Hollow uses the player's own audio history against them. (MVP: standardized Hollow audio. Post-MVP: personalized manifestations.)
