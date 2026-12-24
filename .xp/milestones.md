@@ -294,6 +294,7 @@ Candidates: people saying the names in a real room, and the live recognizer stre
 
 ## A change reruns only the tests that can see it
 
-Goal: Limit the mean number of acceptance and Playwright tasks a tracked file keys to 20.
+Goal: a sprint or free patch reruns the acceptance tests that can see its change, not nearly all of them (human 2026-12-24). Proxy: a tracked file keys at most 20 acceptance and Playwright tasks on average.
 Measure: python3 -c 'import math,re,subprocess; s=subprocess.check_output(["python3","scripts/proof_key_breadth.py"],text=True); n,m,f=re.fullmatch(r"distance=(\d+) mean=([\d.]+) files=(\d+)",s.splitlines()[0]).groups(); print(f"distance={max(0,math.ceil(float(m))-20)} mean={m} files_above_20={n} files={f}")'
-Baseline at `919428fe94870c6ccce3d25434bf694ac9a6974a` was distance 51, mean 70.4, and 887 of 3,519 files above 20 tasks. The above-target file count is informational. Registry and registration inputs reach nearly every acceptance task.
+Baseline at `919428fe94870c6ccce3d25434bf694ac9a6974a` was distance 51, mean 70.4, and 887 of 3,519 files above 20 tasks. The above-target file count is informational. Registry and registration inputs reach nearly every acceptance task. The proxy read mean 12.2, distance 0, when the first patch landed on 2026-12-24. The goal stays open: in a replay of landed merges on 60 sampled tasks, free patches on agent code fell to 7-38%, but 12 of 19 sprint merges still rerun 90% or more.
+Candidates: narrow the registration inputs (scripts/proof_registration_inputs.py keys each registry, its registration files and four schemas on about 443 tasks), then the package manifests and the stack script. Score sprint merges directly once the proxy stops moving.
