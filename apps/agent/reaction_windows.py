@@ -15,7 +15,7 @@ from __future__ import annotations
 from encounter_actions import action_kind as classify_action
 
 # The one property with a reaction consumer today. Named rather than inlined because the census
-# test pins its two content carriers (Seizing Grab on mawling_1/mawling_2) — a content edit that
+# test pins its two content carriers (Seizing Grab on gnasher_1/gnasher_2) — a content edit that
 # drops them strands rogue_slippery and spy_slippery, and the census is what says so.
 GRAPPLE_PROPERTY = "grapple"
 

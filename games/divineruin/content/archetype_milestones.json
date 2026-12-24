@@ -476,20 +476,20 @@
   },
 
   {
-    "id": "beastcaller_identity",
-    "archetype_id": "beastcaller",
+    "id": "beastmaster_identity",
+    "archetype_id": "beastmaster",
     "tier": "identity",
     "level": 5,
     "kind": "specialization_fork",
     "patron_deferred": false,
     "specialization_options": [
       {
-        "id": "beastcaller_pack_leader",
+        "id": "beastmaster_pack_leader",
         "name": "Pack Leader",
         "description": "Multiple beasts, summoning, and swarm tactics."
       },
       {
-        "id": "beastcaller_alpha",
+        "id": "beastmaster_alpha",
         "name": "Alpha",
         "description": "One supreme companion that evolves toward sapience."
       }
@@ -498,8 +498,8 @@
     "narration_cue": "The bond deepens two ways — toward the many of the pack, or the one of the alpha."
   },
   {
-    "id": "beastcaller_power",
-    "archetype_id": "beastcaller",
+    "id": "beastmaster_power",
+    "archetype_id": "beastmaster",
     "tier": "power",
     "level": 10,
     "kind": "auto_grant",
@@ -513,8 +513,8 @@
     "narration_cue": "Your thoughts and your companion's run as one stream."
   },
   {
-    "id": "beastcaller_mastery",
-    "archetype_id": "beastcaller",
+    "id": "beastmaster_mastery",
+    "archetype_id": "beastmaster",
     "tier": "mastery",
     "level": 15,
     "kind": "auto_grant",
@@ -528,8 +528,8 @@
     "narration_cue": "Every strike your companion lands echoes back to you as strength."
   },
   {
-    "id": "beastcaller_legend",
-    "archetype_id": "beastcaller",
+    "id": "beastmaster_legend",
+    "archetype_id": "beastmaster",
     "tier": "legend",
     "level": 20,
     "kind": "auto_grant",

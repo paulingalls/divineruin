@@ -10,7 +10,7 @@ from types import ModuleType
 import pytest
 from acceptance._wild_shape_hp_helpers import declare_hit
 from acceptance._wild_shape_hp_helpers import fight as fight
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_wild_shape import mock_combat_agent_factory as mock_combat_agent_factory
 
 import ability_registry
@@ -18,7 +18,7 @@ from ability_registry_catalog import load_ability_modules
 
 
 async def test_attack_refuses_two_active_damage_pools(
-    fight: MawlingHarness,
+    fight: GnasherHarness,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     rolls: Callable[[dict[int, int]], AbstractContextManager[None]],

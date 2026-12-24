@@ -7,7 +7,7 @@ from uuid import uuid4
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.attribute_increase_walk import IncreaseWalk
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import adjacent_foe, declare, weapon_attack
 from pack_files import pack_file
 
@@ -66,8 +66,8 @@ async def call(walk, name, *, actor=None, **arguments):
 
 
 async def enter_fight(walk):
-    await call(walk, "enter_mode", mode="combat", encounter_id="ruins_mawling_pair")
-    fight = MawlingHarness()
+    await call(walk, "enter_mode", mode="combat", encounter_id="ruins_gnasher_pair")
+    fight = GnasherHarness()
     fight.pool, fight.sd, fight.model, fight.session = walk.pool, walk.sd, walk.model, walk.session
     fight.players = [walk.player]
     return fight

@@ -12,7 +12,7 @@
 
 Player-to-player trade should feel like an extension of the world's economy, not a parallel system bolted onto it. Players trading with each other should obey the same rules as players trading with merchants — faction territory matters, regional supply and demand matters, voice-first communication matters. The world doesn't care whether the other party is a merchant or another adventurer.
 
-The goal is not just *enabling* trade, but *making trade narratively rich*. A trade between two players in a Thornwatch outpost should feel different from a trade in a Drathian marketplace which should feel different from a back-alley exchange in the Diaspora quarter. The setting matters. The witnesses matter. The faction reputation matters.
+The goal is not just *enabling* trade, but *making trade narratively rich*. A trade between two players in a Thornwatch outpost should feel different from a trade in a Dravik marketplace which should feel different from a back-alley exchange in the Diaspora quarter. The setting matters. The witnesses matter. The faction reputation matters.
 
 Critically, P2P trade must not become a parallel economy that bypasses the design controls in single-player. If players can trade freely without sinks, they can circumvent the carefully balanced faucet/sink economy. The design must include trade-specific sinks (fees, taxes, transport costs) that maintain economic balance at scale.
 

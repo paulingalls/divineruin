@@ -14,7 +14,7 @@ Five encounter roles exist. Every creature in every encounter is assigned exactl
 
 ### Minion
 
-**Design intent:** Expendable creatures that create threat through numbers, not individual power. Minions exist so the DM can throw cinematic swarms at the player without each creature requiring full tactical resolution or flooding the economy with loot. A fight against eight Shadelings pouring through a Veil breach should feel overwhelming and desperate — but the player shouldn't walk away with eight creatures' worth of materials.
+**Design intent:** Expendable creatures that create threat through numbers, not individual power. Minions exist so the DM can throw cinematic swarms at the player without each creature requiring full tactical resolution or flooding the economy with loot. A fight against eight Shades pouring through a Veil breach should feel overwhelming and desperate — but the player shouldn't walk away with eight creatures' worth of materials.
 
 **Narrative identity:** The weakest of their kind. Green recruits, juveniles, stragglers, the desperate and underfed. The DM conveys this through description, never by using the word "minion."
 
@@ -26,7 +26,7 @@ Five encounter roles exist. Every creature in every encounter is assigned exactl
 
 **Design intent:** The baseline. When a creature appears in the bestiary with a stat block, that stat block *is* the Standard role. Standard requires no modification — it is the identity function. Every other role is defined as a deviation from Standard.
 
-**Narrative identity:** A typical specimen of its kind. A wolf. A bandit. A Mawling. Nothing more, nothing less.
+**Narrative identity:** A typical specimen of its kind. A wolf. A bandit. A Gnasher. Nothing more, nothing less.
 
 **Mechanical identity:** Exactly as written in the bestiary.
 
@@ -34,7 +34,7 @@ Five encounter roles exist. Every creature in every encounter is assigned exactl
 
 ### Elite
 
-**Design intent:** A tougher, more dangerous variant of a base creature. Elites appear when the encounter needs a creature that's more threatening than Standard but doesn't warrant a full Boss treatment. The alpha wolf. The veteran bandit. The Mawling that's fed recently and grown stronger. Elites are the bestiary's existing "elite variant" reference, now formalized.
+**Design intent:** A tougher, more dangerous variant of a base creature. Elites appear when the encounter needs a creature that's more threatening than Standard but doesn't warrant a full Boss treatment. The alpha wolf. The veteran bandit. The Gnasher that's fed recently and grown stronger. Elites are the bestiary's existing "elite variant" reference, now formalized.
 
 **Narrative identity:** Visibly superior to others of its kind. Larger, scarred, better equipped, more confident. The DM highlights the difference: "One of them is bigger than the rest — moves differently. That one's seen real fighting."
 
@@ -44,7 +44,7 @@ Five encounter roles exist. Every creature in every encounter is assigned exactl
 
 ### Boss
 
-**Design intent:** The encounter capstone. One per encounter maximum. A Boss is the creature the fight revolves around — killing it ends the encounter or fundamentally changes it. Bosses have a signature ability that Standard creatures of that type don't possess, making the fight tactically distinct. The bandit captain who rallies their crew. The alpha Mawling that commands lesser Hollow.
+**Design intent:** The encounter capstone. One per encounter maximum. A Boss is the creature the fight revolves around — killing it ends the encounter or fundamentally changes it. Bosses have a signature ability that Standard creatures of that type don't possess, making the fight tactically distinct. The bandit captain who rallies their crew. The alpha Gnasher that commands lesser Hollow.
 
 **Narrative identity:** Obviously the leader or apex threat. The DM introduces them with weight: "Behind the line of bandits, a woman in scarred plate watches you with cold appraisal. She hasn't drawn her weapon yet."
 
@@ -95,7 +95,7 @@ When promoting a Standard creature to Elite, enhance its existing active abiliti
 
 **Expanded effect:** The ability gains additional mechanical weight. Examples:
 - Bandit's Dirty Fighting (blind 1 round) → Elite: blind 1 round + disadvantage on next attack even after blind clears
-- Mawling's Rending Bite (bonus damage on grappled target) → Elite: rending damage applies to any target below max HP, not just grappled
+- Gnasher's Rending Bite (bonus damage on grappled target) → Elite: rending damage applies to any target below max HP, not just grappled
 - Wolf's Pack Tactics (advantage with ally adjacent) → Elite Alpha: Pack Tactics grants advantage to *all* allied wolves within 10 ft when the alpha attacks, not just the alpha itself
 
 **Do not stack both.** One enhancement per ability. If the creature has multiple actives, enhance only the most tactically interesting one — the one that makes the player think.
@@ -105,7 +105,7 @@ When promoting a Standard creature to Elite, enhance its existing active abiliti
 Every Boss gets one signature ability that its Standard form does not have. This ability should:
 
 1. **Change the tactical calculus of the fight.** The player must account for it. A Boss without a signature is just a sponge with more HP.
-2. **Be telegraphed.** The DM narrates a tell before the signature fires ("The captain raises her blade and shouts something in Keldaran—"). The player gets a chance to react (use a reaction, reposition, interrupt with a declaration enhancer).
+2. **Be telegraphed.** The DM narrates a tell before the signature fires ("The captain raises her blade and shouts something in Brannock—"). The player gets a chance to react (use a reaction, reposition, interrupt with a declaration enhancer).
 3. **Fire once per encounter by default.** Some signatures may recharge (recharge 5-6 on d6 at start of Boss's phase), but once-per-encounter is the safe default.
 4. **Be derivable from the creature's identity.** A bandit captain rallies troops. A dire bear alpha triggers a territorial rage. A Hollow Knight channels corruption. The signature should feel *inevitable* — "of course it does that."
 
@@ -152,7 +152,7 @@ Not every creature carries money. Currency drops are determined by creature cate
 |---|---|---|---|
 | **Beasts** | No | — | Animals don't carry coin |
 | **Humanoids** | Always | Tier × 1d6 sp | Pocket money, loot from prior victims |
-| **Hollow — Drift** | No | — | Shadelings dissolve, leaving nothing monetary |
+| **Hollow — Drift** | No | — | Shades dissolve, leaving nothing monetary |
 | **Hollow — Rend+** | 15% chance | Tier × 2d6 sp | Absorbed from victims. Found in residue |
 | **Hollow — Named** | Set per creature | See bestiary | Unique, often non-monetary (research value) |
 | **Constructs** | No | — | Machines don't carry coin |
@@ -253,7 +253,7 @@ Budget scales with player level and desired difficulty. The companion (at 75% pl
 **Tough encounter, L7 player (budget 6.0):**
 - 1 Boss + 4 Minions (6.0) — bandit captain with green recruits
 - 2 Elites + 4 Minions (6.0) — two veteran bandits with gang
-- 3 Elites (6.0) — three experienced Mawlings hunting together
+- 3 Elites (6.0) — three experienced Gnashers hunting together
 - 1 Boss + 1 Standard + 2 Minions (6.0) — Hollowed Knight with corrupted soldiers
 
 **Boss encounter, L12 player (budget 9.0):**
@@ -441,13 +441,13 @@ Exactly as written in the bestiary. No modifications.
 
 ---
 
-### Example 3: Mawling (Hollow — Rend, Tier 2)
+### Example 3: Gnasher (Hollow — Rend, Tier 2)
 
 **Base stat block** (from bestiary): Level 4 | HP 38 | AC 14 | Rending Claws +6 (2d6+3 slashing) | Dissolution Bite +6 (1d8+3 necrotic, DC 14 CON or 1d6 ongoing) | Multi-attack (claws + bite) | Hollow Resilience (resistance to non-magical physical), Malleable Form (squeeze through 1 ft gaps) | XP 150
 
 ---
 
-**Minion Mawling — "Whelp"**
+**Minion Gnasher — "Whelp"**
 
 *"It drags itself through the breach half-formed — limbs still knitting together, jaw hanging wrong. Hungry, but not yet whole."*
 
@@ -471,7 +471,7 @@ Exactly as written in the bestiary. No modifications.
 
 ---
 
-**Elite Mawling — "Gorged"**
+**Elite Gnasher — "Gorged"**
 
 *"This one is swollen — fed recently. Something about its proportions is wrong in a different way than the others. More substance. More hunger."*
 
@@ -496,9 +496,9 @@ Exactly as written in the bestiary. No modifications.
 
 ---
 
-**Boss Mawling — "The Ravener"**
+**Boss Gnasher — "The Ravener"**
 
-*"It's the size of a horse. The other Mawlings give it space — even the Hollow has hierarchy. The ground beneath it darkens, stone pitting and crumbling where it stands."*
+*"It's the size of a horse. The other Gnashers give it space — even the Hollow has hierarchy. The ground beneath it darkens, stone pitting and crumbling where it stands."*
 
 | Stat | Value | Derivation |
 |---|---|---|

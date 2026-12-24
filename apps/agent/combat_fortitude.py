@@ -9,7 +9,7 @@ def roll_fortitude(target):
 
 
 def try_fortitude(target, outcome=None, result=None):
-    """Resolve the save (``result`` when a Zhael hold already settled it) and stand the target at 1 HP."""
+    """Resolve the save (``result`` when a Kismet hold already settled it) and stand the target at 1 HP."""
     spec = target.unholy_fortitude
     if result is None:
         result = roll_fortitude(target)

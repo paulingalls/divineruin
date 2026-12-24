@@ -7,12 +7,12 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import game_tools
 from acceptance.seeds import seed_player_with_pools
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 import dice
 from _gods_content import load_gods

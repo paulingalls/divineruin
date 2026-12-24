@@ -17,9 +17,9 @@ from combat.test_marshal_direct_strike import (
 )
 from combat.test_marshal_orders import marshal as marshal
 from combat.test_marshal_orders import mock_combat_agent_factory as mock_combat_agent_factory
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
-# Zhael's offer and the authored Architect's dormant scene supply these lifecycle routes.
+# Kismet's offer and the authored Architect's dormant scene supply these lifecycle routes.
 pytestmark = pytest.mark.pack_acceptance
 
 
@@ -39,7 +39,7 @@ async def test_fate_keeps_one_direct_strike_after_reload(fate_fight, keep) -> No
     host, ally, _ = fight.players
     foe = fight.enemies[0]
     await declare_round(fight, order(fight, foe), attack(ally, foe))
-    ability = {"id": "zhael_fates_thread"}
+    ability = {"id": "kismet_fates_thread"}
     with (
         patch("check_resolution.dice_roll", side_effect=map(_d20, (2, 3, 2, 16))) as d20,
         patch("check_resolution_attack.dice_roll", side_effect=map(_damage_die, (4, 3))) as dice,

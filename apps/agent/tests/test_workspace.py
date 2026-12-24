@@ -127,7 +127,7 @@ class TestSettlementAvailability:
             "village",
             "town",
             "city",
-            "keldaran_hold",
+            "brannock_hold",
         }
 
     @pytest.mark.parametrize("size", list(ws.SettlementSize))
@@ -161,11 +161,11 @@ class TestSettlementAvailability:
         assert ws.settlement_workspace_availability(S.CITY, ws.WorkspaceType.FORGE) == A.ALWAYS
         assert ws.settlement_workspace_availability(S.CITY, ws.WorkspaceType.LABORATORY) == A.USUALLY
 
-    def test_keldaran_hold_forges_renowned_lab_limited(self):
+    def test_brannock_hold_forges_renowned_lab_limited(self):
         A = ws.Availability
         S = ws.SettlementSize
-        assert ws.settlement_workspace_availability(S.KELDARAN_HOLD, ws.WorkspaceType.FORGE) == A.ALWAYS
-        assert ws.settlement_workspace_availability(S.KELDARAN_HOLD, ws.WorkspaceType.LABORATORY) == A.SOMETIMES
+        assert ws.settlement_workspace_availability(S.BRANNOCK_HOLD, ws.WorkspaceType.FORGE) == A.ALWAYS
+        assert ws.settlement_workspace_availability(S.BRANNOCK_HOLD, ws.WorkspaceType.LABORATORY) == A.SOMETIMES
 
     def test_settlement_size_rejects_unknown_string(self):
         with pytest.raises(ValueError):

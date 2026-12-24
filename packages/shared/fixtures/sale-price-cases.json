@@ -294,8 +294,8 @@
     "expected_allocation_sp": 600
   },
   {
-    "id": "allocation_aelora_guildmaster_dara",
-    "npc": "aelora_guildmaster_dara",
+    "id": "allocation_kindra_guildmaster_dara",
+    "npc": "kindra_guildmaster_dara",
     "trade_location": "accord_guild_hall",
     "expected_allocation_sp": 300
   },
@@ -403,7 +403,7 @@
   },
   {
     "id": "allocation_explicit_exotic_kind",
-    "npc": "aelora_guildmaster_dara",
+    "npc": "kindra_guildmaster_dara",
     "trade_location": "accord_market_square",
     "pool_merchant_kind": "exotic",
     "expected_allocation_sp": 900,

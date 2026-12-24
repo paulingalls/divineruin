@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 from acceptance._wild_shape_harness import ABILITY, FORM, declare, enter, player_declaration, prepare
 from acceptance._wild_shape_hp_helpers import declare_hit
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_known_spells
 from catalog_fixtures import install_session_catalogs, install_test_catalogs
 
@@ -23,7 +23,7 @@ from dice import scripted_rolls
 async def capture_fight() -> dict:
     install_session_catalogs()
     install_test_catalogs()
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare((9, 9), companion=None, tools=(activate,))
         walk.encounter_id = "bandit_ambush"
@@ -44,7 +44,7 @@ async def capture_fight() -> dict:
         await walk.pool.execute(
             "UPDATE players SET data = data || $2::jsonb WHERE player_id=$1",
             caster,
-            json.dumps({"class": "mage", "race": "vaelti", "focus": {"current": 45, "max": 45}}),
+            json.dumps({"class": "mage", "race": "fennick", "focus": {"current": 45, "max": 45}}),
         )
         await seed_known_spells(walk.pool, caster, ("arcane_fireball", "arcane_spark"))
 
@@ -102,7 +102,7 @@ async def capture_fight() -> dict:
         await db.close_all()
 
 
-async def cast_into_fight(walk: MawlingHarness, caster: str, last: Callable[..., str]) -> tuple[str, str, str]:
+async def cast_into_fight(walk: GnasherHarness, caster: str, last: Callable[..., str]) -> tuple[str, str, str]:
     state = await walk.reload()
     target = state.get_participant("bandit_captain")
     assert target is not None
@@ -154,7 +154,7 @@ def initial_conditions() -> list[dict]:
     return conditions.apply_condition(active, "hollowed")
 
 
-async def deplete_shape(walk: MawlingHarness, pid: str, last: Callable[..., str]) -> tuple[str, str]:
+async def deplete_shape(walk: GnasherHarness, pid: str, last: Callable[..., str]) -> tuple[str, str]:
     await declare_hit(walk)
     with scripted_rolls({20: 20, 8: 8, 6: 6, 4: 4}):
         receipts = await walk.drain()

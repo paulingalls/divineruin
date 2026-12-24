@@ -6,12 +6,12 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import attack, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, game_tools
 from acceptance._capstone_helpers import _d20, _player_attack_events
-from test_aelora_gift import _live_party
 from test_encounter_facts_damage import GOBLIN, Fight
+from test_kindra_gift import _live_party
 from test_syrath_two_round_veil import activate_veil, assert_flags, scene
 from voice_condition_fixtures import participant, spatial_record
 
@@ -197,7 +197,7 @@ async def test_fate_resumes_the_stored_veiled_strike(world: SimpleNamespace, arc
     extra = archetype == "spy" and keep == "reroll"
     async with scene(world, archetype, extra=extra) as f:
         await setup_attacker(world, archetype)
-        await configure(world, "zhael", "warrior", index=1, patron_gifts={"zhael_lucky": {"spent": True}})
+        await configure(world, "kismet", "warrior", index=1, patron_gifts={"kismet_lucky": {"spent": True}})
         lifecycle = _live_party(f.session, f.hero, f.ally)
         try:
             await activate_veil(world, f)
@@ -222,7 +222,7 @@ async def test_fate_resumes_the_stored_veiled_strike(world: SimpleNamespace, arc
                 await assert_flags(world, False)
                 call = game_tools(f.session, activate, resolve_phase)
                 with f.session._bind_authenticated_actor(f.ally, 1, lifecycle.require_authorized):
-                    choice = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"]}
+                    choice = {"id": "kismet_fates_thread", "offer_id": offer["offer_id"]}
                     preview = await call("activate", **choice)
                     assert preview["reroll"]["die"] == 17
                     assert not notations

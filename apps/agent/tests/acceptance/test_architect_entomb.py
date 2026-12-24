@@ -5,7 +5,7 @@ from acceptance.combat_harness_helpers import isolated_content_cache as isolated
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.encounter_owner_fixtures import alternate_owner_pack as alternate_owner_pack
 from acceptance.encounter_owner_fixtures import alternate_owner_seed as alternate_owner_seed
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_known_spells
 from acceptance.test_architect_fight import WORKS, declare_attack, reload_held
 
@@ -21,7 +21,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 @pytest.fixture
 async def fight(reset_db_pool, request):
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     try:
         levels, companion = getattr(request, "param", ((20,), None))
         await harness.prepare(levels, companion=companion, location=WORKS)
@@ -351,13 +351,13 @@ async def test_grapple_and_chamber_keep_separate_turn_start_receipts(fight, roll
     state = await fight.reload()
     maw = CombatParticipant(
         "maw",
-        "Mawling",
+        "Gnasher",
         "enemy",
         1,
         15,
         15,
         10,
-        creature_id="hollow_mawling",
+        creature_id="hollow_gnasher",
         turn_start_damage={"trigger": "grappled_by_source", "damage": "1d6", "damage_type": "necrotic"},
     )
     state.participants.append(maw)

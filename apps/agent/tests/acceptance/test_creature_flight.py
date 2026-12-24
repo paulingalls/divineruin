@@ -4,11 +4,11 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
-from _zhael_fate_fixtures import defend
+from _kismet_fate_fixtures import defend
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import WORKS, declare_attack
 from acceptance.test_architect_fight import (
     enter as enter_architect,
@@ -28,7 +28,7 @@ async def enter_fight(reset_db_pool):
     async with AsyncExitStack() as cleanup:
 
         async def enter(creature: str | None = None):
-            fight = MawlingHarness()
+            fight = GnasherHarness()
             cleanup.push_async_callback(fight.close)
             await fight.prepare((20,), companion=None, location=WORKS if creature is None else WILDS_LOCATION)
             if creature is None:
@@ -146,8 +146,8 @@ async def thunderbird_melee_approach(enter_fight, separation, ceiling, mode, mov
     assert player["hp"]["current"] == state.get_participant(target).hp_current == (92 if hit else 100)
 
 
-async def test_catalog_flight_owners_and_hollowmoth_round_trip(enter_fight):
-    fight, _ = await enter_fight("hollow_hollowmoth")
-    moth = (await fight.reload()).get_participant("hollow_hollowmoth")
-    assert moth.fly_speed == 30
-    assert moth.flyby is False
+async def test_catalog_flight_owners_and_dustwing_round_trip(enter_fight):
+    fight, _ = await enter_fight("hollow_dustwing")
+    dustwing = (await fight.reload()).get_participant("hollow_dustwing")
+    assert dustwing.fly_speed == 30
+    assert dustwing.flyby is False

@@ -136,7 +136,7 @@ async def _rows(pool: asyncpg.Pool, player_id: str) -> list[asyncpg.Record]:
             "blocked_companion",
             "social",
             "fixture_inn",
-            "beastcaller",
+            "beastmaster",
             None,
             "Companion fixture_kite cannot perform social errands",
         ),

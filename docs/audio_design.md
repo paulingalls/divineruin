@@ -328,7 +328,7 @@ Each god has a distinct vocal quality that transcends normal NPC voice design. W
 - Audio treatment: a faint harmonic shimmer underneath the voice, as if the words themselves vibrate at a frequency slightly beyond normal speech
 - TTS direction: clear, articulate, gender-neutral tending slightly warm, with the unhurried pace of someone who finds ignorance merely an opportunity
 
-**Aelora, the Hearthkeeper (Civilization, Craft):**
+**Kindra, the Builder (Civilization, Craft):**
 - Voice quality: warm, encompassing, maternal without being soft — the strength of someone who builds
 - Delivery: practical and grounding, speaks in specifics not abstractions, encouragement that feels earned
 - Audio treatment: warm low-mid frequencies, the vocal equivalent of firelight — comfortable but substantial
@@ -410,9 +410,9 @@ Music in Divine Ruin is an atmospheric tool, not a soundtrack. It operates below
 
 **Cultural inflection.** Each culture in Aethos has a musical signature that flavors the music in their regions:
 - **Sunward Accord:** Warm strings, pastoral woodwinds, major modes. Mediterranean folk influence. The sound of civilization and craft.
-- **Keldara (Mountain Clans):** Heavy percussion, droning low strings, war chants. Norse/Celtic folk influence. The sound of stone and endurance.
-- **Vaelti (Northern Frontier):** Open fifths, sparse instrumentation, solo voice cutting across wind. Scandinavian folk influence. The sound of vast, cold space.
-- **Aelindra (Scholar Remnant):** Complex harmonies, crystalline tones, harp and glass-like sounds. Minimalist classical influence. The sound of knowledge and precision.
+- **Brannock (Mountain Clans):** Heavy percussion, droning low strings, war chants. Norse/Celtic folk influence. The sound of stone and endurance.
+- **Fennick (Northern Frontier):** Open fifths, sparse instrumentation, solo voice cutting across wind. Scandinavian folk influence. The sound of vast, cold space.
+- **Alindra (Scholar Remnant):** Complex harmonies, crystalline tones, harp and glass-like sounds. Minimalist classical influence. The sound of knowledge and precision.
 
 ### Music States
 
@@ -562,7 +562,7 @@ The following is a prioritized list of audio assets needed for the MVP launch, o
 | ENV-007 | Road / Wilderness path | Day, normal | 60s loop | Temperate forest road. See forest daytime prompt above. |
 | ENV-008 | Road / Wilderness path | Night, normal | 60s loop | Forest road at night. See wilderness corrupted night prompt for reference, but without corruption — just natural nighttime forest. |
 | ENV-009 | Road / Wilderness path | Day, corrupted | 60s loop | Forest with thinning natural sounds and Hollow presence. Hybrid of forest daytime (reduced) and corruption overlay. |
-| ENV-010 | Greyvale Ruins — entrance | Normal | 60s loop | See ancient ruins upper level prompt above. Add a barely perceptible tonal hum from the Aelindran artifacts below — the player might not notice it consciously but it's there. |
+| ENV-010 | Greyvale Ruins — entrance | Normal | 60s loop | See ancient ruins upper level prompt above. Add a barely perceptible tonal hum from the Alindra artifacts below — the player might not notice it consciously but it's there. |
 | ENV-011 | Greyvale Ruins — deep interior | Normal | 60s loop | Deeper stone corridors. Tighter reverb, less air movement, more prominent water drips. The artifact hum is slightly stronger. |
 | ENV-012 | Greyvale Ruins — Hollow breach | Corrupted | 60s loop | See Hollow Breach prompt above. The most extreme soundscape in the MVP. |
 | ENV-013 | Tavern interior | Normal | 60s loop | See tavern interior prompt above. |

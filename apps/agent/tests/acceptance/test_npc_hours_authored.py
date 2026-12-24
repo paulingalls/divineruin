@@ -5,7 +5,7 @@ from datetime import timedelta, timezone
 
 import pytest
 from _prompt_render_fixtures import text_instructions
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from aethos_clock_fixture import schedule_instant
 from livekit.agents import AgentSession
 
@@ -42,7 +42,7 @@ TORIN = "guildmaster_torin"
     ],
 )
 async def test_torin_is_in_exactly_one_room(reset_db_pool, set_aethos_clock, instant, expected_room):
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare(location=MARKET, companion=None, tools=[wrap_tool(move_player)])
         schedule = await walk.pool.fetchval("SELECT data->'schedule' FROM npcs WHERE id=$1", TORIN)
@@ -60,7 +60,7 @@ async def test_torin_is_in_exactly_one_room(reset_db_pool, set_aethos_clock, ins
 
 
 async def test_each_on_duty_npc_appears_once_in_the_seeded_world(reset_db_pool, set_aethos_clock):
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare(location=MARKET, companion=None)
         instant = schedule_instant(10)
@@ -92,14 +92,14 @@ async def test_each_on_duty_npc_appears_once_in_the_seeded_world(reset_db_pool, 
 
 async def test_warm_rebuild_uses_one_instant_for_period_and_npcs(reset_db_pool, monkeypatch):
     forge = "accord_forge"
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare(location=forge, companion=None)
         location = await db_content_queries.get_location(forge)
         assert location is not None
         instants = iter((schedule_instant(17, 59),))
         night = schedule_instant(18)
-        mentor = await db_content_queries.get_npc("mentor_keldaran_forgemaster")
+        mentor = await db_content_queries.get_npc("mentor_brannock_forgemaster")
         assert mentor is not None
         async with AgentSession(llm=walk.model, userdata=walk.sd) as session:
             await session.start(ExplorationAgent())
@@ -117,7 +117,7 @@ async def test_warm_rebuild_uses_one_instant_for_period_and_npcs(reset_db_pool, 
 
 @pytest.mark.parametrize("hour, returns", [(23, "tomorrow at 07:00"), (2, "today at 07:00"), (10, None)])
 async def test_guild_hall_whereabouts(reset_db_pool, set_aethos_clock, hour, returns):
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare(
             location=MARKET, companion=None, tools=[wrap_tool(move_player), wrap_tool(update_npc_disposition)]
@@ -203,7 +203,7 @@ async def test_guild_hall_whereabouts(reset_db_pool, set_aethos_clock, hour, ret
 
 @pytest.mark.parametrize("day, returns", [(2, "tomorrow at 06:00"), (5, "in 2 days at 06:00")])
 async def test_traveler_returns_at_next_visit(reset_db_pool, set_aethos_clock, day, returns):
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare(location="millhaven", companion=None)
         set_aethos_clock(schedule_instant(10, day=day))
@@ -259,7 +259,7 @@ async def test_seeded_quest_hints_do_not_place_scheduled_people(reset_db_pool):
         "Warleader Hessa Stormhand": "Hessa",
         "Forge-Master Doran Ironvein": "Doran",
         "Elder Senna Rootwarden": "Senna",
-        "Bosun Marek Tideborn": "Marek",
+        "Bosun Marek Saltborn": "Marek",
     }
 
     def inspect(hint, path):
@@ -296,7 +296,7 @@ async def test_seeded_quest_hints_do_not_place_scheduled_people(reset_db_pool):
 
 
 async def test_itinerary_closes_during_trade(reset_db_pool, set_aethos_clock):
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare(location="millhaven", companion=None)
         set_aethos_clock(schedule_instant(19, 59, day=1))

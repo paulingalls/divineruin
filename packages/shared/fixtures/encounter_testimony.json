@@ -3,7 +3,7 @@
   { "name": "valid", "fields": { "witness": "elder_yanna", "accused": ["one"] } },
   { "name": "unknown-witness", "fields": { "witness": "missing", "accused": ["one"] }, "error": "witness" },
   { "name": "unknown-accused", "fields": { "witness": "elder_yanna", "accused": ["one", "missing"] }, "error": "accused" },
-  { "name": "species-id", "fields": { "witness": "elder_yanna", "accused": ["hollow_shadeling"] }, "error": "accused" },
+  { "name": "species-id", "fields": { "witness": "elder_yanna", "accused": ["hollow_shade"] }, "error": "accused" },
   { "name": "witness-alone", "fields": { "witness": "elder_yanna" }, "error": "accused" },
   { "name": "accused-alone", "fields": { "accused": ["one"] }, "error": "witness" },
   { "name": "blank-witness", "fields": { "witness": " ", "accused": ["one"] }, "error": "witness" },

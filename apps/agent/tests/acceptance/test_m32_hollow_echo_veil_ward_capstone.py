@@ -46,7 +46,7 @@ async def test_overreach_cast_fires_hollow_echo_and_persists(reset_db_pool: str)
     # 20 Focus funds 4 casts at focus 5: per-round decay (story-010) makes each post-first cast
     # net +2, so the Veil tears at Overreach on cast 4, not cast 3.
     await seed_player_with_pools(pool, player_id=player_id, focus_current=20, known_spells=(_SPELL_ID,))
-    await seeds._set_race(pool, player_id, "vaelti")
+    await seeds._set_race(pool, player_id, "fennick")
     await spells.load_spells()
     await racial_resonance.load_racial_resonance()
 
@@ -62,7 +62,7 @@ async def test_overreach_cast_fires_hollow_echo_and_persists(reset_db_pool: str)
     casts = 4
     for cast_index in range(casts):
         packet = json.loads(await _cast_spell_impl(ctx, _SPELL_ID))
-        # Cast-paced decay sheds one round (base 1 for Vaelti) before this cast
+        # Cast-paced decay sheds one round (base 1 for Fennick) before this cast
         # generates: 0 -> 3 -> 5 -> 7 -> 9, crossing stable -> flickering -> overreach.
         cumulative = resonance.apply_resonance_decay(cumulative, 0) + gen
 
@@ -74,14 +74,14 @@ async def test_overreach_cast_fires_hollow_echo_and_persists(reset_db_pool: str)
         echo_events = [
             event.event_type
             for event in ctx.userdata.event_bus.drain()
-            if event.event_type in (E.VAELTI_ECHO_WARNING, E.HOLLOW_ECHO_RESULT)
+            if event.event_type in (E.FENNICK_ECHO_WARNING, E.HOLLOW_ECHO_RESULT)
         ]
         if cast_index < casts - 1:
             assert not echo_events
             assert "hollow_echo" not in packet  # stable(3)/flickering(5,7) — no echo yet
         else:
             # Cast 4: Resonance 9 -> Overreach tears the Veil; a Hollow Echo is produced.
-            assert echo_events == [E.VAELTI_ECHO_WARNING, E.HOLLOW_ECHO_RESULT]
+            assert echo_events == [E.FENNICK_ECHO_WARNING, E.HOLLOW_ECHO_RESULT]
             assert packet["state"] == "overreach"
             echo = packet["hollow_echo"]
             assert echo["band"] and echo["name"] and echo["effect"]

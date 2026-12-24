@@ -8,7 +8,7 @@ from acceptance.test_spell_shield_of_faith import (
 )
 from acceptance.test_spell_shield_of_faith import mock_combat_agent_factory as mock_combat_agent_factory
 
-from thyra_thornwall import GIFT
+from thyra_bramble_wall import GIFT
 
 pytestmark = [pytest.mark.pack_acceptance, pytest.mark.usefixtures("reset_db_pool")]
 

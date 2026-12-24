@@ -47,7 +47,7 @@ async def test_spoken_combat_boundaries_refuse_before_mutations_or_delegate(entr
         spatial_record(state)["zones"]["quiet"] = {"kind": "silence", "center_id": actor_id, "radius_ft": 5}
     else:
         participant(state, "player_2").conditions = apply_condition([], "deafened", source="test")
-    raw = {"type": "ability", "action": "warrior_taunt_drathian", "target_id": "player_2"}
+    raw = {"type": "ability", "action": "warrior_taunt_dravik", "target_id": "player_2"}
     before = state.to_dict()
     mutations = MagicMock(save_combat_state=AsyncMock())
     caster = MagicMock(_resolve_cast=AsyncMock(side_effect=AssertionError("delegated")))

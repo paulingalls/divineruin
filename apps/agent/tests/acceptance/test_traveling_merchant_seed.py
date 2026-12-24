@@ -20,7 +20,7 @@ pytestmark = pytest.mark.pack_acceptance
 TRAVELER = "traveling_merchant"
 TOWN = "millhaven"
 EXOTIC = "rare_crafting_reagents"
-STAR_CHART = "aelindran_star_chart"
+STAR_CHART = "alindra_star_chart"
 FIRST_CART = dict.fromkeys(
     (
         "healers_kit",

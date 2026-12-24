@@ -13,7 +13,7 @@ class TestMagicItemContentInvariant:
     NAMED_RARE_CRAFTABLE = frozenset(
         {
             "blade_of_the_ashmark",
-            "thornveld_guardian_shield",
+            "thornwall_guardian_shield",
             "cloak_steppe_winds",
             "veil_sight_lens",
             "ring_resonance_dampening",

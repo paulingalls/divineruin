@@ -30,7 +30,7 @@ async def test_fate_save_continuation(reset_db_pool, outcome, rolls):
     async with defense_fight("druid", ally_archetype="druid", library=((1, GRASP),)) as fight:
         host, caster = fight.players
         mover = fight.enemies[0]
-        await set_favor(fight, "zhael", 40)
+        await set_favor(fight, "kismet", 40)
         state = await fight.reload()
         require_spatial(state)["positions"].update({mover: pos(35), host: pos(5), caster: pos(0, 5)})
         await fight.persist()

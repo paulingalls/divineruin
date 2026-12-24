@@ -867,7 +867,7 @@
     ],
     "tier_3_items": [
       {
-        "item_id": "drathian_ceremonial_blade",
+        "item_id": "dravik_ceremonial_blade",
         "settlements": [
           "city",
           "capital"
@@ -877,7 +877,7 @@
         "rotation_group": "exotic_features"
       },
       {
-        "item_id": "keldaran_mining_tool",
+        "item_id": "brannock_mining_tool",
         "settlements": [
           "city",
           "capital"
@@ -887,7 +887,7 @@
         "rotation_group": "exotic_features"
       },
       {
-        "item_id": "aelindran_star_chart",
+        "item_id": "alindra_star_chart",
         "settlements": [
           "city",
           "capital"

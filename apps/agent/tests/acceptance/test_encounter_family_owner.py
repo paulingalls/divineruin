@@ -8,7 +8,7 @@ from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_
 from acceptance.disruption_reactions_harness import open_stage
 from acceptance.encounter_owner_fixtures import alternate_owner_pack as alternate_owner_pack
 from acceptance.encounter_owner_fixtures import alternate_owner_seed as alternate_owner_seed
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import WORKS, declare_attack
 from acceptance.test_architect_fight import enter as enter_works
 from acceptance.test_architect_legendary import spend
@@ -23,7 +23,7 @@ pytestmark = [pytest.mark.pack_acceptance, pytest.mark.usefixtures("alternate_ow
 
 
 async def test_renamed_architect_entombs_and_reenters(rolls) -> None:
-    fight = MawlingHarness()
+    fight = GnasherHarness()
     try:
         await fight.prepare((20,), companion=None, location=WORKS)
         state = await enter_works(fight, "hollow_architect")
@@ -140,7 +140,7 @@ async def test_renamed_choir_exposes_suppresses_and_reenters(rolls) -> None:
 
 
 async def test_renamed_still_reveals_wakes_and_reenters(rolls) -> None:
-    fight = MawlingHarness()
+    fight = GnasherHarness()
     try:
         await fight.prepare((18,), companion=None, location="ashmark_still")
         entry, state = await enter(fight)

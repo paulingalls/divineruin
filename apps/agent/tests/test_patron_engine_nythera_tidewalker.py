@@ -4,18 +4,18 @@ from collections.abc import Awaitable, Callable
 from types import SimpleNamespace
 
 import pytest
+from _kismet_fate_fixtures import attack
 from _mortaen_threshold_fixtures import active, checkpoint, drain, fight, reload_state, rolls
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack
 from acceptance.combat_harness_helpers import pos
 from acceptance.test_retreat import retreat
 from livekit.agents.llm import ToolError
-from test_patron_engine_thyra_thornwall import declare, move
+from test_patron_engine_thyra_bramble_wall import declare, move
 from voice_condition_fixtures import spatial_record
 
 GIFT = "nythera_tidewalker"
 MUD = "bandit_ambush"
-WATER = "hollow_mawling_pack"
+WATER = "hollow_gnasher_pack"
 DOMAIN = "hollow_architect"
 FOE = "bandit_1"
 CROSSINGS = {
@@ -178,9 +178,9 @@ async def scenario(world: SimpleNamespace, check: Callable[..., Awaitable[None]]
 
 
 CASES = [
-    (crossing, encounter, patron, "aelora", 0, spent)
+    (crossing, encounter, patron, "kindra", 0, spent)
     for encounter in CROSSINGS
-    for patron, spent in (("nythera", 10), ("none", 20), ("aelora", 20))
+    for patron, spent in (("nythera", 10), ("none", 20), ("kindra", 20))
 ] + [
     (crossing, MUD, "none", "nythera", 1, 10),
     (crossing, MUD, "nythera", "none", 1, 20),

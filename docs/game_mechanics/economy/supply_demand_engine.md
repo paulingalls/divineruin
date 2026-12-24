@@ -70,7 +70,7 @@ Events affect items via tags. Items already carry tags in their schema (e.g., `"
 | `luxury` | Jewelry, gems, fine clothing, exotic imports, decorative goods | Festival, Recession, War (luxury → necessity shift) |
 | `crafting_material` | Raw ores, hides, herbs, reagents, components | Mine Closure, Forest Corruption, Bumper Harvest |
 | `imported` | Foreign goods, exotic items, items from distant regions | Trade Route Disrupted, Trade Route Reopened |
-| `military` | Faction military equipment (Thornwatch, Ashmark, Keldaran issue) | War, Military Mobilization, Faction Conflict |
+| `military` | Faction military equipment (Thornwatch, Ashmark, Brannock issue) | War, Military Mobilization, Faction Conflict |
 
 A single item may carry multiple economic tags. A Hollow-Ward Amulet is both `anti-hollow` and `divine` (since it's blessed). A Thornwatch-issue chain shirt is both `armor` and `military`. When multiple tags match an event, the event applies to the item — the multiplier doesn't stack across tags within a single event.
 
@@ -321,7 +321,7 @@ The following events form the baseline economic event set. Each event is a conte
 **Affected region:** Settlements supplied by the mine.
 
 ##### Festival
-**Trigger:** Cultural calendar (Aelindran Lantern Festival, Keldaran Forge Day, etc.), OR settlement-specific celebration triggered by quest/event.
+**Trigger:** Cultural calendar (Alindra Lantern Festival, Brannock Forge Day, etc.), OR settlement-specific celebration triggered by quest/event.
 **Active duration:** 1-3 in-game days.
 **Recovery duration:** 2 in-game days.
 **Effects:**

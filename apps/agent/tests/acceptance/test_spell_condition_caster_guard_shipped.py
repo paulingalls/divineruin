@@ -37,7 +37,7 @@ async def test_held_initial_save_resumes_after_reload_with_one_debit(spell_fight
     await pool.execute(
         "UPDATE players SET data=jsonb_set(data,'{divine_favor}',$2::jsonb) WHERE player_id=$1",
         player,
-        '{"patron":"zhael","level":40,"max":100}',
+        '{"patron":"kismet","level":40,"max":100}',
     )
     before = await saved_player(player)
     await combat_turn.declare_phase(ctx, [cast_spell(player, HOLD), defend("foe")])
@@ -51,7 +51,7 @@ async def test_held_initial_save_resumes_after_reload_with_one_debit(spell_fight
 
     with rolls({20: [1] if face == 1 else []}):
         async with session.fate_lock:
-            kept = json.loads(await activate(ctx, "zhael_fates_thread", offer_id=offered["offer_id"], keep="original"))
+            kept = json.loads(await activate(ctx, "kismet_fates_thread", offer_id=offered["offer_id"], keep="original"))
         await _resolve_round(ctx)
     cast = receipt(kept["packets"], player)
     assert cast["save"]["roll"] == face

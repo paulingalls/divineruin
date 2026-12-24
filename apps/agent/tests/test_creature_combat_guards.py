@@ -86,7 +86,7 @@ def test_structured_command_recharge_contract():
 
 
 def test_special_text_does_not_drive_actions():
-    source = row("hollow_mawling")
+    source = row("hollow_gnasher")
     before = translate(source)["action_pool"]
     changed = copy.deepcopy(source)
     for action in changed["attacks"]:

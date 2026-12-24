@@ -6,8 +6,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import attack, game_tools
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, game_tools
 from acceptance._enemy_opportunity_helpers import attack as equipped_attack
 from acceptance._enemy_opportunity_helpers import declare
 from acceptance.combat_harness_helpers import pos
@@ -22,7 +22,7 @@ from aethos_clock_fixture import schedule_instant
 from livekit.agents.llm import ToolError
 from test_encounter_facts_damage import GOBLIN, OTHER, dice, fight, goblin_strike
 from test_encounter_facts_heal import save as death_save
-from test_zhael_marshal_rally_saves import MANUAL
+from test_kismet_marshal_rally_saves import MANUAL
 from voice_condition_fixtures import participant
 
 import db_mutations
@@ -125,7 +125,7 @@ async def test_justice_testimony_uses_combat_entry(
             await h.pool.execute(
                 "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
                 ally,
-                '{"divine_favor":{"patron":"zhael","level":0,"max":100}}',
+                '{"divine_favor":{"patron":"kismet","level":0,"max":100}}',
             )
         await declare(h, equipped_attack(hero, target, "Longsword"))
         lifecycle = SimpleNamespace(is_live=h.players.__contains__)
@@ -275,7 +275,7 @@ async def test_oath_does_not_modify_initiative(world) -> None:
             patch("combat_resolution.dice_roll", return_value=DiceResult("1d20", [10], [], 10)),
         ):
             _, entered = await call(
-                "enter_mode", mode="combat", encounter_id="ruins_mawling_pair", initiated_by="enemies"
+                "enter_mode", mode="combat", encounter_id="ruins_gnasher_pair", initiated_by="enemies"
             )
         actor = next(p for p in entered["initiative_order"] if p["id"] == world.ids[0])
         assert actor["total"] == actor["roll"] == 10

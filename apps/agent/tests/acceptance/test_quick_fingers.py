@@ -230,7 +230,7 @@ async def test_plant_equip_and_wear_refusals_before_rolling(fingers: FingersFigh
         assert await fingers.snapshot() == before
 
 
-@pytest.mark.parametrize("variant,stamina,focus", [("drathian", 3, 0), ("keldaran", 1, 1)])
+@pytest.mark.parametrize("variant,stamina,focus", [("dravik", 3, 0), ("brannock", 1, 1)])
 async def test_active_variant_refusal_and_exact_prices(fingers: FingersFight, variant: str, stamina: int, focus: int):
     variant_id = f"{ABILITY}_{variant}"
     await mentor_variant_progress.record_unlocked(fingers.actor, variant_id)

@@ -1,7 +1,7 @@
 """Shipped content coverage for blade flurry."""
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_entomb import favor
 from acceptance.test_blade_flurry import FACES, FLURRY, WEAPON, attack_events, bandit, rolls
 from acceptance.test_blade_flurry import rogue as rogue
@@ -16,7 +16,7 @@ import check_resolution_attack
 pytestmark = pytest.mark.pack_acceptance
 
 
-async def test_remaining_swings_resume_once(rogue: MawlingHarness) -> None:
+async def test_remaining_swings_resume_once(rogue: GnasherHarness) -> None:
     target_id = await bandit(rogue)
     actor_id = rogue.players[0]
     actor = participant(await rogue.reload(), actor_id)

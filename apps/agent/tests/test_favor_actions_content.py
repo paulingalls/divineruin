@@ -26,14 +26,14 @@ LEGACY_ACTIONS = {
     ("kaelen", "negative", "fled_combat"): -3,
     ("kaelen", "negative", "cruelty_in_victory"): -5,
     ("kaelen", "negative", "abandoned_ally"): -4,
-    ("aelora", "positive", "crafted_item"): 2,
-    ("aelora", "positive", "helped_community"): 4,
-    ("aelora", "positive", "fair_trade"): 1,
-    ("aelora", "positive", "built_fortifications"): 5,
-    ("aelora", "positive", "reunited_people"): 3,
-    ("aelora", "negative", "destroyed_infrastructure"): -4,
-    ("aelora", "negative", "cheated_merchant"): -2,
-    ("aelora", "negative", "abandoned_community"): -3,
+    ("kindra", "positive", "crafted_item"): 2,
+    ("kindra", "positive", "helped_community"): 4,
+    ("kindra", "positive", "fair_trade"): 1,
+    ("kindra", "positive", "built_fortifications"): 5,
+    ("kindra", "positive", "reunited_people"): 3,
+    ("kindra", "negative", "destroyed_infrastructure"): -4,
+    ("kindra", "negative", "cheated_merchant"): -2,
+    ("kindra", "negative", "abandoned_community"): -3,
     ("syrath", "positive", "uncovered_secret"): 5,
     ("syrath", "positive", "successful_stealth"): 2,
     ("syrath", "positive", "gathered_intelligence"): 3,
@@ -122,7 +122,7 @@ def test_preexisting_action_ids_and_amounts_are_unchanged():
     actual = {
         (patron["god_id"], category, row["action"]): row["amount"]
         for patron in load_gods()
-        if patron["god_id"] in {"veythar", "kaelen", "aelora", "syrath"}
+        if patron["god_id"] in {"veythar", "kaelen", "kindra", "syrath"}
         for category in ("positive", "negative")
         for row in patron["favor_actions"][category]
     }

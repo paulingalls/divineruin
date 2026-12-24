@@ -80,9 +80,9 @@ async def test_volunteered_creation(livekit_server, reset_db_pool, tmp_path):
 
 
 ALLOWED = {
-    "race": {"human", "elari", "vaelti"},
+    "race": {"human", "elari", "fennick"},
     "class": {"warrior", "mage", "rogue", "cleric"},
-    "deity": {"veythar", "kaelen", "aelora", "syrath"},
+    "deity": {"veythar", "kaelen", "kindra", "syrath"},
 }
 
 
@@ -162,7 +162,7 @@ async def test_creation_cards_and_rejected_choices(livekit_server, reset_db_pool
         ("warrior", "kaelen", "companion_lira", None),
         ("mage", "veythar", "companion_kael", "arcane"),
         ("rogue", "syrath", "companion_lira", None),
-        ("cleric", "aelora", "companion_tam", "divine"),
+        ("cleric", "kindra", "companion_tam", "divine"),
     ],
 )
 async def test_calling_and_name_finalize(

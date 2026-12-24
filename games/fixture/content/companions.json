@@ -273,7 +273,7 @@
       "legendary": ["Kite brings back a lost ferry signal."]
     },
     "errand_injury_reduction": 0,
-    "complements": ["spy", "whisper", "beastcaller", "warden"],
+    "complements": ["spy", "whisper", "beastmaster", "warden"],
     "voice_id": "FIXTURE_KITE",
     "voice_notes": "A short trill.",
     "non_verbal": true

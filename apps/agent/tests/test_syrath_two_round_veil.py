@@ -6,10 +6,10 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import attack, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, game_tools
 from acceptance.seeds import seed_known_spells
 from test_encounter_facts_damage import GOBLIN, Fight, dice, fight
 

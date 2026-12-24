@@ -4,7 +4,7 @@ from pathlib import Path
 
 import asyncpg
 import pytest
-from _zhael_fate_fixtures import game_tools
+from _kismet_fate_fixtures import game_tools
 from acceptance._seed_snapshot import seed_content
 from acceptance.content_plan_state import plan_command, read_catalog, release, snapshot, write_catalog
 from acceptance.first_episode_harness import episode, prepare_persisted_player
@@ -12,6 +12,7 @@ from acceptance.release_snapshot_fixtures import apply, replace_row
 from acceptance.release_snapshot_fixtures import authored_release as authored_release
 from acceptance.seeds import seed_player_with_pools
 from acceptance.test_content_retirement import retire_destination
+from pack_files import edit_plain_words
 from sample_fixtures import make_context
 
 import db
@@ -243,6 +244,7 @@ async def test_player_references_and_consignments_hold_rows(
     cultures = read_catalog(content, "cultures")
     culture = dict(cultures[0], id="fixture_removal_culture", tie_order=900)
     write_catalog(content, "cultures", [*cultures, culture])
+    edit_plain_words(content, "removal", "culture")
     materials = read_catalog(content, "materials_catalog")
     material = dict(materials[0], id=MATERIAL)
     write_catalog(content, "materials_catalog", [*materials, material])
@@ -258,6 +260,7 @@ async def test_player_references_and_consignments_hold_rows(
     omit(content, "npcs", merchant)
     write_catalog(content, "locations", locations)
     write_catalog(content, "cultures", cultures)
+    edit_plain_words(content, remove=("removal", "culture"))
     write_catalog(content, "materials_catalog", materials)
     write_catalog(content, "quests", quests)
     conn = await asyncpg.connect(fresh_migrated_db)
@@ -367,6 +370,7 @@ async def test_history_survives_removal_and_next_session(
         await apply(fresh_migrated_db)
         omit(content, "quests", removed_quest)
         omit(content, "locations", old)
+        edit_plain_words(content, remove=("fallow",))
         omit(content, "npcs", merchant)
         write_catalog(content, "npc_state", states)
         latest = await apply(fresh_migrated_db)

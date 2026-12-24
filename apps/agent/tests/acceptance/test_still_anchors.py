@@ -10,7 +10,7 @@ from acceptance.combat_harness_helpers import declare as declare
 from acceptance.combat_harness_helpers import fresh_session as fresh_session
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import strike as strike
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_known_spells
 from sample_fixtures import published_payloads
 
@@ -30,7 +30,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 @pytest.fixture
 async def still(reset_db_pool):
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     try:
         await harness.prepare((18,), companion=None, location="ashmark_still")
         yield harness

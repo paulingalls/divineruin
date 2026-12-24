@@ -6,19 +6,19 @@ from unittest.mock import patch
 
 import asyncpg
 import pytest
+from _kismet_fate_fixtures import attack, game_tools
+from _kismet_fate_skills_fixtures import argument
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, game_tools
-from _zhael_fate_skills_fixtures import argument
 from acceptance.test_paladin_oath_swear import invoke, stored
 from acceptance.test_valdris_party_yield import dev_db_pool as dev_db_pool
 from acceptance.test_valdris_party_yield import registered, yield_action
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, published_payloads
 from session_lifecycle.test_party_connection import _make_mods, _participant, _recording_room
-from test_aelora_gift import _live_party
 from test_encounter_facts_damage import GOBLIN, OTHER, Fight, dice, fight, goblin_strike
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant
 
 import character_spells
@@ -144,7 +144,7 @@ async def test_attack_controls(world: SimpleNamespace, control: str) -> None:
             await db_mutations.save_combat_state(f.combat_id, legacy)
             await f.reload()
         if control == "changed_patron":
-            await configure(world, "zhael", "paladin")
+            await configure(world, "kismet", "paladin")
         if control == "rejected":
             with pytest.raises(ToolError, match="cannot target"):
                 await f.declare(attack(f.hero, f.ally))
@@ -212,7 +212,7 @@ async def test_held_attack_breaches_only_on_kept_roll(world: SimpleNamespace) ->
     async with fight(world, "valdris", archetype="paladin", ally_hp=20) as f:
         registered(f)
         await swear(f.session)
-        await configure(world, "zhael", "warrior", index=1, patron_gifts={"zhael_lucky": {"spent": True}})
+        await configure(world, "kismet", "warrior", index=1, patron_gifts={"kismet_lucky": {"spent": True}})
         lifecycle = _live_party(f.session, f.hero, f.ally)
         try:
             await f.declare(attack(f.hero, GOBLIN))
@@ -221,7 +221,7 @@ async def test_held_attack_breaches_only_on_kept_roll(world: SimpleNamespace) ->
                 assert (await f.reload()).first_hostility == {}
                 assert (await oath_book(f.hero))["records"][0]["status"] == "active"
                 with f.session._bind_authenticated_actor(f.ally, 1, lambda *_: None):
-                    pick = dict(id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")
+                    pick = dict(id="kismet_fates_thread", offer_id=offer["offer_id"], keep="original")
                     packet = (await f.call("activate", **pick))["packets"][0]
                     assert packet["hit"] is False and packet["oath_breach"]["terms"] == ["strike_first"]
                     broken = await oath_book(f.hero)
@@ -281,9 +281,9 @@ async def test_layer_3_lock_rest_and_fresh_host_session(world: SimpleNamespace) 
         assert await oath_book(f.hero) == original
         with pytest.raises(ToolError, match="Oath of Justice is broken"):
             await f.call("select", choice_id=f"oath_{f.hero}_justice_1", option="justice")
-        await configure(world, "zhael", "paladin", divine_favor={"patron": "zhael", "level": 90, "max": 100})
-        prophecy = await f.call("activate", id="zhael_prophecy_fragment")
-        assert prophecy["id"] == "zhael_prophecy_fragment"
+        await configure(world, "kismet", "paladin", divine_favor={"patron": "kismet", "level": 90, "max": 100})
+        prophecy = await f.call("activate", id="kismet_prophecy_fragment")
+        assert prophecy["id"] == "kismet_prophecy_fragment"
         assert next(a["state"] for a in patron_packet(f, f.hero)["abilities"] if a["id"] == prophecy["id"]) == "spent"
         await configure(world, "valdris", "paladin", divine_favor=before["divine_favor"])
         with patch("combat_end._build_handoff_agent", return_value=ExplorationAgent()):

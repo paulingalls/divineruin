@@ -17,7 +17,7 @@ from combat_ability_gate import declared_ability
 from session_data import CombatParticipant, CombatState
 
 _BASE = "warrior_unstoppable_charge"
-_KELDARAN = "warrior_unstoppable_charge_keldaran"
+_BRANNOCK = "warrior_unstoppable_charge_brannock"
 _THORNWARDEN = "warrior_unstoppable_charge_thornwarden"
 
 
@@ -47,7 +47,7 @@ def _state(combat_id: str, player_id: str) -> CombatState:
         ],
         initiative_order=[player_id, "variant_foe"],
         beat="resolution",
-        pending_declarations={player_id: {"type": "ability", "action": _KELDARAN, "target_id": "variant_foe"}},
+        pending_declarations={player_id: {"type": "ability", "action": _BRANNOCK, "target_id": "variant_foe"}},
     )
 
 
@@ -96,9 +96,9 @@ def test_declared_ability_resolves_catalog_namespaces():
     base = declared_ability(_BASE)
     assert base is not None and base[0].id == _BASE and base[1] is None
 
-    variant = declared_ability(_KELDARAN)
+    variant = declared_ability(_BRANNOCK)
     assert variant is not None and variant[0].id == _BASE
-    assert variant[1] is not None and variant[1].id == _KELDARAN
+    assert variant[1] is not None and variant[1].id == _BRANNOCK
 
     assert declared_ability("arcane_bolt") is None
     assert declared_ability("de_escalate") is None
@@ -111,7 +111,7 @@ async def test_active_variant_uses_base_mechanics_variant_cost_and_metadata(dev_
     player_id = "s051_variant_active"
     combat_id = "combat_s051_variant_active"
     try:
-        await _seed(pool, player_id, _KELDARAN)
+        await _seed(pool, player_id, _BRANNOCK)
         state = _state(combat_id, player_id)
         await db_mutations.save_combat_state(combat_id, state.to_dict(), conn=pool)
         context = make_context(player_id=player_id)
@@ -130,8 +130,8 @@ async def test_active_variant_uses_base_mechanics_variant_cost_and_metadata(dev_
         assert row["stamina"]["current"] == 0
         assert row["focus"]["current"] == 0
         assert packet["action"] == _BASE
-        assert packet["variant_id"] == _KELDARAN
-        assert packet["cultural_attribution"] == ability_variants.get_ability_variant(_KELDARAN).cultural_attribution
+        assert packet["variant_id"] == _BRANNOCK
+        assert packet["cultural_attribution"] == ability_variants.get_ability_variant(_BRANNOCK).cultural_attribution
     finally:
         await _cleanup(pool, combat_id, player_id)
 
@@ -156,7 +156,7 @@ async def test_inactive_variant_refuses_without_mechanical_write(dev_db_pool):
 
         message = str(refused.value)
         assert "Brann" in message
-        assert _KELDARAN in message
+        assert _BRANNOCK in message
         assert "Unstoppable Charge" in message
         assert "your active variant" not in message
         row = await db_queries.get_player(player_id, conn=pool)

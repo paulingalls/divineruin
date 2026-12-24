@@ -266,9 +266,9 @@ without certifying paid speech-recognition accuracy.
 
   | Core | Decisions | Shell responsibilities |
   |---|---|---|
-  | `zhael_fate_core` | Candidate eligibility rules, offer and actor admission, accepted-choice rules, legacy and current use-state validation, availability and reroll spend decision | `zhael_fate` loads patron content and entitlements, authenticates actors, locks and persists spends, obtains rolls, runs callbacks, settles held offers and publishes events. |
-  | `zhael_foretold_core` | Skill and difficulty validation, admission from entitlement and NPC facts, disposition-bound DC and next-check effect | `zhael_foretold_words` and `social_tools` load player, NPC and disposition facts, insert and compare-and-clear the ledger binding, settle immediate and Fate-held checks, and own transactions and publication. |
-  | `zhael_unravel_core` | Opening and checkpoint admission, untouched-opening and pocket comparisons, player and inventory restore plan and resonance calculation | `zhael_unravel_fate` locks and reads rows, adapts party and departure state, uses the existing oath and spend policy, applies the plan, captures checkpoints, synchronizes working-state mirrors and publishes after commit. |
+  | `kismet_fate_core` | Candidate eligibility rules, offer and actor admission, accepted-choice rules, legacy and current use-state validation, availability and reroll spend decision | `kismet_fate` loads patron content and entitlements, authenticates actors, locks and persists spends, obtains rolls, runs callbacks, settles held offers and publishes events. |
+  | `kismet_foretold_core` | Skill and difficulty validation, admission from entitlement and NPC facts, disposition-bound DC and next-check effect | `kismet_foretold_words` and `social_tools` load player, NPC and disposition facts, insert and compare-and-clear the ledger binding, settle immediate and Fate-held checks, and own transactions and publication. |
+  | `kismet_unravel_core` | Opening and checkpoint admission, untouched-opening and pocket comparisons, player and inventory restore plan and resonance calculation | `kismet_unravel_fate` locks and reads rows, adapts party and departure state, uses the existing oath and spend policy, applies the plan, captures checkpoints, synchronizes working-state mirrors and publishes after commit. |
 
   Shell coverage proves the ordering of IO, authenticated ownership and
   integration with existing policy owners. Attack, save, authenticated guest
@@ -277,9 +277,9 @@ without certifying paid speech-recognition accuracy.
   and restore at the boundary that owns each outcome. Reuse the shared harness
   and map every deleted check to a kept receipt, state or event red. Zhael tests
   script dice through the `rolls` fixture. Four direct-random patches remain until
-  their producers migrate. In `_zhael_fate_exclusions.py` they patch
+  their producers migrate. In `_kismet_fate_exclusions.py` they patch
   `combat_maneuver.random`, `combat_reaction_contest.random` and
-  `experimentation.random`. In `test_zhael_marshal_rally_guards.py` the target is
+  `experimentation.random`. In `test_kismet_marshal_rally_guards.py` the target is
   `combat_reaction_contest.random.randint`. See the migration inventory in
   [ADR 0009](../docs/decisions/0009-roll-source.md#direct-random-cutover-candidates).
 
@@ -389,9 +389,9 @@ without certifying paid speech-recognition accuracy.
   hostile-conditions review-1 F1).
 - Combat state that mirrors a DB row, such as the Quick Fingers pocket
   mirroring inventory, must rewind together with that row under
-  `zhael_unravel_fate`, or Unravel Fate must refuse the rewind. A card adding
+  `kismet_unravel_fate`, or Unravel Fate must refuse the rewind. A card adding
   or moving such a mirror names in Verify a case in
-  `apps/agent/tests/test_zhael_unravel_fate_guards.py` that changes both stores
+  `apps/agent/tests/test_kismet_unravel_fate_guards.py` that changes both stores
   within the rewound round. Sprint quick-fingers shipped the pocket mirror
   without such a case and silently duplicated items across a rewind
   (fixed in 419ab22d).

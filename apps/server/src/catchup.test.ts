@@ -69,39 +69,6 @@ describe("handleGetCatchUpFeed", () => {
     });
   });
 
-  test("god whispers appear in feed with top priority", async () => {
-    mockQueryResults = withCompanion(
-      [
-        [], // activities
-        [], // world_news
-        [
-          {
-            id: "whisper_abc123",
-            data: {
-              deity_id: "kaelen",
-              narration_text: "Your blade speaks louder than your words.",
-              audio_url: "/api/audio/whisper_test.mp3",
-              status: "pending",
-            },
-          },
-        ], // god_whispers
-        [], // training_activities
-      ],
-      "mage",
-      "fixture_rook",
-    );
-
-    const req = makeRequest("GET", "/api/catchup");
-    const res = await handleGetCatchUpFeed(req, "player_1");
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as {
-      items: { id: string; type: string; title: string; hasAudio: boolean }[];
-    };
-    expect(body.items[0]!.type).toBe("god_whisper");
-    expect(body.items[0]!.title).toContain("Kaelen");
-    expect(body.items[0]!.hasAudio).toBe(true);
-  });
-
   test("god whisper suppresses companion idle", async () => {
     mockQueryResults = [
       ...withCompanion(
@@ -111,6 +78,7 @@ describe("handleGetCatchUpFeed", () => {
           [
             {
               id: "whisper_abc",
+              god_name: "Orenthel, the Catalog Title",
               data: {
                 deity_id: "orenthel",
                 narration_text: "Light endures.",

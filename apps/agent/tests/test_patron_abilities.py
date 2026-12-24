@@ -98,7 +98,7 @@ async def test_pending_and_always_on_refuse_without_writes(dev_db_pool, monkeypa
         ability = next(a for a in await w.abilities() if a["id"] == DEVOTED)
         assert ability["eligible"] and not ability["available"] and "always-on" in ability["reason"]
         devoted.update(
-            status="active", recharge="long_rest", resolution="engine", implementation_id="aelora_common_bond_crafting"
+            status="active", recharge="long_rest", resolution="engine", implementation_id="kindra_common_bond_crafting"
         )
         parse_gods(rows, archetype_ids(), engine_implementations())
         assert "pending" in await w.use(DEVOTED, error=True)

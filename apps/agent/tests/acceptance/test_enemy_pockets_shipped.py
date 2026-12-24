@@ -3,7 +3,7 @@
 from random import Random
 
 import pytest
-from _zhael_unravel_fixtures import favor
+from _kismet_unravel_fixtures import favor
 from acceptance.test_enemy_pockets import (
     DROPS,
     assert_payout,
@@ -52,7 +52,7 @@ async def test_legacy_reload_rewind_and_natural_victory(pocket_fight) -> None:
         saved = await raw_row(h)
         assert pockets(saved) == live
         forbid_rolls(generate)
-        await h.command("activate", {"id": "zhael_unravel_fate"})
+        await h.command("activate", {"id": "kismet_unravel_fate"})
         restored_state = await h.reload()
         restored = pockets(restored_state.to_dict())
         assert all(p.carried_items is None for p in restored_state.participants if p.type != "enemy")

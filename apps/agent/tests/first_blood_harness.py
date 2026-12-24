@@ -122,12 +122,12 @@ async def architect_party(
 
 
 async def fight(pool, archetype, seed, encounter_id=PATROL, player_level=1, *, policy="basic"):
-    assert policy in ("basic", "caster", "veilrender"), policy
+    assert policy in ("basic", "caster", "riftbreaker"), policy
     pid = f"balance_{uuid4().hex}"
-    location = "ashmark_corrupted_front" if policy == "veilrender" else "greyvale_wilderness_north"
+    location = "ashmark_corrupted_front" if policy == "riftbreaker" else "greyvale_wilderness_north"
     player = await _create_player(pool, pid, archetype, location, player_level)
     cantrip = None
-    if policy in ("caster", "veilrender") and archetype in ("mage", "cleric"):
+    if policy in ("caster", "riftbreaker") and archetype in ("mage", "cleric"):
         library = await character_spells.get_known(pid)
         known = spell_knowledge.castable_spell_ids(archetype, (s["spell_id"] for s in library))
         damage_cantrips = sorted(
@@ -191,8 +191,8 @@ async def fight(pool, archetype, seed, encounter_id=PATROL, player_level=1, *, p
                     victim = pid if actor.type == "enemy" else target.id if target else None
                     if victim is None:
                         continue
-                    if policy == "veilrender":
-                        from veilrender_harness import declaration
+                    if policy == "riftbreaker":
+                        from riftbreaker_harness import declaration
 
                         opponent = state.get_participant(victim)
                         assert opponent is not None

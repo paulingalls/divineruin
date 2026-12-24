@@ -145,9 +145,9 @@ def events(ctx):
 
 
 async def test_catalog_attack_math_commit_and_reload(runtime):
-    row = await query_creature_by_id("hollow_mawling")
+    row = await query_creature_by_id("hollow_gnasher")
     action = {**row["attacks"][0], "attack_source": "catalog"}
-    ctx, pid, eid = await runtime("hollow_mawling", [action], role="elite")
+    ctx, pid, eid = await runtime("hollow_gnasher", [action], role="elite")
     await declare(ctx, pid, eid, action["name"])
     with (
         patch("check_resolution.dice_roll", return_value=_d20(13)),
@@ -166,14 +166,14 @@ async def test_catalog_attack_math_commit_and_reload(runtime):
 
 
 async def test_catalog_lunge_recharge_and_held_reload(runtime):
-    row = await query_creature_by_id("hollow_mawling")
+    row = await query_creature_by_id("hollow_gnasher")
     action = {
         **row["attacks"][2],
         "attack_source": "catalog",
         "advantage": True,
         "recharge": {"kind": "roll", "die": 6, "threshold": 5},
     }
-    ctx, pid, eid = await runtime("hollow_mawling", [action])
+    ctx, pid, eid = await runtime("hollow_gnasher", [action])
     player = ctx.userdata.combat_state.get_participant(pid)
     player.has_reaction_ability = True
     player.reaction_ids = ["skirmisher_sidestep", "rogue_uncanny_dodge"]
@@ -234,7 +234,7 @@ async def test_catalog_captain_actives_commit_and_resume(runtime):
 
 
 async def test_catalog_absorb_committed_state_events_and_hud(runtime):
-    ctx, pid, eid = await runtime("hollow_mawling", [BITE])
+    ctx, pid, eid = await runtime("hollow_gnasher", [BITE])
     state = ctx.userdata.combat_state
     participant(state, eid).hp_current = 1
     await declare(ctx, pid, eid, "Bite")
@@ -252,7 +252,7 @@ async def test_catalog_absorb_committed_state_events_and_hud(runtime):
 
 @pytest.mark.parametrize("action", [BITE, DIRTY, LUNGE])
 async def test_catalog_failed_commit_preserves_hp_availability_and_preparation(runtime, action):
-    ctx, pid, eid = await runtime("hollow_mawling", [action])
+    ctx, pid, eid = await runtime("hollow_gnasher", [action])
     participant(ctx.userdata.combat_state, eid).hp_current = 1
     await declare(ctx, pid, eid, action["name"], "ability" if action is DIRTY else "attack")
     await combat_turn._resolve_phase_impl(ctx)

@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import WORKS, pos
 from acceptance.test_architect_fight import enter as enter_architect
 from acceptance.test_iron_stance import ability, attack, declare, stance
@@ -23,7 +23,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("walk", [("hollow_architect", WORKS)], indirect=True)
-async def test_slam_cannot_move_reloaded_warrior(walk: MawlingHarness) -> None:
+async def test_slam_cannot_move_reloaded_warrior(walk: GnasherHarness) -> None:
     state = await enter_architect(walk)
     actor = walk.players[0]
     assert state.family_records.get("architect") is not None
@@ -54,7 +54,7 @@ async def test_slam_cannot_move_reloaded_warrior(walk: MawlingHarness) -> None:
 
 
 @pytest.mark.parametrize("walk", [("hollow_still", "ashmark_still")], indirect=True)
-async def test_still_ejection_cannot_move_stanced_warrior(walk: MawlingHarness) -> None:
+async def test_still_ejection_cannot_move_stanced_warrior(walk: GnasherHarness) -> None:
     response, state = await enter_still(walk)
     actor = walk.players[0]
     assert state.family_records.get("still") is not None
@@ -85,7 +85,7 @@ async def test_still_ejection_cannot_move_stanced_warrior(walk: MawlingHarness) 
 
 @pytest.mark.parametrize("stance_used", [True, False])
 @pytest.mark.parametrize("walk", [("hollow_choir", "greyvale_wilderness_north")], indirect=True)
-async def test_choir_approach_runs_before_stance_expires(walk: MawlingHarness, stance_used: bool) -> None:
+async def test_choir_approach_runs_before_stance_expires(walk: GnasherHarness, stance_used: bool) -> None:
     await enter(walk)
     actor = walk.players[0]
     state = await walk.reload()

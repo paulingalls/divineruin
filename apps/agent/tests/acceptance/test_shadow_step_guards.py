@@ -6,7 +6,7 @@ from acceptance._shadow_step_helpers import DESTINATION, step
 from acceptance._shadow_step_helpers import shadow_fight as shadow_fight
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import receipt
 from pack_files import FIXTURE_PACK, pack_file
@@ -47,13 +47,13 @@ def trap(state: CombatState, rogue: str) -> None:
     ],
 )
 async def test_refused_declarations_leave_the_snapshot_unchanged(
-    shadow_fight: MawlingHarness, case: str, reason: str
+    shadow_fight: GnasherHarness, case: str, reason: str
 ) -> None:
     await refused_declarations_leave_the_snapshot_unchanged(shadow_fight, case, reason)
 
 
 async def refused_declarations_leave_the_snapshot_unchanged(
-    shadow_fight: MawlingHarness, case: str, reason: str
+    shadow_fight: GnasherHarness, case: str, reason: str
 ) -> None:
     walk = shadow_fight
     rogue, ally = walk.players
@@ -111,12 +111,12 @@ def test_unrelated_engine_ability_refuses_destination() -> None:
     ],
 )
 async def test_queued_step_rechecks_the_battlefield(
-    shadow_fight: MawlingHarness, change: str, reason: str, rolls
+    shadow_fight: GnasherHarness, change: str, reason: str, rolls
 ) -> None:
     await queued_step_rechecks_the_battlefield(shadow_fight, change, reason, rolls)
 
 
-async def queued_step_rechecks_the_battlefield(shadow_fight: MawlingHarness, change: str, reason: str, rolls) -> None:
+async def queued_step_rechecks_the_battlefield(shadow_fight: GnasherHarness, change: str, reason: str, rolls) -> None:
     walk = shadow_fight
     rogue, ally = walk.players
     state = await walk.reload()

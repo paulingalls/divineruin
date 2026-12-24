@@ -20,7 +20,7 @@ class NPCStatBlock(CreatureStatBlock):
     npc_tier: int                # 1 = authored (rich data), 2 = template-generated (tags only)
     role: str                    # "merchant" | "guard" | "blacksmith" | "innkeeper" | etc.
     role_archetype: str          # Links to Role Archetype Template
-    species: str                 # "human" | "elari" | "vaelti" | "korath" | "draethar" | "thessyn"
+    species: str                 # "human" | "elari" | "fennick" | "korath" | "draethar" | "thessyn"
     gender: str
     age_range: str               # "young" | "middle" | "elder"
     
@@ -57,7 +57,7 @@ class NPCStatBlock(CreatureStatBlock):
     
     # === VOICE ===
     voice_id: str                # TTS voice profile
-    voice_notes: str             # Performance notes for DM: "deep, slow, Keldaran accent"
+    voice_notes: str             # Performance notes for DM: "deep, slow, Brannock accent"
 ```
 
 ---
@@ -105,8 +105,8 @@ Each template defines: default combat stats (if relevant), services offered, typ
 **Services:** Repair equipment, craft basic weapons/armor (Tier 1-2), upgrade items (if Expert+ Crafting). Accepts crafting commissions with materials provided by player.
 **Inventory pool:** Basic weapons, basic armor, tools, repair supplies.
 **Default disposition:** Neutral.
-**Knowledge domains:** Weapon/armor properties, material quality, local military situation, Keldaran forge techniques (if Keldaran).
-**Special:** Blacksmiths with Expert Crafting can craft Tier 2 equipment. Master Crafting (rare, usually only in cities or Keldaran holds) can craft Tier 3.
+**Knowledge domains:** Weapon/armor properties, material quality, local military situation, Brannock forge techniques (if Brannock).
+**Special:** Blacksmiths with Expert Crafting can craft Tier 2 equipment. Master Crafting (rare, usually only in cities or Brannock holds) can craft Tier 3.
 
 **Crafting Commission Pricing:**
 
@@ -171,7 +171,7 @@ Each template defines: default combat stats (if relevant), services offered, typ
 **Services:** Identify items (magical properties, history, value), research topics (takes 1-3 days, costs gold), translate texts, appraise Hollow materials, buy research samples.
 **Inventory pool:** Scrolls, books, writing supplies, research tools.
 **Default disposition:** Cautious (scholars protect their knowledge).
-**Knowledge domains:** Varies by specialty — Aelindran history, Hollow taxonomy, magical theory, ancient languages, regional geography, creature lore.
+**Knowledge domains:** Varies by specialty — Alindra history, Hollow taxonomy, magical theory, ancient languages, regional geography, creature lore.
 **Special:** Scholars are the primary buyer of Hollow research materials. They pay premium prices for Named fragments, spatial residue, and remnant identities.
 
 **Research Pricing:**
@@ -362,7 +362,7 @@ Quest giving is driven by the NPC's `knowledge` gating system. An innkeeper with
 #### Stablemaster / Animal Handler
 
 **Combat:** Non-combatant.
-**Services:** Mount purchase/rental, animal boarding, beast companion care (Beastcaller service point), pack animal hire.
+**Services:** Mount purchase/rental, animal boarding, beast companion care (Beastmaster service point), pack animal hire.
 **Knowledge:** Local wildlife, terrain conditions, travel routes, animal behavior.
 
 ---
@@ -407,9 +407,9 @@ mentor: {
 
 | Variant | Mentor | Location | Culture | Effect | Requirements | Cycles |
 |---|---|---|---|---|---|---|
-| Steppe Wind | War Captain Dreva | Drathian Steppe, Windhold Camp | Drathian Clans | After blow, move 5 ft without provoking reactions | Disposition: friendly, gold: 30 sp, complete a mounted combat trial | 4 |
-| Stone Splitter | Forge-Sergeant Brak | Keldaran Holds, Ironpeak Garrison | Keldaran | Against heavy armor: ignore 2 AC | Disposition: friendly, gold: 40 sp, Athletics: Trained | 3 |
-| Thornveld Sweep | Elder Thornwarden Asha | Thornveld, Rootwatch Outpost | Thornwarden | In natural terrain: both targets DEX save or prone | Disposition: trusted, complete Thornwarden patrol, gold: 20 sp | 4 |
+| Steppe Wind | War Captain Dreva | Dravik Steppe, Windhold Camp | Dravik Clans | After blow, move 5 ft without provoking reactions | Disposition: friendly, gold: 30 sp, complete a mounted combat trial | 4 |
+| Stone Splitter | Forge-Sergeant Brak | Brannock Holds, Ironpeak Garrison | Brannock | Against heavy armor: ignore 2 AC | Disposition: friendly, gold: 40 sp, Athletics: Trained | 3 |
+| Thornwall Sweep | Elder Thornwarden Asha | Thornwall, Rootwatch Outpost | Thornwarden | In natural terrain: both targets DEX save or prone | Disposition: trusted, complete Thornwarden patrol, gold: 20 sp | 4 |
 | Tide Breaker | Bosun Krath | Sunward Coast, Driftport | Tidecaller | On ship/near water: hits 3 targets instead of 2 | Disposition: friendly, gold: 25 sp, Survival: Trained (water) | 3 |
 
 **Precision Strike** (base: advantage on next attack, 3 Stam)
@@ -423,14 +423,14 @@ mentor: {
 
 | Variant | Mentor | Location | Culture | Effect | Requirements | Cycles |
 |---|---|---|---|---|---|---|
-| Blood Challenge | Clan Duel-Keeper Voss | Drathian Steppe, Clan Moot grounds | Drathian Clans | Target also has -2 AC for 1 round (honor demands they drop guard) | Disposition: friendly, win a formal duel, gold: 20 sp | 3 |
+| Blood Challenge | Clan Duel-Keeper Voss | Dravik Steppe, Clan Moot grounds | Dravik Clans | Target also has -2 AC for 1 round (honor demands they drop guard) | Disposition: friendly, win a formal duel, gold: 20 sp | 3 |
 | Shield Provocation | Garrison Master Tull | Accord of Tides, city garrison | Accord military | Also triggers for all enemies within 10 ft (group taunt) | Disposition: friendly, gold: 40 sp, 1 week garrison service | 4 |
 
 **Reckless Assault** (base: advantage on all attacks, attacks against you have advantage, 2 Stam)
 
 | Variant | Mentor | Location | Culture | Effect | Requirements | Cycles |
 |---|---|---|---|---|---|---|
-| Berserker's Momentum | Shaman-Warrior Grul | Drathian Steppe, northern edge | Drathian exiles | Each hit restores 2 Stamina (the frenzy sustains you) | Disposition: friendly, survive a Hollow incursion alongside them, gold: 15 sp | 4 |
+| Berserker's Momentum | Shaman-Warrior Grul | Dravik Steppe, northern edge | Dravik exiles | Each hit restores 2 Stamina (the frenzy sustains you) | Disposition: friendly, survive a Hollow incursion alongside them, gold: 15 sp | 4 |
 | Cornered Fury | Former Pit Fighter "Red Mira" | Accord of Tides, underground fighting ring | Street/criminal | If below 50% HP: attacks also deal +1d4 damage | Disposition: trusted, win 3 pit fights, gold: 30 sp | 3 |
 
 #### Level 8 Techniques
@@ -439,14 +439,14 @@ mentor: {
 
 | Variant | Mentor | Location | Culture | Effect | Requirements | Cycles |
 |---|---|---|---|---|---|---|
-| Thunderclap | Steppe Storm-Singer Kelva | Drathian Steppe, high mesa | Drathian spiritual | Also 1d6 thunder damage to all in range (the cry itself hurts) | Disposition: trusted, complete a vision quest, gold: 50 sp | 4 |
+| Thunderclap | Steppe Storm-Singer Kelva | Dravik Steppe, high mesa | Dravik spiritual | Also 1d6 thunder damage to all in range (the cry itself hurts) | Disposition: trusted, complete a vision quest, gold: 50 sp | 4 |
 | Commander's Voice | General Aldra Vane | Ashmark Command Post | Ashmark High Command | Allies in earshot also gain +2 to attacks for 1 round | Disposition: trusted, reach Ashmark trusted reputation, gold: 75 sp | 4 |
 
 **Unstoppable Charge** (base: double speed + attack + prone on STR save, 4 Stam)
 
 | Variant | Mentor | Location | Culture | Effect | Requirements | Cycles |
 |---|---|---|---|---|---|---|
-| Avalanche | Keldaran Mountain Guard Captain | Keldaran Holds, Highpass Fortress | Keldaran | In narrow terrain: all creatures in the line take 1d8 bludgeoning (you barrel through them) | Disposition: friendly, Athletics: Expert, gold: 60 sp | 4 |
+| Avalanche | Brannock Mountain Guard Captain | Brannock Holds, Highpass Fortress | Brannock | In narrow terrain: all creatures in the line take 1d8 bludgeoning (you barrel through them) | Disposition: friendly, Athletics: Expert, gold: 60 sp | 4 |
 
 **Whirlwind** (base: attack every enemy in melee range, 5 Stam)
 
@@ -458,7 +458,7 @@ mentor: {
 
 | Variant | Mentor | Location | Culture | Effect | Requirements | Cycles |
 |---|---|---|---|---|---|---|
-| Mountain's Root | Elder Guardian Thane Durrak | Keldaran Holds, deepest hold | Keldaran ancestral | Also immune to Hollowed condition for the duration | Disposition: trusted, complete a pilgrimage to the ancestral forge, gold: 80 sp | 4 |
+| Mountain's Root | Elder Guardian Thane Durrak | Brannock Holds, deepest hold | Brannock ancestral | Also immune to Hollowed condition for the duration | Disposition: trusted, complete a pilgrimage to the ancestral forge, gold: 80 sp | 4 |
 | Last Wall | Ashmark Sergeant Kael Thornridge (if found) | Ashmark, ruins of Greyhaven watchtower | Ashmark legend | Allies behind you gain full cover. You become a literal wall | Disposition: trusted + completed "Vigil of Greyhaven" quest chain, gold: 0 (honor) | 4 |
 
 ### Rogue Technique Mentors
@@ -495,13 +495,13 @@ mentor: {
 
 | Variant | Mentor | Location | Culture | Effect | Requirements | Cycles |
 |---|---|---|---|---|---|---|
-| Veil Walk | A Vaelti shadow-dancer (name unknown) | Must be found in Vaelti territory | Vaelti ancestral | Can Shadow Step through dim light, not just shadow. Also: first attack from new position has advantage | Disposition: trusted, learn a Vaelti meditation technique (1 async cycle), gold: 0 (cultural exchange) | 4 |
+| Veil Walk | A Fennick shadow-dancer (name unknown) | Must be found in Fennick territory | Fennick ancestral | Can Shadow Step through dim light, not just shadow. Also: first attack from new position has advantage | Disposition: trusted, learn a Fennick meditation technique (1 async cycle), gold: 0 (cultural exchange) | 4 |
 
 **Exploit Weakness** (base: study 1 round, then max Sneak Attack damage, 4 Stam)
 
 | Variant | Mentor | Location | Culture | Effect | Requirements | Cycles |
 |---|---|---|---|---|---|---|
-| Analytical Strike | Seeker-Agent Emris (if disposition high enough) | Accord of Tides, research quarter | Aelindran scholarly | Study phase also reveals all target's resistances, immunities, and current HP fraction | Disposition: trusted, Investigation: Trained, bring Emris a research sample, gold: 40 sp | 4 |
+| Analytical Strike | Seeker-Agent Emris (if disposition high enough) | Accord of Tides, research quarter | Alindra scholarly | Study phase also reveals all target's resistances, immunities, and current HP fraction | Disposition: trusted, Investigation: Trained, bring Emris a research sample, gold: 40 sp | 4 |
 
 ---
 
@@ -519,7 +519,7 @@ mentor: {
 
 | Variant | Mentor | Location | Culture | Effect | Cycles |
 |---|---|---|---|---|---|
-| Thornwall | Warden-Captain of the Thornwatch | Thornveld border fort | Thornwarden military | Zone also counts as natural terrain for Primal casters (your presence brings the land's protection indoors) | 4 |
+| Bramble Wall | Warden-Captain of the Thornwatch | Fort on the edge of the Thornwall forest | Thornwarden military | Zone also counts as natural terrain for Primal casters (your presence brings the land's protection indoors) | 4 |
 
 #### Skirmisher L4 — Dual Strike variant
 
@@ -537,7 +537,7 @@ mentor: {
 
 | Variant | Mentor | Location | Culture | Effect | Cycles |
 |---|---|---|---|---|---|
-| Steppe Lullaby | Drathian Keeper of Songs | Drathian Steppe, around a campfire | Drathian oral tradition | Allies also remove 1 level of exhaustion during the short rest | 3 |
+| Steppe Lullaby | Dravik Keeper of Songs | Dravik Steppe, around a campfire | Dravik oral tradition | Allies also remove 1 level of exhaustion during the short rest | 3 |
 
 ---
 
@@ -552,7 +552,7 @@ mentor: {
 | Hamlet | 10-50 | Isolated farm clusters, Ashmark watchtower communities |
 | Village | 50-300 | Millhaven, frontier settlements |
 | Town | 300-3,000 | Regional hubs, Ashmark garrison towns |
-| City | 3,000-30,000 | Accord of Tides, Keldaran holds |
+| City | 3,000-30,000 | Accord of Tides, Brannock holds |
 | Capital | 30,000+ | (None currently exist — the Sundering destroyed the great cities) |
 
 ### Role Distribution by Settlement Size
@@ -621,8 +621,8 @@ When players fight organized humanoid opponents, use these pre-built encounter t
 
 ### Hollow-Corrupted Settlement (Tier 2-3)
 
-**Composition:** 1 Hollowed Knight commanding 2-4 Mawlings + 6-10 Shadelings, occupying a former village.
-**Tactics:** Knight uses Command Lesser to coordinate. Shadelings screen, mawlings probe, knight engages when weakness found. Uses former settlement structures for cover and chokepoints.
+**Composition:** 1 Hollowed Knight commanding 2-4 Gnashers + 6-10 Shades, occupying a former village.
+**Tactics:** Knight uses Command Lesser to coordinate. Shades screen, gnashers probe, knight engages when weakness found. Uses former settlement structures for cover and chokepoints.
 **Special:** Former NPCs may be recognizable as Hollowed. Fragment Voice triggers for any the player knew. Emotional devastation as narrative weapon.
 
 ---
@@ -678,7 +678,7 @@ Each companion archetype complements a different set of player archetypes. The a
 | **Kael** | Martial frontline | Mages, Seekers, Bards, Diplomats, Oracles | Magic, investigation, social skills |
 | **Lira** | Arcane investigation | Warriors, Guardians, Skirmishers, Rogues | Frontline combat, physical skills |
 | **Tam** | Primal scout | Clerics, Artificers, Druids, Paladins, Marshals | Reckless initiative, scouting, speed |
-| **Sable** | Perception/sensing | Spies, Whispers, Beastcallers, Wardens | Voice (Sable is non-verbal), direct combat |
+| **Sable** | Perception/sensing | Spies, Whispers, Beastmasters, Wardens | Voice (Sable is non-verbal), direct combat |
 
 ---
 
@@ -719,7 +719,7 @@ Each companion archetype complements a different set of player archetypes. The a
 
 ### Lira — The Skeptical Scholar
 
-> *Aelindran academic. Studies Veil energy. Convinced the official story of the Sundering is incomplete.*
+> *Scholar from Alindra. Studies Veil energy. Convinced the official story of the Sundering is incomplete.*
 
 **Role:** Arcane support. Ranged damage, identification, lore knowledge, battlefield control.
 **Personality:** Sharp, precise, occasionally condescending. Quick when excited. Slow when explaining something she finds obvious. Genuinely surprised by her own emotions.
@@ -740,7 +740,7 @@ Each companion archetype complements a different set of player archetypes. The a
 
 **Passives:**
 - **Arcane Analysis.** When Lira observes a creature for 1 phase without attacking, the DM reveals one mechanical property (AC, lowest save, or resistance/vulnerability). Free intelligence for the player.
-- **Lore Knowledge.** Lira automatically identifies magical effects, Hollow corruption stages, and Aelindran artifacts. The DM weaves this into narration without the player needing to ask.
+- **Lore Knowledge.** Lira automatically identifies magical effects, Hollow corruption stages, and Alindra artifacts. The DM weaves this into narration without the player needing to ask.
 
 **Actives (Focus pool = 8 + INT mod + level):**
 - **Shield Spell (reaction, 1 Focus).** +3 AC until next phase. Keeps Lira alive when caught at range.
@@ -751,7 +751,7 @@ Each companion archetype complements a different set of player archetypes. The a
 
 ### Tam — The Reckless Heart
 
-> *Young Vaelti scout. Left the frontier because they couldn't watch the Ashmark creep south one more mile. Courage without a mission.*
+> *Young Fennick scout. Left the frontier because they couldn't watch the Ashmark creep south one more mile. Courage without a mission.*
 
 **Role:** Primal scout. Mobile striker, scouting, early warning, flanking damage.
 **Personality:** Bright, energetic, fast-talking. Enthusiastic in safe moments, breathless in action, devastatingly quiet in vulnerable moments.
@@ -759,7 +759,7 @@ Each companion archetype complements a different set of player archetypes. The a
 
 **Combat Profile:**
 
-**HP:** floor(player_max_hp × 0.75) | **AC:** 14 (leather + high DEX, scales to 15 at L10) | **Speed:** 35 ft (Vaelti nimbleness)
+**HP:** floor(player_max_hp × 0.75) | **AC:** 14 (leather + high DEX, scales to 15 at L10) | **Speed:** 35 ft (Fennick nimbleness)
 **STR** 12 (+1) | **DEX** 16 (+3) | **CON** 12 (+1) | **INT** 10 (+0) | **WIS** 14 (+2) | **CHA** 12 (+1)
 **Save Prof:** DEX, WIS
 **Attribute scaling:** +1 DEX at L4/L12, +1 WIS at L8, +1 CON at L16, +1 STR at L20
@@ -829,7 +829,7 @@ def assign_companion(player) -> str:
     # Category-based matching
     martial_archetypes = ["warrior", "guardian", "skirmisher"]
     arcane_archetypes = ["mage", "artificer", "seeker"]
-    primal_archetypes = ["druid", "beastcaller", "warden"]
+    primal_archetypes = ["druid", "beastmaster", "warden"]
     divine_archetypes = ["cleric", "paladin", "oracle"]
     shadow_archetypes = ["rogue", "spy", "whisper"]
     support_archetypes = ["bard", "diplomat", "marshal"]
@@ -842,7 +842,7 @@ def assign_companion(player) -> str:
         return "lira"      # Needs magic and investigation
     elif archetype in divine_archetypes + ["druid", "marshal"]:
         return "tam"       # Needs speed and recklessness
-    elif archetype in ["spy", "whisper", "beastcaller", "warden"]:
+    elif archetype in ["spy", "whisper", "beastmaster", "warden"]:
         return "sable"     # Needs perception and a non-verbal companion
     
     return "kael"  # Default fallback

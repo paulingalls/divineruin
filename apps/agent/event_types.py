@@ -30,7 +30,7 @@ CURRENCY_SPENT = schema_const("wire/game_event.schema.json", "$defs", "currencyS
 RESONANCE_CHANGED = schema_const("wire/game_event.schema.json", "$defs", "resonanceChanged", "properties", "type")
 VEIL_WARD_CHANGED = schema_const("wire/game_event.schema.json", "$defs", "veilWardChanged", "properties", "type")
 HOLLOW_ECHO_RESULT = schema_const("wire/game_event.schema.json", "$defs", "hollowEchoResult", "properties", "type")
-VAELTI_ECHO_WARNING = schema_const("wire/game_event.schema.json", "$defs", "vaeltiEchoWarning", "properties", "type")
+FENNICK_ECHO_WARNING = schema_const("wire/game_event.schema.json", "$defs", "fennickEchoWarning", "properties", "type")
 HOLLOW_CORRUPTION_CHANGED = schema_const(
     "wire/game_event.schema.json", "$defs", "hollowCorruptionChanged", "properties", "type"
 )

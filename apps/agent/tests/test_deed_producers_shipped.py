@@ -8,7 +8,7 @@ from patron_deed_producer_fixtures import GIFT, advancement, check_rollback, che
 from patron_deed_producer_fixtures import mock_combat_agent_factory as mock_combat_agent_factory
 from patron_deed_producer_fixtures import walk as walk
 
-# Veythar's Lorekeeper's Insight deed and rollback.
+# Veythar's Sage's Insight deed and rollback.
 pytestmark = pytest.mark.pack_acceptance
 
 

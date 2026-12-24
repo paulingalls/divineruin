@@ -15,7 +15,7 @@ function validRecipeData(): Record<string, unknown> {
     category: "weapon",
     tier: "expert",
     materials: [
-      { material_id: "keldaran_steel", quantity: 2, tier_minimum: 2, substitutable: false },
+      { material_id: "brannock_steel", quantity: 2, tier_minimum: 2, substitutable: false },
     ],
     optional_materials: [],
     tainted_materials: false,
@@ -77,6 +77,6 @@ describe("recipeMaterialIds — flatten MaterialReq[] by quantity", () => {
 
   test("quantity-1 single material yields a one-element list", async () => {
     const r = await parseRecipeRow("x", validRecipeData());
-    expect(recipeMaterialIds(r)).toEqual(["keldaran_steel", "keldaran_steel"]);
+    expect(recipeMaterialIds(r)).toEqual(["brannock_steel", "brannock_steel"]);
   });
 });

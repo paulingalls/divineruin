@@ -15,12 +15,12 @@ if TYPE_CHECKING:
     from combat_state import CombatState
     from session_data import SessionData
 
-CLAUSE = "zhael_promised_hour"
+CLAUSE = "kismet_promised_hour"
 BONUS = 1
 
 
 def _active_clause() -> bool:
-    row = get_archetype_synergy("paladin", "zhael")
+    row = get_archetype_synergy("paladin", "kismet")
     assert row is not None
     return has_engine_clause(row, CLAUSE)
 
@@ -38,7 +38,7 @@ def save_receipt(
     scoped = [oath for oath in records if oath.combat_id == combat_id]
     oath = next((oath for oath in reversed(scoped) if oath.status == "active"), None)
     oath = oath or next(reversed(scoped or records), None)
-    if (player.get("divine_favor") or {}).get("patron") != "zhael" or player.get("class") != "paladin":
+    if (player.get("divine_favor") or {}).get("patron") != "kismet" or player.get("class") != "paladin":
         if oath is None:
             return None
         reason = "unheld"

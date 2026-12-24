@@ -3,7 +3,7 @@ from dataclasses import replace
 from unittest.mock import patch
 
 import pytest
-from _zhael_fate_fixtures import attack, defend
+from _kismet_fate_fixtures import attack, defend
 from acceptance._encounter_registry_helpers import replace_family
 from acceptance.seeds import seed_known_spells
 from acceptance.test_architect_entomb import favor, spell, strike

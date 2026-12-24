@@ -304,10 +304,10 @@ async def test_omitted_ally_still_makes_the_choir_aura_save(started):
 @pytest.fixture
 async def choir_session(reset_db_pool):
     from acceptance.choir_harness import HOME
-    from acceptance.mawling_harness import MawlingHarness
+    from acceptance.gnasher_harness import GnasherHarness
     from acceptance.seeds import seed_player_with_pools
 
-    fight = MawlingHarness()
+    fight = GnasherHarness()
     try:
         await fight.prepare((1,), companion=None, location=HOME)
         await seed_player_with_pools(
@@ -331,7 +331,7 @@ async def test_choir_held_search_retains_its_saved_roll(choir_session, rolls):
     fight, response = choir_session
     pid = fight.players[0]
     search = next(action for action in response["choir"]["search_actions"] if action["skill"] == "arcana")
-    await set_favor(fight, "zhael", 40)
+    await set_favor(fight, "kismet", 40)
     await declare(fight, kind="interact", action=search["action"])
     with rolls({20: [20, 20]}):
         aura = (await fight.command("resolve_phase", {}))["fate_offer"]
@@ -374,7 +374,7 @@ async def test_harmonic_shield_lands_the_saved_cast_once_after_reconnect(choir_s
     state = await fight.reload()
     owner = next(actor.id for actor in state.participants if actor.creature_id == "hollow_choir")
     assert state.family_records["choir"]["phase"] == "exposed"
-    await set_favor(fight, "zhael", 40)
+    await set_favor(fight, "kismet", 40)
     await declare(fight, **spell("arcane_magic_missile", owner))
     before = await db_queries.get_player(pid)
     with rolls({20: [20, face]}):

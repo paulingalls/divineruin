@@ -6,7 +6,7 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import fresh_session
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import SECOND_WIND, adjacent_foe, enter, weapon_attack
 from acceptance.test_martial_core_kit import rogue as rogue
 from acceptance.test_martial_core_kit import warriors as warriors
@@ -21,7 +21,7 @@ import db_queries
     "ability", [SECOND_WIND, "warrior_rallying_shout", "warrior_devastating_strike", "shield_bash"]
 )
 async def test_warrior_action_is_complete_before_a_reloaded_hostile_blow(
-    warriors: MawlingHarness, ability: str
+    warriors: GnasherHarness, ability: str
 ) -> None:
     actor, ally = warriors.players
     await db_mutations.update_player_hp(actor, 40)
@@ -96,7 +96,7 @@ async def test_warrior_action_is_complete_before_a_reloaded_hostile_blow(
 
 @pytest.mark.parametrize(("rider", "stamina"), [("hide", 10), ("dash", 8)])
 async def test_cunning_action_cost_when_target_stays_out_of_reach(
-    rogue: MawlingHarness, rider: str, stamina: int
+    rogue: GnasherHarness, rider: str, stamina: int
 ) -> None:
     actor = rogue.players[0]
     await enter(rogue)

@@ -7,7 +7,7 @@
     "rarity": "rare",
     "description": "A smooth stone tablet the size of your palm. It's warm to the touch and covered in precise, tiny notation that shifts when you're not looking directly at it. A seal mark on the reverse — not a temple seal. Something personal.",
     "tags": [
-      "aelindran",
+      "alindra",
       "veythar",
       "mystery",
       "quest"
@@ -22,7 +22,7 @@
     ],
     "value_base": 0,
     "value_modifiers": {},
-    "lore": "Research notes from an Aelindran outpost that was sealed long before the Sundering. The notation system is non-standard — personal, not academic. Whoever wrote this didn't want it found in the official archives.",
+    "lore": "Research notes from an Alindra outpost that was sealed long before the Sundering. The notation system is non-standard — personal, not academic. Whoever wrote this didn't want it found in the official archives.",
     "found_in": [
       "greyvale_ruins_inner"
     ],
@@ -57,7 +57,7 @@
     ],
     "value_base": 50,
     "value_modifiers": {
-      "faction:aelindran_diaspora": 2.0,
+      "faction:alindra_diaspora": 2.0,
       "npc:scholar_emris": 3.0
     },
     "lore": "Salvaged from a Hollow creature after combat. Scholars in the Accord would pay well for a sample — intact Hollow material is rare this far south.",
@@ -82,7 +82,7 @@
     "rarity": "rare",
     "description": "A torn page of densely written notation on thin, age-darkened vellum. The handwriting is precise but hurried. Some phrases are legible: 'resonance thinning,' 'controlled aperture,' 'acceptable threshold.' The notation system isn't standard academic — it's personal, idiosyncratic.",
     "tags": [
-      "aelindran",
+      "alindra",
       "veythar",
       "quest",
       "journal"
@@ -251,7 +251,7 @@
     "rarity": "rare",
     "description": "A smooth, palm-sized stone that is always warm. Hold it near a flame and it hums — a low, steady note that you feel in your teeth more than hear. The surface has a faint iridescence, like oil on water, and when you're not looking directly at it, shapes seem to move beneath the surface.",
     "tags": [
-      "aelindran",
+      "alindra",
       "veythar",
       "mystery",
       "veil-touched",
@@ -272,7 +272,7 @@
     "value_base": 0,
     "value_modifiers": {
       "npc:scholar_emris": 50.0,
-      "faction:aelindran_diaspora": 10.0
+      "faction:alindra_diaspora": 10.0
     },
     "lore": "A fragment of an Attenuation Sphere — one of Veythar's artifacts for weakening the Veil. Aldric found it in the Greyvale Ruins and it partially opened his mind to the Veil. The stone is still active, which is why the Hollow corruption in the Greyvale is spreading.",
     "found_in": [
@@ -1079,14 +1079,14 @@
     "crafting_use": "trade"
   },
   {
-    "id": "aelindran_focus_crystal",
-    "name": "Aelindran Focus Crystal",
+    "id": "alindra_focus_crystal",
+    "name": "Alindra Focus Crystal",
     "tier": 3,
     "type": "accessory",
     "rarity": "rare",
     "description": "A faceted crystal the size of a walnut, mounted in a tarnished silver cage on a fine chain. It's old — centuries old. When you hold it, you feel a faint pressure behind your eyes, like the beginning of a memory that isn't yours.",
     "tags": [
-      "aelindran",
+      "alindra",
       "caster",
       "focus",
       "accessory",
@@ -1107,14 +1107,14 @@
     "value_base": 0,
     "value_modifiers": {
       "npc:scholar_emris": 50.0,
-      "faction:aelindran_diaspora": 5.0
+      "faction:alindra_diaspora": 5.0
     },
-    "lore": "Found on the remains of an Aelindran researcher in the inner ruins. The silver cage is engraved with Veythar's personal notation — the same system as the journal pages. Whoever carried this was part of the secret project.",
+    "lore": "Found on the remains of an Alindra researcher in the inner ruins. The silver cage is engraved with Veythar's personal notation — the same system as the journal pages. Whoever carried this was part of the secret project.",
     "found_in": [
       "greyvale_ruins_inner"
     ],
     "art_template": {
-      "asset_id": "item_aelindran_focus_crystal",
+      "asset_id": "item_alindra_focus_crystal",
       "template_id": "item_quest",
       "vars": {
         "item_description": "a faceted crystal in a tarnished silver cage on a fine chain",
@@ -1152,7 +1152,7 @@
     ],
     "value_base": 100,
     "value_modifiers": {
-      "faction:aelindran_diaspora": 3.0
+      "faction:alindra_diaspora": 3.0
     },
     "lore": "Recovered from a skeleton in the Greyvale Ruins. The researcher died at their desk — quill still in hand, notes scattered. The ring was the only thing of value left. It's been near the Veil for a long time, and it shows.",
     "found_in": [
@@ -2512,7 +2512,7 @@
     "weapon_range": "melee",
     "weapon_kind": "longsword",
     "rarity": "rare",
-    "description": "A longsword of Keldaran steel quenched in blessed oil. It rings softly when drawn and chimes louder as the Hollow draws near.",
+    "description": "A longsword of Brannock steel quenched in blessed oil. It rings softly when drawn and chimes louder as the Hollow draws near.",
     "tags": [
       "magic",
       "rare",
@@ -2545,13 +2545,13 @@
     "durability_tier": "reinforced"
   },
   {
-    "id": "thornveld_guardian_shield",
-    "name": "Thornveld Guardian Shield",
+    "id": "thornwall_guardian_shield",
+    "name": "Thornwall Guardian Shield",
     "tier": 3,
     "type": "shield",
     "subtype": "shield",
     "rarity": "rare",
-    "description": "A shield carved from living Thornveld ironwood that still creaks and settles as if growing. Bark-warm to the touch.",
+    "description": "A shield carved from living Thornwall ironwood that still creaks and settles as if growing. Bark-warm to the touch.",
     "tags": [
       "magic",
       "rare",
@@ -2611,7 +2611,7 @@
     "type": "wondrous",
     "subtype": "lens",
     "rarity": "rare",
-    "description": "A monocle of Veil shard set in Keldaran silver. The glass shows what the eye refuses.",
+    "description": "A monocle of Veil shard set in Brannock silver. The glass shows what the eye refuses.",
     "tags": [
       "magic",
       "rare",
@@ -2987,15 +2987,15 @@
     "durability_tier": "reinforced"
   },
   {
-    "id": "wyrmtooth_warblade",
-    "name": "Wyrmtooth Warblade",
+    "id": "drakefang_warblade",
+    "name": "Drakefang Warblade",
     "tier": 3,
     "type": "weapon",
     "weapon_category": "martial",
     "weapon_range": "melee",
     "weapon_kind": "longsword",
     "rarity": "rare",
-    "description": "A serrated blade set with a wyrm's fang along the spine. The serrations catch and tear.",
+    "description": "A serrated blade set with a drake's fang along the spine. The serrations catch and tear.",
     "tags": [
       "weapon",
       "melee"
@@ -4415,8 +4415,8 @@
     "value_base": 80
   },
   {
-    "id": "drathian_ceremonial_blade",
-    "name": "Drathian Ceremonial Blade",
+    "id": "dravik_ceremonial_blade",
+    "name": "Dravik Ceremonial Blade",
     "tier": 3,
     "type": "weapon",
     "rarity": "rare",
@@ -4439,8 +4439,8 @@
     "properties": ["versatile"]
   },
   {
-    "id": "keldaran_mining_tool",
-    "name": "Keldaran Mining Tool",
+    "id": "brannock_mining_tool",
+    "name": "Brannock Mining Tool",
     "tier": 3,
     "type": "tool",
     "rarity": "rare",
@@ -4452,8 +4452,8 @@
     "durability_tier": "reinforced"
   },
   {
-    "id": "aelindran_star_chart",
-    "name": "Aelindran Star Chart",
+    "id": "alindra_star_chart",
+    "name": "Alindra Star Chart",
     "tier": 3,
     "type": "equipment",
     "rarity": "rare",

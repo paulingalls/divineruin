@@ -1,6 +1,7 @@
 """Locate authored fixtures through the scripts project's pack resolver."""
 
 import importlib.util
+import json
 import shutil
 from pathlib import Path
 from types import ModuleType
@@ -45,8 +46,8 @@ def inn_location() -> str:
     return selected_combat_world("fixture_inn", "millhaven_inn")
 
 
-def mawling_encounter() -> str:
-    return selected_combat_world("fixture_mawling_stream", "hollow_mawling_pack")
+def gnasher_encounter() -> str:
+    return selected_combat_world("fixture_gnasher_stream", "hollow_gnasher_pack")
 
 
 def scratch_pack(tmp_path: Path, monkeypatch, *, copy: bool = True) -> Path:
@@ -62,3 +63,11 @@ def scratch_pack(tmp_path: Path, monkeypatch, *, copy: bool = True) -> Path:
     else:
         content.mkdir(parents=True)
     return content
+
+
+def edit_plain_words(content: Path, *added: str, remove: tuple[str, ...] = ()) -> None:
+    path = content / "prompt_world.json"
+    world = json.loads(path.read_text())
+    original = set(world["plain_words"])
+    world["plain_words"] = sorted((original | set(added)) - set(remove))
+    path.write_text(json.dumps(world))

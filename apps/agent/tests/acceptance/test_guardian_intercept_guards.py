@@ -1,7 +1,7 @@
 from unittest.mock import patch
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_guardian_intercept import INTERCEPT, activate, blows, opening, pools, tool_receipt
 from acceptance.test_guardian_intercept import fight as fight
 from acceptance.test_guardian_intercept import mock_combat_agent_factory as mock_combat_agent_factory
@@ -18,7 +18,7 @@ import reaction_spend
         ("self", 1, "another ally"),
     ],
 )
-async def test_refused_intercept(fight: MawlingHarness, actor_index: int, why: str) -> None:
+async def test_refused_intercept(fight: GnasherHarness, actor_index: int, why: str) -> None:
     actor = fight.players[actor_index]
     before = await pools(fight)
     start = await stamina(actor)
@@ -37,7 +37,7 @@ async def test_refused_intercept(fight: MawlingHarness, actor_index: int, why: s
 
 @pytest.mark.parametrize("scenario", ["duplicate"])
 @pytest.mark.parametrize("first_index", [0, 2])
-async def test_first_intercept_wins(fight: MawlingHarness, first_index: int) -> None:
+async def test_first_intercept_wins(fight: GnasherHarness, first_index: int) -> None:
     first, second = fight.players[first_index], fight.players[2 - first_index]
     before = await pools(fight)
     start_first, start_second = await stamina(first), await stamina(second)
@@ -60,7 +60,7 @@ async def test_first_intercept_wins(fight: MawlingHarness, first_index: int) -> 
 
 @pytest.mark.parametrize("scenario", ["duplicate"])
 @pytest.mark.parametrize("legacy_count", [1, 2])
-async def test_pre_transfer_spends_keep_their_original_outcome(fight: MawlingHarness, legacy_count: int) -> None:
+async def test_pre_transfer_spends_keep_their_original_outcome(fight: GnasherHarness, legacy_count: int) -> None:
     await opening(fight)
     guardian, _, other = fight.players
     before = await pools(fight)
@@ -92,7 +92,7 @@ async def test_pre_transfer_spends_keep_their_original_outcome(fight: MawlingHar
 
 
 @pytest.mark.parametrize("scenario", ["duplicate_followup"])
-async def test_another_guardian_can_intercept_the_next_held_hit(fight: MawlingHarness) -> None:
+async def test_another_guardian_can_intercept_the_next_held_hit(fight: GnasherHarness) -> None:
     first, _, second = fight.players
     before = await pools(fight)
     first_window = await opening(fight)
@@ -110,7 +110,7 @@ async def test_another_guardian_can_intercept_the_next_held_hit(fight: MawlingHa
 
 
 @pytest.mark.parametrize("scenario", ["plain"])
-async def test_missing_damage_route_rolls_back_the_held_hit(fight: MawlingHarness) -> None:
+async def test_missing_damage_route_rolls_back_the_held_hit(fight: GnasherHarness) -> None:
     guardian = fight.players[0]
     before = await pools(fight)
     await opening(fight)

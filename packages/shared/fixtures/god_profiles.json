@@ -7,17 +7,17 @@
         "effect": "Commerce Persuasion +1.",
         "status": "active",
         "resolution": "engine",
-        "implementation_id": "aelora_commerce_persuasion",
+        "implementation_id": "kindra_commerce_persuasion",
         "kind": "context_check",
         "synergy_context": "commerce",
         "skill": "persuasion",
         "bonus": 1
       },
       {
-        "effect": "Better fence prices. Aelora respects the hustle",
+        "effect": "Better fence prices. Kindra respects the hustle",
         "status": "active",
         "resolution": "engine",
-        "implementation_id": "aelora_fence_prices"
+        "implementation_id": "kindra_fence_prices"
       }
     ]
   },
@@ -111,7 +111,7 @@
         "effect": "Gain +1 to saving throws while fulfilling an oath at its promised time.",
         "status": "active",
         "resolution": "engine",
-        "implementation_id": "zhael_promised_hour"
+        "implementation_id": "kismet_promised_hour"
       }
     ]
   },
@@ -197,7 +197,7 @@
       "set": {
         "status": "active",
         "resolution": "engine",
-        "implementation_id": "zhael_fates_thread",
+        "implementation_id": "kismet_fates_thread",
         "recharge": "long_rest"
       }
     },
@@ -355,7 +355,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "unexpected",
             "name": "Beast Lore",
             "clauses": [
@@ -420,7 +420,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -432,7 +432,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -616,7 +616,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "unexpected",
             "name": "Beast Lore",
             "clauses": [
@@ -681,7 +681,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -693,7 +693,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -877,7 +877,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "unexpected",
             "name": "Beast Lore",
             "clauses": [
@@ -942,7 +942,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -954,7 +954,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -1138,7 +1138,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "unexpected",
             "name": "Beast Lore",
             "clauses": [
@@ -1203,7 +1203,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -1215,7 +1215,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -1402,7 +1402,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "unexpected",
             "name": "Beast Lore",
             "clauses": [
@@ -1467,7 +1467,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -1479,7 +1479,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -1679,7 +1679,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -1951,7 +1951,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -2206,7 +2206,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "unexpected",
             "name": "Beast Lore",
             "clauses": [
@@ -2271,7 +2271,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -2283,7 +2283,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -2341,7 +2341,7 @@
       }
     },
     {
-      "id": "aelora_common_bond",
+      "id": "kindra_common_bond",
       "profile": {
         "god_id": "veythar",
         "layer_1_gift": {
@@ -2398,7 +2398,7 @@
                 "effect": "Synthetic enhancement.",
                 "status": "active",
                 "resolution": "engine",
-                "implementation_id": "aelora_common_bond"
+                "implementation_id": "kindra_common_bond"
               }
             ]
           },
@@ -2468,7 +2468,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "unexpected",
             "name": "Beast Lore",
             "clauses": [
@@ -2533,7 +2533,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -2545,7 +2545,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -2730,7 +2730,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "unexpected",
             "name": "Beast Lore",
             "clauses": [
@@ -2795,7 +2795,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -2807,7 +2807,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -2992,7 +2992,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "unexpected",
             "name": "Beast Lore",
             "clauses": [
@@ -3057,7 +3057,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -3069,7 +3069,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -3254,7 +3254,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "unexpected",
             "name": "Beast Lore",
             "clauses": [
@@ -3319,7 +3319,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -3331,7 +3331,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -8941,7 +8941,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -9202,7 +9202,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -9501,7 +9501,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -9918,7 +9918,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -10164,7 +10164,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -10410,7 +10410,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -10682,7 +10682,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -10954,7 +10954,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -11226,7 +11226,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -11498,7 +11498,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -11748,7 +11748,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -11998,7 +11998,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -12248,7 +12248,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -12519,7 +12519,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -12790,7 +12790,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -13039,7 +13039,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -13312,7 +13312,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -13580,7 +13580,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -13852,7 +13852,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -14124,7 +14124,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -14396,7 +14396,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -14668,7 +14668,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -14940,7 +14940,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -15212,7 +15212,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -15485,7 +15485,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -15758,7 +15758,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -16029,7 +16029,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -16300,7 +16300,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -16571,7 +16571,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -16844,7 +16844,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -17116,7 +17116,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -17389,7 +17389,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -17662,7 +17662,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -17935,7 +17935,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "divine",
             "name": "Shared insight",
             "clauses": [
@@ -18256,7 +18256,7 @@
               }
             ]
           },
-          "beastcaller": {
+          "beastmaster": {
             "type": "unexpected",
             "name": "Beast Lore",
             "clauses": [
@@ -18321,7 +18321,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"
@@ -18333,7 +18333,7 @@
             "name": "Hidden Knowledge",
             "clauses": [
               {
-                "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+                "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
                 "status": "active",
                 "resolution": "engine",
                 "implementation_id": "veythar_hidden_knowledge"

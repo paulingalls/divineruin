@@ -33,7 +33,7 @@ class CastResult:
     async def flush_events(self) -> None:
         """Emit the deferred client events in order. Call ONLY after the caller's tx commits.
 
-        Each entry is a zero-arg callable; sync ones (the bus-only Vaelti warning) return None,
+        Each entry is a zero-arg callable; sync ones (the bus-only Fennick warning) return None,
         async ones (resonance/echo publishes) return a coroutine that is awaited."""
         for emit in self.events:
             result = emit()

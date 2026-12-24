@@ -12,13 +12,13 @@ _EXECUTED_PASSIVES = {
     ("hollow_knight", "Corrupted Resilience"): None,
     ("war_golem", "Resistance"): None,
     ("deepstone_guardian", "Resistance"): None,
-    ("corrupted_treant", "Vulnerability to Fire"): None,
-    ("corrupted_treant", "Resistance"): None,
+    ("corrupted_barkwalker", "Vulnerability to Fire"): None,
+    ("corrupted_barkwalker", "Resistance"): None,
     ("dire_bear", "Thick Hide"): None,
     ("war_golem", "Damage Immunity"): None,
     ("deepstone_guardian", "Damage Immunity"): None,
     ("hollow_weaver", "Fragile Form"): None,
-    ("cave_wyrm", "Scales"): "Climbs 30 ft and burrows 10 ft.",
+    ("cave_drake", "Scales"): "Climbs 30 ft and burrows 10 ft.",
     ("tidecaller_eel", "Electricity Absorption"): "Heals HP equal to lightning damage dealt to it.",
     ("thunderbird", "Lightning Absorption"): "Heals equal to lightning damage dealt to it.",
 }
@@ -42,7 +42,7 @@ def deferred_effects(row, *, composite=False):
                     "name": source["name"],
                     "description": "On hit, 5 ft of ground becomes corrupted terrain for 1 minute.",
                 }
-            if row["id"] == "hollow_veilrender":
+            if row["id"] == "hollow_riftbreaker":
                 if source["name"] in {"Regeneration", "Corruption Pulse", "Absorb Magic", "Corruption Wave"}:
                     continue
                 residuals = {

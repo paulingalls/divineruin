@@ -7,7 +7,7 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import fresh_session, pos
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from pack_files import party_companion
 from weapon_fixtures import DAGGER
 
@@ -26,7 +26,7 @@ RALLY = "warrior_rallying_shout"
 
 @pytest.fixture
 async def warriors(reset_db_pool: str, request: pytest.FixtureRequest):
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     try:
         await harness.prepare((6, 10), companion=getattr(request, "param", None), tools=(activate,))
         yield harness
@@ -34,11 +34,11 @@ async def warriors(reset_db_pool: str, request: pytest.FixtureRequest):
         await harness.close()
 
 
-async def enter(harness: MawlingHarness) -> None:
+async def enter(harness: GnasherHarness) -> None:
     await harness.command("enter_mode", {"mode": "combat", "encounter_id": harness.encounter_id})
 
 
-async def declare(harness: MawlingHarness, ability: str, targets: list[str], *, error: bool = False):
+async def declare(harness: GnasherHarness, ability: str, targets: list[str], *, error: bool = False):
     actor = harness.players[0]
     state = await harness.reload()
     return await harness.command(
@@ -61,7 +61,7 @@ async def declare(harness: MawlingHarness, ability: str, targets: list[str], *, 
 
 
 @pytest.mark.parametrize(("hp", "healed"), [(40, 13), (95, 5)])
-async def test_second_wind_heals_and_spends_once(warriors: MawlingHarness, hp: int, healed: int) -> None:
+async def test_second_wind_heals_and_spends_once(warriors: GnasherHarness, hp: int, healed: int) -> None:
     actor = warriors.players[0]
     await db_mutations.update_player_hp(actor, hp)
     await enter(warriors)
@@ -91,7 +91,7 @@ async def test_second_wind_heals_and_spends_once(warriors: MawlingHarness, hp: i
         assert row is not None and row["hp"]["current"] == 66 and row["stamina"]["current"] == 2
 
 
-async def test_rallying_shout_requires_an_ally_outside_combat(warriors: MawlingHarness) -> None:
+async def test_rallying_shout_requires_an_ally_outside_combat(warriors: GnasherHarness) -> None:
     actor = warriors.players[0]
     before = await db_queries.get_player(actor)
     refusal = await warriors.command("activate", {"id": RALLY}, error=True)
@@ -100,7 +100,7 @@ async def test_rallying_shout_requires_an_ally_outside_combat(warriors: MawlingH
 
 
 @pytest.mark.parametrize("warriors", [None, PARTY_COMPANION], indirect=True)
-async def test_rallying_shout_lands_on_the_ally(warriors: MawlingHarness) -> None:
+async def test_rallying_shout_lands_on_the_ally(warriors: GnasherHarness) -> None:
     actor, ally = warriors.players
     if warriors.sd.companion is not None:
         ally = warriors.sd.companion.id
@@ -120,7 +120,7 @@ async def test_rallying_shout_lands_on_the_ally(warriors: MawlingHarness) -> Non
     )
 
 
-async def adjacent_foe(harness: MawlingHarness) -> str:
+async def adjacent_foe(harness: GnasherHarness) -> str:
     state = await harness.reload()
     target = next(p for p in state.participants if p.type == "enemy")
     target.hp_current = target.hp_max = 100
@@ -133,7 +133,7 @@ async def adjacent_foe(harness: MawlingHarness) -> str:
     ("level", "face", "bonus"),
     [(1, 15, "1d8"), (9, 15, "1d8"), (10, 15, "2d8"), (16, 15, "2d8"), (17, 15, "3d8"), (20, 20, "6d8"), (6, 1, None)],
 )
-async def test_devastating_strike(warriors: MawlingHarness, level: int, face: int, bonus: str | None) -> None:
+async def test_devastating_strike(warriors: GnasherHarness, level: int, face: int, bonus: str | None) -> None:
     actor = warriors.players[0]
     await warriors.pool.execute(
         "UPDATE players SET data=jsonb_set(data, '{level}', to_jsonb($2::int)) WHERE player_id=$1", actor, level
@@ -162,7 +162,7 @@ async def test_devastating_strike(warriors: MawlingHarness, level: int, face: in
     [([15], 1, True), ([15], 20, False), ([1], None, False), ([15, 15], 1, True)],
 )
 async def test_shield_bash_uses_weapon_then_con_save(
-    warriors: MawlingHarness, faces: list[int], save: int | None, stunned: bool
+    warriors: GnasherHarness, faces: list[int], save: int | None, stunned: bool
 ) -> None:
     actor = warriors.players[0]
     if len(faces) == 2:
@@ -216,7 +216,7 @@ async def test_shield_bash_uses_weapon_then_con_save(
     assert row is not None and row["stamina"]["current"] == 8
 
 
-async def test_rally_advantage_is_consumed_by_the_first_attack_roll(warriors: MawlingHarness) -> None:
+async def test_rally_advantage_is_consumed_by_the_first_attack_roll(warriors: GnasherHarness) -> None:
     actor, ally = warriors.players
     await db_mutations.set_player_flag(ally, "extra_attack", True)
     await enter(warriors)
@@ -264,7 +264,7 @@ async def test_rally_advantage_is_consumed_by_the_first_attack_roll(warriors: Ma
     ],
 )
 async def test_devastating_bonus_follows_the_first_hit(
-    warriors: MawlingHarness, faces: list[int], dice: list[str]
+    warriors: GnasherHarness, faces: list[int], dice: list[str]
 ) -> None:
     actor = warriors.players[0]
     await warriors.pool.execute(
@@ -289,7 +289,7 @@ async def test_devastating_bonus_follows_the_first_hit(
     assert row is not None and row["stamina"]["current"] == 7
 
 
-async def test_shield_bash_does_not_roll_a_save_for_a_fallen_foe(warriors: MawlingHarness) -> None:
+async def test_shield_bash_does_not_roll_a_save_for_a_fallen_foe(warriors: GnasherHarness) -> None:
     actor = warriors.players[0]
     await enter(warriors)
     foe = await adjacent_foe(warriors)
@@ -317,7 +317,7 @@ async def test_shield_bash_does_not_roll_a_save_for_a_fallen_foe(warriors: Mawli
 
 
 @pytest.fixture
-async def rogue(warriors: MawlingHarness) -> MawlingHarness:
+async def rogue(warriors: GnasherHarness) -> GnasherHarness:
     await warriors.pool.execute(
         "UPDATE players SET data = (data - 'player_id') || $2::jsonb WHERE player_id = $1",
         warriors.players[0],
@@ -341,7 +341,7 @@ def weapon_attack(actor: str, foe: str, rider: str, *, weapon: str = "Longsword"
 
 
 @pytest.mark.parametrize(("rider", "face"), [("dash", 15), ("hide", 18), ("hide", 2), ("", 15)])
-async def test_cunning_action(rogue: MawlingHarness, rider: str, face: int) -> None:
+async def test_cunning_action(rogue: GnasherHarness, rider: str, face: int) -> None:
     actor = rogue.players[0]
     await enter(rogue)
     foe = await adjacent_foe(rogue)
@@ -381,7 +381,7 @@ async def test_cunning_action(rogue: MawlingHarness, rider: str, face: int) -> N
         assert player["stamina"]["current"] == 8
 
 
-async def test_cunning_action_discovery(rogue: MawlingHarness) -> None:
+async def test_cunning_action_discovery(rogue: GnasherHarness) -> None:
     await enter(rogue)
     result = await rogue.command("query_info", {"kind": "abilities"})
     row = next(row for row in result["abilities"] if row["id"] == "rogue_cunning_action")
@@ -393,7 +393,7 @@ async def test_cunning_action_discovery(rogue: MawlingHarness) -> None:
         assert f'rider="{rider}"' in refusal
 
 
-async def test_cunning_action_refusals(rogue: MawlingHarness) -> None:
+async def test_cunning_action_refusals(rogue: GnasherHarness) -> None:
     actor = rogue.players[0]
     await enter(rogue)
     foe = await adjacent_foe(rogue)
@@ -415,7 +415,7 @@ async def test_cunning_action_refusals(rogue: MawlingHarness) -> None:
     assert (await rogue.reload()).to_dict() == before
 
 
-async def test_devastating_strike_refuses_a_foe_behind_a_wall(warriors: MawlingHarness) -> None:
+async def test_devastating_strike_refuses_a_foe_behind_a_wall(warriors: GnasherHarness) -> None:
     fight = warriors
     await enter(fight)
     actor = fight.players[0]

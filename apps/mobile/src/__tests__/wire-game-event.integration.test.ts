@@ -76,7 +76,7 @@ test.each([
   [{ type: 42 }, "42", 'tag "type" must be string'],
   [{ type: "unregistered_event" }, "unregistered_event", "must be in oneOf"],
   [{ type: "hidden_revealed" }, "hidden_revealed", "must be in oneOf"],
-  [{ type: "vaelti_echo_warning" }, "vaelti_echo_warning", "must be in oneOf"],
+  [{ type: "fennick_echo_warning" }, "fennick_echo_warning", "must be in oneOf"],
 ] as const)(
   "mobile refuses discriminator %j before changing stores",
   (packet, type, diagnostic) => {

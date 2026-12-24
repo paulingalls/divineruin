@@ -1,5 +1,5 @@
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import adjacent_foe, weapon_attack
 
 from combat_agent import CombatAgent
@@ -7,7 +7,7 @@ from dice import scripted_rolls
 
 
 async def test_registered_attack_and_save_use_scripted_rolls(reset_db_pool: str) -> None:
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare((1,), companion=None, location="fixture_quay")
         entry = await walk.command("enter_mode", {"mode": "combat", "encounter_id": "bandit_ambush"})

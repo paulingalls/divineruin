@@ -12,8 +12,8 @@ const catalog = (await Bun.file(
 test("the authored critical synergies are active engine clauses", () => {
   const gods = catalog;
   for (const [patron, archetype, type, implementation_id] of [
-    ["zhael", "rogue", "divine", "zhael_bent_probability"],
-    ["zhael", "mage", "divine", "zhael_bent_probability"],
+    ["kismet", "rogue", "divine", "kismet_bent_probability"],
+    ["kismet", "mage", "divine", "kismet_bent_probability"],
     ["thyra", "warrior", "unexpected", "thyra_natures_edge"],
     ["thyra", "skirmisher", "unexpected", "thyra_natures_edge"],
   ] as const) {
@@ -123,7 +123,7 @@ test.each([
 
 test.each([
   ["mortaen", "mortaen_last_vigil"],
-  ["zhael", "zhael_threaded_blade"],
+  ["kismet", "kismet_threaded_blade"],
 ])("%s has an active engine clause for encounter damage", (patron, id) => {
   const warrior = catalog.find((god) => god.god_id === patron)?.layer_4_synergy_matrix.warrior;
   expect(warrior?.type).toBe("divine");
@@ -151,9 +151,9 @@ test("Kaelen's Oath of Valor is an active paladin engine clause", () => {
   });
 });
 
-test("Zhael's Second Before is an active guardian engine clause", () => {
-  const zhael = catalog.find((god) => god.god_id === "zhael");
-  expect(zhael?.layer_4_synergy_matrix.guardian).toEqual({
+test("Kismet's Second Before is an active guardian engine clause", () => {
+  const kismet = catalog.find((god) => god.god_id === "kismet");
+  expect(kismet?.layer_4_synergy_matrix.guardian).toEqual({
     type: "divine",
     name: "Second Before",
     clauses: [
@@ -161,15 +161,15 @@ test("Zhael's Second Before is an active guardian engine clause", () => {
         effect: "Gain +1 AC against the first attack made against you each encounter.",
         status: "active",
         resolution: "engine",
-        implementation_id: "zhael_second_before",
+        implementation_id: "kismet_second_before",
       },
     ],
   });
 });
 
-test("Zhael's Appointed Mercy is an active cleric engine clause", () => {
-  const zhael = catalog.find((god) => god.god_id === "zhael");
-  expect(zhael?.layer_4_synergy_matrix.cleric).toEqual({
+test("Kismet's Appointed Mercy is an active cleric engine clause", () => {
+  const kismet = catalog.find((god) => god.god_id === "kismet");
+  expect(kismet?.layer_4_synergy_matrix.cleric).toEqual({
     type: "divine",
     name: "Appointed Mercy",
     clauses: [
@@ -178,7 +178,7 @@ test("Zhael's Appointed Mercy is an active cleric engine clause", () => {
           "Healing an ally who succeeded on a death saving throw this round restores 1 additional HP.",
         status: "active",
         resolution: "engine",
-        implementation_id: "zhael_appointed_mercy",
+        implementation_id: "kismet_appointed_mercy",
       },
     ],
   });
@@ -198,8 +198,8 @@ test.each(["druid", "warden"] as const)(
   },
 );
 
-test("Zhael's oracle has both Woven Prophecy clauses", () => {
-  const matrix = catalog.find((god) => god.god_id === "zhael")?.layer_4_synergy_matrix;
+test("Kismet's oracle has both Woven Prophecy clauses", () => {
+  const matrix = catalog.find((god) => god.god_id === "kismet")?.layer_4_synergy_matrix;
   expect(matrix?.oracle).toEqual({
     type: "natural",
     name: "Woven Prophecy",
@@ -213,14 +213,14 @@ test("Zhael's oracle has both Woven Prophecy clauses", () => {
         effect: "Fate's Thread usable twice per long rest",
         status: "active",
         resolution: "engine",
-        implementation_id: "zhael_twice_woven",
+        implementation_id: "kismet_twice_woven",
       },
     ],
   });
 });
 
-test("Zhael's marshal has the registered Moment to Rally clause", () => {
-  const marshal = catalog.find((god) => god.god_id === "zhael")?.layer_4_synergy_matrix.marshal;
+test("Kismet's marshal has the registered Moment to Rally clause", () => {
+  const marshal = catalog.find((god) => god.god_id === "kismet")?.layer_4_synergy_matrix.marshal;
   expect(marshal).toEqual({
     name: "Moment to Rally",
     type: "divine",
@@ -230,14 +230,14 @@ test("Zhael's marshal has the registered Moment to Rally clause", () => {
           "Once per encounter, an ally who follows your order gains +1 on their next saving throw.",
         status: "active",
         resolution: "engine",
-        implementation_id: "zhael_moment_to_rally",
+        implementation_id: "kismet_moment_to_rally",
       },
     ],
   });
 });
 
-test("Zhael's bard and diplomat have the registered Foretold Words clause", () => {
-  const matrix = catalog.find((god) => god.god_id === "zhael")?.layer_4_synergy_matrix;
+test("Kismet's bard and diplomat have the registered Foretold Words clause", () => {
+  const matrix = catalog.find((god) => god.god_id === "kismet")?.layer_4_synergy_matrix;
   for (const archetype of ["bard", "diplomat"] as const) {
     expect(matrix?.[archetype]).toEqual({
       name: "Foretold Words",
@@ -248,7 +248,7 @@ test("Zhael's bard and diplomat have the registered Foretold Words clause", () =
             "Social encounters: once per NPC per session, know the exact DC of the next social check before attempting",
           status: "active",
           resolution: "engine",
-          implementation_id: "zhael_foretold_words",
+          implementation_id: "kismet_foretold_words",
         },
       ],
     });
@@ -257,7 +257,7 @@ test("Zhael's bard and diplomat have the registered Foretold Words clause", () =
 
 test("Thyra's Wild Kinship grants temporary HP to all three Wild Shape archetypes", () => {
   const thyra = catalog.find((god) => god.god_id === "thyra");
-  for (const archetype of ["druid", "beastcaller", "warden"] as const) {
+  for (const archetype of ["druid", "beastmaster", "warden"] as const) {
     const row = thyra?.layer_4_synergy_matrix[archetype];
     expect(row).toMatchObject({ type: "natural", name: "Wild Kinship" });
     expect(row?.clauses.filter((clause) => clause.effect === "Wild Shape +5 temp HP")).toEqual([

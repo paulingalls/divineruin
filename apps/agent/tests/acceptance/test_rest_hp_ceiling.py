@@ -89,7 +89,7 @@ async def test_production_reseed_refreshes_home_ceiling_after_catalog_change(fre
             async with conn.transaction():
                 for legacy, projection in legacy_players.items():
                     await seed_player(conn, player_id=legacy)
-                    favor = {"patron": "aelora", "level": 25, "max": 61, **projection}
+                    favor = {"patron": "kindra", "level": 25, "max": 61, **projection}
                     await conn.execute(
                         "UPDATE players SET data = jsonb_set(data, '{divine_favor}', $2::jsonb) WHERE player_id = $1",
                         legacy,

@@ -22,7 +22,7 @@ async def capture_world() -> dict[str, Any]:
 
 
 async def capture_at_clock() -> dict[str, Any]:
-    from acceptance.mawling_harness import MawlingHarness
+    from acceptance.gnasher_harness import GnasherHarness
 
     import db
     import db_content_queries
@@ -44,7 +44,7 @@ async def capture_at_clock() -> dict[str, Any]:
     from time_of_day_events import TimeOfDayEvents
     from transcript import TranscriptLogger
 
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare(
             companion=None,

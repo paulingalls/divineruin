@@ -10,18 +10,18 @@ A fantasy world map in the style of classic hand-drawn cartography, aged parchme
 
 **NORTHERN REGION (top third, heavily corrupted):**
 - The Voidmaw: a massive wound in reality at the center-north, depicted as a swirling void or tear in the fabric of the map itself, dark purple and black with impossible geometry
-- Shattered ruins of Aelindra surrounding the Voidmaw, the Crown of Aethos mountain peak broken and consumed
+- Shattered ruins of Alindra surrounding the Voidmaw, the Crown of Aethos mountain peak broken and consumed
 - The Ashmark: a clear boundary line marked with military fortifications, watchtowers, and warning symbols, separating corrupted lands (grey/black) from living lands (vibrant colors)
 - Northern Reaches beyond the Voidmaw: isolated, desperate strongholds marked with fading colors
 - Corruption spread: visual gradient from pitch black at the Voidmaw to grey at the Ashmark to natural colors in the south
 
 **WESTERN REGION:**
-- The Thornveld: massive ancient forest depicted with dense tree symbols, showing aggressive growth at the Ashmark's western edge as natural barrier
+- The Thornwall: massive ancient forest depicted with dense tree symbols, showing aggressive growth at the Ashmark's western edge as natural barrier
 - Deeper forest areas with druidic symbols and ancient ruins
 
 **EASTERN REGION:**
-- Drathian Steppe: vast grasslands with nomadic clan territories marked, some northern territories greyed out (lost to Hollow)
-- Keldara Mountains: dramatic mountain range with mining settlements, fortress-cities carved into peaks
+- Dravik Steppe: vast grasslands with nomadic clan territories marked, some northern territories greyed out (lost to Hollow)
+- Brannock Mountains: dramatic mountain range with mining settlements, fortress-cities carved into peaks
 
 **SOUTHERN COASTAL REGION (safe zones):**
 - Sunward Coast: prosperous coastal cities with harbor symbols

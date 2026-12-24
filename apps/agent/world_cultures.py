@@ -7,6 +7,10 @@ load_cultures = catalog.load
 is_loaded = catalog.is_loaded
 
 
+def culture_name(culture_id: str) -> str:
+    return culture_id.replace("_", " ").title()
+
+
 def get_starting_location(culture_id: str) -> str:
     return catalog.require(culture_id)["starting_location"]
 

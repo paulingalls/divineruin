@@ -1,13 +1,13 @@
 from contextlib import asynccontextmanager, contextmanager
 from unittest.mock import patch
 
+from _kismet_fate_fixtures import attack, defend, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
-from _zhael_fate_fixtures import attack, defend, game_tools
 from acceptance._capstone_helpers import _d20, _damage_die
 from creature_combat_helpers import family_template
 from sample_fixtures import published_payloads
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 from test_patron_engine_valdris import checkpoint, reload_state
 from voice_condition_fixtures import participant
 from weapon_fixtures import DAGGER
@@ -25,8 +25,8 @@ from query_tools import query_info
 from recipe_tools import learn
 
 GIFT = "mortaen_threshold_walk"
-FOE = "mawling_1"
-ENCOUNTER = "ruins_mawling_pair"
+FOE = "gnasher_1"
+ENCOUNTER = "ruins_gnasher_pair"
 OTHER_GIFTS = {"mortaen_speak_with_dead": {"spent": True}}
 SWORD = dict(DAGGER)
 
@@ -41,7 +41,7 @@ async def fight(
     favor=75,
     race="human",
     patron="mortaen",
-    guest="aelora",
+    guest="kindra",
     archetype="warrior",
     encounter_id=ENCOUNTER,
     guest_class="mage",
@@ -223,8 +223,8 @@ async def field_damage(world, encounter, enemy):
     async with fight(world, hp=3, encounter_id=encounter) as call:
         host = world.ids[0]
         await walk(call)
-        is_mawling = enemy == "mawling_pack_adult"
-        if is_mawling:
+        is_gnasher = enemy == "gnasher_pack_adult"
+        if is_gnasher:
             position(world, enemy)
             await checkpoint(world)
             await declare(world, call, {**attack(enemy, host), "action": "Lunge"})
@@ -236,7 +236,7 @@ async def field_damage(world, encounter, enemy):
             packets, _ = await drain(world, call)
         effects = (
             (p for p in packets if p.get("automatic"))
-            if is_mawling
+            if is_gnasher
             else (e for p in packets if p["actor_id"] == host for e in p.get("turn_start_effects", []))
         )
         [receipt] = effects

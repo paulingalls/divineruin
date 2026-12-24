@@ -3,7 +3,7 @@
 from unittest.mock import patch
 
 from acceptance._capstone_helpers import _d20, _damage_die
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_marshal_war_cry import declare, kael, rallies, save_spy
 from acceptance.test_marshal_war_cry import fight as fight
 from acceptance.test_marshal_war_cry import mock_combat_agent_factory as mock_combat_agent_factory
@@ -15,7 +15,7 @@ import combat_spatial
 import conditions
 
 
-async def test_deafened_recipients_are_excluded(fight: MawlingHarness) -> None:
+async def test_deafened_recipients_are_excluded(fight: GnasherHarness) -> None:
     marshal, ally = fight.players
     state = await fight.reload()
     first, second, far, _ = bandits(state)
@@ -49,7 +49,7 @@ async def test_deafened_recipients_are_excluded(fight: MawlingHarness) -> None:
     assert [row["attack_total"] for row in deafened] == [row["attack_total"] for row in plain]
 
 
-async def test_fallen_ally_is_excluded(fight: MawlingHarness) -> None:
+async def test_fallen_ally_is_excluded(fight: GnasherHarness) -> None:
     marshal, ally = fight.players
     state = await fight.reload()
     companion = kael(state)
@@ -62,7 +62,7 @@ async def test_fallen_ally_is_excluded(fight: MawlingHarness) -> None:
     assert set(rallies(await fight.reload())) == {ally}
 
 
-async def test_silenced_marshal_refuses_then_legal_use_succeeds(fight: MawlingHarness) -> None:
+async def test_silenced_marshal_refuses_then_legal_use_succeeds(fight: GnasherHarness) -> None:
     marshal, ally = fight.players
     state = await fight.reload()
     for foe in bandits(state):

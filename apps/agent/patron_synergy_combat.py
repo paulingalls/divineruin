@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from combat_state import CombatState
 
 OATH_OF_VALOR = "kaelen_oath_of_valor"
-SECOND_BEFORE = "zhael_second_before"
+SECOND_BEFORE = "kismet_second_before"
 ORENTHEL_MARSHAL_RALLY = "orenthel_marshal_rally"
 ORENTHEL_GUARDIAN_WARD = "orenthel_guardian_ward"
 ORENTHEL_UNDEAD_WRATH = "orenthel_undead_wrath"
@@ -36,7 +36,7 @@ VALDRIS_LAWFUL_COMMAND = "valdris_lawful_command"
 VALDRIS_WITNESS_SHIELD = "valdris_witness_shield"
 LAWFUL_COMMAND_NAME = "Lawful Command"
 
-RESTORING_GUARD = "aelora_restoring_guard"
+RESTORING_GUARD = "kindra_restoring_guard"
 RESTORING_GUARD_STAMINA = 2
 KAELEN_WAR_SONGS = "kaelen_war_songs"
 TWO_ROUND_VEIL = "syrath_two_round_veil"
@@ -88,7 +88,7 @@ async def attack_player(participant, *, queries, conn) -> dict | None:
 
 def attack_flags(player: dict) -> dict[str, bool]:
     return {
-        "expanded_critical": has_engine_synergy(player, "zhael_bent_probability"),
+        "expanded_critical": has_engine_synergy(player, "kismet_bent_probability"),
         "critical_rider": has_engine_synergy(player, "thyra_natures_edge"),
         "weapon_damage_bonus": bool((player.get("flags") or {}).get("extra_attack"))
         and has_engine_synergy(player, "kaelen_extra_attack_damage"),
@@ -117,7 +117,7 @@ def encounter_damage_clause(
         return None
 
     from combat_melee_approach import is_melee
-    from encounter_facts import ZHAEL_THREADED_BLADE
+    from encounter_facts import KISMET_THREADED_BLADE
 
     facts = state.encounter_facts
     if target.id in facts["yielded_ally_attackers"] and has_engine_synergy(player, VALDRIS_MEASURED_REPRISAL):
@@ -126,11 +126,11 @@ def encounter_damage_clause(
         return "mortaen_last_vigil"
     if (
         target.id in facts["misses"].get(attacker.id, ())
-        and attacker.id not in facts["once_spent"].get(ZHAEL_THREADED_BLADE, ())
-        and has_engine_synergy(player, ZHAEL_THREADED_BLADE)
+        and attacker.id not in facts["once_spent"].get(KISMET_THREADED_BLADE, ())
+        and has_engine_synergy(player, KISMET_THREADED_BLADE)
         and is_melee(action)
     ):
-        return ZHAEL_THREADED_BLADE
+        return KISMET_THREADED_BLADE
     if (
         has_engine_synergy(player, ORENTHEL_UNDEAD_WRATH)
         and (target.hollow or target.category == "undead")
@@ -272,14 +272,14 @@ async def grant_marshal_rally(
     if ally is None or not ally.is_ally or ally_id == marshal_id:
         return None
     spent = state.encounter_facts["once_spent"]
-    if marshal_id in spent.get(encounter_facts.ZHAEL_RALLY, ()):
+    if marshal_id in spent.get(encounter_facts.KISMET_RALLY, ()):
         return None
     player = await queries.get_player(marshal_id, conn=conn)
     if player is None:
         raise RuntimeError(f"Marshal {marshal_id!r} has no player row")
-    if not has_engine_synergy(player, encounter_facts.ZHAEL_RALLY):
+    if not has_engine_synergy(player, encounter_facts.KISMET_RALLY):
         return None
-    spent.setdefault(encounter_facts.ZHAEL_RALLY, []).append(marshal_id)
+    spent.setdefault(encounter_facts.KISMET_RALLY, []).append(marshal_id)
     state.encounter_facts["rally_pending"][marshal_id] = ally_id
     return encounter_facts.rally_entry(marshal_id, ally_id)
 

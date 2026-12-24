@@ -4,14 +4,14 @@ import json
 
 import pytest
 from acceptance._wild_shape_harness import ABILITY, SPELL, enter, prepare, updates
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_wild_shape import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_wild_shape import (
     walk as walk,
 )
 
 
-async def follow_thyra(walk: MawlingHarness, pid: str) -> None:
+async def follow_thyra(walk: GnasherHarness, pid: str) -> None:
     await walk.pool.execute(
         "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
         pid,
@@ -32,7 +32,7 @@ async def follow_thyra(walk: MawlingHarness, pid: str) -> None:
 )
 @pytest.mark.parametrize(("archetype", "action"), [("druid", ABILITY), ("warden", SPELL)])
 async def test_invalid_selection(
-    walk: MawlingHarness, level: int, form: str, targets: list[str], reason: str, archetype: str, action: str
+    walk: GnasherHarness, level: int, form: str, targets: list[str], reason: str, archetype: str, action: str
 ) -> None:
     await prepare(walk, archetype, level)
     await enter(walk)

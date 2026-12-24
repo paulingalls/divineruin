@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from _zhael_fate_fixtures import defend
+from _kismet_fate_fixtures import defend
 from acceptance.encounter_owner_fixtures import alternate_owner_pack as alternate_owner_pack
 from acceptance.encounter_owner_fixtures import alternate_owner_seed as alternate_owner_seed
 from acceptance.test_architect_fight import (
@@ -269,7 +269,7 @@ async def test_malformed_reshape_receipts_refuse_reload(fight, rolls, defect, re
     await fight.persist()
     await declare(fight, defend(player), defend(owner))
     await fight.drain()
-    await set_favor(fight, "zhael", 40)
+    await set_favor(fight, "kismet", 40)
     floor = {"kind": "open_floor", "min": pos(4, -1), "max": pos(6, 1)}
     state = await fight.reload()
     actor = state.get_participant(owner)

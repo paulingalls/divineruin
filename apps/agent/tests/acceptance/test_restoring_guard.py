@@ -11,8 +11,8 @@ from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
 from livekit.agents.llm import ToolError
-from test_aelora_gift import _live_party
 from test_encounter_facts_damage import GOBLIN, Fight, dice, fight, goblin_strike
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant, spatial_record
 
 import db
@@ -23,11 +23,11 @@ from combat_init_participants import class_reaction_ids
 
 pytestmark = pytest.mark.pack_acceptance
 
-CLAUSE = "aelora_restoring_guard"
+CLAUSE = "kindra_restoring_guard"
 INTERCEPT = "guardian_intercept"
 BARK_SKIN = "warden_bark_skin"
 SHIELD = "guardian_retaliating_shield"
-FATE = "zhael_fates_thread"
+FATE = "kismet_fates_thread"
 SPELL = "arcane_haste"
 
 
@@ -38,7 +38,7 @@ async def dev_db_pool(reset_db_pool: str) -> asyncpg.Pool:
 
 @asynccontextmanager
 async def guard_fight(
-    world: SimpleNamespace, archetype: str, start: int, *, patron: str = "aelora", case: str = "applied"
+    world: SimpleNamespace, archetype: str, start: int, *, patron: str = "kindra", case: str = "applied"
 ) -> AsyncIterator[Fight]:
     async with fight(world, patron, archetype=archetype, ally_hp=20) as f:
         await configure(
@@ -67,11 +67,11 @@ async def guard_fight(
             await world.pool.execute(
                 "INSERT INTO player_inventory (player_id,item_id,data) VALUES ($1,$2,$3::jsonb)",
                 f.hero,
-                "thornveld_guardian_shield",
+                "thornwall_guardian_shield",
                 '{"equipped":true,"current_hits":25}',
             )
         if case == "fate":
-            await configure(world, "zhael", "warrior", index=1, patron_gifts={"zhael_lucky": {"spent": True}})
+            await configure(world, "kismet", "warrior", index=1, patron_gifts={"kismet_lucky": {"spent": True}})
             f.session.member_state(f.hero).concentration.spell_id = SPELL
             await db_mutations_concentration.update_player_concentration(f.hero, SPELL, conn=world.pool)
         await db_mutations.save_combat_state(f.combat_id, state.to_dict())
@@ -124,7 +124,7 @@ def receipt(gain: int) -> dict:
 
 
 async def guardian(world: SimpleNamespace, case: str) -> None:
-    patron = "kaelen" if case == "other_patron" else "aelora"
+    patron = "kaelen" if case == "other_patron" else "kindra"
     async with guard_fight(world, "guardian", 5, patron=patron, case=case) as f:
         with dice(17):
             await window(f, offered=None if case == "range" else INTERCEPT)

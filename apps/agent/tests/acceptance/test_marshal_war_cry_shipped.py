@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_entomb import favor
 from acceptance.test_marshal_war_cry import CRY, declare, kael, rallies, save_spy
 from acceptance.test_marshal_war_cry import fight as fight
@@ -19,7 +19,7 @@ import conditions
 pytestmark = pytest.mark.pack_acceptance
 
 
-async def test_recipient_outcomes_and_payment_survive_reload(fight: MawlingHarness) -> None:
+async def test_recipient_outcomes_and_payment_survive_reload(fight: GnasherHarness) -> None:
     marshal, ally = fight.players
     state = await fight.reload()
     first, second, far, deaf = bandits(state)
@@ -36,7 +36,7 @@ async def test_recipient_outcomes_and_payment_survive_reload(fight: MawlingHarne
         assert not pending["packets"] and not rallies(await fight.reload())
         assert await stamina(marshal) == before - 3
         response = await fight.command(
-            "activate", {"id": "zhael_fates_thread", "offer_id": pending["fate_offer"]["offer_id"], "keep": "original"}
+            "activate", {"id": "kismet_fates_thread", "offer_id": pending["fate_offer"]["offer_id"], "keep": "original"}
         )
         assert response["fate_offer"]["roller_id"] == second.id and not response["packets"]
         saved = await fight.reload()

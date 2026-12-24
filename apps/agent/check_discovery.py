@@ -187,7 +187,7 @@ async def _check_discover_impl(
 async def reroll_discovery(context, player, pending, *, conn):
     session = context.userdata
     if session.location_id != pending["location_id"] or player.get("location_id") != pending["location_id"]:
-        raise ToolError("Return to the original search location to use Lorekeeper's Insight.")
+        raise ToolError("Return to the original search location to use Sage's Insight.")
     location = await db_content_queries.get_location(pending["location_id"])
     if location is None:
         raise ValueError("Original discovery location is missing")
@@ -198,7 +198,7 @@ async def reroll_discovery(context, player, pending, *, conn):
         if element is None:
             raise ValueError("Original discovery element is missing")
         if player.get("flags", {}).get(f"{element_id}.discovered"):
-            raise ToolError("That discovery has already been revealed; Lorekeeper's Insight cannot reroll it.")
+            raise ToolError("That discovery has already been revealed; Sage's Insight cannot reroll it.")
     validated_player_conditions(player, session.acting_player_id)
     player = await encounter_check_registry.check_data(session, player, queries=db_queries)
     return await _resolve_discovery(

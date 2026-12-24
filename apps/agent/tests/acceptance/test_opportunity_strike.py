@@ -13,7 +13,7 @@ from acceptance._opportunity_strike_fixtures import reconnect as reconnect
 from acceptance._opportunity_strike_fixtures import stamina as stamina
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 
 import combat_wrap
 from combat_spatial import require_spatial
@@ -21,7 +21,7 @@ from encounter_facts import party_victims
 
 
 @pytest.mark.parametrize("strike", ["hit", "miss", "decline", "drop"])
-async def test_departure_and_strike(fight: MawlingHarness, strike: str) -> None:
+async def test_departure_and_strike(fight: GnasherHarness, strike: str) -> None:
     warrior, target = fight.players
     state = await fight.reload()
     if strike == "drop":
@@ -94,8 +94,8 @@ async def test_departure_and_strike(fight: MawlingHarness, strike: str) -> None:
         assert participant(await fight.reload(), target).hp_current == 96
 
 
-@pytest.mark.parametrize("fight", ["hollow_mawling"], indirect=True)
-async def test_a_fallen_mover_loses_every_composite_swing(fight: MawlingHarness) -> None:
+@pytest.mark.parametrize("fight", ["hollow_gnasher"], indirect=True)
+async def test_a_fallen_mover_loses_every_composite_swing(fight: GnasherHarness) -> None:
     warrior, target = fight.players
     state = await fight.reload()
     participant(state, MOVER).hp_current = 1

@@ -6,7 +6,7 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import fresh_session
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import enter, weapon_attack
 
 import ability_persistence
@@ -27,7 +27,7 @@ DIRTY_TRICK = "rogue_dirty_trick"
 
 @pytest.fixture
 async def electives(reset_db_pool: str):
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare((10, 10), companion=None, tools=(activate,))
         walk.encounter_id = "bandit_ambush"
@@ -36,11 +36,11 @@ async def electives(reset_db_pool: str):
         await walk.close()
 
 
-async def equip(walk: MawlingHarness, ability: str) -> None:
+async def equip(walk: GnasherHarness, ability: str) -> None:
     await ability_persistence.set_elective_equipped(walk.players[0], ability, True, conn=walk.pool)
 
 
-async def enter_bandit_fight(walk: MawlingHarness) -> str:
+async def enter_bandit_fight(walk: GnasherHarness) -> str:
     await enter(walk)
     state = await walk.reload()
     bandit = next(p for p in state.participants if p.creature_id == "bandit")
@@ -58,14 +58,14 @@ async def stamina(actor: str) -> int:
     return row["stamina"]["current"]
 
 
-async def discovered(walk: MawlingHarness, ability: str) -> dict:
+async def discovered(walk: GnasherHarness, ability: str) -> dict:
     result = await walk.command("query_info", {"kind": "abilities"})
     row = next(row for row in result["abilities"] if row["id"] == ability)
     assert row["combat"] is True
     return row
 
 
-async def declare(walk: MawlingHarness, *declarations: dict) -> None:
+async def declare(walk: GnasherHarness, *declarations: dict) -> None:
     await walk.command("declare_phase", {"declarations": list(declarations)})
 
 
@@ -79,20 +79,20 @@ def receipt(packets: list[dict], actor: str) -> dict:
     return result
 
 
-async def condition_types(walk: MawlingHarness, actor: str) -> set[str]:
+async def condition_types(walk: GnasherHarness, actor: str) -> set[str]:
     participant = (await walk.reload()).get_participant(actor)
     assert participant is not None
     return {condition["type"] for condition in participant.conditions}
 
 
-async def bandit_attack(walk: MawlingHarness, foe: str, target: str) -> dict:
+async def bandit_attack(walk: GnasherHarness, foe: str, target: str) -> dict:
     bandit = (await walk.reload()).get_participant(foe)
     assert bandit is not None
     return {**weapon_attack(foe, target, ""), "action": bandit.action_pool[0]["name"]}
 
 
 @pytest.mark.parametrize("variant", [None, "warrior_precision_strike_tidecaller"])
-async def test_precision_sequence(electives: MawlingHarness, variant: str | None) -> None:
+async def test_precision_sequence(electives: GnasherHarness, variant: str | None) -> None:
     actor, ally = electives.players
     await equip(electives, PRECISION)
     await db_mutations.set_player_flag(actor, "extra_attack", True)
@@ -125,7 +125,7 @@ async def test_precision_sequence(electives: MawlingHarness, variant: str | None
 
 
 @pytest.mark.parametrize("stunned", [False, True], ids=["warrior_declares", "warrior_omitted"])
-async def test_reckless_exposure_ends_at_next_declaration_beat(electives: MawlingHarness, stunned: bool) -> None:
+async def test_reckless_exposure_ends_at_next_declaration_beat(electives: GnasherHarness, stunned: bool) -> None:
     actor, ally = electives.players
     await equip(electives, RECKLESS)
     await db_mutations.set_player_flag(actor, "extra_attack", True)
@@ -167,7 +167,7 @@ async def test_reckless_exposure_ends_at_next_declaration_beat(electives: Mawlin
     assert rolls.call_count == len(ordinary_faces)
 
 
-async def prepare_rogue(walk: MawlingHarness) -> None:
+async def prepare_rogue(walk: GnasherHarness) -> None:
     await walk.pool.execute(
         """UPDATE players SET data = data || '{"class":"rogue"}' WHERE player_id = $1""", walk.players[0]
     )
@@ -175,7 +175,7 @@ async def prepare_rogue(walk: MawlingHarness) -> None:
 
 
 @pytest.mark.parametrize("attacks", [True, False], ids=["consumed_on_miss", "expires_at_wrap"])
-async def test_dirty_trick(electives: MawlingHarness, attacks: bool) -> None:
+async def test_dirty_trick(electives: GnasherHarness, attacks: bool) -> None:
     actor = electives.players[0]
     await prepare_rogue(electives)
     foe = await enter_bandit_fight(electives)
@@ -221,7 +221,7 @@ async def test_dirty_trick(electives: MawlingHarness, attacks: bool) -> None:
     rolls.assert_called_once()
 
 
-async def test_dirty_trick_cannot_write_party_conditions(electives: MawlingHarness) -> None:
+async def test_dirty_trick_cannot_write_party_conditions(electives: GnasherHarness) -> None:
     await prepare_rogue(electives)
     before = [await db_queries.get_player(actor) for actor in electives.players]
     with patch.object(

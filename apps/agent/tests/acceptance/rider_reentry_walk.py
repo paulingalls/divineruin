@@ -48,7 +48,7 @@ async def reentry_and_defeat(server, tmp_path):
         pid = run.player_id
         await run.reconnect()
         await reenter(run)
-        assert not any("fragment_shadeling" in text for _, text in run.speeches)
+        assert not any("fragment_shade" in text for _, text in run.speeches)
     async with episode(server, tmp_path, player_id=pid, initial_agent="ExplorationAgent") as run:
         sd = run.session.userdata
         assert await db_quest_queries.get_player_flag_value(pid, "first_episode") == "rider"
@@ -79,7 +79,7 @@ async def reentry_and_defeat(server, tmp_path):
                 await pool.execute("DELETE FROM player_quests WHERE player_id=$1", pid)
             await reenter(run)
             assert await db_quest_queries.get_player_flag_value(pid, "first_episode") == receipt
-        assert not any("fragment_shadeling" in text for _, text in run.speeches)
+        assert not any("fragment_shade" in text for _, text in run.speeches)
         await db_mutations.set_player_flag(pid, "onboarding_beat", "complete")
         await db_mutations.set_player_flag(pid, "first_episode", "rider")
         for destination in ("accord_guild_hall", "accord_guild_infirmary"):
@@ -89,7 +89,7 @@ async def reentry_and_defeat(server, tmp_path):
         receipt = await run.turn("query_info", kind="location", target_id=sd.location_id)
         assert not receipt.is_error, receipt.output
         assert requested(run, instructions)
-        receipt = await run.turn("enter_mode", mode="combat", encounter_id="fragment_shadeling")
+        receipt = await run.turn("enter_mode", mode="combat", encounter_id="fragment_shade")
         assert not receipt.is_error, receipt.output
         await until(lambda: run.session.current_agent.__class__.__name__ == "CombatAgent")
         cs = sd.combat_state

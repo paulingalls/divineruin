@@ -49,7 +49,7 @@ class JusticeOath(Oath):
 
 class TimedOath(Oath):
     kind: Literal["timed"]
-    patron: Literal["zhael"]
+    patron: Literal["kismet"]
     combat_id: Id
     round_number: Round
     last_round: Round

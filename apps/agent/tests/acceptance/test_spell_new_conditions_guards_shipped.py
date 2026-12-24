@@ -1,7 +1,7 @@
 """Shipped content coverage for spell new conditions guards."""
 
 import pytest
-from _zhael_fate_fixtures import game_tools
+from _kismet_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _enemy
 from acceptance._catalog_cutover_helpers import started as started
 from acceptance._spell_hostile_condition_helpers import (
@@ -43,7 +43,7 @@ async def test_condition_save_resumes_each_recipient_once(spell_fight, spell, ro
         spatial_record(ctx.userdata.combat_state)["positions"][foe]["x"] = 25
     pool = await db.get_pool()
     await pool.execute(
-        """UPDATE players SET data=jsonb_set(data,'{divine_favor}','{"patron":"zhael","level":40,"max":100}')
+        """UPDATE players SET data=jsonb_set(data,'{divine_favor}','{"patron":"kismet","level":40,"max":100}')
            WHERE player_id=$1""",
         caster,
     )
@@ -64,7 +64,7 @@ async def test_condition_save_resumes_each_recipient_once(spell_fight, spell, ro
                 assert [(r["target_id"], r["save"]["roll"]) for r in checkpoint] == [("foe", 1)]
                 assert participant(state, "foe").conditions
                 assert not participant(state, target).conditions
-            result = await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")
+            result = await call("activate", id="kismet_fates_thread", offer_id=offer["offer_id"], keep="original")
     cast = receipt(result["packets"], caster)
     assert [(r["target_id"], r["save"]["roll"]) for r in cast["condition_results"]] == [
         ("foe", 1),

@@ -6,7 +6,7 @@ from typing import cast
 from unittest.mock import patch
 
 import pytest
-from _zhael_unravel_fixtures import unravel as unravel
+from _kismet_unravel_fixtures import unravel as unravel
 from acceptance import test_departed_member_leaves_fight as departure
 from acceptance._capstone_helpers import _d20
 from acceptance._enemy_opportunity_helpers import move
@@ -20,7 +20,7 @@ from acceptance.defensive_reactions_harness import (
     player_row,
 )
 from acceptance.disruption_reactions_harness import DOUBT, ambush, attack_damage
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import WORKS, enter
 from acceptance.test_departed_member_leaves_fight import GUEST, PRIMARY, Row, Run, depart_guest, run_row, team
 from acceptance.test_guardian_intercept import SWORD
@@ -58,7 +58,7 @@ def original_attack(run: Run, state: CombatState) -> None:
 
 
 @asynccontextmanager
-async def disruption() -> AsyncIterator[MawlingHarness]:
+async def disruption() -> AsyncIterator[GnasherHarness]:
     async with ambush(DOUBT, fate=True, extra_archetypes=("whisper",)) as fight:
         with attack_damage(12, 7, 6):
             yield fight
@@ -118,8 +118,8 @@ async def echo_strike(run: Run) -> None:
 
 
 @asynccontextmanager
-async def architect_with_rogue() -> AsyncIterator[MawlingHarness]:
-    fight = MawlingHarness()
+async def architect_with_rogue() -> AsyncIterator[GnasherHarness]:
+    fight = GnasherHarness()
     try:
         await fight.prepare((5, 5), companion=None, location=WORKS)
         await patch_player_record(fight.players[GUEST], **{"class": "rogue"})

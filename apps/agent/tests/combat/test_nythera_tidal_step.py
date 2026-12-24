@@ -5,10 +5,10 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import defend
+from _kismet_unravel_fixtures import activate, favor, patch_player, unravel_fight
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import defend
-from _zhael_unravel_fixtures import activate, favor, patch_player, unravel_fight
 from acceptance._capstone_helpers import _d20
 from livekit.agents.llm import ToolError
 from test_encounter_facts_damage import GOBLIN, OTHER, Fight, dice, fight
@@ -20,7 +20,7 @@ from combat_spatial import require_spatial
 from combat_state import CombatState
 from combat_structures import add_wall
 from reaction_spend import unspent
-from thyra_thornwall import GIFT
+from thyra_bramble_wall import GIFT
 
 # Nythera's authored Unmoored Step governs admission, spend and lifetime.
 pytestmark = pytest.mark.pack_acceptance
@@ -163,11 +163,11 @@ async def test_refused_move_can_try_again(world: SimpleNamespace, late_wall: boo
         if late_wall:
             await f.declare(move(f.hero, 20))
             state = await f.reload()
-            add_wall(state, "late_thornwall", "Thornwall", point(10, -5), point(10, 5), kind=GIFT)
+            add_wall(state, "late_bramble_wall", "Bramble Wall", point(10, -5), point(10, 5), kind=GIFT)
             await db_mutations.save_combat_state(f.combat_id, state.to_dict())
             result = await f.call("resolve_phase")
             packet = next(p for p in result["packets"] if p["actor_id"] == f.hero)
-            assert not packet["resolved"] and "Thornwall" in packet["reason"]
+            assert not packet["resolved"] and "Bramble Wall" in packet["reason"]
             assert "nythera_step_spent" not in packet
             await f.call("resolve_phase")
         else:

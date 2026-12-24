@@ -65,14 +65,14 @@
     }
   },
   {
-    "id": "vaelti",
+    "id": "fennick",
     "description": "Quick, nimble hands. Every nerve alive to the air currents around you. Your senses are sharper than anyone in the room — you hear the creak of a floorboard three rooms away, catch movement at the edge of vision that others miss entirely.",
     "card_description": "Slight and quick, with senses sharper than any other race. Impossible to surprise.",
     "attribute_bonuses": {
       "dexterity": 2,
       "wisdom": 1
     },
-    "creation_name": "Vaelti",
+    "creation_name": "Fennick",
     "class_primary_bonus": 0,
     "name": "Hyper-awareness",
     "modifiers": {

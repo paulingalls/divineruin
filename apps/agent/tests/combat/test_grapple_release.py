@@ -42,24 +42,24 @@ def _release_state():
     grappler = state.get_participant("goblin_scout_1")
     player = state.get_participant("player_1")
     assert grappler is not None and player is not None
-    grappler.id = "mawling_1"
+    grappler.id = "gnasher_1"
     place_actors(state)
-    grappler.name = "Mawling One"
+    grappler.name = "Gnasher One"
     state.initiative_order = [player.id, grappler.id]
     player.conditions = conditions.apply_condition([], "grappled", source=grappler.id)
     other_target = CombatParticipant(
         id="player_2",
-        name="Bram",
+        name="Hugo",
         type="player",
         initiative=14,
         hp_current=20,
         hp_max=20,
         ac=14,
-        conditions=conditions.apply_condition([], "grappled", source="mawling_2"),
+        conditions=conditions.apply_condition([], "grappled", source="gnasher_2"),
     )
     other_grappler = copy.deepcopy(grappler)
-    other_grappler.id = "mawling_2"
-    other_grappler.name = "Mawling Two"
+    other_grappler.id = "gnasher_2"
+    other_grappler.name = "Gnasher Two"
     state.participants.extend([other_target, other_grappler])
     place_actors(state)
     return state
@@ -70,7 +70,7 @@ async def test_real_killing_attack_releases_only_the_fallen_grapplers_targets():
     state = _release_state()
     packet = ResolutionPacket(
         actor_id="player_1",
-        declaration=Declaration(type=DeclarationType.ATTACK, action="Longsword", target_id="mawling_1"),
+        declaration=Declaration(type=DeclarationType.ATTACK, action="Longsword", target_id="gnasher_1"),
         initiative=15,
     )
     deps = _resolve_deps()
@@ -110,7 +110,7 @@ async def test_cannot_act_condition_releases_only_when_it_lands(save_success, re
     place_actors(state)
     packet = ResolutionPacket(
         actor_id=caster.id,
-        declaration=Declaration(type=DeclarationType.ATTACK, action="Hold Person", target_id="mawling_1"),
+        declaration=Declaration(type=DeclarationType.ATTACK, action="Hold Person", target_id="gnasher_1"),
         initiative=20,
     )
     deps = _resolve_deps()
@@ -139,7 +139,7 @@ async def test_cannot_act_condition_releases_only_when_it_lands(save_success, re
 async def test_player_hostile_cannot_act_condition_reports_released_grapple():
     state = _release_state()
     attacker = _participant(state, "player_1")
-    target = _participant(state, "mawling_1")
+    target = _participant(state, "gnasher_1")
     ability = replace(abilities.get_ability("warrior_unstoppable_charge"), applies_condition="stunned")
     decl = Declaration(type=DeclarationType.ABILITY, action=ability.id, target_id=target.id)
 
@@ -156,7 +156,7 @@ async def test_player_hostile_cannot_act_condition_reports_released_grapple():
 
 def test_hollowed_rise_does_not_release_the_rising_grappler():
     state = _release_state()
-    grappler = state.get_participant("mawling_1")
+    grappler = state.get_participant("gnasher_1")
     assert grappler is not None
     grappler.type = "player"
     grappler.hp_current = 0

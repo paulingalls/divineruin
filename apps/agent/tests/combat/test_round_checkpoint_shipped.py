@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from _zhael_fate_fixtures import attack, defend
+from _kismet_fate_fixtures import attack, defend
 from combat._round_checkpoint_helpers import Fight
 from combat._round_checkpoint_helpers import checkpoint_fight as checkpoint_fight
 from combat._round_checkpoint_helpers import mock_combat_agent_factory as mock_combat_agent_factory
@@ -14,7 +14,7 @@ import db_mutations
 import dice
 import still_scene
 
-# Authored boss scenes and Zhael's Fate offer provide the retained checkpoint routes.
+# Authored boss scenes and Kismet's Fate offer provide the retained checkpoint routes.
 pytestmark = pytest.mark.pack_acceptance
 
 
@@ -110,9 +110,9 @@ async def test_wrap_fate_offer_keeps_the_previous_boundary(fight: Fight, rolls) 
     await fight.pool.execute(
         "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
         host,
-        json.dumps({"divine_favor": {"patron": "zhael", "level": 40, "max": 100}}),
+        json.dumps({"divine_favor": {"patron": "kismet", "level": 40, "max": 100}}),
     )
-    fight.session.member_state(host).patron_id = "zhael"
+    fight.session.member_state(host).patron_id = "kismet"
     with rolls({20: [19]}):
         held = (await fight.call("resolve_phase"))["fate_offer"]
     assert held["roll_kind"] == "save" and held["roller_id"] == host
@@ -121,7 +121,7 @@ async def test_wrap_fate_offer_keeps_the_previous_boundary(fight: Fight, rolls) 
     assert paused["round_checkpoints"] == before["round_checkpoints"]
     assert paused["family_records"]["still"].get("illusion") is None
     with rolls({6: 1}):
-        await fight.call("activate", id="zhael_fates_thread", offer_id=held["offer_id"], keep="original")
+        await fight.call("activate", id="kismet_fates_thread", offer_id=held["offer_id"], keep="original")
         await fight.finish_round(3)
     restored = await fight.reload()
     assert restored["round_checkpoints"][0] == before["round_checkpoints"][-1]

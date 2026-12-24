@@ -44,7 +44,7 @@ class CombatParticipant:
     multiattack_sequence: dict | None = None
     corruption_field: dict | None = None
     regeneration: dict | None = None
-    veilrender_turn_round: int | None = None
+    riftbreaker_turn_round: int | None = None
     radiant_suppression_pending: bool = False
     regeneration_suppressed: bool = False
     turn_start_damage: dict | None = None

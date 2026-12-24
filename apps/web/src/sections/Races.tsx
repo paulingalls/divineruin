@@ -29,7 +29,7 @@ export const RACES: readonly Race[] = [
     flavor: "From the deep holds beneath Ashen Reach. They speak when they have something to say.",
   },
   {
-    name: "Vaelti",
+    name: "Fennick",
     tagline: "Quick. Wind-attuned. Hear the rumor before the wind arrives.",
     sense: "Quick, nimble hands, every nerve alive to the air currents around them.",
     flavor: "Steppe-riders and scouts. The Hollow has tried to take them more than once.",

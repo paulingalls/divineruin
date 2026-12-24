@@ -11,7 +11,7 @@ from acceptance import test_architect_reentry, test_choir_fight
 from acceptance.choir_harness import ChoirFight, ability, defend
 from acceptance.combat_harness_helpers import declare, fresh_session, pos, strike
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import WORKS, reopen
 from acceptance.test_architect_fight import enter as enter_architect
 from acceptance.test_architect_terrain import move, play
@@ -43,7 +43,7 @@ LEGACY = {
 
 @pytest.fixture
 async def ordinary(reset_db_pool):
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     try:
         await harness.prepare((4,), companion=None)
         await harness.command("enter_mode", {"mode": "combat", "encounter_id": harness.encounter_id})
@@ -99,7 +99,7 @@ async def migrate(pool: asyncpg.Pool) -> None:
     await pool.execute(migration.read_text())
 
 
-async def migrate_live(harness: MawlingHarness) -> CombatState:
+async def migrate_live(harness: GnasherHarness) -> CombatState:
     state = await harness.reload()
     saved = json.loads(
         await harness.pool.fetchval("SELECT data FROM combat_instances WHERE combat_id=$1", state.combat_id)
@@ -121,7 +121,7 @@ async def migrate_live(harness: MawlingHarness) -> CombatState:
     return restored
 
 
-async def migrate_receipt(harness: MawlingHarness, key: str, receipt: dict) -> None:
+async def migrate_receipt(harness: GnasherHarness, key: str, receipt: dict) -> None:
     player_id = harness.players[0]
     await db_mutations.set_player_flag(
         player_id, key, json.dumps({**receipt, "snapshot": historical_image(receipt["snapshot"])})
@@ -233,7 +233,7 @@ async def test_still_live_and_dormant_images_migrate(still, rolls):
 async def test_ordinary_image_migrates_without_activating_a_family(ordinary):
     restored = await migrate_live(ordinary)
     assert restored.family_records == {}
-    assert restored.encounter_id == "ruins_mawling_pair"
+    assert restored.encounter_id == "ruins_gnasher_pair"
     await fresh_session(ordinary, restored)
     await declare(ordinary, kind="defend", reshape=[])
     packets = await ordinary.drain()

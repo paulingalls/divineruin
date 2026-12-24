@@ -21,7 +21,7 @@ import combat_spatial
 pytestmark = pytest.mark.pack_acceptance
 
 
-@pytest.mark.parametrize("fight", [{"bandit": "hollow_mawling", "player": {"class": "rogue"}}], indirect=True)
+@pytest.mark.parametrize("fight", [{"bandit": "hollow_gnasher", "player": {"class": "rogue"}}], indirect=True)
 async def test_concealment_survives_spark_expiring_on_a_packetless_turn(fight, rolls):
     mover, caster = fight.players
     await fight.pool.execute(

@@ -57,7 +57,7 @@ async def _finish_cast(
     suppress_resonance_changed: bool,
     resonance_events_mod,
     dice_mod,
-    vaelti_warning_mod,
+    fennick_warning_mod,
     echo_events_mod,
     condition_produce_mod,
     queries_mod,
@@ -84,8 +84,8 @@ async def _finish_cast(
     facts = CastEffectFacts(
         ward_active=ward_active,
         patron_rows=patron_rows,
-        vaelti_advantage=race == "vaelti"
-        and bool(racial_resonance.get_racial_resonance_modifier("vaelti", "echo_save_advantage")),
+        fennick_advantage=race == "fennick"
+        and bool(racial_resonance.get_racial_resonance_modifier("fennick", "echo_save_advantage")),
         simplest_mysteries=has_engine_synergy(player, "veythar_simplest_mysteries"),
         suppress_resonance_changed=suppress_resonance_changed,
         cantrip_dice=leveling.cantrip_damage_dice(player.get("level", 1)) if spell.spell_tier == "cantrip" else None,
@@ -132,8 +132,8 @@ async def _finish_cast(
         packet["target_id"] = target_id
     mastery_spent = False
     for kind in effects.event_kinds:
-        if kind == E.VAELTI_ECHO_WARNING:
-            events.append(lambda: vaelti_warning_mod.publish_vaelti_echo_warning(session))
+        if kind == E.FENNICK_ECHO_WARNING:
+            events.append(lambda: fennick_warning_mod.publish_fennick_echo_warning(session))
         elif kind == E.HOLLOW_ECHO_RESULT:
             autonomy_tier = (
                 unbound_tools.read_autonomy(player.get("unbound_autonomy"))["tier"]

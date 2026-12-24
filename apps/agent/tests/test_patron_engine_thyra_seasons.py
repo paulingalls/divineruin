@@ -2,14 +2,14 @@ from contextlib import AsyncExitStack
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _d20
 from aethos_clock_fixture import season_clock
 from combat.test_spell_damage_lands import spell_fight as spell_fight
 from sample_fixtures import published_payloads
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant
 
 from check_tools import check
@@ -114,7 +114,7 @@ async def test_spring_healing_lands_on_the_recipient(dev_db_pool, source, combat
     async with ItemHealWalk(dev_db_pool) as walk:
         if source == "spell":
             await walk.prepare(WOUNDS, wisdom=10)
-            await walk.patch(divine_favor={**THYRA, "patron": "aelora"})
+            await walk.patch(divine_favor={**THYRA, "patron": "kindra"})
         else:
             await walk.put()
         ally = await walk.add_player(hp=hp)
@@ -177,7 +177,7 @@ async def test_spring_regenerate_surge_tick_and_settle(dev_db_pool):
         ("arcane_fireball", "spring", 1, 7, False, False, [7], "thyra"),
         ("arcane_fireball", "autumn", 1, 7, False, False, [7], "thyra"),
         ("arcane_fireball", "winter", 1, 7, False, False, [7], "thyra"),
-        pytest.param("arcane_fireball", "summer", 1, 7, False, False, [7], "aelora", id="other_patron"),
+        pytest.param("arcane_fireball", "summer", 1, 7, False, False, [7], "kindra", id="other_patron"),
         ("primal_produce_flame", "summer", 15, 7, False, False, [8], "thyra"),
         ("primal_produce_flame", "summer", 1, 7, False, False, [0], "thyra"),
         ("divine_flame_strike", "summer", 1, 7, False, False, [8, 7], "thyra"),
@@ -190,7 +190,7 @@ async def test_summer_spell_damage(
     from dataclasses import replace
     from types import SimpleNamespace
 
-    from _zhael_fate_fixtures import defend
+    from _kismet_fate_fixtures import defend
     from combat.test_spell_damage_lands import load_combat, prepare_spell
 
     import spells
@@ -295,8 +295,8 @@ async def test_autumn_discovery_uses_insight_modifier(dev_db_pool):
 
 @pytest.mark.parametrize("kind", ["second_wind", "hide"])
 async def test_seasonal_martial_ability(dev_db_pool, kind):
+    from _kismet_fate_fixtures import attack, defend
     from _spell_heal_fixtures import HealWalk
-    from _zhael_fate_fixtures import attack, defend
     from acceptance._capstone_helpers import _damage_die
 
     healing = kind == "second_wind"
@@ -394,7 +394,7 @@ async def test_summer_does_not_change_the_physical_weapon_component(world, criti
 
 @pytest.mark.parametrize("cast", [True, False])
 async def test_summer_attack_roll_survives_fate_checkpoint(world, cast):
-    from _zhael_fate_fixtures import attack, defend
+    from _kismet_fate_fixtures import attack, defend
     from acceptance._capstone_helpers import _damage_die
     from combat.test_synergy_crit_edges import fight, saved_hp
 
@@ -405,7 +405,7 @@ async def test_summer_attack_roll_survives_fate_checkpoint(world, cast):
 
     host, guest = world.ids
     await configure(world, "thyra", "druid" if cast else "warrior")
-    await configure(world, "zhael", "mage", index=1)
+    await configure(world, "kismet", "mage", index=1)
     if cast:
         await character_spells.record_learned(
             host, "primal_produce_flame", "training", is_prepared=True, conn=world.pool
@@ -433,7 +433,7 @@ async def test_summer_attack_roll_survives_fate_checkpoint(world, cast):
                 session.combat_state = await db_mutations.load_combat_state(state.combat_id)
                 with season_clock("autumn"), session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
                     result = await call(
-                        "activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original"
+                        "activate", id="kismet_fates_thread", offer_id=offer["offer_id"], keep="original"
                     )
             packet = next(p for p in result["packets"] if p["actor_id"] == host)
             damage = packet["cast"]["damage_result"] if cast else packet

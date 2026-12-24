@@ -49,7 +49,7 @@ async def test_two_sessions_settle_the_saved_episode_once(fragment_player):
         room=make_mock_room(),
         companion_id="companion_lira",
     )
-    await enter_mode(second, "combat", "fragment_shadeling", "Concurrent session")
+    await enter_mode(second, "combat", "fragment_shade", "Concurrent session")
     async with asyncio.timeout(10):
         await asyncio.gather(end_combat(first, "fled"), end_combat(second, "fled"))
     await assert_settled(first if first.userdata.session_quests_progressed else second)

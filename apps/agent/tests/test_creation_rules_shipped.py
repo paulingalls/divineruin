@@ -9,18 +9,18 @@ pytestmark = pytest.mark.pack_acceptance
 class TestCultureInference:
     def test_elari_arcane_veythar(self):
         cultures = infer_culture("elari", "mage", "veythar")
-        assert "aelindran_diaspora" in cultures[:2]
+        assert "alindra_diaspora" in cultures[:2]
 
     def test_draethar_martial_kaelen(self):
         cultures = infer_culture("draethar", "warrior", "kaelen")
-        assert "drathian_clans" in cultures[:2]
+        assert "dravik_clans" in cultures[:2]
 
-    def test_korath_any_aelora(self):
-        cultures = infer_culture("korath", "artificer", "aelora")
-        assert "keldaran_holds" in cultures[:2]
+    def test_korath_any_kindra(self):
+        cultures = infer_culture("korath", "artificer", "kindra")
+        assert "brannock_holds" in cultures[:2]
 
-    def test_vaelti_shadow_syrath(self):
-        cultures = infer_culture("vaelti", "rogue", "syrath")
+    def test_fennick_shadow_syrath(self):
+        cultures = infer_culture("fennick", "rogue", "syrath")
         assert "marsh_kindred" in cultures[:2]
 
     def test_divine_class_orenthel(self):
@@ -32,5 +32,5 @@ class TestCultureInference:
         assert "thornwardens" in cultures[:2]
 
     def test_thessyn_nythera(self):
-        cultures = infer_culture("thessyn", "beastcaller", "nythera")
+        cultures = infer_culture("thessyn", "beastmaster", "nythera")
         assert "tidecallers" in cultures[:2]

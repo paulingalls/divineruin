@@ -6,12 +6,12 @@ from types import SimpleNamespace
 
 import asyncpg
 import pytest
+from _kismet_fate_fixtures import attack, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, game_tools
 from acceptance import test_opportunity_strike, turn_undead_harness
 from acceptance._capstone_helpers import _player
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_opportunity_strike import STRIKE, advance_to_departure
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.turn_undead_harness import TurnFight
@@ -205,19 +205,19 @@ async def test_legacy_combat_records_new_attempts(world: SimpleNamespace, versio
 
 
 async def test_expanded_yield_break_survives_fate_checkpoint(world: SimpleNamespace) -> None:
-    async with fight(world, "zhael", extra=True) as f:
+    async with fight(world, "kismet", extra=True) as f:
         registered(f)
         await f.round(yield_action(f.hero), faces=())
-        await configure(world, "zhael", "warrior", level=5, patron_gifts={})
+        await configure(world, "kismet", "warrior", level=5, patron_gifts={})
         await f.declare(attack(f.hero, GOBLIN))
         with dice(15, 15):
             first = (await f.call("resolve_phase"))["fate_offer"]
             assert first["roller_id"] == f.hero and participant(await f.reload(), f.hero).yielded
-            second = (await f.call("activate", id="zhael_fates_thread", offer_id=first["offer_id"], keep="original"))[
+            second = (await f.call("activate", id="kismet_fates_thread", offer_id=first["offer_id"], keep="original"))[
                 "fate_offer"
             ]
             assert second["roller_id"] == f.hero and not participant(await f.reload(), f.hero).yielded
-            resumed = await f.call("activate", id="zhael_fates_thread", offer_id=second["offer_id"], keep="original")
+            resumed = await f.call("activate", id="kismet_fates_thread", offer_id=second["offer_id"], keep="original")
             receipts = [p for p in resumed["packets"] if p["actor_id"] == f.hero]
         (receipt,) = receipts
         assert receipt["yield_ended"] is True and receipt["yielded"] is False
@@ -262,7 +262,7 @@ async def test_terminal_wrap_discards_yield_and_reprisal(entered_fight: TurnFigh
     assert walk.actor(foe).hp_current == before - 6
 
 
-async def test_chosen_opportunity_attack_ends_yield(opportunity_fight: MawlingHarness) -> None:
+async def test_chosen_opportunity_attack_ends_yield(opportunity_fight: GnasherHarness) -> None:
     walk = opportunity_fight
     warrior = walk.players[0]
     await walk.command("declare_phase", {"declarations": [yield_action(warrior)]})

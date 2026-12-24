@@ -3,11 +3,11 @@ from contextlib import asynccontextmanager, contextmanager
 from unittest.mock import MagicMock, patch
 
 import pytest
+from _kismet_fate_fixtures import attack
 from _mortaen_threshold_fixtures import active, declare, reload_state
 from _patron_engine_fixtures import configure
 from _thyra_wrath_fixtures import checkpoint, fighter, snapshot
 from _thyra_wrath_fixtures import fight as patron_fight
-from _zhael_fate_fixtures import attack
 from acceptance._capstone_helpers import _d20
 from livekit.agents.llm import ToolError
 from voice_condition_fixtures import participant

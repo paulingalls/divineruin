@@ -2,7 +2,7 @@ import json
 from uuid import uuid4
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 
 import choir_scene
 import db_mutations
@@ -19,7 +19,7 @@ async def test_choir_offer_is_absent(
     reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, location: str, destroyed: bool
 ) -> None:
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"choir_home_offer_{uuid4().hex}:")
-    h = MawlingHarness()
+    h = GnasherHarness()
     try:
         await h.prepare((16, 16), companion=None, location=location)
         if destroyed:

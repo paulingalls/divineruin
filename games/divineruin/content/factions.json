@@ -34,7 +34,7 @@
       }
     },
     "relationships": {
-      "aelindran_diaspora": "respectful_distance",
+      "alindra_diaspora": "respectful_distance",
       "independent": "neutral"
     },
     "world_state": {
@@ -44,10 +44,10 @@
     }
   },
   {
-    "id": "aelindran_diaspora",
-    "name": "The Aelindran Diaspora",
+    "id": "alindra_diaspora",
+    "name": "The Alindra Diaspora",
     "type": "scholarly_community",
-    "description": "Survivors and descendants of the fallen city of Aelindra. Scholars, archivists, and artifact specialists scattered across the Sunward Coast, united by shared loss and a desperate need to understand what destroyed their home.",
+    "description": "Survivors and descendants of the fallen city of Alindra. Scholars, archivists, and artifact specialists scattered across the Sunward Coast, united by shared loss and a desperate need to understand what destroyed their home.",
     "values": ["knowledge preservation", "truth", "remembrance", "caution with power"],
     "territory": ["accord_dockside"],
     "leader": null,
@@ -62,7 +62,7 @@
       },
       "neutral": {
         "threshold": 0,
-        "effects": ["general Aelindran history available", "basic identification services"]
+        "effects": ["general Alindra history available", "basic identification services"]
       },
       "friendly": {
         "threshold": 5,
@@ -74,7 +74,7 @@
       },
       "honored": {
         "threshold": 25,
-        "effects": ["inner circle access", "classified discoveries", "Aelindran safe houses"]
+        "effects": ["inner circle access", "classified discoveries", "Alindra safe houses"]
       }
     },
     "relationships": {
@@ -85,7 +85,7 @@
       "current_strength": "fragile",
       "active_concerns": [
         "artifact recovery",
-        "Greyvale ruins connection to Aelindra",
+        "Greyvale ruins connection to Alindra",
         "preserving remaining knowledge"
       ],
       "recent_events": []
@@ -127,7 +127,7 @@
     },
     "relationships": {
       "accord_guild": "neutral",
-      "aelindran_diaspora": "curious"
+      "alindra_diaspora": "curious"
     },
     "world_state": {
       "current_strength": "vulnerable",
@@ -175,7 +175,7 @@
     },
     "relationships": {
       "accord_guild": "cooperative_tension",
-      "aelindran_diaspora": "cautious",
+      "alindra_diaspora": "cautious",
       "independent": "pastoral"
     },
     "world_state": {

@@ -39,7 +39,7 @@ SPARK = "arcane_spark"
 RIDERS = [(JUDGMENT, "stunned", 1), (FROST, "frost_slowed", 15), (SPARK, "reactions_suppressed", 15)]
 
 
-async def rider_foe(ctx, creature="hollow_mawling", *, hp=100, foe_id="foe"):
+async def rider_foe(ctx, creature="hollow_gnasher", *, hp=100, foe_id="foe"):
     state = ctx.userdata.combat_state
     row = await query_creature_by_id(creature)
     derived = translate_creature(
@@ -171,8 +171,8 @@ async def test_frost_touch_changes_live_movement_for_one_turn(spell_fight, face,
     assert spatial_record(after)["positions"]["foe"] == pos(x + 30)
 
 
-@pytest.mark.parametrize("fight", [{"bandit": "hollow_mawling"}], indirect=True)
-async def test_spark_blocks_mawling_until_casters_own_departure(fight, rolls):
+@pytest.mark.parametrize("fight", [{"bandit": "hollow_gnasher"}], indirect=True)
+async def test_spark_blocks_gnasher_until_casters_own_departure(fight, rolls):
     mover, caster = fight.players
     await fight.pool.execute(
         "UPDATE players SET data=jsonb_set(data,'{class}',to_jsonb('mage'::text)) WHERE player_id=$1", caster

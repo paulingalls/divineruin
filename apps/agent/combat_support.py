@@ -111,7 +111,7 @@ PARTICIPANT_SUMMARY_INTERNAL_FIELDS: dict[str, str] = {
     "tier": "Authored creature and reward scaling.",
     "turn_start_damage": "Automatic turn-start damage configuration.",
     "unholy_fortitude": "Survival resolver configuration.",
-    "veilrender_turn_round": "Turn-start execution deduplication.",
+    "riftbreaker_turn_round": "Turn-start execution deduplication.",
     "xp_value": "Encounter reward input.",
 }
 

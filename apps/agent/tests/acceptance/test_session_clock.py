@@ -4,7 +4,7 @@ import pytest
 from _prompt_render_fixtures import text_instructions
 from acceptance._livekit_client import CleanupStack
 from acceptance.first_episode_harness import _delete_saved_player, episode, prepare_persisted_player, until
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from aethos_clock_fixture import dial_instant
 from sample_fixtures import published_payloads
 
@@ -120,7 +120,7 @@ async def test_first_greeting_leaves_time_to_the_scene(livekit_server, reset_db_
 
 @pytest.mark.parametrize("destination", [DOCK, "accord_forge"])
 async def test_arrival_keeps_first_period_across_nightfall(reset_db_pool, monkeypatch, destination):
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare(location=MARKET, tools=[wrap_tool(move_player)])
         location = await db_content_queries.get_location(destination)
@@ -134,7 +134,7 @@ async def test_arrival_keeps_first_period_across_nightfall(reset_db_pool, monkey
         assert scene["location"]["description"] == location["description"]
         assert scene["location"]["atmosphere"] == location["atmosphere"]
         if destination == "accord_forge":
-            assert "mentor_keldaran_forgemaster" in {npc["id"] for npc in scene["npcs"]}
+            assert "mentor_brannock_forgemaster" in {npc["id"] for npc in scene["npcs"]}
         assert walk.sd.room is not None
         (packet,) = (event for event in published_payloads(walk.sd.room) if event["type"] == E.LOCATION_CHANGED)
         assert (packet["time_of_day"], packet["atmosphere"], packet["ambient_sounds"]) == (
@@ -228,7 +228,7 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
         if scenario == "paused":
             background.pause()
         if scenario == "combat":
-            receipt = await run.turn("enter_mode", mode="combat", encounter_id="fragment_shadeling")
+            receipt = await run.turn("enter_mode", mode="combat", encounter_id="fragment_shade")
             assert not receipt.is_error, receipt.output
             await until(lambda: sd.in_combat and isinstance(run.session.current_agent, CombatAgent))
         stale_arrival = None

@@ -118,8 +118,8 @@ async def test_rejection_only_recharges_with_a_pending_anchor_attack(still):
     await still.pool.execute(
         """UPDATE players SET data=data || $2::jsonb WHERE player_id=$1""",
         player.id,
-        '{"divine_favor":{"patron":"zhael","level":0,"max":100,"last_whisper_level":0},'
-        '"patron_gifts":{"zhael_fates_thread":{"spent":true}}}',
+        '{"divine_favor":{"patron":"kismet","level":0,"max":100,"last_whisper_level":0},'
+        '"patron_gifts":{"kismet_fates_thread":{"spent":true}}}',
     )
     rolled = []
 
@@ -189,9 +189,9 @@ async def test_rejection_only_recharges_with_a_pending_anchor_attack(still):
 
 
 async def test_two_party_attacks_replace_the_pending_origin_and_thunder_doubles(reset_db_pool):
-    from acceptance.mawling_harness import MawlingHarness
+    from acceptance.gnasher_harness import GnasherHarness
 
-    party = MawlingHarness()
+    party = GnasherHarness()
     try:
         await party.prepare((18, 18), companion=None, location="ashmark_still")
         response, state = await enter(party)
@@ -249,9 +249,9 @@ async def test_two_party_attacks_replace_the_pending_origin_and_thunder_doubles(
 
 
 async def test_illusion_is_target_only_and_clears_on_reentry_without_guest(reset_db_pool):
-    from acceptance.mawling_harness import MawlingHarness
+    from acceptance.gnasher_harness import GnasherHarness
 
-    party = MawlingHarness()
+    party = GnasherHarness()
     try:
         await party.prepare((18, 18), companion=None, location="ashmark_still")
         response, state = await enter(party)

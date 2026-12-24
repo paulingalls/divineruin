@@ -214,7 +214,7 @@ def test_load_boundary_rejects_duplicate_names():
     from combat_init_validation import validate_enemy_action_shapes
 
     with pytest.raises(ValueError, match="duplicate"):
-        validate_enemy_action_shapes([{"id": "mawling", "action_pool": [LUNGE, {**LUNGE, "name": "lunge"}]}])
+        validate_enemy_action_shapes([{"id": "gnasher", "action_pool": [LUNGE, {**LUNGE, "name": "lunge"}]}])
 
 
 async def test_legacy_unrolled_held_action_resumes_with_one_execution_id():

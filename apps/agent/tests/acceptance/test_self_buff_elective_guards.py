@@ -2,7 +2,7 @@
 
 from unittest.mock import patch
 
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_self_buff_electives import (
     bandit_attack,
@@ -18,7 +18,7 @@ import db_mutations
 from combat_events import EventSink
 
 
-async def test_unowned_precision_refuses_before_earlier_ally_writes(electives: MawlingHarness) -> None:
+async def test_unowned_precision_refuses_before_earlier_ally_writes(electives: GnasherHarness) -> None:
     actor, ally = electives.players
     foe = await enter_bandit_fight(electives)
     state = await electives.reload()
@@ -50,7 +50,7 @@ async def test_unowned_precision_refuses_before_earlier_ally_writes(electives: M
     assert await electives.snapshot() == (reopened, players_before)
 
 
-async def test_bandit_cannot_declare_reckless_assault(electives: MawlingHarness) -> None:
+async def test_bandit_cannot_declare_reckless_assault(electives: GnasherHarness) -> None:
     foe = await enter_bandit_fight(electives)
     strike = await bandit_attack(electives, foe, electives.players[0])
     result = await electives.command(

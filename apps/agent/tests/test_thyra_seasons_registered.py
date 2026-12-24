@@ -5,17 +5,17 @@ from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from _kismet_fate_fixtures import attack, defend, game_tools
+from _kismet_fate_skills_fixtures import FATE, SKILL
+from _kismet_fate_skills_fixtures import party as party
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, defend, game_tools
-from _zhael_fate_skills_fixtures import FATE, SKILL
-from _zhael_fate_skills_fixtures import party as party
 from acceptance.test_spell_damage_commit_shipped import prepare_spell
 from acceptance.test_spell_damage_commit_shipped import spell_fight as spell_fight
 from aethos_clock_fixture import season_clock
 from sample_fixtures import published_payloads
 from test_encounter_facts_damage import GOBLIN, fight, goblin_strike
-from test_patron_engine_aelora_craft import create, poll, prepare
+from test_patron_engine_kindra_craft import create, poll, prepare
 from test_patron_engine_thyra_seasons import THYRA
 from voice_condition_fixtures import participant
 

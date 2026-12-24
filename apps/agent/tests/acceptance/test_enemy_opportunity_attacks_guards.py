@@ -6,7 +6,7 @@ from acceptance._enemy_opportunity_helpers import attack, declare, move, resolve
 from acceptance._enemy_opportunity_helpers import fight as fight
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_combat_wall_lines import wall
 from acceptance.test_opportunity_strike import participant, reconnect
 
@@ -32,7 +32,7 @@ from combat_spatial import require_spatial
         "blocked",
     ],
 )
-async def test_provocation_requires_an_able_enemy_and_a_reach_exit(fight: MawlingHarness, case: str) -> None:
+async def test_provocation_requires_an_able_enemy_and_a_reach_exit(fight: GnasherHarness, case: str) -> None:
     mover, ally = fight.players
     state = await fight.reload()
     bandit = participant(state, "bandit")
@@ -80,18 +80,18 @@ async def test_provocation_requires_an_able_enemy_and_a_reach_exit(fight: Mawlin
 @pytest.mark.parametrize(
     "fight,destination,variant,expected",
     [
-        ({"bandit": "hollow_mawling"}, 20, "catalog", "Claw"),
-        ({"bandit": "hollow_mawling"}, 20, "reordered", "Lunge"),
-        ({"bandit": "hollow_mawling"}, 9, "catalog", None),
+        ({"bandit": "hollow_gnasher"}, 20, "catalog", "Claw"),
+        ({"bandit": "hollow_gnasher"}, 20, "reordered", "Lunge"),
+        ({"bandit": "hollow_gnasher"}, 9, "catalog", None),
         ({"bandit": "dire_bear"}, 20, "catalog", "Claw"),
-        ({"bandit": "hollow_mawling"}, 20, "higher_printed", "Lunge"),
-        ({"bandit": "hollow_mawling"}, 20, "higher_with_bonus", "Lunge"),
-        ({"bandit": "hollow_mawling"}, 9, "long_reach_spent", "Dissolution Maw"),
+        ({"bandit": "hollow_gnasher"}, 20, "higher_printed", "Lunge"),
+        ({"bandit": "hollow_gnasher"}, 20, "higher_with_bonus", "Lunge"),
+        ({"bandit": "hollow_gnasher"}, 9, "long_reach_spent", "Dissolution Maw"),
     ],
     indirect=["fight"],
 )
 async def test_catalog_melee_reach_and_damage_order(
-    fight: MawlingHarness, destination: int, variant: str, expected: str | None
+    fight: GnasherHarness, destination: int, variant: str, expected: str | None
 ) -> None:
     mover = fight.players[0]
     state = await fight.reload()
@@ -125,7 +125,7 @@ async def test_catalog_melee_reach_and_damage_order(
 
 @pytest.mark.parametrize("coincident", [False, True])
 @pytest.mark.parametrize("drop", [False, True])
-async def test_each_exit_resumes_once_in_route_order(fight: MawlingHarness, coincident: bool, drop: bool) -> None:
+async def test_each_exit_resumes_once_in_route_order(fight: GnasherHarness, coincident: bool, drop: bool) -> None:
     mover = fight.players[0]
     state = await fight.reload()
     require_spatial(state)["positions"]["lookout"] = pos(-1e-12 if coincident else 2)
@@ -165,13 +165,13 @@ async def test_each_exit_resumes_once_in_route_order(fight: MawlingHarness, coin
     assert state.reactions_available["lookout"]["spent"] is not drop
 
 
-@pytest.mark.parametrize("fight", [{"bandit": "hollow_veilrender"}], indirect=True)
-async def test_opportunity_leaves_turn_start_effects_for_the_normal_turn(fight: MawlingHarness) -> None:
+@pytest.mark.parametrize("fight", [{"bandit": "hollow_riftbreaker"}], indirect=True)
+async def test_opportunity_leaves_turn_start_effects_for_the_normal_turn(fight: GnasherHarness) -> None:
     mover = fight.players[0]
     state = await fight.reload()
-    veilrender = participant(state, "bandit")
-    veilrender.hp_current -= 20
-    hp = veilrender.hp_current
+    riftbreaker = participant(state, "bandit")
+    riftbreaker.hp_current -= 20
+    hp = riftbreaker.hp_current
     await fight.persist()
     await declare(fight, move(mover, 20))
     with patch("check_resolution.dice_roll", return_value=_d20(18)):
@@ -179,7 +179,7 @@ async def test_opportunity_leaves_turn_start_effects_for_the_normal_turn(fight: 
     state = await fight.reload()
     assert strike["action"] == "Crushing Mass"
     assert participant(state, "bandit").hp_current == hp
-    assert participant(state, "bandit").veilrender_turn_round != state.round_number
+    assert participant(state, "bandit").riftbreaker_turn_round != state.round_number
     packets = await fight.drain()
     effects = [e for p in packets if p["actor_id"] == "bandit" for e in p.get("turn_start_effects", [])]
     (regeneration,) = [e for e in effects if e["effect"] == "regeneration"]
@@ -187,7 +187,7 @@ async def test_opportunity_leaves_turn_start_effects_for_the_normal_turn(fight: 
     assert participant(await fight.reload(), "bandit").hp_current == hp + 10
 
 
-async def test_cunning_disengage_requires_ownership(fight: MawlingHarness) -> None:
+async def test_cunning_disengage_requires_ownership(fight: GnasherHarness) -> None:
     mover = fight.players[0]
     player = await db_queries.get_player(mover)
     before = (await fight.reload()).to_dict()

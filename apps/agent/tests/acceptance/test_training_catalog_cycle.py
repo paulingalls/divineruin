@@ -12,8 +12,8 @@ from uuid import uuid4
 import asyncpg
 import httpx
 import pytest
+from _kismet_fate_fixtures import game_tools
 from _training_cycle_fixtures import training_location
-from _zhael_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt, start_server
 from acceptance.completed_tool_outputs import completed_tool_outputs
 from acceptance.first_episode_harness import EpisodeModel

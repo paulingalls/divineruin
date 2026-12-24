@@ -6,7 +6,7 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_weapon_proficiency_equip import declare_weapon
 
@@ -19,7 +19,7 @@ FOE = "lookout"
 
 
 async def swing(item_id: str, face: int, dice: int, bonus: int) -> int:
-    fight = MawlingHarness()
+    fight = GnasherHarness()
     try:
         await fight.prepare(companion=None, tools=(transact,))
         grant = await fight.command("transact", {"action": "exchange", "item_id": item_id, "delta": 1})

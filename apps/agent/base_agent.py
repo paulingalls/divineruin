@@ -17,6 +17,7 @@ from affect_analyzer import PlayerAffectAnalyzer
 from dialogue_parser import parse_dialogue_stream
 from gameplay_llm import is_luna
 from latency import TurnTimer
+from prompt_world import prompts
 from session_data import SessionData
 from task_logging import log_task_failure
 from transcript import TranscriptLogger
@@ -305,7 +306,7 @@ class BaseGameAgent(ReportingEntry):
                 if self._tts_instance_callback is not None:
                     self._tts_instance_callback(cached_tts)
             marked_up = apply_markup(chunk, cfg.inworld_markup)
-            async with cached_tts.synthesize(marked_up) as stream:
+            async with cached_tts.synthesize(prompts().pronounce(marked_up)) as stream:
                 async for ev in stream:
                     if first_frame:
                         self._turn_timer.mark("tts_first_byte")

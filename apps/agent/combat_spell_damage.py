@@ -211,7 +211,7 @@ async def _land_attack(
     concentration_break_mod,
     progress,
 ):
-    """Resolve a spell attack; with ``progress``, a Zhael-eligible d20 is held before damage.
+    """Resolve a spell attack; with ``progress``, a Kismet-eligible d20 is held before damage.
 
     Returns None while a held roll (or a deferred concentration save) is pending."""
     ac_bonus = state.ac_modifiers.get(target.id, 0)

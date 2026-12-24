@@ -21,6 +21,7 @@ from functools import partial
 import aiohttp
 
 from dialogue_parser import Segment
+from prompt_world import prompts
 from tts_pauses import chunk_text_with_pauses
 from voices import INWORLD_MARKUPS, INWORLD_MODEL, VoiceConfig, apply_markup, get_voice_config, load_voices
 
@@ -51,9 +52,9 @@ async def inworld_tts(
     if not api_key:
         raise RuntimeError("INWORLD_API_KEY not set")
     if not voice_id:
-        raise RuntimeError(f"Empty voice_id for text: {text[:80]!r}")
+        raise RuntimeError("Empty voice_id for Inworld TTS")
 
-    logger.debug("Inworld TTS request: voice=%s, rate=%.2f, text=%s", voice_id, speaking_rate, text[:60])
+    logger.debug("Inworld TTS request: voice=%s, rate=%.2f", voice_id, speaking_rate)
 
     payload = {
         "text": text,
@@ -99,6 +100,16 @@ async def inworld_tts(
 
     async with aiohttp.ClientSession() as s:
         return await _do_request(s)
+
+
+async def _synthesize_spoken_text(
+    text: str,
+    voice_id: str,
+    *,
+    speaking_rate: float = 1.0,
+    session: aiohttp.ClientSession | None = None,
+) -> bytes:
+    return await inworld_tts(prompts().pronounce(text), voice_id, speaking_rate=speaking_rate, session=session)
 
 
 def _decode_audio(raw_mp3: bytes) -> dict[str, str | int | float]:
@@ -233,7 +244,7 @@ async def tts_session(speaking_rate: float = 1.0) -> AsyncIterator[SynthesizeFn]
             await synthesize_to_file(text, voice, path, synthesize=synth)
     """
     async with aiohttp.ClientSession() as session:
-        yield partial(inworld_tts, session=session, speaking_rate=speaking_rate)
+        yield partial(_synthesize_spoken_text, session=session, speaking_rate=speaking_rate)
 
 
 def _reencode_mp3(raw_mp3: bytes) -> bytes:
@@ -305,7 +316,7 @@ async def synthesize_to_file(
     _validate_output_path(output_path)
 
     if synthesize is None:
-        synthesize = partial(inworld_tts, speaking_rate=speaking_rate)
+        synthesize = partial(_synthesize_spoken_text, speaking_rate=speaking_rate)
 
     mp3_data = await synthesize(text, voice_id)
     mp3_data = _reencode_mp3(mp3_data)
@@ -369,7 +380,7 @@ async def _synthesize_segment_bytes(
     for chunk in chunks:
         if chunk.text:
             marked_up = apply_markup(chunk.text, voice_config.inworld_markup)
-            audio = await inworld_tts(
+            audio = await _synthesize_spoken_text(
                 marked_up,
                 voice_config.voice,
                 speaking_rate=voice_config.speaking_rate,

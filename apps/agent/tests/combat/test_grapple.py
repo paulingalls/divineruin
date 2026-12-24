@@ -4,7 +4,7 @@ import json
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from adult_mawling_fixture import adult_encounter, adult_template
+from adult_gnasher_fixture import adult_encounter, adult_template
 from combat._helpers import _ctx_at_resolution, _make_combat_state, _resolve_deps, _resolve_round
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context
@@ -26,23 +26,23 @@ def _encounter() -> dict:
     return adult_encounter()
 
 
-def _mawlings() -> list[dict]:
+def _gnashers() -> list[dict]:
     return _encounter()["enemies"]
 
 
-def test_real_mawling_grapple_actions_author_escape_dc_13():
+def test_real_gnasher_grapple_actions_author_escape_dc_13():
     grapples = [
         (enemy["id"], action)
-        for enemy in _mawlings()
+        for enemy in _gnashers()
         for action in enemy["action_pool"]
         if "grapple" in action.get("properties", [])
     ]
 
     assert [(enemy_id, action["name"], action.get("escape_dc")) for enemy_id, action in grapples] == [
-        ("mawling_1", "Lunge", 13),
-        ("mawling_2", "Lunge", 13),
+        ("gnasher_1", "Lunge", 13),
+        ("gnasher_2", "Lunge", 13),
     ]
-    validate_enemy_action_shapes(_mawlings())
+    validate_enemy_action_shapes(_gnashers())
 
 
 @pytest.mark.asyncio
@@ -68,7 +68,7 @@ async def test_combat_start_validation_refuses_grapple_without_integer_escape_dc
         await _start_combat_impl(
             make_context(),
             encounter["id"],
-            "Mawlings close in.",
+            "Gnashers close in.",
             mutations=mutations,
             queries=queries,
             relationship_queries=queries,
@@ -77,16 +77,16 @@ async def test_combat_start_validation_refuses_grapple_without_integer_escape_dc
 
 
 def _grab() -> dict:
-    return next(action for action in _mawlings()[0]["action_pool"] if "grapple" in action.get("properties", []))
+    return next(action for action in _gnashers()[0]["action_pool"] if "grapple" in action.get("properties", []))
 
 
 def _grapple_round_state():
     state = _make_combat_state(player_hp=25, enemy_hp=18)
     enemy = state.get_participant("goblin_scout_1")
     assert enemy is not None
-    enemy.id = "mawling_1"
+    enemy.id = "gnasher_1"
     place_actors(state)
-    enemy.name = "Mawling"
+    enemy.name = "Gnasher"
     enemy.action_pool = [_grab()]
     state.initiative_order = ["player_1", enemy.id]
     state.beat = "resolution"
@@ -132,10 +132,10 @@ async def test_seizing_grab_hit_lands_sourced_grapple_and_surfaces_it_to_dm():
     player = final_state.get_participant("player_1")
     assert player is not None
     assert (
-        next(condition for condition in player.conditions if condition["type"] == "grappled")["source"] == "mawling_1"
+        next(condition for condition in player.conditions if condition["type"] == "grappled")["source"] == "gnasher_1"
     )
-    assert _participant_summary(player)["grappled_by"] == "mawling_1"
-    assert result["next"]["grappled"] == [{"actor_id": "player_1", "name": player.name, "grappler_id": "mawling_1"}]
+    assert _participant_summary(player)["grappled_by"] == "gnasher_1"
+    assert result["next"]["grappled"] == [{"actor_id": "player_1", "name": player.name, "grappler_id": "gnasher_1"}]
 
 
 @pytest.mark.asyncio
@@ -157,20 +157,20 @@ async def test_seizing_grab_blocked_by_item_names_the_immunity_source():
 @pytest.mark.asyncio
 async def test_a_later_seizing_grab_keeps_the_prior_source_and_reports_grapple_held():
     state = _grapple_round_state()
-    enemy = state.get_participant("mawling_1")
+    enemy = state.get_participant("gnasher_1")
     player = state.get_participant("player_1")
     assert enemy is not None and player is not None
-    state.participants.append(dataclasses.replace(enemy, id="mawling_1"))
-    enemy.id = "mawling_2"
+    state.participants.append(dataclasses.replace(enemy, id="gnasher_1"))
+    enemy.id = "gnasher_2"
     place_actors(state)
     state.initiative_order[-1] = enemy.id
-    state.pending_declarations[enemy.id] = state.pending_declarations.pop("mawling_1")
-    player.conditions = conditions.apply_condition([], "grappled", source="mawling_1")
+    state.pending_declarations[enemy.id] = state.pending_declarations.pop("gnasher_1")
+    player.conditions = conditions.apply_condition([], "grappled", source="gnasher_1")
     ctx = _ctx_at_resolution(state=state)
     result = await _resolve_round(ctx, **_resolve_deps(damage=2))
     player = ctx.userdata.combat_state.get_participant("player_1")
     grapples = [condition for condition in player.conditions if condition["type"] == "grappled"]
-    assert [condition["source"] for condition in grapples] == ["mawling_1"]
+    assert [condition["source"] for condition in grapples] == ["gnasher_1"]
     packet = next(packet for packet in result["packets"] if packet.get("action") == "Lunge")
     assert packet["grapple_held"] is True
     assert "condition_inflicted" not in packet
@@ -211,7 +211,7 @@ async def test_speed_zero_condition_allows_attack(condition_type):
     state.beat = "declaration"
     player = state.get_participant("player_1")
     assert player is not None
-    player.conditions = conditions.apply_condition([], condition_type, source="mawling_1")
+    player.conditions = conditions.apply_condition([], condition_type, source="gnasher_1")
     ctx = _ctx_at_resolution(state=state)
     mutations = AsyncMock()
 
@@ -228,7 +228,7 @@ async def test_grappled_is_not_persisted_after_combat(monkeypatch):
     state = _make_combat_state()
     player = state.get_participant("player_1")
     assert player is not None
-    player.conditions = conditions.apply_condition([], "grappled", source="mawling_1")
+    player.conditions = conditions.apply_condition([], "grappled", source="gnasher_1")
     read = AsyncMock(return_value=[])
     write = AsyncMock()
     monkeypatch.setattr(combat_conditions_persist.db_mutations_conditions, "read_player_conditions", read)
@@ -258,10 +258,10 @@ def test_grapple_vocabulary_reaches_schema_and_combat_prompt():
     )
 
 
-def _escape_round_state(*, dc=13, target_id="mawling_1"):
+def _escape_round_state(*, dc=13, target_id="gnasher_1"):
     state = _grapple_round_state()
     player = state.get_participant("player_1")
-    grappler = state.get_participant("mawling_1")
+    grappler = state.get_participant("gnasher_1")
     assert player is not None and grappler is not None
     player.attributes = {"strength": 8, "dexterity": 16}
     player.conditions = conditions.apply_condition([], "grappled", source=grappler.id)
@@ -307,7 +307,7 @@ async def test_escape_reads_the_grapplers_authored_dc():
 @pytest.mark.asyncio
 async def test_grappled_actor_maneuvering_on_someone_else_still_shoves():
     state = _escape_round_state(target_id="other_enemy")
-    grappler = state.get_participant("mawling_1")
+    grappler = state.get_participant("gnasher_1")
     assert grappler is not None
     other = copy.deepcopy(grappler)
     other.id = "other_enemy"
@@ -345,7 +345,7 @@ async def test_a_shove_declared_before_the_grab_stays_a_shove():
 @pytest.mark.asyncio
 async def test_escape_fails_loud_when_the_grappler_has_no_authored_grapple_action():
     state = _escape_round_state()
-    grappler = state.get_participant("mawling_1")
+    grappler = state.get_participant("gnasher_1")
     assert grappler is not None
     grappler.action_pool = []
     ctx = _ctx_at_resolution(state=state)

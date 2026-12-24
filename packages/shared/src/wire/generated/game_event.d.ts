@@ -30,7 +30,7 @@ export declare const types: {
   readonly resonanceChanged: "resonance_changed";
   readonly veilWardChanged: "veil_ward_changed";
   readonly hollowEchoResult: "hollow_echo_result";
-  readonly vaeltiEchoWarning: "vaelti_echo_warning";
+  readonly fennickEchoWarning: "fennick_echo_warning";
   readonly hollowCorruptionChanged: "hollow_corruption_changed";
   readonly dispositionChanged: "disposition_changed";
   readonly worldEvent: "world_event";

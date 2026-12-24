@@ -4,10 +4,10 @@ import math
 from unittest.mock import patch
 
 from _item_heal_fixtures import POTION, heal_roll
-from _zhael_fate_fixtures import attack, defend
+from _kismet_fate_fixtures import attack, defend
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.first_episode_harness import Episode, until
-from acceptance.mawling_harness import drain_round
+from acceptance.gnasher_harness import drain_round
 
 import combat_spatial
 import db_activity_queries
@@ -65,7 +65,7 @@ async def travel_south_road(run: Episode) -> None:
 
 
 async def enter_combat(run: Episode) -> CombatState:
-    await run.command("enter_mode", {"mode": "combat", "encounter_id": "fragment_shadeling"})
+    await run.command("enter_mode", {"mode": "combat", "encounter_id": "fragment_shade"})
     await until(lambda: run.session.current_agent.__class__.__name__ == "CombatAgent")
     state = run.session.userdata.combat_state
     assert state is not None
@@ -144,7 +144,7 @@ async def kaelen(run: Episode, gift: dict) -> None:
     assert after.iron_resolve_spent and any(condition["type"] == "iron_resolve" for condition in after.conditions)
 
 
-async def aelora(run: Episode, gift: dict) -> None:
+async def kindra(run: Episode, gift: dict) -> None:
     session = run.session.userdata
     assert session.has_companion and session.ally_present_for(run.player_id)
     receipt = await skill_check(run, "athletics", 12)
@@ -210,7 +210,7 @@ async def nythera(run: Episode, patron: dict) -> None:
     assert sensed["hours_traveled_since_long_rest"] == (await player(run))["travel_hours_since_rest"] == 2
     progress = await db_activity_queries.get_player_map_progress(run.player_id)
     assert {"accord_market_square", SOUTH_ROAD} <= {entry["location_id"] for entry in progress}
-    assert sensed["nearest_unexplored"] == {"name": "Keldaran Southern Pass", "legs": 1}
+    assert sensed["nearest_unexplored"] == {"name": "Brannock Southern Pass", "legs": 1}
 
 
 async def orenthel(run: Episode, gift: dict) -> None:
@@ -238,7 +238,7 @@ async def orenthel(run: Episode, gift: dict) -> None:
     assert receipt["remaining_quantity"] == 0 and await db_queries.get_inventory_item(healer.id, POTION) is None
 
 
-async def zhael(run: Episode, gift: dict) -> None:
+async def kismet(run: Episode, gift: dict) -> None:
     assert gift["available"] and not gift["spent"]
     with patch("check_resolution.dice_roll", side_effect=[_d20(2), _d20(20)]):
         initial = await run.command(

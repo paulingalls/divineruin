@@ -13,7 +13,7 @@ from acceptance._enemy_opportunity_helpers import (
 from acceptance._enemy_opportunity_helpers import (
     fight as fight,
 )
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_entomb import favor
 from acceptance.test_architect_fight import pos
 from acceptance.test_enemy_opportunity_attacks import GUARDIAN
@@ -27,7 +27,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 @pytest.mark.parametrize("fight", [GUARDIAN], indirect=True)
 @pytest.mark.parametrize("fallen", [False, True])
-async def test_mortaen_raises_ac_against_the_opportunity(fight: MawlingHarness, fallen: bool) -> None:
+async def test_mortaen_raises_ac_against_the_opportunity(fight: GnasherHarness, fallen: bool) -> None:
     mover, ally = fight.players
     state = await fight.reload()
     guardian = participant(state, mover)
@@ -50,7 +50,7 @@ async def test_mortaen_raises_ac_against_the_opportunity(fight: MawlingHarness, 
     assert require_spatial(await fight.reload())["positions"][mover] == pos(20)
 
 
-async def test_hostile_fate_roll_reloads_at_the_boundary(fight: MawlingHarness) -> None:
+async def test_hostile_fate_roll_reloads_at_the_boundary(fight: GnasherHarness) -> None:
     mover = fight.players[0]
     await favor(fight)
     await declare(fight, move(mover, 20))

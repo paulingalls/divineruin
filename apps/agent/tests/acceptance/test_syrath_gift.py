@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 
 import db_queries
 from _gods_content import load_gods
@@ -21,7 +21,7 @@ def mock_combat_agent_factory():
 
 @pytest.fixture
 async def veil(reset_db_pool):
-    h = MawlingHarness()
+    h = GnasherHarness()
     await h.prepare((3, 3), companion="")
     try:
         for pid in h.players:

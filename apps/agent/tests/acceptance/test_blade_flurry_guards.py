@@ -5,8 +5,8 @@ from unittest.mock import patch
 import pytest
 from acceptance._capstone_helpers import _d20
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_blade_flurry import FLURRY, KELDARAN, bandit, rolls
+from acceptance.gnasher_harness import GnasherHarness
+from acceptance.test_blade_flurry import BRANNOCK, FLURRY, bandit, rolls
 from acceptance.test_blade_flurry import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_blade_flurry import rogue as rogue
 from acceptance.test_martial_core_kit import declare, weapon_attack
@@ -19,7 +19,7 @@ import combat_spatial
 from combat_phase import advance_combat_phase
 
 
-async def test_without_advantage_or_nearby_ally(rogue: MawlingHarness) -> None:
+async def test_without_advantage_or_nearby_ally(rogue: GnasherHarness) -> None:
     target = await bandit(rogue, prone=False)
     await declare(rogue, FLURRY, [target])
     with rolls((15, 16, 17), (3, 4, 5)) as (d20, damage):
@@ -30,7 +30,7 @@ async def test_without_advantage_or_nearby_ally(rogue: MawlingHarness) -> None:
 
 
 @pytest.mark.parametrize("invalid", ["none", "multiple", "fallen"])
-async def test_requires_one_standing_foe(rogue: MawlingHarness, invalid: str) -> None:
+async def test_requires_one_standing_foe(rogue: GnasherHarness, invalid: str) -> None:
     target_id = await bandit(rogue)
     state = await rogue.reload()
     if invalid == "fallen":
@@ -45,7 +45,7 @@ async def test_requires_one_standing_foe(rogue: MawlingHarness, invalid: str) ->
     assert await rogue.snapshot() == before
 
 
-async def test_rejects_a_mixed_target_declaration(rogue: MawlingHarness) -> None:
+async def test_rejects_a_mixed_target_declaration(rogue: GnasherHarness) -> None:
     target_id = await bandit(rogue)
     state = await rogue.reload()
     other = next(p.id for p in state.participants if not p.is_ally and p.id != target_id)
@@ -70,7 +70,7 @@ async def test_rejects_a_mixed_target_declaration(rogue: MawlingHarness) -> None
         ("ranged", "requires an equipped main-hand melee weapon"),
     ],
 )
-async def test_preflight_refuses_before_earlier_ally_attacks(rogue: MawlingHarness, guard: str, message: str) -> None:
+async def test_preflight_refuses_before_earlier_ally_attacks(rogue: GnasherHarness, guard: str, message: str) -> None:
     actor, ally = rogue.players
     target_id = await bandit(rogue, prone=False)
     state = await rogue.reload()
@@ -79,7 +79,7 @@ async def test_preflight_refuses_before_earlier_ally_attacks(rogue: MawlingHarne
     state.initiative_order.remove(ally)
     state.initiative_order.insert(0, ally)
     await rogue.persist()
-    action = KELDARAN if guard in ("focus", "inactive") else FLURRY
+    action = BRANNOCK if guard in ("focus", "inactive") else FLURRY
     await rogue.command(
         "declare_phase",
         {
@@ -102,7 +102,7 @@ async def test_preflight_refuses_before_earlier_ally_attacks(rogue: MawlingHarne
     elif guard == "stamina":
         await ability_persistence.update_player_resources(actor, stamina=3, conn=rogue.pool)
     elif guard == "focus":
-        await activate_variant(rogue, FLURRY, KELDARAN)
+        await activate_variant(rogue, FLURRY, BRANNOCK)
         await ability_persistence.update_player_resources(actor, focus=0, conn=rogue.pool)
     elif guard != "inactive":
         replacement = {
