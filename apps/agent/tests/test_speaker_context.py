@@ -222,7 +222,7 @@ async def test_session_init_uses_host_during_guest_handback():
         with sd._bind_authenticated_actor("guest", 1, lambda *_: None):
             task = asyncio.create_task(ExplorationAgent()._publish_session_init(sd))
             await task
-    query.assert_awaited_once_with("host")
+    query.assert_awaited_once_with("host", present_member_ids=("host", "guest"))
     assert publish.await_args is not None
     assert publish.await_args.args[1] == E.SESSION_INIT
 
@@ -288,7 +288,7 @@ async def test_warm_facts_belong_to_host_during_guest_turn():
         patch(
             "db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={"keeper": "friendly"}
         ) as dispositions,
-        patch("movement_tools._check_exit_requirement", new_callable=AsyncMock, return_value=False) as exit_check,
+        patch("db_exit_queries.load_exit_facts", new_callable=AsyncMock, return_value={}) as exit_check,
     ):
         with sd._bind_authenticated_actor("guest", 1, lambda *_: None):
             warm = await build_warm_layer(
@@ -301,7 +301,7 @@ async def test_warm_facts_belong_to_host_during_guest_turn():
                 npcs_raw=npc,
             )
     dispositions.assert_awaited_once_with(["keeper"], "host")
-    exit_check.assert_awaited_once_with("host_flag", "host")
+    exit_check.assert_awaited_once_with(("host",))
     assert "AFFORDANCES — host player host" in warm
     assert "Find host map" in warm
     assert "friendly" in warm and "north (locked)" in warm

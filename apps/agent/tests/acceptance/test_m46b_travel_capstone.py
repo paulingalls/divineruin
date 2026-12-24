@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+from acceptance._seed_snapshot import local_release as local_release
 from acceptance.seeds import seed_player
 from sample_fixtures import FixedRng, make_context, make_mock_room, published_payloads
 
@@ -32,7 +34,9 @@ def _exhausted(player: dict) -> dict | None:
     return next((c for c in (player.get("conditions") or []) if c["type"] == "exhausted"), None)
 
 
+@pytest.mark.usefixtures("local_release")
 async def test_m46b_clean_road_segment_arrives_and_clears_travel_state(reset_db_pool: str) -> None:
+    assert await db.pin_content_release() is not None
     pool = await db.get_pool()
     player_id = "cap_m46b_road"
     await seed_player(pool, player_id=player_id, class_="skirmisher", location_id=_CAVE)
@@ -53,7 +57,9 @@ async def test_m46b_clean_road_segment_arrives_and_clears_travel_state(reset_db_
     # The HUD follows the arrival (apply_arrival emits LOCATION_CHANGED). established_road has no
     # navigation roll, so NO navigation DICE_ROLL is expected here.
     events = published_payloads(ctx.userdata.room)
-    assert any(e.get("type") == E.LOCATION_CHANGED for e in events)
+    (arrival,) = [event for event in events if event["type"] == E.LOCATION_CHANGED]
+    assert arrival["media_prefetch"][:2] == ["harbor_quiet", "dungeon_ancient_hum"]
+    assert "fixture_quay" in arrival["media_prefetch"]
     assert not [e for e in events if e.get("type") == E.DICE_ROLL]
 
 
@@ -88,14 +94,18 @@ async def test_m46b_forced_march_failure_is_lost_and_exhausts(reset_db_pool: str
     assert exhausted["source"] == "travel"
 
     # dense_forest has a DC, so the navigation roll surfaced on the HUD as a failed check.
-    nav = [e for e in published_payloads(ctx.userdata.room) if e.get("type") == E.DICE_ROLL]
+    events = published_payloads(ctx.userdata.room)
+    assert not [event for event in events if event["type"] == E.LOCATION_CHANGED]
+    nav = [e for e in events if e.get("type") == E.DICE_ROLL]
     [packet] = nav
     assert packet["roll_type"] == "navigation_check" and packet["success"] is False
     assert (packet["roll"], packet["modifier"], packet["total"]) == (1, result["total"] - 1, result["total"])
     assert (packet["dramatic"], packet["context"]) == (result["dramatic"], result["context"])
 
 
+@pytest.mark.usefixtures("local_release")
 async def test_m46b_exhaustion_accrues_across_segments_and_respects_iron_cap(reset_db_pool: str) -> None:
+    assert await db.pin_content_release() is not None
     pool = await db.get_pool()
     player_id = "cap_m46b_iron"
     await seed_player(pool, player_id=player_id, class_="skirmisher", location_id=_CAVE)
@@ -119,6 +129,10 @@ async def test_m46b_exhaustion_accrues_across_segments_and_respects_iron_cap(res
         await travel_tools._travel_impl(ctx, _DENSE, "dangerous", hours=16, forced_march=True, rng=FixedRng(20))
     )
     assert r2["arrived"] is True and r2["exhaustion_gained"] == 2
+    arrival = [event for event in published_payloads(ctx.userdata.room) if event["type"] == E.LOCATION_CHANGED][-1]
+    assert arrival["new_location"] == _DENSE
+    assert arrival["media_prefetch"][:2] == ["harbor_quiet", "dungeon_ancient_hum"]
+    assert "fixture_quay" in arrival["media_prefetch"]
     player = await db_queries.get_player(player_id, conn=pool)
     assert player is not None
     exhausted = _exhausted(player)

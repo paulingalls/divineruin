@@ -7,7 +7,7 @@ export function setDevelopmentCacheLimit(limit?: number): void {
 }
 
 export function developmentMediaCacheState() {
-  return { leases: {}, files: [], limit: 0 };
+  return { leases: {}, files: [], limit: 0, pending: [] };
 }
 
 export function readMediaCatalog(key: string): Promise<string | null> {
@@ -19,7 +19,15 @@ export function saveMediaCatalog(key: string, body: string): Promise<void> {
   return Promise.resolve();
 }
 
-export function requestMediaFile(row: MediaRow, ready: (uri: string) => void): () => void {
+export function replaceMediaPrefetch(_rows: readonly MediaRow[]): void {}
+
+export const hasDeviceMediaCache = false;
+
+export function requestMediaFile(
+  row: MediaRow,
+  ready: (uri: string) => void,
+  _onMiss?: () => void,
+): () => void {
   let wanted = true;
   void Promise.resolve().then(() => {
     if (wanted) ready(row.url);

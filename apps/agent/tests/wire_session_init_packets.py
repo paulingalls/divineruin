@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 from _paid_tests import install_paid_call_guard
-from acceptance._seed_snapshot import seed_content
+from acceptance._seed_snapshot import seed_local_release
 from acceptance.seeds import seed_player
 from aethos_clock_fixture import fixed_clock
 from catalog_fixtures import install_session_catalogs, install_test_catalogs
@@ -121,8 +121,8 @@ async def capture_session_packets() -> dict[str, str]:
 async def capture_pinned_creation() -> dict[str, str]:
     from production_preflight import load_catalogs
 
-    with patch.dict(os.environ, {"SEED_PRODUCTION": "0", "CONTENT_RELEASE": ""}), redirect_stdout(sys.stderr):
-        await seed_content.main()
+    with redirect_stdout(sys.stderr):
+        await seed_local_release(os.environ["DATABASE_URL"])
     assert await db.pin_content_release() is not None
     await load_catalogs("agent")
     room = make_mock_room()

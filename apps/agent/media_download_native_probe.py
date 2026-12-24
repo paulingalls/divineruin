@@ -60,13 +60,13 @@ async def run(player: str, run_id: str, ready: Path) -> None:
             if step == "init":
                 await wait_for_peer(room, identity=player, timeout=15)
                 with fixed_clock(10):
-                    payload = await get_session_init_payload(player)
+                    payload = await get_session_init_payload(player, present_member_ids=session.present_member_ids)
                 await publish_game_event(room, E.SESSION_INIT, payload, destination_identities=[player])
             elif step == "silence":
                 await publish_game_event(room, E.SET_MUSIC_STATE, {"music_state": "silence"}, session.event_bus)
             elif step == "night":
                 with fixed_clock(21):
-                    await clock.maybe_publish([])
+                    await clock.maybe_publish(session.event_bus.drain())
             elif step in ("combat", "combat-hard"):
                 await publish_game_event(
                     room,

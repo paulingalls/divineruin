@@ -14,11 +14,12 @@ const cachedName = /^([a-f0-9]{64})\.[a-z0-9]{1,8}$/;
 type ObjectEntry = { file: File; size: number; accessed: number };
 type Job = {
   row: MediaRow;
-  ready: Set<(uri: string) => void>;
+  demand: Map<(uri: string) => void, (() => void) | undefined>;
   attempt: number;
   retry?: ReturnType<typeof setTimeout>;
   running: boolean;
-  checkedDisk: boolean;
+  checking: boolean;
+  missing: boolean;
 };
 
 const objects = new Map<string, ObjectEntry>();
@@ -27,6 +28,8 @@ const leases = new Map<string, number>();
 let order = 0;
 let maxBytes = MAX_BYTES;
 let running = 0;
+let prefetch = new Map<string, MediaRow>();
+let prefetchReady = false;
 let initialized: Promise<void> | undefined;
 let pendingWrite = Promise.resolve();
 
@@ -96,6 +99,7 @@ export function developmentMediaCacheState() {
     leases: Object.fromEntries(leases),
     files: [...objects.values()].map(({ file, size }) => ({ name: file.name, size })),
     limit: maxBytes,
+    pending: [...jobs.keys()],
   };
 }
 
@@ -136,12 +140,16 @@ async function download(row: MediaRow): Promise<File> {
   }
 }
 
-async function stored(row: MediaRow): Promise<string | undefined> {
+function ensureIndex(): Promise<void> {
   initialized ??= restoreIndex().catch((error: unknown) => {
     initialized = undefined;
     throw error;
   });
-  await initialized;
+  return initialized;
+}
+
+async function stored(row: MediaRow): Promise<string | undefined> {
+  await ensureIndex();
   const { sha256 } = row;
   const file = objects.get(sha256)?.file;
   if (file?.exists) {
@@ -160,81 +168,161 @@ async function record({ sha256 }: MediaRow, file: File): Promise<string> {
   return file.uri;
 }
 
+function forgetIdle(job: Job): void {
+  if (job.demand.size || prefetch.has(job.row.sha256) || job.running || job.checking) return;
+  clearTimeout(job.retry);
+  jobs.delete(job.row.sha256);
+}
+
+function complete(job: Job, uri: string): void {
+  jobs.delete(job.row.sha256);
+  for (const ready of job.demand.keys()) ready(uri);
+}
+
 // A file already on the device never waits behind a transfer.
-async function start(job: Job): Promise<void> {
+async function checkDemand(job: Job): Promise<void> {
+  job.checking = true;
+  let uri: string | undefined;
   try {
-    const uri = await stored(job.row);
-    if (uri !== undefined) {
-      jobs.delete(job.row.sha256);
-      for (const ready of job.ready) ready(uri);
-      pump();
-      return;
-    }
+    uri = await stored(job.row);
   } catch (error) {
     console.warn("[media] Cache lookup failed", error);
   }
-  job.checkedDisk = true;
-  if (!job.ready.size) jobs.delete(job.row.sha256);
+  job.checking = false;
+  if (uri !== undefined) {
+    complete(job, uri);
+  } else {
+    job.missing = true;
+    for (const onMiss of job.demand.values()) onMiss?.();
+    forgetIdle(job);
+  }
   pump();
 }
 
-async function run(job: Job): Promise<void> {
+async function run(job: Job, speculative: boolean): Promise<void> {
   job.running = true;
   running++;
   let uri: string | undefined;
   try {
-    uri = (await stored(job.row)) ?? (await record(job.row, await download(job.row)));
-    jobs.delete(job.row.sha256);
+    if (!speculative) uri = await stored(job.row);
+    uri ??= await record(job.row, await download(job.row));
   } catch (error) {
     console.warn("[media] Cache attempt failed", error);
-    if (job.ready.size) {
+    if (job.demand.size || prefetch.has(job.row.sha256)) {
       job.retry = setTimeout(() => {
         job.retry = undefined;
         pump();
       }, retryDelay(job.attempt++));
-    } else {
-      jobs.delete(job.row.sha256);
     }
   } finally {
     running--;
     job.running = false;
+    if (uri === undefined) forgetIdle(job);
+    else complete(job, uri);
     pump();
-  }
-  if (uri !== undefined) {
-    for (const ready of job.ready) ready(uri);
   }
 }
 
 function pump(): void {
   for (const job of jobs.values()) {
     if (running >= MAX_TRANSFERS) return;
-    if (!job.checkedDisk && job.ready.size) return;
-    if (job.checkedDisk && !job.running && !job.retry && job.ready.size) void run(job);
+    if (!job.demand.size || job.running || job.retry) continue;
+    if (job.checking) return;
+    if (job.missing) void run(job, false);
   }
+
+  if (!prefetchReady || running >= MAX_TRANSFERS) return;
+  // Reserve a transfer for demand, including after a queue replacement.
+  if ([...jobs.values()].some((job) => job.running && !job.demand.size)) return;
+  let updatedRecency = false;
+  for (const hash of prefetch.keys()) {
+    const job = jobs.get(hash);
+    if (!job || job.running || job.checking || job.retry || job.demand.size) continue;
+    const cached = objects.get(hash);
+    if (cached?.file.exists) {
+      cached.accessed = ++order;
+      updatedRecency = true;
+      jobs.delete(hash);
+      continue;
+    }
+    job.missing = true;
+    void run(job, true);
+    break;
+  }
+  if (updatedRecency) void persistIndex();
 }
 
-export function requestMediaFile(row: MediaRow, ready: (uri: string) => void): () => void {
-  const hash = row.sha256;
-  let job = jobs.get(hash);
-  if (!job) {
-    job = { row, ready: new Set(), attempt: 0, running: false, checkedDisk: false };
-    jobs.set(hash, job);
-    void start(job);
-  } else {
+function jobFor(row: MediaRow): Job {
+  let job = jobs.get(row.sha256);
+  if (job) {
     job.row = row;
+  } else {
+    job = { row, demand: new Map(), attempt: 0, running: false, checking: false, missing: false };
+    jobs.set(row.sha256, job);
   }
-  job.ready.add(ready);
+  return job;
+}
+
+export function replaceMediaPrefetch(rows: readonly MediaRow[]): void {
+  const queue = new Map(rows.map((row) => [row.sha256, row]));
+  prefetch = queue;
+  for (const job of jobs.values()) forgetIdle(job);
+  if (!queue.size) return;
+
+  prefetchReady = false;
+  void ensureIndex().then(
+    () => {
+      if (prefetch !== queue) return;
+      prefetchReady = true;
+      let updatedRecency = false;
+      for (const [hash, row] of queue) {
+        const entry = objects.get(hash);
+        if (entry?.file.exists) {
+          entry.accessed = ++order;
+          updatedRecency = true;
+        } else {
+          jobFor(row);
+        }
+      }
+      if (updatedRecency) void persistIndex();
+      pump();
+    },
+    (error: unknown) => console.warn("[media] Could not load the cache for prefetch", error),
+  );
+}
+
+export const hasDeviceMediaCache = true;
+
+export function requestMediaFile(
+  row: MediaRow,
+  ready: (uri: string) => void,
+  onMiss?: () => void,
+): () => void {
+  const hash = row.sha256;
+  const job = jobFor(row);
+  if (!job.demand.size && job.retry) {
+    clearTimeout(job.retry);
+    job.retry = undefined;
+  }
+  job.demand.set(ready, onMiss);
   leases.set(hash, (leases.get(hash) ?? 0) + 1);
+  if (job.missing) {
+    queueMicrotask(() => {
+      if (jobs.get(hash) === job && job.demand.has(ready)) onMiss?.();
+    });
+  } else if (!job.checking) {
+    void checkDemand(job);
+  }
   pump();
 
   return () => {
-    if (!job.ready.delete(ready)) return;
+    if (!job.demand.delete(ready)) return;
     const remaining = leases.get(hash)! - 1;
     if (remaining === 0) leases.delete(hash);
     else leases.set(hash, remaining);
-    if (!job.ready.size && job.checkedDisk && !job.running && jobs.get(hash) === job) {
-      clearTimeout(job.retry);
-      jobs.delete(hash);
+    if (jobs.get(hash) === job) {
+      forgetIdle(job);
+      pump();
     }
     if (trim()) void persistIndex();
   };

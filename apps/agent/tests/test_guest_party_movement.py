@@ -33,12 +33,12 @@ def _ctx():
     return ctx
 
 
-def _mocks(*, navigation="established_road", requires=None, players=None):
+def _mocks(*, navigation="established_road", players=None):
     start = {
         "id": START,
         "name": "Guild Hall",
         "region_type": "city",
-        "exits": {"north": {"destination": DEST, **({"requires": requires} if requires else {})}},
+        "exits": {"north": {"destination": DEST}},
     }
     dest = {
         "id": DEST,
@@ -66,7 +66,6 @@ def _mocks(*, navigation="established_road", requires=None, players=None):
         get_active_player_quests=AsyncMock(return_value=[]),
         get_player=AsyncMock(side_effect=lambda pid, **_: rows[pid]),
         get_players_for_update=AsyncMock(side_effect=lambda ids, **_: {pid: rows[pid] for pid in ids if pid in rows}),
-        get_player_flag=AsyncMock(return_value=False),
         get_npc_presence=AsyncMock(return_value=NPCPresence([], [], {})),
         get_targets_at_location=AsyncMock(return_value=[]),
         get_npc_dispositions=AsyncMock(return_value={}),
@@ -170,17 +169,6 @@ async def test_revoked_at_arrival_transaction_writes_nothing():
         with pytest.raises(RuntimeError, match="revoked"):
             await _move(ctx, m)
     m.mutations.update_player_location.assert_not_awaited()
-
-
-@pytest.mark.parametrize("speaker", IDS)
-@pytest.mark.parametrize("flag_owner", IDS)
-async def test_gated_exit_opens_for_either_speaker(speaker, flag_owner):
-    ctx, m = _ctx(), _mocks(requires="seal.discovered")
-    m.queries.get_player_flag.side_effect = lambda pid, _: pid == flag_owner
-    with ctx.userdata._bind_authenticated_actor(speaker, 4, lambda *_: None):
-        result = await _move(ctx, m)
-    assert result["moved"] is True
-    _arrival_calls(m)
 
 
 @pytest.mark.parametrize("speaker", IDS)

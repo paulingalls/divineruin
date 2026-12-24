@@ -14,8 +14,14 @@ export type Observation = {
   runtime: string;
   generation: number;
   inCombat: boolean;
+  locationId?: string;
   pictures: string[];
-  cache: { leases: Record<string, number>; files: { name: string; size: number }[]; limit: number };
+  cache: {
+    leases: Record<string, number>;
+    files: { name: string; size: number }[];
+    limit: number;
+    pending: string[];
+  };
   events: Marker[];
   players: Sample[];
 };

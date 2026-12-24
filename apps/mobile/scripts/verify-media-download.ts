@@ -14,8 +14,20 @@ import {
 import { nativeMediaGates } from "./native-media-gates";
 import { verifyCombatMedia, verifyLocationMedia } from "./native-cutover-evidence";
 
+import {
+  verifyPrefetchedEntry,
+  verifyRegionQueue,
+  waitForMediaQueue,
+  type RegionMediaLoops,
+} from "./native-region-prefetch-evidence";
+
 type Proxy = ReturnType<typeof createInventoryProxy>;
-type JourneyArt = { market: string; departed: string; temple: string; forge: string };
+type JourneyArt = {
+  market: string;
+  departed: string;
+  temple: string;
+  forge: string;
+};
 export async function runMediaDownloadJourney(
   scope: OwnedProcesses,
   root: string,
@@ -67,14 +79,16 @@ export async function runMediaDownloadJourney(
     temple: picture("accord_temple_row"),
     forge: picture("accord_forge"),
   };
-  const loops = {
+  const loops: RegionMediaLoops = {
     market: sound("market_bustle"),
     forge: sound("forge_hammering"),
     docks: sound("harbor_activity"),
     temple: sound("temple_row_chanting"),
     village: sound("village_night"),
     hollow: sound("hollow_wrongness"),
-    tavern: sound("tavern_busy"),
+    forest: sound("forest_night"),
+    inner: sound("dungeon_resonance_deep"),
+    harborNight: sound("harbor_quiet"),
   };
   await withCharacterFixture(proxy.origin, env.DATABASE_URL, async (_route, auth) => {
     const runId = crypto.randomUUID();
@@ -154,7 +168,7 @@ async function exercise(
   publisher: string,
   runId: string,
   apiToken: string,
-  loops: Record<"market" | "forge" | "docks" | "temple" | "village" | "hollow" | "tavern", string>,
+  loops: RegionMediaLoops,
   tracks: { standard: string; boss: string },
   art: JourneyArt,
   cache: string,
@@ -180,7 +194,7 @@ async function exercise(
       loops.forge,
       loops.docks,
       loops.temple,
-      loops.tavern,
+      loops.inner,
       tracks.standard,
       tracks.boss,
       art.departed,
@@ -304,52 +318,10 @@ async function exercise(
         "Native evidence missed simultaneous bed and local audio during the crossfade",
       );
     }
-    await publish("combat");
-    await publish("accord_forge");
-    await until(scope, "the first held object", () => pending.get(loops.forge)?.arrived);
-    await publish("accord_dockside");
-    await until(scope, "the second held object", () => pending.get(loops.docks)?.arrived);
-    const beforeReturn = observations.length;
-    await publish("accord_market_square");
-    await until(scope, "a stored loop while both transfers are held", () =>
-      startedSince(observations, beforeReturn, first, local),
-    );
-    await publish("accord_temple_row");
-    await publish("combat-end");
-    await scope.wait(Bun.sleep(200));
-    if (pending.get(loops.temple)?.arrived || gates.peak !== 2)
-      throw new Error(`Expected two simultaneous downloads before the third. Peak ${gates.peak}`);
-    pending.get(loops.forge)!.resolve();
-    await until(
-      scope,
-      "the third object after a transfer settled",
-      () => pending.get(loops.temple)?.arrived,
-    );
-    pending.get(loops.docks)!.resolve();
-    await until(scope, "the dockside file to settle before the temple file", () =>
-      Bun.file(join(cache, `${loops.docks}.mp3`)).exists(),
-    );
-    pending.get(art.temple)!.resolve();
-    pending.get(loops.temple)!.resolve();
-    await until(scope, "the current temple loop", () =>
-      progressing(observations, first, (uri) => uri.endsWith(`/${loops.temple}.mp3`)),
-    );
-    await until(scope, "the temple picture after the dockside file", () =>
-      displayedSince(observations, 0, first, art.temple),
-    );
-    if (
-      observations.some(({ events }) =>
-        events.some(
-          ({ uri, event }) =>
-            event === "create" &&
-            [loops.forge, loops.docks].some((loop) => uri.endsWith(`/${loop}.mp3`)),
-        ),
-      )
-    )
-      throw new Error("An obsolete transfer played or exceeded the two-transfer limit");
-
+    await verifyRegionQueue(scope, first, loops, art, gates, observations, publish, cache);
     await verifyLocationMedia(scope, first, art, gates, observations, publish, cache);
 
+    pending.get(art.temple)!.resolve();
     const beforeTempleReturn = observations.length;
     await publish("accord_temple_row");
     await until(
@@ -370,7 +342,7 @@ async function exercise(
     await until(scope, "the stationary village night loop", () =>
       progressing(observations, first, (uri) => uri.endsWith(`/${loops.village}.mp3`)),
     );
-    await publish("hollow_incursion_site");
+    await verifyPrefetchedEntry(scope, first, loops.hollow, gates, observations, publish, cache);
     const hollow = (uri: string) => uri.endsWith(`/${loops.hollow}.mp3`);
     await until(scope, "the downloaded Hollow loop to drift", () =>
       observations.some(({ players }) =>
@@ -399,26 +371,31 @@ async function exercise(
       displayedSince(observations, beforeForge, first, art.forge),
     );
     await publish("accord_market_square");
+    await waitForMediaQueue(scope, observations, first, "accord_market_square");
     gates.offline = true;
     state = "Restart media app";
-    const restarted = await until(scope, "a new runtime reconnecting with media offline", () =>
-      [...joined].find((runtime) => runtime !== first),
+    const restarted = await until(
+      scope,
+      "a new runtime reconnecting with media offline",
+      () => [...joined].find((runtime) => runtime !== first),
+      90_000,
     );
     await until(scope, "offline local playback after restart", () =>
       progressing(observations, restarted, local),
     );
     if (violations.length) throw new AggregateError(violations, "Invalid native media requests");
     gates.offline = false;
-    await publish("accord_hearthstone_tavern");
-    const tavern = pending.get(loops.tavern)!;
-    await until(scope, "a held object before session teardown", () => tavern.arrived);
+    await publish("greyvale_ruins_inner");
+    const inner = pending.get(loops.inner)!;
+    await until(scope, "a held object before session teardown", () => inner.arrived);
+    await waitForMediaQueue(scope, observations, restarted, "greyvale_ruins_inner", [loops.inner]);
 
     const next = await publishNext();
     const beforeApply = (await cacheFiles()).filter((file) =>
       /^[a-f0-9]{64}\.[a-z0-9]+$/.test(file),
     );
     eviction.before = beforeApply;
-    const victim = `${loops.docks}.mp3`;
+    const victim = `${loops.forest}.mp3`;
     if (!beforeApply.includes(victim))
       throw new Error("The LRU case did not populate its oldest file");
     const oldSize = beforeApply.reduce((sum, name) => sum + Bun.file(join(cache, name)).size, 0);
@@ -458,12 +435,12 @@ async function exercise(
       expected.push(`${art.market}.png`);
       return files.length === expected.length && expected.every((name) => files.includes(name));
     });
-    tavern.resolve();
+    inner.resolve();
     await until(scope, "the retired session's HTTP transfer to settle", () => gates.active === 0);
     await scope.wait(Bun.sleep(350));
     if (
       observations.some(({ events }) =>
-        events.some(({ uri, event }) => event === "create" && uri.endsWith(`/${loops.tavern}.mp3`)),
+        events.some(({ uri, event }) => event === "create" && uri.endsWith(`/${loops.inner}.mp3`)),
       )
     )
       throw new Error("The retired session's download created a player");

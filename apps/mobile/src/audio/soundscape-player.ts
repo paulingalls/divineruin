@@ -69,21 +69,27 @@ export function transitionToSoundscape(tag: string): void {
       playingAsset = undefined;
     }
   };
-  const source = requestMediaSource("soundscape", tag, (media) => {
-    if (!media) {
-      playBed();
-      return;
-    }
-    mixer.play(
-      { asset: media.uri, loop: true, mixing: media.row.mixing, release: media.release },
-      Math.min(500, timings.crossfadeMs),
-      timings.crossfadeMs,
-    );
-    playingAsset = media.uri;
-    startTextures(textureConfigs(media.row));
-  });
+  const source = requestMediaSource(
+    "soundscape",
+    tag,
+    (media) => {
+      if (!media) {
+        playBed();
+        return;
+      }
+      mixer.play(
+        { asset: media.uri, loop: true, mixing: media.row.mixing, release: media.release },
+        Math.min(500, timings.crossfadeMs),
+        timings.crossfadeMs,
+      );
+      playingAsset = media.uri;
+      startTextures(textureConfigs(media.row));
+    },
+    undefined,
+    playBed,
+  );
   cancelSource = source.release;
-  playBed();
+  if (!source.pending || !nextBinding?.rows) playBed();
 }
 
 export function fadeOutSoundscape(durationMs: number = timings.fadeOutMs): void {
