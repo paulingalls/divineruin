@@ -84,10 +84,11 @@ async def cached_clip(session: aiohttp.ClientSession, cache: Path, voice: str, t
     mp3 = await inworld_tts(text, voice, session=session)
     # Quiet at the front prevents prerecorded recognition from dropping the first word.
     padding = f"adelay={PADDING_MS}:all=1,apad=pad_dur={PADDING_MS}ms"
+    # Inworld's joined stream chunks can carry bad frame headers, so -xerror would reject good speech.
     with tempfile.TemporaryDirectory(dir=cache) as scratch:
         decoded = Path(scratch) / "clip.wav"
         subprocess.run(
-            ["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", "pipe:0", "-af", padding, str(decoded)],
+            ["ffmpeg", "-nostdin", "-v", "error", "-i", "pipe:0", "-af", padding, str(decoded)],
             input=mp3,
             check=True,
         )
