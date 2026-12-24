@@ -28,6 +28,11 @@ async def receive_marker(
     source = AcousticSource(run_id)
     pcm = bytearray()
     peak = 0
+
+    def failure(message: str) -> RuntimeError:
+        path = _write_received_audio(artifact_dir, pcm)
+        return RuntimeError(f"{message} Received audio: {path}")
+
     stream = rtc.AudioStream(track, sample_rate=48000, num_channels=1, frame_size_ms=20)
     try:
         async with asyncio.timeout(25):
@@ -42,13 +47,11 @@ async def receive_marker(
                 if marker is not None:
                     return source.frames, {**marker, "identity": identity}
     except TimeoutError as error:
-        path = _write_received_audio(artifact_dir, pcm)
-        raise RuntimeError(
+        raise failure(
             f"native microphone did not decode current run {run_id} marker "
             f"after {source.frames} frames, symbols={source.observed_symbols}, "
-            f"purity={source.max_purity:.3f}, peak={peak}. Received audio: {path}"
+            f"purity={source.max_purity:.3f}, peak={peak}."
         ) from error
     finally:
         await stream.aclose()
-    path = _write_received_audio(artifact_dir, pcm)
-    raise RuntimeError(f"native microphone stream ended before the current marker. Received audio: {path}")
+    raise failure("native microphone stream ended before the current marker.")
