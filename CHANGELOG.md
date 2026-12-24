@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.131.9
+
+Session-limit voice tests wait for the detector to process player speech before starting the goodbye. Timeout messages identify where the test stalled.
+
+Release steps: none.
+
 ## 0.131.8
 
 The deployment smoke accepts equivalent image configurations after cold Docker builds and prints the failing source line in its task output.
