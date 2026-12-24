@@ -2,7 +2,6 @@
 
 import json
 from collections.abc import Iterator
-from dataclasses import dataclass
 from datetime import datetime
 from graphlib import TopologicalSorter
 from random import Random
@@ -12,20 +11,7 @@ import asyncpg
 from aethos_clock import aethos_dawn, aethos_day, install_world_clock, season
 from content_retirement import is_retired
 from db_mutations import log_world_event
-from market_phase import MarketPhase, Phase
-
-
-@dataclass(frozen=True)
-class Occurrence:
-    event_id: str
-    region_id: str
-    start_day: int
-    active_days: int
-    recovery_days: int
-    data: dict
-
-    def on(self, day: int) -> MarketPhase:
-        return MarketPhase(self.start_day, self.active_days, self.recovery_days, day)
+from market_phase import Occurrence, Phase
 
 
 def ordered_templates(events: dict[str, dict]) -> list[dict]:
@@ -143,10 +129,8 @@ async def run_market_events(conn: asyncpg.Connection, since: datetime, until: da
     """)
     latest = {}
     for row in rows:
-        event_id, region_id = row["event_id"], row["region_id"]
-        latest[event_id, region_id] = Occurrence(
-            event_id, region_id, row["start_day"], row["active_days"], row["recovery_days"], json.loads(row["data"])
-        )
+        occurrence = Occurrence.from_row(row)
+        latest[occurrence.event_id, occurrence.region_id] = occurrence
     seen = {event_id for event_id, _ in latest}
     for day in days:
         at = aethos_dawn(day)

@@ -1,9 +1,10 @@
 """Calendar-independent phase and price effects of a market occurrence."""
 
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass
 from fractions import Fraction
-from typing import Literal
+from typing import Any, Literal, Self
 
 Phase = Literal["active", "recovering", "over"]
 
@@ -43,3 +44,27 @@ class MarketPhase:
         if phase == "active":
             return full
         return full + (1 - full) * Fraction(self.today - self.active_end, self.recovery_days)
+
+
+@dataclass(frozen=True)
+class Occurrence:
+    event_id: str
+    region_id: str
+    start_day: int
+    active_days: int
+    recovery_days: int
+    data: dict
+
+    def on(self, day: int) -> MarketPhase:
+        return MarketPhase(self.start_day, self.active_days, self.recovery_days, day)
+
+    @classmethod
+    def from_row(cls, row: Mapping[str, Any]) -> Self:
+        return cls(
+            row["event_id"],
+            row["region_id"],
+            row["start_day"],
+            row["active_days"],
+            row["recovery_days"],
+            json.loads(row["data"]),
+        )
