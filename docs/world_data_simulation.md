@@ -51,10 +51,11 @@ A checklist for adding a row to `games/divineruin/content/locations.json`. The s
 
 **Exits.** Exits are directed. They are routes, not adjacent rooms: `greyvale_south_road` → `keldaran_southern_pass` is a road into the mountains, not a doorway. Give each new row an entry from an existing location, and give every exit a matching return exit on its destination. Match destinations, not opposite compass words: `up`/`down`, `out` and `deeper` are all used. If the geography gives the place no plausible connection to today's graph, stop and ask rather than ship an island.
 
-**References.** Seed validates terrain and region, exit destinations, gathering-node references, `resource_table` materials, and day and night soundscape ids against `audio_manifest.json`. See the [bundled sound authoring steps](audio_sfx_pipeline.md#6-integration-notes-for-stories-002003). Every NPC, item or scene id you name must already exist in its `games/divineruin/content/*.json`.
+**References.** Seed validates terrain and region, exit destinations, gathering-node references, `resource_table` materials, and day and night soundscape ids against `audio_manifest.json`. See the [sound authoring steps](audio_sfx_pipeline.md#6-integration-notes-for-stories-002003). Every NPC, item or scene id you name must already exist in its `games/divineruin/content/*.json`.
 
-**Location pictures.** Put the PNG under `apps/mobile/assets/images/locations/`.
-Add a `location_art.json` row with the location id and repo-relative asset path.
+**Location pictures.** Put the PNG under `games/divineruin/media/images/locations/`.
+Add a `location_art.json` row with the location id, `delivery: remote` and the
+pack-relative asset path.
 Run `uv run --project scripts python scripts/media_rows.py refresh` and then
 `bun scripts/generate-media-registry.ts` from the repository root.
 

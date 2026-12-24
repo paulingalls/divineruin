@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from pack_selection import FIXTURE, SHIPPED, content_path
-from proof_content_sql import CONTENT_LOADERS, MEDIA_ASSET_KEYS, seed_tables
+from proof_content_sql import CONTENT_LOADERS, media_asset_keys, seed_tables
 from proof_coverage_map import first_reader
 from proof_family_selection import SHARED_CONTENT, audit_readers
 from proof_source_cache import source_text
@@ -165,10 +165,17 @@ def explicit_catalog_inputs(fixture_content):
             "scripts/seed_content.py",
             "scripts/world_content_references.py",
         },
-        "test_rollback_media": snapshot | {"scripts/content_rollback.py"},
         "test_release_snapshot_locks": snapshot,
         "test_release_snapshot_economy": snapshot,
-        "test_content_plan": fixture_content | receipt_schema,
+        "test_content_plan": fixture_content
+        | receipt_schema
+        | {f"{SHIPPED}/media/images/locations/greyvale_south_road.png"},
+        "test_rollback_media": snapshot
+        | {
+            "scripts/content_rollback.py",
+            f"{SHIPPED}/media/images/locations/greyvale_south_road.png",
+            f"{SHIPPED}/media/sounds/music/wonder.mp3",
+        },
         "test_content_removal": snapshot,
         "test_content_removal_races": snapshot,
         "test_seed_reseed_rollback": receipt_schema,
@@ -180,6 +187,8 @@ MIGRATE_IMAGE_FILES = {
     "deploy/compose.yml",
     "deploy/migrate.Dockerfile",
     "scripts/content-apply.sh",
+    "scripts/publish-media.ts",
+    "scripts/deploy_smoke_bucket.py",
     "scripts/migrate.ts",
     "scripts/seed_catalogs.ts",
     "scripts/seed_cache.ts",
@@ -192,8 +201,8 @@ MIGRATE_IMAGE_TREES = {
     "packages/shared/",
     "schema/",
     "games/divineruin/content/",
+    "games/divineruin/media/",
     "apps/mobile/assets/sounds/",
-    "apps/mobile/assets/images/locations/",
 }
 MIGRATE_IMAGE_MODULES = {"scripts", "apps/agent"}
 MIGRATE_IMAGE_INPUTS = (
@@ -212,5 +221,5 @@ def include_migrate_image(task, unkeyed, shared_key):
         if path in MIGRATE_IMAGE_FILES
         or path.startswith(tuple(MIGRATE_IMAGE_TREES))
         or (path.endswith(".py") and Path(path).parent.as_posix() in MIGRATE_IMAGE_MODULES)
-    } | {shared_key, MEDIA_ASSET_KEYS}
+    } | {shared_key, media_asset_keys(SHIPPED), media_asset_keys(FIXTURE)}
     task["keyed"] += sorted(keyed)

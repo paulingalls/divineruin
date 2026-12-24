@@ -21,6 +21,7 @@ config.watchFolders = [
   path.join(repoRoot, 'packages/design-tokens'),
   path.join(repoRoot, 'node_modules'),
   path.join(repoRoot, 'schema'),
+  path.join(repoRoot, 'games/divineruin/media'),
 ];
 
 // Exclude .expo/ from file watching — devices.json is rewritten every ~2s

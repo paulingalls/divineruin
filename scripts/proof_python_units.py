@@ -6,6 +6,8 @@ from pathlib import Path
 from pack_selection import content_path, unit_batches
 from proof_runtime_inputs import agent_environment
 
+MEDIA_AUDIO = "games/{divineruin,fixture}/media/sounds/**"
+
 UNIT_DOCUMENTS = [
     "docs/ops/async-activity-reset.md",
     "docs/game_mechanics/game_mechanics_patrons.md",
@@ -29,6 +31,7 @@ def unit_tasks(restored, shared_key, content):
             "inputs": [
                 "apps/agent/**",
                 "apps/mobile/assets/**",
+                MEDIA_AUDIO,
                 "apps/mobile/src/global.css",
                 "assets/**",
                 ".env.example",
@@ -50,6 +53,7 @@ def unit_tasks(restored, shared_key, content):
             "keyed": [
                 *sorted(restored),
                 *sorted(path for path in content if path.startswith(f"{pack}/")),
+                *([MEDIA_AUDIO] if any(Path(file).name == "test_audio_bundle_compressed.py" for file in files) else []),
                 shared_key,
             ],
         }

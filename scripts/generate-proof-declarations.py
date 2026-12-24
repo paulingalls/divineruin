@@ -24,7 +24,7 @@ from proof_catalog_selection import (
     include_migrate_image,
     select_content,
 )
-from proof_content_sql import content_validation_tasks
+from proof_content_sql import content_validation_tasks, media_asset_keys
 from proof_coverage_map import COLLECTOR, OUTPUT_ENV, load_map
 from proof_family_selection import (
     E2E_PYTHON,
@@ -182,6 +182,7 @@ def e2e_tasks():
                 {"imports-of": "e2e/global-setup.ts"},
                 "apps/mobile/src/**",
                 "apps/mobile/assets/**",
+                f"{SHIPPED}/media/**",
                 "apps/mobile/app.json",
                 "apps/mobile/package.json",
                 "apps/mobile/tsconfig.json",
@@ -222,9 +223,7 @@ def e2e_tasks():
                 *(["apps/agent/.venv"] if python_helpers else []),
             ],
             "inputs": inputs,
-            "keyed": [
-                *([SHARED_KEY] if part == "home-character" else []),
-            ],
+            "keyed": [media_asset_keys(SHIPPED)] if project == "chromium" else [],
         }
     return tasks
 
@@ -311,7 +310,7 @@ def main():
         p for suffix in (".ts", ".tsx", ".json") for p in tracked("packages/shared", suffix=suffix) if p not in data
     )
     tasks = e2e_tasks()
-    tasks["e2e:home-character"]["keyed"] = list(shared_key)
+    tasks["e2e:home-character"]["keyed"] += shared_key
     e2e = {
         name: [
             item["imports-of"]
@@ -382,7 +381,7 @@ def main():
         name,
         task,
     ) in bun_tasks.items():  # Retain full Bun keys under the root unkeyed policy.
-        tasks[name] = {**task, "keyed": [*sorted(restored), SHARED_KEY]}
+        tasks[name] = {**task, "keyed": [*sorted(restored), SHARED_KEY, *task.get("keyed", [])]}
         if "scripts/bun-pack-test.ts" in task["run"]:
             tasks[name]["inputs"] = [*task["inputs"], *BUN_TEST_INPUTS]
         if "apps/agent/.venv" in task.get("links", []):
@@ -458,9 +457,10 @@ def main():
             selected_content = set()
         tasks[name]["keyed"] += sorted(selected_content | SHARED_INPUTS)
     runtime_sources = assign_runtime(tasks, inventory, resolved["runtime"])
+    runtime_keys = runtime_sources - set(shared_key) - content - SHARED_INPUTS - restored
+    runtime_keys = {path for path in runtime_keys if not path.startswith((f"{SHIPPED}/media/", f"{FIXTURE}/media/"))}
     for name in tasks.keys() - acceptance.keys():
-        # Restore only contribution: the original inputs still decide delivery.
-        tasks[name]["keyed"] += sorted(runtime_sources - set(shared_key) - content - SHARED_INPUTS - restored)
+        tasks[name]["keyed"] += sorted(runtime_keys)
     audit_nonempty(
         tasks,
         {p for p in sources if p.startswith("apps/agent/tests/")} | NON_PYTHON | data,
@@ -485,7 +485,7 @@ def main():
     include_migrate_image(tasks["agent-acceptance:test_release_pickup"], unkeyed, SHARED_KEY)
     # Proof drains earlier tasks and releases their providers before admitting a solo task.
     native = tasks.pop("native-maestro")
-    native["keyed"] = [*sorted(unkeyed - fixture_content), SHARED_KEY]
+    native["keyed"] = [*sorted(unkeyed - fixture_content), SHARED_KEY, f"{SHIPPED}/media/**"]
     tasks["native-maestro"] = native
     output = {
         "unkeyed": sorted(unkeyed),

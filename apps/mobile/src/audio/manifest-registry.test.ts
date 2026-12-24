@@ -17,6 +17,7 @@ packAcceptanceFile();
 type BundledRow = {
   id: string;
   asset: string;
+  delivery: "bundled" | "remote";
   kind: "sfx" | "texture" | "soundscape" | "music";
   loop: boolean;
   duration_ms: number;
@@ -30,7 +31,7 @@ type BundledRow = {
 };
 
 const rows = (await Bun.file(packFile("audio_manifest.json")).json()) as BundledRow[];
-type AssetRow = Pick<BundledRow, "id" | "asset">;
+type AssetRow = Pick<BundledRow, "id" | "asset" | "delivery">;
 const aliases = (
   await Promise.all(
     ["combat_sounds", "action_sounds"].map(
@@ -39,7 +40,10 @@ const aliases = (
   )
 ).flat();
 const art = (await Bun.file(packFile("location_art.json")).json()) as AssetRow[];
-const source = (asset: string) => expect.stringMatching(`/${asset}$`) as unknown as number;
+const source = (row: AssetRow) =>
+  expect.stringMatching(
+    `/${row.delivery === "remote" ? "games/divineruin/" : ""}${row.asset}$`,
+  ) as unknown as number;
 
 test("bundled media rows resolve to their files and playback settings", () => {
   const idsByKind = {
@@ -55,7 +59,7 @@ test("bundled media rows resolve to their files and playback settings", () => {
         .sort(),
     );
   }
-  const sourceById = new Map(rows.map((row) => [row.id, source(row.asset)]));
+  const sourceById = new Map(rows.map((row) => [row.id, source(row)]));
   const sfx = new Map(rows.filter(({ kind }) => kind === "sfx").map(({ id }) => [id, id]));
   for (const { id, asset } of aliases) sfx.set(id, asset);
   expect([...DEBUG_SFX].sort()).toEqual([...sfx.keys()].sort());
@@ -85,7 +89,7 @@ test("bundled media rows resolve to their files and playback settings", () => {
       });
     }
   }
-  for (const row of art) expect(resolveLocationArt(row.id)).toEqual(source(row.asset));
+  for (const row of art) expect(resolveLocationArt(row.id)).toEqual(source(row));
   for (const cue of ["action_move", "action_travel", "action_begin_companion_errand"]) {
     expect(lookupSound(cue)).toBe(lookupTexture("footstep_stone"));
   }

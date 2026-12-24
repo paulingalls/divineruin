@@ -9,6 +9,7 @@ import time
 from content_release import build, write
 from deploy_smoke_agent import WORLD_RUNNING, content_receipts, image_checks, world_receipt
 from deploy_smoke_images import image_sources
+from deploy_smoke_publication import assert_initial_publication, assert_unmigrated, exercise
 from deploy_smoke_server import fixture
 from game_pack import pack_file
 from seed_policy import TABLE_MAP
@@ -28,10 +29,11 @@ def revise_sound(rows, export):
     next(row for row in rows if row["export"] == export)["id"] += "_smoke"
 
 
-def run(h, override):
+def run(h, override, bucket):
     scratch_pack = h.tmp / "review-pack"
     corpus = scratch_pack / "content"
     shutil.copytree(pack_file(""), corpus)
+    shutil.copytree(pack_file("").parent / "media", scratch_pack / "media")
     for name, edit in (
         ("locations", lambda rows: rows[0].update(name=REVIEW_LOCATION)),
         (
@@ -270,7 +272,7 @@ await s.close();
         assert uid.isdigit() and int(uid) > 0
         assert serving() == {}
         no_listener()
-        assert all(not rows for table, rows in snapshot().items() if table != "_migrations"), snapshot()
+        assert_unmigrated(h, bucket)
 
         locations_path.write_text(valid_locations)
         job, _ = deploy(True)
@@ -304,6 +306,7 @@ await s.close();
                 time.sleep(0.5)
             else:
                 raise AssertionError(service + " startup marker missing")
+        initial_versions = assert_initial_publication(h, bucket, state, scratch_pack)
         baseline = assert_content()
         assert any(entry["row"]["data"]["name"] == REVIEW_LOCATION for entry in baseline["locations"])
         print(f"alternate pack persisted location: {REVIEW_LOCATION}", flush=True)
@@ -333,6 +336,7 @@ await s.close();
 
         _, output = deploy(True)
         assert "No new migrations to apply." in output
+        assert bucket.versions() == initial_versions
         assert runtime_image(h.project + "-migrate") == migrate_runtime
         refreshed_rows = snapshot()
         assert refreshed_rows == baseline, {
@@ -476,6 +480,7 @@ await s.close();
         configure()
         deploy(False, keep_healthy=True, error=f"No such file or directory: '{missing_release}'")
         assert receipt() == shipped
+        exercise(h, bucket, override, configure, deploy, snapshot, serving, record_migrate_job)
     finally:
         h.stop(events)
         stream.close()

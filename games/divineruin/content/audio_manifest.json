@@ -15,7 +15,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "bird_call_01",
@@ -33,7 +34,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "bird_call_02",
@@ -51,7 +53,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "bird_call_03",
@@ -69,7 +72,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "branch_crack",
@@ -87,7 +91,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "cart_wheel",
@@ -105,12 +110,13 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "combat_boss",
     "kind": "music",
-    "asset": "apps/mobile/assets/sounds/music/combat_boss.mp3",
+    "asset": "media/sounds/music/combat_boss.mp3",
     "loop": true,
     "sha256": "2c7678da0d71af01f43763bbfbcdb5ecd59668dc23470c4e340156d30c689604",
     "size_bytes": 1441167,
@@ -124,12 +130,13 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "remote"
   },
   {
     "id": "combat_standard",
     "kind": "music",
-    "asset": "apps/mobile/assets/sounds/music/combat_standard.mp3",
+    "asset": "media/sounds/music/combat_standard.mp3",
     "loop": true,
     "sha256": "b2d4a4a6a12ac9ac2ec116498c746047549fe6ee8fa934d9747be23819ff6245",
     "size_bytes": 960932,
@@ -143,7 +150,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "remote"
   },
   {
     "id": "critical_hit_sting",
@@ -161,7 +169,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "dice_roll",
@@ -179,7 +188,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "discovery_chime",
@@ -197,7 +207,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "dog_bark_distant",
@@ -215,7 +226,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "door_creak",
@@ -233,12 +245,13 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "dungeon_ancient_hum",
     "kind": "soundscape",
-    "asset": "apps/mobile/assets/sounds/soundscapes/dungeon_ancient_hum.mp3",
+    "asset": "media/sounds/soundscapes/dungeon_ancient_hum.mp3",
     "textures": [
       {
         "texture_id": "water_drip",
@@ -265,12 +278,14 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "remote",
+    "bed": "wind_ruins"
   },
   {
     "id": "dungeon_resonance_deep",
     "kind": "soundscape",
-    "asset": "apps/mobile/assets/sounds/soundscapes/dungeon_resonance_deep.mp3",
+    "asset": "media/sounds/soundscapes/dungeon_resonance_deep.mp3",
     "textures": [
       {
         "texture_id": "water_drip",
@@ -297,12 +312,14 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "remote",
+    "bed": "wind_ruins"
   },
   {
     "id": "exploration",
     "kind": "music",
-    "asset": "apps/mobile/assets/sounds/music/exploration.mp3",
+    "asset": "media/sounds/music/exploration.mp3",
     "loop": true,
     "sha256": "c60385f96697b265423e5a767917268f6d00de400bf0470ca1c2797431384a2e",
     "size_bytes": 1441167,
@@ -316,7 +333,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "remote"
   },
   {
     "id": "fail_sting",
@@ -334,7 +352,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "fire_crackle",
@@ -352,7 +371,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "footstep_stone",
@@ -370,12 +390,13 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "forest_night",
     "kind": "soundscape",
-    "asset": "apps/mobile/assets/sounds/soundscapes/forest_night.mp3",
+    "asset": "media/sounds/soundscapes/forest_night.mp3",
     "textures": [],
     "generation": {
       "prompt": "Ambient soundscape for a forest road at night with no supernatural element — just the natural world after dark. Foundation of night wind through trees — more prominent than daytime wind, the canopy moving more freely. Layered with: dense nocturnal insect sounds with crickets and other night insects at the edge of perception, an owl call in the middle distance with a two-syllable call then silence then again, the occasional rustle of small creatures in underbrush, the crack of a branch somewhere in the dark that could be a deer. The sounds are continuous and natural — no silences, no wrong notes. The darkness is simply darkness: inhabited, normal, slightly wild. Mood: the comfortable unease of being outside at night. Seamless loop.",
@@ -404,7 +425,9 @@
     },
     "sha256": "2ee1caee23ccfc183a3fc458ac8de57c92b4dd80dd513a6c8f36949303099510",
     "size_bytes": 753206,
-    "duration_ms": 46997
+    "duration_ms": 46997,
+    "delivery": "remote",
+    "bed": "wind_ruins"
   },
   {
     "id": "forge_hammering",
@@ -419,7 +442,7 @@
       },
       "recorded": false
     },
-    "asset": "apps/mobile/assets/sounds/soundscapes/forge_hammering.mp3",
+    "asset": "media/sounds/soundscapes/forge_hammering.mp3",
     "textures": [],
     "provenance": {
       "source": {
@@ -438,7 +461,9 @@
     },
     "sha256": "cba8bb64547ca6fa775efb6ae05ce3f99f5a775882d52c0c39b0b65ad3cc3f0a",
     "size_bytes": 753206,
-    "duration_ms": 46997
+    "duration_ms": 46997,
+    "delivery": "remote",
+    "bed": "guild_hall_bustle"
   },
   {
     "id": "god_whisper_stinger",
@@ -456,7 +481,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "guild_hall_bustle",
@@ -488,12 +514,13 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "harbor_activity",
     "kind": "soundscape",
-    "asset": "apps/mobile/assets/sounds/soundscapes/harbor_activity.mp3",
+    "asset": "media/sounds/soundscapes/harbor_activity.mp3",
     "textures": [
       {
         "texture_id": "water_drip",
@@ -526,12 +553,14 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "remote",
+    "bed": "rural_town_uneasy"
   },
   {
     "id": "harbor_quiet",
     "kind": "soundscape",
-    "asset": "apps/mobile/assets/sounds/soundscapes/harbor_quiet.mp3",
+    "asset": "media/sounds/soundscapes/harbor_quiet.mp3",
     "textures": [
       {
         "texture_id": "water_drip",
@@ -564,7 +593,9 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "remote",
+    "bed": "rural_town_uneasy"
   },
   {
     "id": "heartbeat_low_hp",
@@ -582,7 +613,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "hit_taken",
@@ -600,7 +632,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "hollow_dissolution",
@@ -612,7 +645,7 @@
       }
     },
     "kind": "music",
-    "asset": "apps/mobile/assets/sounds/music/hollow_dissolution.mp3",
+    "asset": "media/sounds/music/hollow_dissolution.mp3",
     "loop": false,
     "sha256": "b668d39aea47d15b389ac62b1503ab714f3efc220e1f5899dad9ebacac774cdb",
     "size_bytes": 960932,
@@ -626,7 +659,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "remote"
   },
   {
     "id": "hollow_wrongness",
@@ -643,7 +677,7 @@
       }
     },
     "kind": "soundscape",
-    "asset": "apps/mobile/assets/sounds/soundscapes/hollow_wrongness.mp3",
+    "asset": "media/sounds/soundscapes/hollow_wrongness.mp3",
     "textures": [
       {
         "texture_id": "branch_crack",
@@ -670,7 +704,9 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "remote",
+    "bed": "wind_ruins"
   },
   {
     "id": "insect_buzz",
@@ -688,7 +724,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "item_pickup",
@@ -706,7 +743,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "level_up_sting",
@@ -724,12 +762,13 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "market_bustle",
     "kind": "soundscape",
-    "asset": "apps/mobile/assets/sounds/soundscapes/market_bustle.mp3",
+    "asset": "media/sounds/soundscapes/market_bustle.mp3",
     "textures": [
       {
         "texture_id": "cart_wheel",
@@ -762,7 +801,9 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "remote",
+    "bed": "rural_town_uneasy"
   },
   {
     "id": "menu_close",
@@ -780,7 +821,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "menu_open",
@@ -798,7 +840,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "notification",
@@ -816,7 +859,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "potion_use",
@@ -834,7 +878,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "quest_sting",
@@ -852,7 +897,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "rural_town_uneasy",
@@ -890,7 +936,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "shield_block",
@@ -908,12 +955,13 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "sorrow",
     "kind": "music",
-    "asset": "apps/mobile/assets/sounds/music/sorrow.mp3",
+    "asset": "media/sounds/music/sorrow.mp3",
     "loop": true,
     "sha256": "7aec8f6f8af8cf65cbe428592c63c72fa110af8dfab3aec2f2857896662f6ead",
     "size_bytes": 960932,
@@ -927,7 +975,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "remote"
   },
   {
     "id": "spell_arcane_force",
@@ -945,7 +994,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "spell_cast",
@@ -963,7 +1013,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "spell_fire",
@@ -981,7 +1032,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "spell_generic",
@@ -999,7 +1051,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "spell_heal",
@@ -1017,7 +1070,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "spell_ice",
@@ -1035,7 +1089,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "spell_nature",
@@ -1053,7 +1108,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "spell_radiant",
@@ -1071,7 +1127,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "still_meadow",
@@ -1087,7 +1144,7 @@
       "recorded": true,
       "seed": 44
     },
-    "asset": "apps/mobile/assets/sounds/soundscapes/still_meadow.mp3",
+    "asset": "media/sounds/soundscapes/still_meadow.mp3",
     "textures": [],
     "provenance": {
       "levelling": {
@@ -1097,7 +1154,9 @@
     },
     "sha256": "341d82159cdea39aa5e7cddbc856ea1135547e1a82fcf0c4f0fe2e1790e1b8e2",
     "size_bytes": 753206,
-    "duration_ms": 47000
+    "duration_ms": 47000,
+    "delivery": "remote",
+    "bed": "wind_ruins"
   },
   {
     "id": "success_sting",
@@ -1115,7 +1174,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "sword_clash",
@@ -1133,7 +1193,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "tavern",
@@ -1151,12 +1212,13 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "tavern_busy",
     "kind": "soundscape",
-    "asset": "apps/mobile/assets/sounds/soundscapes/tavern_busy.mp3",
+    "asset": "media/sounds/soundscapes/tavern_busy.mp3",
     "textures": [
       {
         "texture_id": "fire_crackle",
@@ -1183,12 +1245,14 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "remote",
+    "bed": "guild_hall_bustle"
   },
   {
     "id": "temple_row_chanting",
     "kind": "soundscape",
-    "asset": "apps/mobile/assets/sounds/soundscapes/temple_row_chanting.mp3",
+    "asset": "media/sounds/soundscapes/temple_row_chanting.mp3",
     "textures": [
       {
         "texture_id": "fire_crackle",
@@ -1215,12 +1279,14 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "remote",
+    "bed": "rural_town_uneasy"
   },
   {
     "id": "tension",
     "kind": "music",
-    "asset": "apps/mobile/assets/sounds/music/tension.mp3",
+    "asset": "media/sounds/music/tension.mp3",
     "loop": true,
     "sha256": "f330bf5f5ddb4ec1fa9f348e417370b4abb3359b1e278c1ed201ac303a06c2c5",
     "size_bytes": 960932,
@@ -1234,7 +1300,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "remote"
   },
   {
     "id": "title",
@@ -1253,12 +1320,13 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "town_night",
     "kind": "soundscape",
-    "asset": "apps/mobile/assets/sounds/soundscapes/town_night.mp3",
+    "asset": "media/sounds/soundscapes/town_night.mp3",
     "textures": [],
     "generation": {
       "prompt": "Ambient soundscape for a small medieval town at night. Quiet and still but not empty. Foundation of nighttime open-air room tone — cooler, more reverberant than daytime. Layered with: crickets and night insects, distant muffled tavern music with lute and voices very faint, a guard's slow footsteps on stone passing through, an occasional dog bark in the distance, wind through narrow streets, the creak and tap of a hanging shop sign. Mood: peaceful but watchful. Seamless loop.",
@@ -1287,7 +1355,9 @@
     },
     "sha256": "4c3ed0f8f7ecadf2b6d5927ad67297f56d172416df0fd32e6792ce3a735aca24",
     "size_bytes": 753206,
-    "duration_ms": 46997
+    "duration_ms": 46997,
+    "delivery": "remote",
+    "bed": "rural_town_uneasy"
   },
   {
     "id": "training_hall_practice",
@@ -1303,7 +1373,7 @@
       "recorded": true,
       "seed": 42
     },
-    "asset": "apps/mobile/assets/sounds/soundscapes/training_hall_practice.mp3",
+    "asset": "media/sounds/soundscapes/training_hall_practice.mp3",
     "textures": [],
     "provenance": {
       "levelling": {
@@ -1314,12 +1384,14 @@
     },
     "sha256": "533c52f40c5f3eb9772eaf4c032671c30e3bb8262213e1e9b31ff243623bec5c",
     "size_bytes": 753206,
-    "duration_ms": 47000
+    "duration_ms": 47000,
+    "delivery": "remote",
+    "bed": "guild_hall_bustle"
   },
   {
     "id": "village_night",
     "kind": "soundscape",
-    "asset": "apps/mobile/assets/sounds/soundscapes/village_night.mp3",
+    "asset": "media/sounds/soundscapes/village_night.mp3",
     "textures": [],
     "generation": {
       "prompt": "Ambient soundscape for a small farming village at night. Quieter than town — this place goes to sleep early. Foundation of night air with a light breeze. Layered with: crickets and night insects dense and immersive, a dog settling with occasional quiet movement, wind through thatched roofs with a soft dry whisper, the creak of a farmhouse timber adjusting to cooler temperatures, very occasional lowing from a barn. No voices, no footsteps — everyone is inside. The isolation is deliberate — this is a small place, and the dark between settlements is vast. Mood: quiet, familiar, slightly lonely. Seamless loop.",
@@ -1348,7 +1420,9 @@
     },
     "sha256": "7cfa5799c8415e72160abe3c974a98859e99ee422d93129b328e805853db2cd1",
     "size_bytes": 753206,
-    "duration_ms": 46997
+    "duration_ms": 46997,
+    "delivery": "remote",
+    "bed": "rural_town_uneasy"
   },
   {
     "id": "water_drip",
@@ -1366,7 +1440,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "weapon_miss",
@@ -1384,7 +1459,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "wind_gust",
@@ -1402,7 +1478,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "wind_ruins",
@@ -1440,12 +1517,13 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "wonder",
     "kind": "music",
-    "asset": "apps/mobile/assets/sounds/music/wonder.mp3",
+    "asset": "media/sounds/music/wonder.mp3",
     "loop": false,
     "sha256": "70c89ec701d33a7dd62aa169346727e64dc26d555be85699825dbda1e78ec844",
     "size_bytes": 481115,
@@ -1459,6 +1537,7 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "remote"
   }
 ]

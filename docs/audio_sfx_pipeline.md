@@ -514,11 +514,13 @@ produces `.wav`. Both drop straight into `apps/mobile/assets/sounds/` as-is.
 
 ## 6. Integration Notes for Stories 002/003
 
-- **Source of truth:** generated assets land in `apps/audio/` (per the monorepo's
-  reserved-for-future `apps/audio/` directory) as the SSOT, then get copied/bundled
-  into `apps/mobile/assets/sounds/` for the client.
-- **Bundled sound rows.** Place the MP3 under `apps/mobile/assets/sounds/` and add
-  its id, kind and repo-relative path to the pack's `audio_manifest.json`.
+- **Sound rows.** Set `delivery` on every manifest row. Put bundled SFX,
+  textures, the title theme and fallback soundscapes under
+  `apps/mobile/assets/sounds/` and use repo-relative paths. Put remote music and
+  soundscapes in the pack's `media/sounds/music/` and `media/sounds/soundscapes/`
+  directories and use pack-relative paths. A remote soundscape names a bundled
+  soundscape id in `bed`. Aliases in `action_sounds.json` and `combat_sounds.json`
+  resolve to bundled effects or textures.
   Add its `generation` prompt, engine, duration in seconds, settings and
   recorded flag on the same row. Imported sounds can record the source
   engine and take under `provenance.source` and reuse the recipe prompt. Null
@@ -541,18 +543,12 @@ produces `.wav`. Both drop straight into `apps/mobile/assets/sounds/` as-is.
 
 ### Family Coverage Matrix (story-006)
 
-Every bundled audio family is covered by a signature guard. A family with a
+The signature guard walks the bundled audio families and both packs’ remote audio. A family with a
 committed source mirror adds a byte-equality guard (only Spell SFX today).
 
-| Family | Count | Bundled dir | Source mirror? | Signature guard | Byte-equal |
-|---|---|---|---|---|---|
-| Spell SFX | 7 | `apps/mobile/assets/sounds/` (root) | Yes — `apps/audio/spell_sfx/` | `test_audio_bundle_compressed.py::test_bundled_family_stems_match_pipeline_transcode_signature[.]` | `test_audio_bundle_compressed.py::test_committed_source_mirror_is_byte_equal_to_bundled` |
-| Legacy SFX | 20 | `apps/mobile/assets/sounds/` (root) | No | same `[.]` case as above | — |
-| Music | 8 | `apps/mobile/assets/sounds/music/` | No | `...transcode_signature[music]` | — |
-| Soundscapes | 11 | `apps/mobile/assets/sounds/soundscapes/` | No | `...transcode_signature[soundscapes]` | — |
-| Textures | 11 | `apps/mobile/assets/sounds/textures/` | No | `...transcode_signature[textures]` | — |
-
-The signature guard's family/stem sets are discovered from the bundled directory
-listing (not a hand-maintained key list), so a newly regenerated family or stem
-auto-extends coverage. The byte-equal guard is table-driven
-(`_SOURCE_MIRRORS`) — a future committed source mirror is one table entry.
+| Family | Directories | Source mirror |
+|---|---|---|
+| Spell SFX | `apps/mobile/assets/sounds/` | `apps/audio/spell_sfx/`, checked byte for byte |
+| Other SFX and textures | `apps/mobile/assets/sounds/` and `textures/` | — |
+| Music | Bundled `music/`, shipped pack `media/sounds/music/` | — |
+| Soundscapes | Bundled `soundscapes/`, both packs’ `media/sounds/soundscapes/` | — |

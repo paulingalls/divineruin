@@ -1,4 +1,4 @@
-"""Every bundled sound has a real mobile source and a regeneration prompt."""
+"""Every playback source has a manifest row and an authored regeneration prompt."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def _dry_run(rows: list[dict], pack: Path, cwd: Path) -> list[dict]:
     return [json.loads(line) for line in result.stdout.splitlines()]
 
 
-def test_registry_sources_equal_bundled_files() -> None:
+def test_registry_sources_equal_delivered_files() -> None:
     registry = _registry_sources()
     textures = set(registry["texture"].values())
     families = {
@@ -63,9 +63,39 @@ def test_registry_sources_equal_bundled_files() -> None:
         "textures": textures,
     }
     for subdir, played in families.items():
-        bundled = {str(path) for path in (_SOUNDS_DIR / subdir).glob("*.mp3")}
+        roots = (_SOUNDS_DIR, pack_file("").parent / "media/sounds")
+        bundled = {str(path) for root in roots for path in (root / subdir).glob("*.mp3")}
         assert bundled, f"{subdir}: missing bundled files"
         assert played == bundled, subdir
+
+
+def test_shipped_remote_loops_have_authored_beds() -> None:
+    manifest = json.loads(pack_file("audio_manifest.json").read_text())
+    by_id = {row["id"]: row for row in manifest}
+    for bed, loops in {
+        "rural_town_uneasy": (
+            "harbor_activity",
+            "harbor_quiet",
+            "market_bustle",
+            "temple_row_chanting",
+            "town_night",
+            "village_night",
+        ),
+        "guild_hall_bustle": ("forge_hammering", "tavern_busy", "training_hall_practice"),
+        "wind_ruins": (
+            "dungeon_ancient_hum",
+            "dungeon_resonance_deep",
+            "forest_night",
+            "hollow_wrongness",
+            "still_meadow",
+        ),
+    }.items():
+        assert by_id[bed]["delivery"] == "bundled"
+        for loop in loops:
+            assert (by_id[loop]["delivery"], by_id[loop].get("bed")) == ("remote", bed), loop
+    for row in manifest:
+        if row["kind"] == "music":
+            assert row["delivery"] == ("bundled" if row["id"] == "title" else "remote"), row["id"]
 
 
 def test_every_manifest_row_has_a_cli_recipe(tmp_path: Path) -> None:

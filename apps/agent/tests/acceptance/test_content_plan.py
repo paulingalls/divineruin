@@ -68,11 +68,13 @@ async def test_plan_matches_production_seed(
     bed["textures"][0]["min_interval"] += 1
     write_catalog(content, "audio_manifest", manifest)
     art = read_catalog(content, "location_art")
-    picture = "apps/mobile/assets/images/locations/greyvale_south_road.png"
-    pixels = (ROOT / picture).read_bytes()
+    picture = "media/images/locations/greyvale_south_road.png"
+    pixels = (ROOT / "games/divineruin" / picture).read_bytes()
+    (content.parent / picture).write_bytes(pixels)
     new_picture = {
         "id": "fixture_path",
         "asset": picture,
+        "delivery": "remote",
         "sha256": hashlib.sha256(pixels).hexdigest(),
         "size_bytes": len(pixels),
     }
@@ -88,6 +90,7 @@ async def test_plan_matches_production_seed(
     clock["periods"]["morning"] += 1
     write_catalog(content, "world_clock", clock)
     artifact = release(content, tmp_path / "next.json")
+    (content.parent / picture).unlink()
     conn = await asyncpg.connect(dsn)
     try:
         await mark_node_discovered(node["id"], conn=conn)

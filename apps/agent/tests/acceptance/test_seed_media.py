@@ -1,6 +1,5 @@
 """Admit authored media through the real content checker and seed command."""
 
-import hashlib
 from pathlib import Path
 
 import pytest
@@ -9,12 +8,39 @@ from acceptance._seed_snapshot import rows, seed_content
 from acceptance.content_plan_state import ROOT, read_catalog, write_catalog
 from pack_files import scratch_pack
 
-PROLOGUE = (ROOT / "assets/audio/prologue.mp3").read_bytes()
-
 
 @pytest.mark.parametrize(
     ("catalog", "identity", "change", "diagnostic"),
     [
+        ("audio_manifest", "spell_cast", {"delivery": "elsewhere"}, "/delivery: 'elsewhere' is not one of"),
+        ("audio_manifest", "harbor_quiet", {"delivery": None}, "/delivery: required property is missing"),
+        ("location_art", "fixture_quay", {"delivery": None}, "/delivery: required property is missing"),
+        (
+            "audio_manifest",
+            "quest_sting",
+            {"delivery": "remote"},
+            (
+                "audio_manifest.json: quest_sting: /delivery: sfx must be bundled",
+                "combat_sounds.json: combat_start_stinger: /asset: unknown bundled sfx or texture 'quest_sting'",
+            ),
+        ),
+        (
+            "audio_manifest",
+            "spell_cast",
+            {"delivery": "remote"},
+            "action_sounds.json: action_ability: /asset: unknown bundled sfx or texture 'spell_cast'",
+        ),
+        ("audio_manifest", "water_drip", {"delivery": "remote"}, "/delivery: texture must be bundled"),
+        ("audio_manifest", "harbor_quiet", {"bed": None}, "/bed: required property is missing"),
+        ("audio_manifest", "harbor_quiet", {"bed": "absent"}, "/bed: unknown bundled soundscape 'absent'"),
+        (
+            "audio_manifest",
+            "harbor_quiet",
+            {"bed": "dungeon_ancient_hum"},
+            "/bed: unknown bundled soundscape 'dungeon_ancient_hum'",
+        ),
+        ("audio_manifest", "harbor_quiet", {"bed": "water_drip"}, "/bed: unknown bundled soundscape 'water_drip'"),
+        ("audio_manifest", "wind_ruins", {"bed": "wind_ruins"}, "/bed: 'wind_ruins' should not be valid"),
         ("locations", "fixture_quay", {"ambient_sounds": None}, "ambient_sounds: required ambience is missing"),
         (
             "locations",
@@ -40,9 +66,9 @@ PROLOGUE = (ROOT / "assets/audio/prologue.mp3").read_bytes()
         (
             "audio_manifest",
             "harbor_quiet",
-            {"asset": "apps/mobile/assets/sounds/missing.mp3"},
+            {"asset": "media/sounds/soundscapes/missing.mp3"},
             (
-                "audio_manifest.json: harbor_quiet: /asset: cannot read bundled asset",
+                "audio_manifest.json: harbor_quiet: /asset: cannot read remote asset",
                 "locations.json: fixture_quay: ambient_sounds: cannot play soundscape 'harbor_quiet'",
                 "locations.json: fixture_inn: ambient_sounds_night: cannot play soundscape 'harbor_quiet'",
             ),
@@ -50,27 +76,23 @@ PROLOGUE = (ROOT / "assets/audio/prologue.mp3").read_bytes()
         (
             "location_art",
             "fixture_quay",
-            {"asset": "apps/mobile/assets/images/locations/missing.png"},
-            "/asset: cannot read bundled asset",
+            {"asset": "media/images/locations/missing.png"},
+            "/asset: cannot read remote asset",
         ),
         (
             "audio_manifest",
             "harbor_quiet",
-            {"asset": str(ROOT / "apps/mobile/assets/sounds/soundscapes/harbor_quiet.mp3")},
+            {"asset": str(ROOT / "games/fixture/media/sounds/soundscapes/harbor_quiet.mp3")},
             (
-                "audio_manifest.json: harbor_quiet: /asset: expected a .mp3 path under apps/mobile/assets/sounds",
+                "audio_manifest.json: harbor_quiet: /asset: expected a .mp3 path under media/sounds",
                 "locations.json: fixture_quay: ambient_sounds: cannot play soundscape 'harbor_quiet'",
             ),
         ),
         (
             "audio_manifest",
             "harbor_quiet",
-            {
-                "asset": "apps/mobile/assets/sounds/../../../../assets/audio/prologue.mp3",
-                "sha256": hashlib.sha256(PROLOGUE).hexdigest(),
-                "size_bytes": len(PROLOGUE),
-            },
-            "/asset: expected a .mp3 path under apps/mobile/assets/sounds",
+            {"asset": "media/sounds/soundscapes/../soundscapes/harbor_quiet.mp3"},
+            "/asset: expected a .mp3 path under media/sounds",
         ),
         ("audio_manifest", "harbor_quiet", {"sha256": "0" * 64}, "/sha256: expected "),
         ("location_art", "fixture_quay", {"size_bytes": 1}, "/size_bytes: expected "),
@@ -101,7 +123,12 @@ PROLOGUE = (ROOT / "assets/audio/prologue.mp3").read_bytes()
             "action_sounds.json: action_ability: /asset: unknown bundled sfx or texture 'spell_cast'",
         ),
         ("audio_manifest", "harbor_quiet", {"textures": None}, "/textures: required property is missing"),
-        ("audio_manifest", "harbor_quiet", {"kind": "music", "textures": None}, "/loop: required property is missing"),
+        (
+            "audio_manifest",
+            "harbor_quiet",
+            {"kind": "music", "textures": None, "bed": None},
+            "/loop: required property is missing",
+        ),
         ("audio_manifest", "harbor_quiet", {"duration_ms": None}, "/duration_ms: required property is missing"),
         (
             "audio_manifest",
@@ -204,8 +231,23 @@ async def test_seed_refuses_two_picture_rows_for_one_file(
     await assert_seed_refusal(
         fresh_migrated_db,
         capsys,
-        ("location_art.json: fixture_path: /asset: bundled asset already used by 'fixture_quay'",),
+        ("location_art.json: fixture_path: /asset: remote asset already used by 'fixture_quay'",),
         original,
+    )
+
+
+async def test_seed_refuses_a_picture_symlink_outside_the_pack(
+    fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    content = scratch_pack(tmp_path / "pack", monkeypatch)
+    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
+    original = await rows(fresh_migrated_db)
+    [row] = read_catalog(content, "location_art")
+    picture = content.parent / row["asset"]
+    outside = picture.rename(tmp_path / picture.name)
+    picture.symlink_to(outside)
+    await assert_seed_refusal(
+        fresh_migrated_db, capsys, ("location_art.json: fixture_quay: /asset: asset escapes",), original
     )
 
 
@@ -217,7 +259,7 @@ def test_content_check_admits_levelling_for_non_soundscapes(
     content = scratch_pack(tmp_path, monkeypatch)
     manifest = read_catalog(content, "audio_manifest")
     shipped = read_catalog(ROOT / "games/divineruin/content", "audio_manifest")
-    manifest.append(next(row for row in shipped if row["kind"] == "music"))
+    manifest.append(next(row for row in shipped if row["id"] == "title"))
     for kind in ("music", "sfx", "texture"):
         row = next(row for row in manifest if row["kind"] == kind)
         row["provenance"] = {"levelling": {"method": "ffmpeg volume", "gain_db": 0}}

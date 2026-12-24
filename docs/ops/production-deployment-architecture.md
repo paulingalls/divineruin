@@ -59,7 +59,7 @@ The agent validates voice/session dependencies eagerly; production agent and wor
 
 - Copy `deploy/env.production.example` to a private operator file, restrict it with `chmod 600`, and fill the active assignments. Leave optional/defaulted declarations commented unless intentionally overriding them.
 - Provision the managed Postgres, Valkey and LiveKit services. Verify the Resend sender domain for `RESEND_FROM_EMAIL` (default `auth@divineruin.com`); provide a real `RESEND_API_KEY`.
-- Set shell inputs and deploy: `DEPLOY_ENV_FILE=/absolute/private/production.env DEPLOY_HTTP_PORT=3001 COMPOSE_PROJECT_NAME=divineruin bash scripts/deploy-up.sh`. These three inputs control the deploy script/Compose interpolation; putting them inside the operator env file has no effect. The port is loopback-bound. Expose it through the deployment's HTTPS proxy. The script stamps the migrate, server and agent images once with `git describe --tags --always --dirty` and passes the invoking `$(id -un)@$(hostname -s)` to migrate.
+- Set shell inputs and deploy: `DEPLOY_ENV_FILE=/absolute/private/production.env MEDIA_PUBLISH_ENV_FILE=/absolute/private/media-publish.env DEPLOY_HTTP_PORT=3001 COMPOSE_PROJECT_NAME=divineruin bash scripts/deploy-up.sh`. These four inputs control the deploy script/Compose interpolation. See [asset storage](#asset-storage) for the publisher file; putting them inside the operator env file has no effect. The port is loopback-bound. Expose it through the deployment's HTTPS proxy. The script stamps the migrate, server and agent images once with `git describe --tags --always --dirty` and passes the invoking `$(id -un)@$(hostname -s)` to migrate.
 - Confirm server health and agent/worker startup. Check that world passes preflight, acquires the lock and logs `loop_running` with `gathering_respawn`. See the [world tick runbook](world-tick.md). Build the mobile client with the public HTTPS `EXPO_PUBLIC_API_URL`.
 - After migration, allow each friend with `bun --env-file=/absolute/private/production.env run allow 'Friend@Example.com'`; remove access to subsequent sign-ins with `bun --env-file=/absolute/private/production.env run allow --remove 'Friend@Example.com'`. The private operator file's `DATABASE_URL` selects production. Keep that file private.
 - On the deployed stack, perform the first real sign-in: request a code, receive the actual Resend email, and successfully verify the code. Record the deployment date and result in the operator's deployment record. Local smoke uses placeholder keys and seeded verification codes; it does not send email or certify provider delivery.
@@ -67,16 +67,16 @@ The agent validates voice/session dependencies eagerly; production agent and wor
 ## Migrations & seed on deploy
 
 - **Schema:** `bun run scripts/migrate.ts` runs against the managed Postgres `DATABASE_URL` as a deploy step (before the new container takes traffic).
-- **Build:** `RELEASE_VERSION=<version> uv run --project scripts python scripts/content_release.py build --out <file>` checks the selected pack and writes its version, hash and catalogs. The migrate image builds `/app/content-release.json` with its image version.
+- **Build:** `RELEASE_VERSION=<version> uv run --project scripts python scripts/content_release.py build --out <file>` checks the selected pack and writes its version, hash, catalogs and remote media bytes. The migrate image builds `/app/content-release.json` with its image version.
 - **Preview and apply.** Use the already deployed migrate image with the private environment file for the target world.
 
   ```sh
-  export DEPLOY_ENV_FILE=/absolute/private/production.env COMPOSE_PROJECT_NAME=divineruin
+  export DEPLOY_ENV_FILE=/absolute/private/production.env MEDIA_PUBLISH_ENV_FILE=/absolute/private/media-publish.env COMPOSE_PROJECT_NAME=divineruin
   bash scripts/content-apply.sh --plan /absolute/private/candidate.json
   bash scripts/content-apply.sh /absolute/private/candidate.json
   ```
 
-  The command refuses when the migrate image is missing or its engine version differs from a running service. It mounts the artifact read-only and runs the planner or seed without building images or restarting services.
+  The command refuses when the migrate image is missing or its engine version differs from a running service. It mounts the artifact read-only. Apply verifies every remote object before seeding. Both forms use the installed migrate image and leave serving containers running.
 
   The planner takes one read-only snapshot. `retired` marks a row that stays in the release with retirement rules. `removed` marks an eligible omission, and `refused` marks an omission blocked by retirement status, live DM sessions, player holdings or a foreign-key cascade. A cascade line counts the player rows PostgreSQL would remove if the entity were deleted. The seed separately prunes merchant shelves and stamps player projections.
 
@@ -96,12 +96,12 @@ against the same schemas as apply. Export `DATABASE_URL` for the target world
 from the private operator environment. Find the target receipt's id with
 `SELECT id, version, applied_at FROM content_releases ORDER BY id DESC;`.
 Composition reads both receipts from PostgreSQL, including receipts whose
-session snapshots have expired. The composed release keeps the current
-`audio_manifest` and `location_art` rows. They describe the deployed files
-and remain current when rolling back to a receipt from before those catalogs
-or before a file replacement. If an older receipt omits a location's day or
-night ambience, composition carries that field forward from the current
-receipt for the same location.
+session snapshots have expired. Export `MEDIA_BASE_URL` so the composer can fetch
+retained objects whose bytes differ from the checkout. It restores old remote
+rows and their hashes, keeps bundled rows and delivery changes at the current
+version, and keeps current media when a legacy receipt has no delivery field.
+If an older location omits day or night ambience, composition fills that field
+from the current receipt.
 
 ```sh
 uv run --frozen --project scripts python scripts/content_release.py rollback \
@@ -152,7 +152,27 @@ back to an image that predates `world_loop_worker.py`. For catalogs, see
 
 ## Asset storage
 
-Binary media (location art, generated portraits, audio) is **not** part of this story's scope and is **not** restated here. The canonical plan is [`docs/ideas/object-storage-migration.md`](../ideas/object-storage-migration.md), which already specifies **DO Spaces for production** (rustfs container locally / in CI) and is consistent with this architecture. When that migration's execution plan lands, this doc's [target table](#target-architecture) row for assets is satisfied by it; until then, assets remain bundled/filesystem as today. This doc defers to that spec — it is the single source of truth for asset storage, not a competing statement.
+Set `MEDIA_BASE_URL` to the public media prefix in the shared deployment env
+file. Give the S3-compatible bucket a public-read object policy. Export
+`MEDIA_PUBLISH_ENV_FILE` in the operator shell with the path to a separate file
+containing `MEDIA_S3_BUCKET`, `MEDIA_S3_ENDPOINT`, `MEDIA_S3_REGION`,
+`MEDIA_S3_ACCESS_KEY_ID` and `MEDIA_S3_SECRET_ACCESS_KEY`. The operator submits
+that file to the one-off migrate invocation. Grant the credentials bucket
+listing, object reads and conditional object writes.
+
+`deploy-up.sh` publishes before migration and seed. `content-apply.sh` publishes
+before seed. Each checks the artifact bytes, skips existing object keys, and
+verifies a public GET at each hash with its MIME type and one-year immutable
+cache policy. Retain old keys for rollback. Preview validates the artifact and
+reads the database without requiring the publisher env file.
+
+Before a manual production seed, publish the artifact with
+`uv run --frozen --project scripts python scripts/content_release.py publish /absolute/private/release.json`
+using the publisher settings in the command environment. Use the same artifact
+for `CONTENT_RELEASE` when seeding.
+
+Expo still packages release sounds and pictures during the delivery cutover.
+Generated portraits and narration use the serving media volume.
 
 ## Contradictions this doc resolves
 

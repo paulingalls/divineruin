@@ -256,6 +256,8 @@ def main(action):
         exports(
             {
                 **e2e,
+                "WT_CLONE_ID": settings["WT_CLONE_ID"],
+                "WT_CHECKOUT_ID": settings["WT_CHECKOUT_ID"],
                 "PROOF_AGENT_PROVIDER": "acceptance",
                 "PROOF_ACCEPTANCE_ADMIN": admin,
                 "PROOF_ACCEPTANCE_TEMPLATE": acceptance_template(SHIPPED),
