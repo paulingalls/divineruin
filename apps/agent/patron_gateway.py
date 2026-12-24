@@ -71,7 +71,7 @@ async def activate_locked(context: RunContext[SessionData], actor: str, *, targe
         origin = await db_content_queries.get_location(origin_id, conn=conn)
         if origin is None:
             raise ToolError(f"Current location '{origin_id}' not found.")
-        encounter_registry.require_departure(players, target_id)
+        await encounter_registry.require_departure(players, target_id, content=db_content_queries, conn=conn)
         await _write_spend(conn, session, actor, GATEWAY)
         instant = aethos_clock.now()
         period = aethos_clock.period(instant)

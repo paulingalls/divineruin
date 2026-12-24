@@ -10,7 +10,7 @@ from livekit.agents.llm import ToolError
 
 from catalog_parse import parse_str
 from game_events import publish_hidden_revealed
-from lost_scout_registration_ids import ENTRANCE, INNER, SCENE, SCOUT, TORIN
+from lost_scout_registration_ids import ENTRANCE, SCENE, SCOUT, TORIN
 from player_rows import lock_players
 from scene_encounter_registry import DiscoveryResult
 from tool_preconditions import require_npc_present
@@ -113,12 +113,11 @@ async def discover(
     mutations: ModuleType,
 ) -> DiscoveryResult:
     elements = [element for element in result.elements if element.get("id") != TOKEN]
-    if session.location_id == ENTRANCE:
-        feature = token_element(location)["attaches_to"].strip().lower()
-        searching_token = target_matches(target, feature)
-        if searching_token or not has_token(player):
-            receipt = await reveal_token(session, location, skill, db_mod=db_mod, queries=queries, mutations=mutations)
-            return DiscoveryResult(elements, receipt, terminal=searching_token)
+    feature = token_element(location)["attaches_to"].strip().lower()
+    searching_token = target_matches(target, feature)
+    if searching_token or not has_token(player):
+        receipt = await reveal_token(session, location, skill, db_mod=db_mod, queries=queries, mutations=mutations)
+        return DiscoveryResult(elements, receipt, terminal=searching_token)
     return replace(result, elements=elements)
 
 
@@ -133,7 +132,7 @@ async def scene_text(content, field, *, conn=None):
 
 
 async def facts(session: SessionData, location_id: str, *, queries: ModuleType, content: ModuleType) -> dict | None:
-    if location_id != INNER or session.location_id != INNER:
+    if session.location_id != location_id:
         return None
     players = {pid: await queries.get_player(pid) for pid in session.present_member_ids}
     if not any(map(has_token, players.values())):
@@ -155,8 +154,6 @@ async def depart(
     mutations: ModuleType,
     conn: Connection,
 ) -> None:
-    if previous_location_id != INNER or destination_id == previous_location_id:
-        return
     players = await lock_players(member_ids, queries=queries, conn=conn)
     primary_id = session.primary_player_id
     record = read(players[primary_id])

@@ -8,6 +8,7 @@ from importlib import import_module
 from typing import TYPE_CHECKING, cast
 
 from condition_catalog import CONDITION_CATALOG
+from encounter_places import FamilyPlaces
 from world_schema import ContentSchemaError, validate_world_row
 
 if TYPE_CHECKING:
@@ -128,6 +129,12 @@ def admit_family_content(
         owners = resolve_family_owners(mapping, creatures)
         validate_executed_actions(rules, owners, creatures)
         bindings = resolve_family_templates(owners, templates)
+        for key, module in mapping.items():
+            label = f"encounter family {key!r} module {module!r}: PLACES"
+            places = getattr(import_module(module), "PLACES", None)
+            if not isinstance(places, FamilyPlaces):
+                raise ContentSchemaError(f"{label}: expected FamilyPlaces")
+            places.validate(label)
     except ContentSchemaError as error:
         if report is None:
             raise

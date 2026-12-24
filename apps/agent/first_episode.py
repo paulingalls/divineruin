@@ -14,7 +14,7 @@ import event_types as E
 from asset_utils import compute_item_image_url
 from bg_speech import SpeechPriority
 from combat_events import EventSink
-from first_episode_registration_ids import FRAGMENT, INFIRMARY, MARKET, QUEST, SCENE
+from first_episode_registration_ids import FRAGMENT, QUEST, SCENE
 from inventory_refresh import inventory_payload
 from onboarding_tools import ONBOARDING_COMPLETE
 from quest_authority import PendingQuest, advance_quest_db
@@ -36,8 +36,6 @@ class PendingEpisode:
 
 
 async def enter(session: SessionData) -> None:
-    if session.location_id != MARKET:
-        return
     pid = session.primary_player_id
     async with db.transaction() as conn:
         player = await db_queries.get_player(pid, conn=conn, for_update=True)
@@ -62,7 +60,7 @@ async def warm_context(player_id: str, queries: ModuleType) -> SceneWarmContext:
 
 
 def hint_scene(scene_cache: dict[str, dict], context: SceneWarmContext, location_id: str) -> dict | None:
-    if context.state == "rider" and location_id in (MARKET, INFIRMARY):
+    if context.state == "rider":
         return scene_cache.get(SCENE)
     return None
 

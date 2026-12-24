@@ -98,8 +98,7 @@ def unwilling(player: dict, player_id: str) -> str:
 
 def require_departure(players: dict[str, dict], destination_id: str) -> None:
     for player_id, player in players.items():
-        location_id = player.get("location_id")
-        if location_id and location_id != destination_id and read(player, player_id, location_id) is not None:
+        if read(player, player_id, player["location_id"]) is not None:
             raise ToolError(unwilling(player, player_id))
 
 

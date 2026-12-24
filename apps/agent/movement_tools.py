@@ -73,9 +73,11 @@ async def move_player(
     return await _move_player_impl(context, destination_id)
 
 
-async def require_party_departure(member_ids: Sequence[str], destination_id: str, *, queries, conn) -> dict[str, dict]:
+async def require_party_departure(
+    member_ids: Sequence[str], destination_id: str, *, content, queries, conn
+) -> dict[str, dict]:
     players = await lock_players(member_ids, queries=queries, conn=conn)
-    encounter_registry.require_departure(players, destination_id)
+    await encounter_registry.require_departure(players, destination_id, content=content, conn=conn)
     return players
 
 
@@ -103,7 +105,7 @@ async def apply_arrival(
     async with db_mod.transaction() as conn:
         session.validate_acting_player(speaker_id)
         if check_departure:
-            await require_party_departure(member_ids, destination_id, queries=queries, conn=conn)
+            await require_party_departure(member_ids, destination_id, content=content, queries=queries, conn=conn)
         apply = await write_arrival(
             session,
             destination_id,

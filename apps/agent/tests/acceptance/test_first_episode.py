@@ -16,8 +16,10 @@ from livekit.agents import llm
 import db
 import db_queries
 import event_types as E
+import first_episode
 from creation_deities import DEITIES
 from exploration_agent import ExplorationAgent
+from first_episode_registration_ids import INFIRMARY, MARKET
 from patron_passives import effective_hp
 
 # Pins first-share choices, assigned companions, and onboarding.
@@ -166,9 +168,26 @@ async def test_creation_cards_and_rejected_choices(livekit_server, reset_db_pool
     ],
 )
 async def test_calling_and_name_finalize(
-    livekit_server, reset_db_pool, tmp_path, calling, patron, companion, source, caplog
+    livekit_server, reset_db_pool, tmp_path, calling, patron, companion, source, caplog, monkeypatch
 ):
     import spells
+
+    arrivals = []
+    arrival = first_episode.enter
+    hint = first_episode.hint_scene
+
+    async def observe_arrival(session):
+        arrivals.append(session.location_id)
+        assert session.location_id == MARKET
+        await arrival(session)
+
+    def observe_hint(cache, context, location_id):
+        assert location_id in (MARKET, INFIRMARY)
+        return hint(cache, context, location_id)
+
+    if calling == "warrior":
+        monkeypatch.setattr(first_episode, "enter", observe_arrival)
+        monkeypatch.setattr(first_episode, "hint_scene", observe_hint)
 
     async with episode(livekit_server, tmp_path, reload_companions=True, preserve=calling == "warrior") as run:
         from companion_profiles import _companion_profiles
@@ -332,6 +351,7 @@ async def test_calling_and_name_finalize(
             from acceptance.rider_walk import finish_first_episode
 
             await finish_first_episode(run)
+            assert arrivals == [MARKET]
 
     if calling == "warrior":
         from acceptance.first_episode_whisper_harness import cleanup, finish_whisper_walk

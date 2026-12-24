@@ -234,6 +234,7 @@
       "apps/agent/recipes.py",
       "apps/agent/encounter_scene.py",
       "apps/agent/encounter_family_content.py",
+      "apps/agent/encounter_places.py",
       "apps/agent/architect_registration.py",
       "apps/agent/choir_registration.py",
       "apps/agent/still_registration.py",

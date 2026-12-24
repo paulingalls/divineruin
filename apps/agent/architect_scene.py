@@ -147,8 +147,6 @@ async def end(session, state: CombatState, outcome: str, *, mutations, queries, 
 
 
 async def facts(session, *, queries, location_id: str, location: dict, content=None) -> dict | None:
-    if "architect" not in location.get("tags", []):
-        return None
     if session.combat_state is not None and session.combat_state.location_id == location_id:
         details = architect_encounter.facts(session.combat_state)
         if details is not None:
