@@ -4,11 +4,18 @@ import { withCharacterFixture } from "./iron-resolve-fixture";
 import type { createInventoryProxy } from "./verify-http-inventory";
 import type { OwnedProcesses } from "./native-transport-processes";
 import { applyNativeMediaRelease } from "./native-media-release";
-import { progressing, startedSince, until, type Observation } from "./native-media-evidence";
+import {
+  displayedSince,
+  progressing,
+  startedSince,
+  until,
+  type Observation,
+} from "./native-media-evidence";
 import { nativeMediaGates } from "./native-media-gates";
 import { verifyCombatMedia, verifyLocationMedia } from "./native-cutover-evidence";
 
 type Proxy = ReturnType<typeof createInventoryProxy>;
+type JourneyArt = { market: string; departed: string; temple: string; forge: string };
 export async function runMediaDownloadJourney(
   scope: OwnedProcesses,
   root: string,
@@ -54,7 +61,12 @@ export async function runMediaDownloadJourney(
     return row.sha256;
   };
   const tracks = { standard: sound("combat_standard"), boss: sound("combat_boss") };
-  const art = { market: picture("accord_market_square"), departed: picture("emris_study") };
+  const art: JourneyArt = {
+    market: picture("accord_market_square"),
+    departed: picture("emris_study"),
+    temple: picture("accord_temple_row"),
+    forge: picture("accord_forge"),
+  };
   const loops = {
     market: sound("market_bustle"),
     forge: sound("forge_hammering"),
@@ -144,7 +156,7 @@ async function exercise(
   apiToken: string,
   loops: Record<"market" | "forge" | "docks" | "temple" | "village" | "hollow" | "tavern", string>,
   tracks: { standard: string; boss: string },
-  art: { market: string; departed: string },
+  art: JourneyArt,
   cache: string,
   cacheFiles: () => Promise<string[]>,
   maestro: (route: string) => Promise<void>,
@@ -172,6 +184,7 @@ async function exercise(
       tracks.standard,
       tracks.boss,
       art.departed,
+      art.temple,
     ],
     cacheFiles,
   );
@@ -227,6 +240,9 @@ async function exercise(
     list.resolve();
     await verifyCombatMedia(scope, first, tracks, gates, observations, publish, cache);
     await until(scope, "market object request", () => attempts[0]);
+    await until(scope, "market picture while its loop is held", () =>
+      displayedSince(observations, 0, first, art.market),
+    );
     if (!progressing(observations, first, bed))
       throw new Error("Market did not start its bed ahead of the download");
     bytes.resolve();
@@ -309,9 +325,13 @@ async function exercise(
     await until(scope, "the dockside file to settle before the temple file", () =>
       Bun.file(join(cache, `${loops.docks}.mp3`)).exists(),
     );
+    pending.get(art.temple)!.resolve();
     pending.get(loops.temple)!.resolve();
     await until(scope, "the current temple loop", () =>
       progressing(observations, first, (uri) => uri.endsWith(`/${loops.temple}.mp3`)),
+    );
+    await until(scope, "the temple picture after the dockside file", () =>
+      displayedSince(observations, 0, first, art.temple),
     );
     if (
       observations.some(({ events }) =>
@@ -355,9 +375,13 @@ async function exercise(
       );
       return gap !== -1 && frames.slice(gap + 1).some(({ gain }) => gain > 0);
     });
+    const beforeForge = observations.length;
     await publish("accord_forge");
     await until(scope, "a second use of the older forge object", () =>
       progressing(observations, first, (uri) => uri.endsWith(`/${loops.forge}.mp3`)),
+    );
+    await until(scope, "forge picture refreshed after the dockside file", () =>
+      displayedSince(observations, beforeForge, first, art.forge),
     );
     await publish("accord_market_square");
     gates.offline = true;

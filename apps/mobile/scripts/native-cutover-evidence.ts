@@ -1,5 +1,11 @@
 import { join } from "node:path";
-import { progressing, startedSince, until, type Observation } from "./native-media-evidence";
+import {
+  displayedSince,
+  progressing,
+  startedSince,
+  until,
+  type Observation,
+} from "./native-media-evidence";
 import type { nativeMediaGates } from "./native-media-gates";
 import type { OwnedProcesses } from "./native-transport-processes";
 
@@ -44,9 +50,10 @@ export async function verifyCombatMedia(
     observations.some((frame) => frame.runtime === runtime && frame.inCombat),
   );
   await publish("cues");
-  for (const stem of ["dice_roll", "notification", "sword_clash"]) {
+  const cues = { dice_roll: "dice_roll", notification: "notification", weapon_hit: "sword_clash" };
+  for (const [cue, stem] of Object.entries(cues)) {
     await until(scope, `advancing bundled ${stem} while music is stalled`, () =>
-      progressing(observations, runtime, (uri) => uri.includes(`/${stem}.mp3`)),
+      progressing(observations, runtime, (uri) => uri.includes(`/${stem}.mp3`), cue),
     );
   }
   if (!initialPair() || created(standard) || created(boss))
@@ -98,25 +105,17 @@ export async function verifyLocationMedia(
   cache: string,
 ) {
   const from = observations.length;
-  const displayed = (hash: string, from: number) =>
-    observations
-      .slice(from)
-      .some(
-        (frame) =>
-          frame.runtime === runtime &&
-          frame.pictures.some((uri) => uri.startsWith("file:") && uri.endsWith(`/${hash}.png`)),
-      );
-
   await publish("emris_study");
   const held = gates.pending.get(art.departed)!;
   await until(scope, "picture download in the study", () => held.arrived);
   await publish("accord_market_square");
   await until(scope, "market picture decoded after leaving the study", () =>
-    displayed(art.market, from),
+    displayedSince(observations, from, runtime, art.market),
   );
   await verifyCached(scope, cache, art.market, "png");
   held.resolve();
   await verifyCached(scope, cache, art.departed, "png");
   await scope.wait(Bun.sleep(350));
-  if (displayed(art.departed, from)) throw new Error("Departed location's picture appeared");
+  if (displayedSince(observations, from, runtime, art.departed))
+    throw new Error("Departed location's picture appeared");
 }

@@ -15,7 +15,8 @@ type Track = {
   loop: boolean;
   mixing?: MixingSettings;
   release?: () => void;
-  onStart?: () => void;
+  onStart?: (elapsedMs: number) => void;
+  waitForStart?: boolean;
 };
 
 type Channel = {
@@ -91,6 +92,7 @@ function advance(ramp: Ramp): boolean {
 
 export class LoopMixer {
   private current: Channel | null = null;
+  private pending: Channel | null = null;
   private outgoing: Channel[] = [];
   private fade: Ramp | null = null;
   private duck: Ramp | null = null;
@@ -150,12 +152,11 @@ export class LoopMixer {
   }
 
   play(
-    { asset, loop, mixing, release, onStart }: Track,
+    { asset, loop, mixing, release, onStart, waitForStart }: Track,
     fadeInMs: number,
     crossfadeMs: number,
   ): void {
-    if (this.current) this.retireEffects(this.current);
-    const outgoing = this.channels();
+    this.cancelPendingStart();
     const player = createAudioPlayer(asset);
     const stopObservation = observePlayer(player, asset);
     if (mixing?.drift) {
@@ -170,7 +171,7 @@ export class LoopMixer {
     const incoming: Channel = {
       player,
       envelope: 0,
-      duck: this.speaking ? speechDuck : 1,
+      duck: 1,
       level: mixing?.level ?? 1,
       speechDuck,
       gap: false,
@@ -179,39 +180,68 @@ export class LoopMixer {
         release?.();
       },
     };
-    this.current = incoming;
-    this.outgoing = outgoing;
-    if (mixing?.dropout || mixing?.drift) {
-      incoming.stopEffects = startEffects(incoming, mixing, () => this.updateVolume(), this.onGap);
-    }
-    this.state = outgoing.length ? "crossfading" : "playing";
-    const starts = outgoing.map(({ envelope }) => envelope);
-    this.fade = {
-      elapsed: 0,
-      duration: outgoing.length ? crossfadeMs : fadeInMs,
-      step: (progress) => {
-        incoming.envelope = progress;
-        outgoing.forEach((channel, index) => {
-          channel.envelope = starts[index] * (1 - progress);
-        });
-        if (progress === 1) {
-          for (const channel of outgoing) this.release(channel);
-          this.outgoing = [];
-          this.state = "playing";
-        }
-      },
+    const activate = () => {
+      this.pending = null;
+      if (this.current) this.retireEffects(this.current);
+      const outgoing = this.channels();
+      incoming.duck = this.speaking ? speechDuck : 1;
+      this.current = incoming;
+      this.outgoing = outgoing;
+      if (mixing?.dropout || mixing?.drift) {
+        incoming.stopEffects = startEffects(
+          incoming,
+          mixing,
+          () => this.updateVolume(),
+          this.onGap,
+        );
+      }
+      this.state = outgoing.length ? "crossfading" : "playing";
+      const starts = outgoing.map(({ envelope }) => envelope);
+      this.fade = {
+        elapsed: 0,
+        duration: outgoing.length ? crossfadeMs : fadeInMs,
+        step: (progress) => {
+          incoming.envelope = progress;
+          outgoing.forEach((channel, index) => {
+            channel.envelope = starts[index] * (1 - progress);
+          });
+          if (progress === 1) {
+            for (const channel of outgoing) this.release(channel);
+            this.outgoing = [];
+            this.state = "playing";
+          }
+        },
+      };
+      this.startClock();
     };
-    if (onStart) {
-      const subscription = player.addListener("playbackStatusUpdate", ({ playing }) => {
-        if (!playing || !incoming.stopStartListener) return;
+
+    if (waitForStart) this.pending = incoming;
+    else activate();
+    if (onStart || waitForStart) {
+      const subscription = player.addListener("playbackStatusUpdate", (status) => {
+        if (
+          !incoming.stopStartListener ||
+          !status.playing ||
+          status.isBuffering ||
+          (waitForStart && status.timeControlStatus !== "playing")
+        )
+          return;
         incoming.stopStartListener();
         incoming.stopStartListener = undefined;
-        onStart();
+        if (waitForStart) activate();
+        onStart?.(status.currentTime * 1000);
       });
       incoming.stopStartListener = () => subscription.remove();
     }
     player.play();
-    this.startClock();
+  }
+
+  cancelPendingStart(): void {
+    const pending = this.pending;
+    if (!pending) return;
+    this.pending = null;
+    this.retireEffects(pending);
+    this.release(pending);
   }
 
   private finishFade(): void {
@@ -221,6 +251,7 @@ export class LoopMixer {
   }
 
   fadeOut(duration: number, onComplete: () => void): void {
+    this.cancelPendingStart();
     if (this.state === "crossfading" || this.state === "fadingOut") this.finishFade();
     const channel = this.current;
     if (!channel) {
@@ -268,6 +299,7 @@ export class LoopMixer {
   }
 
   reset(): void {
+    this.cancelPendingStart();
     this.stopClock();
     this.fade = null;
     this.duck = null;

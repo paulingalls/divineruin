@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { test, expect, beforeEach, afterEach, jest } from "bun:test";
 import { bindMediaRelease, type MediaRow } from "@/media/media-catalog";
 import { serveMedia, settleMedia } from "./soundscape-test-media";
@@ -220,12 +221,16 @@ test("a track authored as a one-shot returns to the previous track", async () =>
   await settleMedia();
   const cue = mockPlayers[1];
   expect(cue.loop).toBe(false);
+  cue.finish();
+  cue.buffer();
   jest.advanceTimersByTime(2000);
+  await settleMedia();
   expect(_getMusicState()).toBe("sorrow");
-  cue.start();
-  jest.advanceTimersByTime(900);
+  cue.start(0.1);
+  jest.advanceTimersByTime(800);
   cue.start();
   jest.advanceTimersByTime(99);
+  await settleMedia();
   expect(_getMusicState()).toBe("sorrow");
   jest.advanceTimersByTime(1);
   await settleMedia();
@@ -382,4 +387,25 @@ test("a boss fight already under way starts boss music on connect", async () => 
   startMusicEngine();
   await settleMedia();
   expect(mockPlayers.map(({ source }) => source)).toEqual([track("combat_boss").url]);
+});
+
+test("returning to an audible track disposes the browser player still waiting for bytes", async () => {
+  const native = Platform.OS;
+  Reflect.set(Platform, "OS", "web");
+  try {
+    transitionToMusic("exploration");
+    await settleMedia();
+    mockPlayers[0].start(0.2);
+    transitionToMusic("tension");
+    await settleMedia();
+    const pending = mockPlayers[1];
+    pending.buffer();
+    transitionToMusic("exploration");
+    await settleMedia();
+    pending.start(0.2);
+    expect(pending.removed).toBe(true);
+    expect(mockPlayers.filter(({ removed }) => !removed)).toEqual([mockPlayers[0]]);
+  } finally {
+    Reflect.set(Platform, "OS", native);
+  }
 });

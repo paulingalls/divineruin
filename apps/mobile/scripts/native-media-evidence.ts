@@ -58,12 +58,14 @@ export function progressing(
   observations: Observation[],
   runtime: string,
   match: (uri: string) => boolean,
+  cue?: string,
 ): boolean {
   const recent = observations.filter((observation) => observation.runtime === runtime);
   return recent.some(({ players }, index) =>
     players.some(
       (player) =>
         match(player.uri) &&
+        (cue === undefined || player.cue === cue) &&
         player.playing &&
         player.gain > 0 &&
         player.currentTime > 0 &&
@@ -77,4 +79,19 @@ export function progressing(
           ),
     ),
   );
+}
+
+export function displayedSince(
+  observations: Observation[],
+  from: number,
+  runtime: string,
+  hash: string,
+): boolean {
+  return observations
+    .slice(from)
+    .some(
+      (frame) =>
+        frame.runtime === runtime &&
+        frame.pictures.some((uri) => uri.startsWith("file:") && uri.endsWith(`/${hash}.png`)),
+    );
 }

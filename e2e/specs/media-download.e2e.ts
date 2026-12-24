@@ -23,6 +23,7 @@ test("the browser plays the bundled bed and loads music and pictures from the pi
     return row.url;
   };
   const music = media("combat_standard");
+  const boss = media("combat_boss");
   const picture = media("accord_market_square");
   const departed = media("emris_study");
   const { page, injectEvent, injectSessionInit } = sessionPage;
@@ -59,10 +60,12 @@ test("the browser plays the bundled bed and loads music and pictures from the pi
     await route.continue();
   });
   const musicGate = Promise.withResolvers<void>();
+  const bossGate = Promise.withResolvers<void>();
   const artGate = Promise.withResolvers<void>();
   const departedGate = Promise.withResolvers<void>();
   for (const [url, gate] of [
     [music, musicGate],
+    [boss, bossGate],
     [picture, artGate],
     [departed, departedGate],
   ] as const) {
@@ -143,6 +146,37 @@ test("the browser plays the bundled bed and loads music and pictures from the pi
     musicGate.resolve();
     await expect.poll(() => audible(music)).toBe(true);
 
+    const combatEnd = (id: string) => ({
+      type: "combat_ended",
+      combat_id: id,
+      outcome: "fled",
+      xp_total: 0,
+    });
+    await injectEvent(combatEnd("web-media"));
+    const bossRequest = requestFor(boss);
+    await injectEvent({
+      type: "combat_started",
+      combat_id: "web-boss",
+      encounter_id: "web-boss",
+      difficulty: "hard",
+      initiative_order: [],
+    });
+    await expectUnauthenticated(bossRequest);
+    const waitingBoss = await players.evaluateHandle(
+      (audio, source) => [...audio].find((player) => player.src === source),
+      boss,
+    );
+    try {
+      expect(await waitingBoss.evaluate((player) => player?.src)).toBe(boss);
+      await injectEvent(combatEnd("web-boss"));
+      const retired = await waitingBoss.evaluate((player) => player?.paused);
+      expect(retired).toBe(true);
+      bossGate.resolve();
+      expect(await waitingBoss.evaluate((player) => player?.currentTime)).toBe(0);
+    } finally {
+      await waitingBoss.dispose();
+    }
+
     const departedRequest = requestFor(departed);
     await visit("accord_market_square", "emris_study");
     await expectUnauthenticated(departedRequest);
@@ -153,6 +187,7 @@ test("the browser plays the bundled bed and loads music and pictures from the pi
   } finally {
     releaseList();
     musicGate.resolve();
+    bossGate.resolve();
     artGate.resolve();
     departedGate.resolve();
     await players.dispose();

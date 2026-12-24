@@ -1,6 +1,13 @@
 import { mock } from "bun:test";
 
-type Status = { didJustFinish: boolean; playing: boolean };
+type Status = {
+  didJustFinish: boolean;
+  playing: boolean;
+  isLoaded: boolean;
+  isBuffering: boolean;
+  timeControlStatus: string;
+  currentTime: number;
+};
 
 type MockPlayer = {
   source: number | string;
@@ -16,7 +23,8 @@ type MockPlayer = {
   rateWrites: number[];
   setPlaybackRate: (rate: number) => void;
   finish: () => void;
-  start: () => void;
+  buffer: () => void;
+  start: (currentTime?: number) => void;
   play: () => void;
   pause: () => void;
   remove: () => void;
@@ -43,10 +51,37 @@ void mock.module("expo-audio", () => ({
         this.rateWrites.push(rate);
       },
       finish() {
-        for (const listener of listeners) listener({ didJustFinish: true, playing: false });
+        for (const listener of listeners)
+          listener({
+            didJustFinish: true,
+            playing: false,
+            isLoaded: true,
+            isBuffering: false,
+            timeControlStatus: "paused",
+            currentTime: 0,
+          });
       },
-      start() {
-        for (const listener of listeners) listener({ didJustFinish: false, playing: true });
+      buffer() {
+        for (const listener of listeners)
+          listener({
+            didJustFinish: false,
+            playing: true,
+            isLoaded: false,
+            isBuffering: true,
+            timeControlStatus: "waitingToPlayAtSpecifiedRate",
+            currentTime: 0,
+          });
+      },
+      start(currentTime = 0) {
+        for (const listener of listeners)
+          listener({
+            didJustFinish: false,
+            playing: true,
+            isLoaded: true,
+            isBuffering: false,
+            timeControlStatus: "playing",
+            currentTime,
+          });
       },
       play() {
         this.playCalls += 1;

@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { MUSIC_STATES } from "@divineruin/shared";
 import { mediaRelease, watchMediaRelease } from "@/media/media-catalog";
 import { isLoopingMusic, requestMediaSource } from "@/media/media-source";
@@ -62,6 +63,7 @@ function fadeOutCurrent(durationMs: number): void {
 function requestTrack(state: MusicState): void {
   cancelSource?.();
   cancelSource = undefined;
+  mixer.cancelPendingStart();
   binding = mediaRelease();
 
   if (state === "silence") {
@@ -83,24 +85,35 @@ function requestTrack(state: MusicState): void {
     }
 
     clearOneShotTimer();
-    playingAsset = track.asset;
-    currentMusicState = state;
+    const waitForStart = Platform.OS === "web" && typeof track.asset === "string";
+    const markPlaying = () => {
+      playingAsset = track.asset;
+      currentMusicState = state;
+    };
+    if (!waitForStart) markPlaying();
     mixer.play(
       {
         ...track,
-        onStart: track.loop
-          ? undefined
-          : () => {
-              if (intent !== state || playingAsset !== track.asset) return;
-              oneShotTimer = setTimeout(() => {
-                oneShotTimer = null;
-                const corrupt =
-                  state === "hollow_dissolution" && sessionStore.getState().corruptionLevel >= 3;
-                transitionToMusic(
-                  corrupt ? "silence" : (earlierRequests.find(isLoopingMusic) ?? "silence"),
+        waitForStart,
+        onStart:
+          track.loop && !waitForStart
+            ? undefined
+            : (elapsedMs) => {
+                if (waitForStart) markPlaying();
+                if (track.loop || intent !== state || playingAsset !== track.asset) return;
+                oneShotTimer = setTimeout(
+                  () => {
+                    oneShotTimer = null;
+                    const corrupt =
+                      state === "hollow_dissolution" &&
+                      sessionStore.getState().corruptionLevel >= 3;
+                    transitionToMusic(
+                      corrupt ? "silence" : (earlierRequests.find(isLoopingMusic) ?? "silence"),
+                    );
+                  },
+                  Math.max(0, track.durationMs - elapsedMs),
                 );
-              }, track.durationMs);
-            },
+              },
       },
       timings.fadeInMs,
       timings.crossfadeMs,
