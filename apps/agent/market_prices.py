@@ -1,17 +1,17 @@
 """Match regional market occurrences to an item's pinned economic tags."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from fractions import Fraction
 from math import prod
 
-from market_phase import Occurrence, Phase
+from market_phase import LivePhase, MarketPhase, Occurrence
 
 
 @dataclass(frozen=True)
 class MarketMatch:
     occurrence: Occurrence
-    phase: Phase
+    phase: LivePhase
     tag: str
     factor: Fraction
 
@@ -29,14 +29,21 @@ class MarketPrice:
         return any(match.factor < 1 for match in self.matches)
 
 
-def match_market(tags: Iterable[str], occurrences: Iterable[Occurrence], today: int) -> MarketPrice:
-    item_tags = set(tags)
-    matches = []
+def live_occurrences(
+    occurrences: Iterable[Occurrence], today: int
+) -> Iterator[tuple[Occurrence, MarketPhase, LivePhase]]:
     for event in occurrences:
         timing = event.on(today)
         phase = timing.phase
         if phase == "over":
             continue
+        yield event, timing, phase
+
+
+def match_market(tags: Iterable[str], occurrences: Iterable[Occurrence], today: int) -> MarketPrice:
+    item_tags = set(tags)
+    matches = []
+    for event, timing, phase in live_occurrences(occurrences, today):
         rates = event.data["multipliers"]
         factors = {tag: timing.multiplier(rates, tag) for tag in sorted(item_tags.intersection(rates))}
         if factors:
