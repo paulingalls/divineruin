@@ -81,6 +81,15 @@ class RollbackCatalogs:
             rows = self.catalogs[filename] = []
             for row_id, row in old_rows.items():
                 key = (kind, row_id)
+                if kind == "locations" and row_id in current_rows:
+                    row = {
+                        **{
+                            field: current_rows[row_id][field]
+                            for field in ("ambient_sounds", "ambient_sounds_night")
+                            if field in current_rows[row_id] and field not in row
+                        },
+                        **row,
+                    }
                 if kind == "quests" and row_id in quests:
                     row = current_rows[row_id]
                     self.reasons[key] = "; ".join(quests[row_id])

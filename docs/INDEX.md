@@ -836,7 +836,7 @@ Additional topics: When to use: The "reverted N times" worker warning + why the 
 
 ---
 
-## ops/production-deployment-architecture.md (190 lines)
+## ops/production-deployment-architecture.md (192 lines)
 
 Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, all-managed** — managed Postgres + Valkey, LiveKit Cloud, DO Spaces for assets; server, voice agent, activity worker and world scheduler as containers. Local infra maps to this target on unique dev ports (Postgres 55432, Valkey 56379). Resolves the AWS/GCP-vs-DO and LiveKit Cloud-vs-self-hosted contradictions.
 
@@ -848,12 +848,12 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 | Environment & secrets | 50-57 | Canonical required env set; platform secrets in prod |
 | Deploy checklist | 58-66 |  |
 | Migrations & seed on deploy | 67-91 | migrate.ts + seed_content.py as deploy steps |
-| Roll back a content release | 92-134 |  |
-| Stop writers for one-way releases | 135-150 | Writer shutdown before migration, reseed and restore |
-| Asset storage | 151-154 | Defers to the object-storage migration spec (DO Spaces) |
-| Contradictions this doc resolves | 155-162 | Provider, LiveKit hosting, cost-model follow-up |
-| Finding process errors | 163-185 |  |
-| Open follow-ups | 186-190 | cost_model recompute, asset migration, Dockerfiles |
+| Roll back a content release | 92-136 |  |
+| Stop writers for one-way releases | 137-152 | Writer shutdown before migration, reseed and restore |
+| Asset storage | 153-156 | Defers to the object-storage migration spec (DO Spaces) |
+| Contradictions this doc resolves | 157-164 | Provider, LiveKit hosting, cost-model follow-up |
+| Finding process errors | 165-187 |  |
+| Open follow-ups | 188-192 | cost_model recompute, asset migration, Dockerfiles |
 
 ---
 

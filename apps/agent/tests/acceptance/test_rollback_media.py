@@ -35,6 +35,9 @@ async def test_rollback_preserves_current_media(
         old = json.loads(await conn.fetchval("SELECT catalogs FROM content_releases WHERE id=$1", first))
         if legacy:
             del old["location_art.json"]
+            for location in old["locations.json"]:
+                del location["ambient_sounds"]
+                del location["ambient_sounds_night"]
             for audio in old["audio_manifest.json"]:
                 for field in ("sha256", "size_bytes", "duration_ms", "loop", "textures"):
                     audio.pop(field, None)

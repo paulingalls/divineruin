@@ -6,8 +6,6 @@ The Hollow now breaks the mixing rules. Its drone stays level while the DM speak
 
 For authors, one content row describes each sound: its file, how it plays, how it mixes and the prompt and settings that can make it again. Location pictures have rows of their own. The app's sound and picture lists are generated from those rows, and `content check` refuses a place without a day or night sound, or a sound without a file.
 
-A content release made before this version lacks the required place sounds, so it can no longer be rolled back to. The rollback command refuses it and changes nothing.
-
 Release steps:
 
 1. On a local stack, run `bun run migrate && bun run seed` from the repository root before restarting anything. This applies migration 120, writes the local database and makes no paid calls.
