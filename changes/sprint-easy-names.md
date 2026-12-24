@@ -8,7 +8,7 @@ Names that were hard to say or hear have been replaced. Every name in the game w
 - Creatures: Shadeling is Shade, Mawling is Gnasher, Veilrender is Riftbreaker, Wyrm is Drake, Treant is Barkwalker and Hollowmoth is Dustwing.
 - The Beastcaller is the Beastmaster, Wyrmtooth is Drakefang, and generated townsfolk have plainer names.
 
-Every voice now says a name the same way, live and in recorded lines. The recognizer gets hints for the names it needs help with, including the peoples offered at character creation. Whispers in the catch-up feed show each god's real title; eight of the ten were wrong.
+Live voices and newly generated recordings use the pack’s pronunciations. The prologue recording and the website’s copy were made before the pronunciation list. The recognizer gets hints for the names it needs help with, including the peoples offered at character creation. Whispers in the catch-up feed show each god's real title; eight of the ten were wrong.
 
 For authors, `prompt_world.json` lists every name with how it is said, whether the recognizer needs a hint, and its voice test score. It replaces `spoken_names`. `content check` refuses a name that is not listed or has not passed. `scripts/name_voice_check.py` prints what a test would cost and, with approval, runs it. The guide is under Choosing and Testing Names in `docs/world_data_simulation.md`.
 
