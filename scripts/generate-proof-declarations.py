@@ -24,7 +24,7 @@ from proof_catalog_selection import (
     include_migrate_image,
     select_content,
 )
-from proof_content_sql import content_validation_tasks
+from proof_content_sql import MEDIA_ASSET_GLOBS, content_validation_tasks
 from proof_coverage_map import COLLECTOR, OUTPUT_ENV, load_map
 from proof_e2e_tasks import e2e_tasks
 from proof_family_selection import (
@@ -284,9 +284,14 @@ def main():
         name,
         task,
     ) in bun_tasks.items():  # Retain full Bun keys under the root unkeyed policy.
+        media_keys = (
+            [*MEDIA_ASSET_GLOBS, f"{SHIPPED}/media/**"]
+            if any(isinstance(entry, str) and entry.startswith("$mobile-wire") for entry in task["inputs"])
+            else []
+        )
         tasks[name] = {
             **task,
-            "keyed": [*sorted(restored), SHARED_KEY, *task.get("keyed", [])],
+            "keyed": [*sorted(restored), SHARED_KEY, *media_keys, *task.get("keyed", [])],
         }
         if "scripts/bun-pack-test.ts" in task["run"]:
             tasks[name]["inputs"] = [*task["inputs"], *BUN_TEST_INPUTS]
