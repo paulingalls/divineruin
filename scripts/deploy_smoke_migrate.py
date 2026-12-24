@@ -113,10 +113,9 @@ def run(h, override):
                 )
         return result
 
-    def runtime_image(image):
-        # BuildKit can refresh attestations on an otherwise identical rebuild.
-        info = h.inspect(image)
-        return info["RootFS"], info["Config"]
+    def image_config(image):
+        # A cold build can produce different layer digests from identical inputs.
+        return h.inspect(image)["Config"]
 
     def snapshot():
         state = json.loads(
@@ -322,8 +321,8 @@ await s.close();
         print(f"runtime images {state['server'][1]} and {agent_image}", flush=True)
         content_receipts(h, corpus, revised=True)
         migrate_image = h.inspect(h.project + "-migrate")["Id"]
-        migrate_runtime = runtime_image(migrate_image)
-        serving_images = {service: runtime_image(info[1]) for service, info in state.items()}
+        migrate_config = image_config(migrate_image)
+        serving_configs = {service: image_config(info[1]) for service, info in state.items()}
         version = h.command(["git", "-C", str(h.root), "describe", "--tags", "--always", "--dirty"], capture=True)
         for image in (migrate_image, state["server"][1], agent_image):
             versions = [value for value in h.inspect(image)["Config"]["Env"] if value.startswith("RELEASE_VERSION=")]
@@ -337,14 +336,14 @@ await s.close();
 
         _, output = deploy(True)
         assert "No new migrations to apply." in output
-        assert runtime_image(h.project + "-migrate") == migrate_runtime
+        assert image_config(h.project + "-migrate") == migrate_config
         refreshed_rows = snapshot()
         assert refreshed_rows == baseline, {
             table: (baseline[table][:1], rows[:1]) for table, rows in refreshed_rows.items() if rows != baseline[table]
         }
         refreshed = serving()
         assert all(refreshed[service][0] != state[service][0] for service in SERVICES)
-        assert all(runtime_image(refreshed[service][1]) == serving_images[service] for service in SERVICES)
+        assert all(image_config(refreshed[service][1]) == serving_configs[service] for service in SERVICES)
         state = refreshed
         h.ready(url)
         print(
@@ -359,12 +358,12 @@ await s.close();
             next(line for line in output.splitlines() if "missing_smoke_location" in line),
             flush=True,
         )
-        assert runtime_image(h.project + "-migrate") == migrate_runtime
+        assert image_config(h.project + "-migrate") == migrate_config
         changed = {
-            service: runtime_image(h.project + "-" + ("agent" if service in ("worker", "world") else service))
+            service: image_config(h.project + "-" + ("agent" if service in ("worker", "world") else service))
             for service in SERVICES
         }
-        assert all(changed[service] != serving_images[service] for service in SERVICES)
+        assert all(changed[service] != serving_configs[service] for service in SERVICES)
         assert serving() == state
         h.health(url)
         assert snapshot() == baseline
@@ -388,7 +387,7 @@ await s.close();
         h.ready(url)
         h.health(url)
         current = serving()
-        assert all(runtime_image(current[service][1]) == changed[service] for service in SERVICES)
+        assert all(image_config(current[service][1]) == changed[service] for service in SERVICES)
         assert assert_content() == baseline
         account = fixture(h)
         status, auth, _ = h.http(url + "/api/auth/verify-code", {"email": account["email"], "code": "123456"})
@@ -407,11 +406,11 @@ await s.close();
         assert recipe_name() == recipe["name"]
         recipe["name"] = "Deployment smoke revised recipe"
         recipes_path.write_text(json.dumps(recipes))
-        unchanged_image = runtime_image(h.project + "-server")
+        unchanged_image = image_config(h.project + "-server")
         deploy(True)
         h.ready(url)
         h.health(url)
-        assert runtime_image(h.project + "-server") == unchanged_image
+        assert image_config(h.project + "-server") == unchanged_image
         assert recipe_name() == recipe["name"], "HTTP catalog retained pre-deployment recipe"
         print("content-only deployment refreshes the HTTP catalog", flush=True)
         before_apply = serving()
