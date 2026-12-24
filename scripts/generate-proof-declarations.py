@@ -59,6 +59,7 @@ from proof_runtime_inputs import (
     assign_runtime,
     calls,
 )
+from proof_schema_selection import assign_schemas
 from proof_source_cache import source_ast, source_text
 
 ROOTS = ["apps/agent", "apps/agent/tests", "scripts"]
@@ -291,7 +292,12 @@ def main():
         )
         tasks[name] = {
             **task,
-            "keyed": [*sorted(restored), SHARED_KEY, *media_keys, *task.get("keyed", [])],
+            "keyed": [
+                *sorted(restored),
+                SHARED_KEY,
+                *media_keys,
+                *task.get("keyed", []),
+            ],
         }
         if "scripts/bun-pack-test.ts" in task["run"]:
             tasks[name]["inputs"] = [*task["inputs"], *BUN_TEST_INPUTS]
@@ -368,10 +374,33 @@ def main():
             selected_content = set()
         tasks[name]["keyed"] += sorted(selected_content | SHARED_INPUTS)
     runtime_sources = assign_runtime(tasks, inventory, resolved["runtime"])
+    runtime_schemas = {path for path in runtime_sources if path.startswith("schema/")}
+    for name in inventory:
+        for field in ("inputs", "keyed"):
+            tasks[name][field] = [
+                entry for entry in tasks[name][field] if not isinstance(entry, str) or entry not in runtime_schemas
+            ]
     runtime_keys = runtime_sources - set(shared_key) - content - SHARED_INPUTS - restored
     runtime_keys = {path for path in runtime_keys if not path.startswith((f"{SHIPPED}/media/", f"{FIXTURE}/media/"))}
     for name in tasks.keys() - acceptance.keys():
-        tasks[name]["keyed"] += sorted(runtime_keys)
+        tasks[name]["keyed"] += sorted(runtime_keys - (runtime_schemas if name in e2e else set()))
+
+    def frontend_sources(root):
+        return {
+            path
+            for suffix in (".ts", ".tsx")
+            for path in tracked(root, suffix=suffix)
+            if ".test." not in path and "/__tests__/" not in path
+        }
+
+    server_sources = frontend_sources("apps/server/src")
+    mobile_sources = frontend_sources("apps/mobile/src")
+    web_sources = frontend_sources("apps/web/src")
+    e2e_sources = {
+        name: set(specs) | server_sources | (web_sources if name.startswith("e2e:web") else mobile_sources)
+        for name, specs in e2e.items()
+    }
+    assign_schemas(tasks, inventory, content_assignments, e2e_sources, runtime_schemas)
     audit_nonempty(
         tasks,
         {p for p in sources if p.startswith("apps/agent/tests/")} | NON_PYTHON | data,

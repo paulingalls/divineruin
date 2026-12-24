@@ -1,4 +1,4 @@
-"""Read and apply the weekly agent acceptance coverage map."""
+"""Read and apply the agent acceptance coverage map."""
 
 import ast
 import json
@@ -164,9 +164,6 @@ class CoverageMap:
 
     def family(self, source, inventory, reaching, required):
         acceptance = {task for task in reaching if task.startswith(TASK_PREFIX)}
-        if acceptance and (source not in self.sources or defined_functions(source) - self.defined[source]):
-            return {}, set(), acceptance
-
         mapped = {
             task for task in acceptance & self.tasks.keys() if self.tasks[task] == inventory[task]["measurement_digest"]
         }

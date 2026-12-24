@@ -290,3 +290,10 @@ Goal: "this is an audio first game, and we don't want screw ups just because a n
 Measure: python3 scripts/names_measure.py
 `distance` is `retired` plus `untested`. `retired` counts tracked files that hold a name replaced on 2026-12-23, in text or path, outside history records. `untested` counts shipped names without a passing voice test: 5 clips in 6 heard correctly, over at least 6.
 Candidates: people saying the names in a real room, and the live recognizer stream; the trials used synthetic voices and one-request recognition. Near neighbours that both pass but a person may mix up: Kael and Kaelen, Hessa and Ressa, Torin and Doran.
+
+
+## A change reruns only the tests that can see it
+
+Goal: Limit the mean number of acceptance and Playwright tasks a tracked file keys to 20.
+Measure: python3 -c 'import math,re,subprocess; s=subprocess.check_output(["python3","scripts/proof_key_breadth.py"],text=True); n,m,f=re.fullmatch(r"distance=(\d+) mean=([\d.]+) files=(\d+)",s.splitlines()[0]).groups(); print(f"distance={max(0,math.ceil(float(m))-20)} mean={m} files_above_20={n} files={f}")'
+Baseline at `919428fe94870c6ccce3d25434bf694ac9a6974a` was distance 51, mean 70.4, and 887 of 3,519 files above 20 tasks. The above-target file count is informational. Registry and registration inputs reach nearly every acceptance task.
