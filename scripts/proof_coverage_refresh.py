@@ -84,7 +84,7 @@ def reduce(directory, tasks, sources, *, partial=False):
         )
     if missing:
         print(
-            f"Coverage receipts: {len(receipts)}/{len(tasks)}; missing={sorted(missing)}",
+            f"Coverage receipts: {len(receipts)}/{len(tasks)}; {len(missing)} missing: {sorted(missing)}",
             flush=True,
         )
     functions = defaultdict(lambda: defaultdict(set))
@@ -140,6 +140,12 @@ def blank_map():
     CoverageMap(old.generated_at, {}, {}, {}).write(MAP)
 
 
+def restore_map(original):
+    temporary = MAP.with_suffix(".tmp")
+    temporary.write_bytes(original)
+    temporary.replace(MAP)
+
+
 def write_reduced_map(directory, tasks, sources, *, partial=False):
     started = time.monotonic()
     candidate = directory / MAP.name
@@ -149,7 +155,7 @@ def write_reduced_map(directory, tasks, sources, *, partial=False):
         coverage.write(MAP)
         generate()
     finally:
-        MAP.write_bytes(original)
+        restore_map(original)
     coverage.write(candidate)
     print(
         f"Reduced {len(coverage.tasks)} acceptance tasks in {time.monotonic() - started:.2f}s. Candidate map: {candidate}",
@@ -176,7 +182,7 @@ def refresh(directory, tasks, sources):
         )
         coverage = write_reduced_map(directory, tasks, sources)
     finally:
-        MAP.write_bytes(original)
+        restore_map(original)
     coverage.write(MAP)
 
 

@@ -141,6 +141,7 @@ prepare() {
 publish_map() {
   local candidate="$1" pending_url="$2" old_oid="$3"
   local remote_ref="refs/heads/$REFRESH_BRANCH" changed
+  local body="Coverage from successful acceptance tasks in the nightly fresh super run of $TESTED. Tasks without a receipt remain fallback readers."
   cp "$candidate" "$MAP"
   git add -- "$MAP"
   git -c core.hooksPath=.githooks commit -m "Refresh agent acceptance coverage map" \
@@ -154,7 +155,9 @@ publish_map() {
   if [ -z "$pending_url" ]; then
     pending_url="$(gh pr create --base develop --head "$REFRESH_BRANCH" \
       --title "Refresh agent acceptance coverage map" \
-      --body "Coverage from successful acceptance tasks in the nightly fresh super run. Tasks without a receipt remain fallback readers.")"
+      --body "$body")"
+  else
+    gh pr edit "$pending_url" --body "$body"
   fi
   echo "Coverage PR: $pending_url (tested $TESTED)"
 }
