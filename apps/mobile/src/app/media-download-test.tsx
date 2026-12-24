@@ -17,7 +17,7 @@ import { observePlayersInDevelopment } from "@/audio/player-observation";
 import { startSoundscapeEngine, stopSoundscapeEngine } from "@/audio/soundscape-player";
 import { fetchPatronFixture, validateFixtureEndpoint } from "@/audio/native-transport-observation";
 import { bindSessionMedia } from "@/media/media-source";
-import { setDevelopmentCacheLimit } from "@/media/media-cache";
+import { developmentMediaCacheState, setDevelopmentCacheLimit } from "@/media/media-cache";
 import { authStore } from "@/stores/auth-store";
 import { sessionStore } from "@/stores/session-store";
 
@@ -97,6 +97,7 @@ export default function MediaDownloadTest() {
           generation: Number(generation),
           inCombat: sessionStore.getState().inCombat,
           pictures: pictures.current.splice(0),
+          cache: developmentMediaCacheState(),
           events: events.splice(0),
           players: [...samples.values()].map((read) => read()),
         }),

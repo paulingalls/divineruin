@@ -20,11 +20,13 @@ export function requestMediaSource<K extends keyof ImmediateMedia>(
   kind: K,
   id: string,
   onReady: (media: PlayableMedia | null) => void,
+  bindingFadeMs?: number,
 ): { immediate: ImmediateMedia[K] | null; release: () => void };
 export function requestMediaSource(
   kind: keyof ImmediateMedia,
   id: string,
   onReady: (media: PlayableMedia | null) => void,
+  bindingFadeMs?: number,
 ): { immediate: ImmediateMedia[keyof ImmediateMedia] | null; release: () => void } {
   const binding = mediaRelease();
   const local =
@@ -48,10 +50,24 @@ export function requestMediaSource(
       });
       return;
     }
-    const release = requestMediaFile(row, (uri) => {
+    let retirement: ReturnType<typeof setTimeout> | undefined;
+    const retire = () => {
+      retirement = setTimeout(release, bindingFadeMs);
+    };
+    const release = () => {
+      binding.stop.signal.removeEventListener("abort", retire);
+      clearTimeout(retirement);
+      releaseFile();
+    };
+    const releaseFile = requestMediaFile(row, (uri) => {
       cancelPending = undefined;
-      if (binding === mediaRelease()) onReady({ uri, row, release });
-      else release();
+      if (binding !== mediaRelease()) {
+        release();
+        return;
+      }
+      if (bindingFadeMs !== undefined)
+        binding.stop.signal.addEventListener("abort", retire, { once: true });
+      onReady({ uri, row, release });
     });
     cancelPending = release;
   });

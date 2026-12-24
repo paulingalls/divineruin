@@ -6,6 +6,10 @@ export function setDevelopmentCacheLimit(limit?: number): void {
   throw new Error(`The browser has no file cache to limit to ${limit ?? "the default"}`);
 }
 
+export function developmentMediaCacheState() {
+  return { leases: {}, files: [], limit: 0 };
+}
+
 export function readMediaCatalog(key: string): Promise<string | null> {
   return Promise.resolve(catalogs.get(key) ?? null);
 }

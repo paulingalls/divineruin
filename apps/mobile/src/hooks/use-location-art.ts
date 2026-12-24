@@ -35,11 +35,16 @@ export function useLocationArt(locationId: string, fadeOutMs = 0): Picture | nul
       };
     };
 
-    const request = requestMediaSource("location_art", key.locationId, (media) => {
-      retirePicture();
-      releasePicture = media?.release;
-      setReady(media ? { key, picture: { uri: media.uri } } : null);
-    });
+    const request = requestMediaSource(
+      "location_art",
+      key.locationId,
+      (media) => {
+        retirePicture();
+        releasePicture = media?.release;
+        setReady(media ? { key, picture: { uri: media.uri } } : null);
+      },
+      fadeOutMs,
+    );
     return () => {
       request.release();
       retirePicture();

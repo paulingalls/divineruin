@@ -90,6 +90,15 @@ export function setDevelopmentCacheLimit(limit = MAX_BYTES): void {
   if (trim()) void persistIndex();
 }
 
+export function developmentMediaCacheState() {
+  if (!__DEV__) throw new Error("Cache inspection requires a development build");
+  return {
+    leases: Object.fromEntries(leases),
+    files: [...objects.values()].map(({ file, size }) => ({ name: file.name, size })),
+    limit: maxBytes,
+  };
+}
+
 async function verified(file: File, expected: string): Promise<boolean> {
   const bytes = await file.bytes();
   const hash = new Uint8Array(await digest(CryptoDigestAlgorithm.SHA256, bytes));

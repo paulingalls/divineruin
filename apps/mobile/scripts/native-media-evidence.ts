@@ -15,6 +15,7 @@ export type Observation = {
   generation: number;
   inCombat: boolean;
   pictures: string[];
+  cache: { leases: Record<string, number>; files: { name: string; size: number }[]; limit: number };
   events: Marker[];
   players: Sample[];
 };
