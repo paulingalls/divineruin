@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import json
+import shutil
 import subprocess
 import zlib
 
@@ -54,7 +55,10 @@ def png_variant(data, label):
     return data[:-12] + (len(chunk) - 4).to_bytes(4, "big") + chunk + zlib.crc32(chunk).to_bytes(4, "big") + data[-12:]
 
 
-def exercise(h, bucket, pack, override, configure, deploy, snapshot, serving, record_job):
+def exercise(h, bucket, override, configure, deploy, snapshot, serving, record_job):
+    shipped = h.root / "games/divineruin"
+    pack = h.tmp / "portable-game-pack"
+    shutil.copytree(shipped, pack)
     content = pack / "content"
     art_path = content / "location_art.json"
     pictures = json.loads(art_path.read_text())
@@ -69,7 +73,7 @@ def exercise(h, bucket, pack, override, configure, deploy, snapshot, serving, re
         keys = {}
         for row in pictures[:2]:
             path = pack / row["asset"]
-            original = (h.root / "games/divineruin" / row["asset"]).read_bytes()
+            original = (shipped / row["asset"]).read_bytes()
             data = png_variant(original, label)
             path.write_bytes(data)
             row.update(sha256=hashlib.sha256(data).hexdigest(), size_bytes=len(data))
@@ -103,8 +107,7 @@ def exercise(h, bucket, pack, override, configure, deploy, snapshot, serving, re
         assert (result.returncode == 0) == (not error), output
         if error:
             assert error in output, output
-        if not preview:
-            record_job(not error)
+        record_job(not error)
         return output
 
     def unchanged():
@@ -203,7 +206,7 @@ def exercise(h, bucket, pack, override, configure, deploy, snapshot, serving, re
         str(old),
     ]
     withheld = pictures[0]["asset"]
-    old_key = hashlib.sha256((h.root / "games/divineruin" / withheld).read_bytes()).hexdigest() + ".png"
+    old_key = hashlib.sha256((shipped / withheld).read_bytes()).hexdigest() + ".png"
     bucket.policy(readable=set(versioned) - {old_key})
     refusal = subprocess.run(command, env=settings, capture_output=True, text=True, timeout=90)
     assert refusal.returncode == 1 and withheld in refusal.stderr and "HTTP Error 403" in refusal.stderr
@@ -216,7 +219,7 @@ def exercise(h, bucket, pack, override, configure, deploy, snapshot, serving, re
     invoke(old)
     assert bucket.versions() == versioned
     for row in pictures[:2]:
-        old_data = (h.root / "games/divineruin" / row["asset"]).read_bytes()
+        old_data = (shipped / row["asset"]).read_bytes()
         old_hash = hashlib.sha256(old_data).hexdigest()
         bucket.read(old_hash + ".png", old_data)
         assert any(entry["row"]["data"]["sha256"] == old_hash for entry in snapshot()["location_art"])

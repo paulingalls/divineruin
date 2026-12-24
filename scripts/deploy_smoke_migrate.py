@@ -480,7 +480,7 @@ await s.close();
         configure()
         deploy(False, keep_healthy=True, error=f"No such file or directory: '{missing_release}'")
         assert receipt() == shipped
-        exercise(h, bucket, scratch_pack, override, configure, deploy, snapshot, serving, record_migrate_job)
+        exercise(h, bucket, override, configure, deploy, snapshot, serving, record_migrate_job)
     finally:
         h.stop(events)
         stream.close()
