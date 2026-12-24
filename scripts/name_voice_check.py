@@ -26,7 +26,7 @@ from tts_prerender import (
     inworld_tts,
 )
 
-CARRIERS = ("{n} is the word they used.", "Tell me about {n} before we leave.")
+CARRIERS = ("{n} could help us with this.", "Tell me about {n} before we leave.")
 INITIAL_VOICES = 3
 TOTAL_VOICES = 6
 NAMES_AT_ONCE = 8
