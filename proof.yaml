@@ -30,7 +30,8 @@
         "games/divineruin/content/{audio_manifest,location_art}.json",
         "games/divineruin/media/**",
         "apps/mobile/assets/sounds/**",
-        "apps/mobile/assets/images/locations/**"
+        "scripts/{deploy_smoke,deploy_smoke_agent,deploy_smoke_migrate,deploy_smoke_bucket,deploy_smoke_publication,deploy_smoke_images,deploy_smoke_server}.py",
+        "scripts/{content_release,content_rollback,content_check,content_audio,media_rows,seed_content}.py"
       ],
       "needs": ["deploy-smoke-checkout"],
       "links": ["node_modules"],
