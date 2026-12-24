@@ -6,21 +6,19 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from _task_dump import await_chain
 from acceptance.first_episode_harness import until
 from acceptance.fresh_recap_harness import Job, RecapHarness
 from livekit.agents.voice.speech_handle import SpeechHandle
 
 
 def _await_chain(awaitable: object) -> str:
-    """Follow suspended await links because Task.get_stack only exposes the outer frame."""
     chain = []
-    while awaitable is not None:
-        frame = getattr(awaitable, "cr_frame", None) or getattr(awaitable, "gi_frame", None)
-        if frame is None:
-            chain.append(f"<{type(awaitable).__name__}>")
-            break
-        chain.append(f"{frame.f_code.co_name} ({Path(frame.f_code.co_filename).name}:{frame.f_lineno})")
-        awaitable = getattr(awaitable, "cr_await", None) or getattr(awaitable, "gi_yieldfrom", None)
+    for entry in await_chain(awaitable):
+        if isinstance(entry, str):
+            chain.append(f"<{entry}>")
+        else:
+            chain.append(f"{entry.f_code.co_name} ({Path(entry.f_code.co_filename).name}:{entry.f_lineno})")
     return " -> ".join(chain)
 
 
