@@ -3,7 +3,10 @@
 import asyncio
 import json
 
+import pytest
 from _paid_tests import install_paid_call_guard
+
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def main() -> None:
