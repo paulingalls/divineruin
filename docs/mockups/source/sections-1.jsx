@@ -99,7 +99,7 @@ function World() {
     {
       year: "Year −30",
       title: "The Sundering",
-      desc: "In a single night, the Veil — the membrane between Aethos and what lies behind it — was torn. The great city of Aelindra unmade itself by dawn. The first Hollow walked at noon."
+      desc: "In a single night, the Veil — the membrane between Aethos and what lies behind it — was torn. The great city of Alindra unmade itself by dawn. The first Hollow walked at noon."
     },
     {
       year: "Year −28",
@@ -109,7 +109,7 @@ function World() {
     {
       year: "Year −12",
       title: "The Voidmaw stabilizes",
-      desc: "The wound where Aelindra fell stops widening — but begins, on quiet nights, to whisper. Some who listen come back changed. Most do not come back."
+      desc: "The wound where Alindra fell stops widening — but begins, on quiet nights, to whisper. Some who listen come back changed. Most do not come back."
     },
     {
       year: "Year −3",
@@ -135,7 +135,7 @@ function World() {
       name: "The Voidmaw",
       kind: "The wound",
       status: "Lost",
-      desc: "Where Aelindra was. A spiral of nothing, a mile across, that the maps refuse to settle on. The closer you stand, the older you feel."
+      desc: "Where Alindra was. A spiral of nothing, a mile across, that the maps refuse to settle on. The closer you stand, the older you feel."
     },
     {
       name: "The Greyvale",
@@ -177,7 +177,7 @@ function World() {
           Aethos, <em>and the wound at its center.</em>
         </h2>
         <p className="section-lede">
-          Ten gods tend a fantasy world that is running out of time. Thirty years ago the Veil shattered. The fallen city of Aelindra is now a wound in reality called the Voidmaw. Through it pours the Hollow — and the gods cannot agree on what the Hollow is.
+          Ten gods tend a fantasy world that is running out of time. Thirty years ago the Veil shattered. The fallen city of Alindra is now a wound in reality called the Voidmaw. Through it pours the Hollow — and the gods cannot agree on what the Hollow is.
         </p>
 
         <div className="hollow-alert">

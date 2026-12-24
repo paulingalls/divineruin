@@ -7,7 +7,7 @@ UNBOUND_ALONE_BONUS = 1
 NATURES_PULSE_SKILLS = frozenset({"perception", "survival"})
 KNOWLEDGE_SKILLS = frozenset({"arcana", "history", "investigation", "nature", "religion"})
 SYRATH_SHADOW_VEIL = "syrath_shadow_veil"
-VEYTHAR_INSIGHT = "veythar_lorekeepers_insight"
+VEYTHAR_INSIGHT = "veythar_sages_insight"
 
 
 def veythar_gift(player: dict) -> dict | None:

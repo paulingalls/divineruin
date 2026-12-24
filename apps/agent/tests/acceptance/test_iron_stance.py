@@ -177,11 +177,11 @@ async def test_stance_survives_until_own_packet(walk: GnasherHarness, next_actio
 
 
 @pytest.mark.parametrize(("stanced", "faces"), [(False, [1]), (True, [1, 20]), (True, [20, 1])])
-@pytest.mark.parametrize("walk", [("fragment_shadeling", WILDS_LOCATION)], indirect=True)
+@pytest.mark.parametrize("walk", [("fragment_shade", WILDS_LOCATION)], indirect=True)
 async def test_necrotic_hit_and_death_save(walk: GnasherHarness, stanced: bool, faces: list[int]) -> None:
     await enter(walk)
     actor = walk.players[0]
-    foe = await place_foe(walk, "hollow_shadeling")
+    foe = await place_foe(walk, "hollow_shade")
     state = await walk.reload()
     participant(state, actor).hp_current = 4
     await walk.persist()

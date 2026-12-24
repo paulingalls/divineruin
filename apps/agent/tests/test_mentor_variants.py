@@ -72,13 +72,13 @@ def test_get_variants_for_ability_groups_and_empties():
     set_ability_variants(
         {
             "warrior_cleaving_blow_dravik": _variant("warrior_cleaving_blow_dravik"),
-            "warrior_cleaving_blow_keldaran": _variant("warrior_cleaving_blow_keldaran"),
+            "warrior_cleaving_blow_brannock": _variant("warrior_cleaving_blow_brannock"),
             "guardian_taunt_thornwarden": _variant("guardian_taunt_thornwarden", "guardian_taunt"),
         }
     )
     cleaving = get_variants_for_ability("warrior_cleaving_blow")
     assert {v.id for v in cleaving} == {
         "warrior_cleaving_blow_dravik",
-        "warrior_cleaving_blow_keldaran",
+        "warrior_cleaving_blow_brannock",
     }
     assert get_variants_for_ability("unknown_ability") == ()

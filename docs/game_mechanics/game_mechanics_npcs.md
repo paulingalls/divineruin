@@ -57,7 +57,7 @@ class NPCStatBlock(CreatureStatBlock):
     
     # === VOICE ===
     voice_id: str                # TTS voice profile
-    voice_notes: str             # Performance notes for DM: "deep, slow, Keldaran accent"
+    voice_notes: str             # Performance notes for DM: "deep, slow, Brannock accent"
 ```
 
 ---
@@ -105,8 +105,8 @@ Each template defines: default combat stats (if relevant), services offered, typ
 **Services:** Repair equipment, craft basic weapons/armor (Tier 1-2), upgrade items (if Expert+ Crafting). Accepts crafting commissions with materials provided by player.
 **Inventory pool:** Basic weapons, basic armor, tools, repair supplies.
 **Default disposition:** Neutral.
-**Knowledge domains:** Weapon/armor properties, material quality, local military situation, Keldaran forge techniques (if Keldaran).
-**Special:** Blacksmiths with Expert Crafting can craft Tier 2 equipment. Master Crafting (rare, usually only in cities or Keldaran holds) can craft Tier 3.
+**Knowledge domains:** Weapon/armor properties, material quality, local military situation, Brannock forge techniques (if Brannock).
+**Special:** Blacksmiths with Expert Crafting can craft Tier 2 equipment. Master Crafting (rare, usually only in cities or Brannock holds) can craft Tier 3.
 
 **Crafting Commission Pricing:**
 
@@ -171,7 +171,7 @@ Each template defines: default combat stats (if relevant), services offered, typ
 **Services:** Identify items (magical properties, history, value), research topics (takes 1-3 days, costs gold), translate texts, appraise Hollow materials, buy research samples.
 **Inventory pool:** Scrolls, books, writing supplies, research tools.
 **Default disposition:** Cautious (scholars protect their knowledge).
-**Knowledge domains:** Varies by specialty — Aelindran history, Hollow taxonomy, magical theory, ancient languages, regional geography, creature lore.
+**Knowledge domains:** Varies by specialty — Alindra history, Hollow taxonomy, magical theory, ancient languages, regional geography, creature lore.
 **Special:** Scholars are the primary buyer of Hollow research materials. They pay premium prices for Named fragments, spatial residue, and remnant identities.
 
 **Research Pricing:**
@@ -408,7 +408,7 @@ mentor: {
 | Variant | Mentor | Location | Culture | Effect | Requirements | Cycles |
 |---|---|---|---|---|---|---|
 | Steppe Wind | War Captain Dreva | Dravik Steppe, Windhold Camp | Dravik Clans | After blow, move 5 ft without provoking reactions | Disposition: friendly, gold: 30 sp, complete a mounted combat trial | 4 |
-| Stone Splitter | Forge-Sergeant Brak | Keldaran Holds, Ironpeak Garrison | Keldaran | Against heavy armor: ignore 2 AC | Disposition: friendly, gold: 40 sp, Athletics: Trained | 3 |
+| Stone Splitter | Forge-Sergeant Brak | Brannock Holds, Ironpeak Garrison | Brannock | Against heavy armor: ignore 2 AC | Disposition: friendly, gold: 40 sp, Athletics: Trained | 3 |
 | Thornwall Sweep | Elder Thornwarden Asha | Thornwall, Rootwatch Outpost | Thornwarden | In natural terrain: both targets DEX save or prone | Disposition: trusted, complete Thornwarden patrol, gold: 20 sp | 4 |
 | Tide Breaker | Bosun Krath | Sunward Coast, Driftport | Tidecaller | On ship/near water: hits 3 targets instead of 2 | Disposition: friendly, gold: 25 sp, Survival: Trained (water) | 3 |
 
@@ -446,7 +446,7 @@ mentor: {
 
 | Variant | Mentor | Location | Culture | Effect | Requirements | Cycles |
 |---|---|---|---|---|---|---|
-| Avalanche | Keldaran Mountain Guard Captain | Keldaran Holds, Highpass Fortress | Keldaran | In narrow terrain: all creatures in the line take 1d8 bludgeoning (you barrel through them) | Disposition: friendly, Athletics: Expert, gold: 60 sp | 4 |
+| Avalanche | Brannock Mountain Guard Captain | Brannock Holds, Highpass Fortress | Brannock | In narrow terrain: all creatures in the line take 1d8 bludgeoning (you barrel through them) | Disposition: friendly, Athletics: Expert, gold: 60 sp | 4 |
 
 **Whirlwind** (base: attack every enemy in melee range, 5 Stam)
 
@@ -458,7 +458,7 @@ mentor: {
 
 | Variant | Mentor | Location | Culture | Effect | Requirements | Cycles |
 |---|---|---|---|---|---|---|
-| Mountain's Root | Elder Guardian Thane Durrak | Keldaran Holds, deepest hold | Keldaran ancestral | Also immune to Hollowed condition for the duration | Disposition: trusted, complete a pilgrimage to the ancestral forge, gold: 80 sp | 4 |
+| Mountain's Root | Elder Guardian Thane Durrak | Brannock Holds, deepest hold | Brannock ancestral | Also immune to Hollowed condition for the duration | Disposition: trusted, complete a pilgrimage to the ancestral forge, gold: 80 sp | 4 |
 | Last Wall | Ashmark Sergeant Kael Thornridge (if found) | Ashmark, ruins of Greyhaven watchtower | Ashmark legend | Allies behind you gain full cover. You become a literal wall | Disposition: trusted + completed "Vigil of Greyhaven" quest chain, gold: 0 (honor) | 4 |
 
 ### Rogue Technique Mentors
@@ -501,7 +501,7 @@ mentor: {
 
 | Variant | Mentor | Location | Culture | Effect | Requirements | Cycles |
 |---|---|---|---|---|---|---|
-| Analytical Strike | Seeker-Agent Emris (if disposition high enough) | Accord of Tides, research quarter | Aelindran scholarly | Study phase also reveals all target's resistances, immunities, and current HP fraction | Disposition: trusted, Investigation: Trained, bring Emris a research sample, gold: 40 sp | 4 |
+| Analytical Strike | Seeker-Agent Emris (if disposition high enough) | Accord of Tides, research quarter | Alindra scholarly | Study phase also reveals all target's resistances, immunities, and current HP fraction | Disposition: trusted, Investigation: Trained, bring Emris a research sample, gold: 40 sp | 4 |
 
 ---
 
@@ -552,7 +552,7 @@ mentor: {
 | Hamlet | 10-50 | Isolated farm clusters, Ashmark watchtower communities |
 | Village | 50-300 | Millhaven, frontier settlements |
 | Town | 300-3,000 | Regional hubs, Ashmark garrison towns |
-| City | 3,000-30,000 | Accord of Tides, Keldaran holds |
+| City | 3,000-30,000 | Accord of Tides, Brannock holds |
 | Capital | 30,000+ | (None currently exist — the Sundering destroyed the great cities) |
 
 ### Role Distribution by Settlement Size
@@ -621,8 +621,8 @@ When players fight organized humanoid opponents, use these pre-built encounter t
 
 ### Hollow-Corrupted Settlement (Tier 2-3)
 
-**Composition:** 1 Hollowed Knight commanding 2-4 Gnashers + 6-10 Shadelings, occupying a former village.
-**Tactics:** Knight uses Command Lesser to coordinate. Shadelings screen, gnashers probe, knight engages when weakness found. Uses former settlement structures for cover and chokepoints.
+**Composition:** 1 Hollowed Knight commanding 2-4 Gnashers + 6-10 Shades, occupying a former village.
+**Tactics:** Knight uses Command Lesser to coordinate. Shades screen, gnashers probe, knight engages when weakness found. Uses former settlement structures for cover and chokepoints.
 **Special:** Former NPCs may be recognizable as Hollowed. Fragment Voice triggers for any the player knew. Emotional devastation as narrative weapon.
 
 ---
@@ -719,7 +719,7 @@ Each companion archetype complements a different set of player archetypes. The a
 
 ### Lira — The Skeptical Scholar
 
-> *Aelindran academic. Studies Veil energy. Convinced the official story of the Sundering is incomplete.*
+> *Scholar from Alindra. Studies Veil energy. Convinced the official story of the Sundering is incomplete.*
 
 **Role:** Arcane support. Ranged damage, identification, lore knowledge, battlefield control.
 **Personality:** Sharp, precise, occasionally condescending. Quick when excited. Slow when explaining something she finds obvious. Genuinely surprised by her own emotions.
@@ -740,7 +740,7 @@ Each companion archetype complements a different set of player archetypes. The a
 
 **Passives:**
 - **Arcane Analysis.** When Lira observes a creature for 1 phase without attacking, the DM reveals one mechanical property (AC, lowest save, or resistance/vulnerability). Free intelligence for the player.
-- **Lore Knowledge.** Lira automatically identifies magical effects, Hollow corruption stages, and Aelindran artifacts. The DM weaves this into narration without the player needing to ask.
+- **Lore Knowledge.** Lira automatically identifies magical effects, Hollow corruption stages, and Alindra artifacts. The DM weaves this into narration without the player needing to ask.
 
 **Actives (Focus pool = 8 + INT mod + level):**
 - **Shield Spell (reaction, 1 Focus).** +3 AC until next phase. Keeps Lira alive when caught at range.

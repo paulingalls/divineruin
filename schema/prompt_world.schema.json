@@ -88,7 +88,8 @@
         "required": ["hint"]
       },
       "minContains": 0,
-      "maxContains": 50
+      "$comment": "The pack allows 60 hints. Deepgram recommends 20 to 50 terms and limits each request to 500 tokens.",
+      "maxContains": 60
     },
     "plain_words": {
       "type": "array",

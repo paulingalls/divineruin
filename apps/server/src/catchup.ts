@@ -23,6 +23,12 @@ interface TrainingRow {
   updated_at: string;
 }
 
+interface WhisperRow {
+  id: string;
+  data: unknown;
+  god_name: string | null;
+}
+
 function trainingToFeedItem(row: TrainingRow): FeedItem {
   const { data } = row;
   const programName = str(data.program_name, "Training");
@@ -69,19 +75,6 @@ function trainingToFeedItem(row: TrainingRow): FeedItem {
   };
 }
 
-const DEITY_DISPLAY_NAMES: Record<string, string> = {
-  kaelen: "Kaelen, the Ironhand",
-  syrath: "Syrath, the Veiled",
-  veythar: "Veythar, the Unbound",
-  mortaen: "Mortaen, the Still",
-  thyra: "Thyra, the Thornmother",
-  kindra: "Kindra, the Hearthkeeper",
-  valdris: "Valdris, the Unyielding",
-  nythera: "Nythera, the Drifting Star",
-  orenthel: "Orenthel, the Dawnbearer",
-  kismet: "Kismet, the Weaver",
-};
-
 // Sort priority: god_whisper/pending_decision (0), resolved (1), in_progress (2), world_news (3), companion_idle (4)
 const TYPE_SORT_ORDER: Record<FeedItem["type"], number> = {
   god_whisper: 0,
@@ -115,14 +108,15 @@ export async function handleGetCatchUpFeed(_req: Request, playerId: string): Pro
     }) as Promise<{ id: string; data: unknown }[]>;
 
     const whispersPromise = sql`
-      SELECT id, data FROM god_whispers
-      WHERE player_id = ${playerId}
-        AND data->>'status' = 'pending'
-      ORDER BY created_at DESC
+      SELECT god_whispers.id, god_whispers.data, gods.data->>'name' AS god_name
+      FROM god_whispers LEFT JOIN gods ON gods.god_id = god_whispers.data->>'deity_id'
+      WHERE god_whispers.player_id = ${playerId}
+        AND god_whispers.data->>'status' = 'pending'
+      ORDER BY god_whispers.created_at DESC
     `.catch((err) => {
       logError("[catchup] god_whispers query failed:", err);
-      return [] as { id: string; data: unknown }[];
-    }) as Promise<{ id: string; data: unknown }[]>;
+      return [] as WhisperRow[];
+    }) as Promise<WhisperRow[]>;
 
     const trainingPromise = sql`
       SELECT id, activity_type, state, data, transition_at, created_at, updated_at
@@ -181,14 +175,12 @@ export async function handleGetCatchUpFeed(_req: Request, playerId: string): Pro
 
     for (const row of whisperRows) {
       const data = parseJsonb(row.data);
-      const deityId = str(data.deity_id, "unknown");
-      const displayName = DEITY_DISPLAY_NAMES[deityId] ?? deityId;
       const narration = str(data.narration_text, "");
       const audioUrl = typeof data.audio_url === "string" ? data.audio_url : null;
       items.push({
         id: row.id,
         type: "god_whisper",
-        title: displayName,
+        title: str(row.god_name, str(data.deity_id, "unknown")),
         summary: narration.slice(0, 200),
         timestamp: new Date().toISOString(),
         relativeTime: "now",

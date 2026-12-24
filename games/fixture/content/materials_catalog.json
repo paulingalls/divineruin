@@ -83,12 +83,12 @@
     "crafting_use": "trade"
   },
   {
-    "id": "keldaran_steel",
-    "name": "Keldaran Steel",
+    "id": "brannock_steel",
+    "name": "Brannock Steel",
     "category": "metal",
     "tier": 2,
     "rarity": "uncommon",
-    "source": "Folded by the smiths of Keldaran hold; traded in city markets.",
+    "source": "Folded by the smiths of Brannock hold; traded in city markets.",
     "weight": 1.0,
     "description": "Dense blue-grey steel that rings true when struck."
   },
@@ -633,7 +633,7 @@
   },
   {
     "id": "forged_steel",
-    "name": "Keldaran Forged Steel",
+    "name": "Brannock Forged Steel",
     "category": "metal",
     "tier": 3,
     "rarity": "rare",

@@ -11,7 +11,7 @@ from acceptance.test_self_buff_electives import discovered, receipt, stamina
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_strike_riders import CRIPPLING, STUDY, enter_ambush, marker, restart, rolls, study
 from acceptance.test_strike_riders import rogue as rogue
-from acceptance.test_strike_riders_guards import DRAVIK, KELDARAN, activate_variant
+from acceptance.test_strike_riders_guards import BRANNOCK, DRAVIK, activate_variant
 from weapon_fixtures import DAGGER
 
 import db_queries
@@ -24,7 +24,7 @@ pytestmark = pytest.mark.pack_acceptance
 async def test_fate_pause_and_reload_finishes_once(rogue: GnasherHarness, ability: str) -> None:
     actor = rogue.players[0]
     await favor(rogue)
-    variant = KELDARAN if ability == CRIPPLING else DRAVIK
+    variant = BRANNOCK if ability == CRIPPLING else DRAVIK
     await activate_variant(rogue, ability, variant)
     foe, _ = await enter_ambush(rogue)
     stamina_before = await stamina(actor)

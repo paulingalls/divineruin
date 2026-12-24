@@ -1,4 +1,4 @@
-"""Spec pins for the seven Steppe, Keldaran, and Sunward creatures.
+"""Spec pins for the seven Steppe, Brannock, and Sunward creatures.
 
 Source: docs/game_mechanics/game_mechanics_bestiary.md:781-966.
 """
@@ -19,7 +19,7 @@ SPEC = {
             ("Wing Slash", "melee", 5, 5, "1d4+3", "slashing", "Can target two adjacent creatures"),
         ),
         "dravik_steppe",
-        ("dravik_steppe", "keldaran_mountains"),
+        ("dravik_steppe", "brannock_mountains"),
     ),
     "steppe_bison": (
         "beast",
@@ -66,8 +66,8 @@ SPEC = {
                 "On hit: +1d6 poison damage. DC 11 CON save or Poisoned 1 hour. Failed by 5+: Paralyzed 10 min",
             ),
         ),
-        "keldaran_mountains",
-        ("keldaran_mountains",),
+        "brannock_mountains",
+        ("brannock_mountains",),
     ),
     "cave_drake": (
         "beast",
@@ -92,8 +92,8 @@ SPEC = {
                 "Recharge 5-6. DEX save DC 13 for half. Corrodes metal armor (-1 AC until repaired)",
             ),
         ),
-        "keldaran_mountains",
-        ("keldaran_mountains", "underground"),
+        "brannock_mountains",
+        ("brannock_mountains", "underground"),
     ),
     "war_golem": (
         "construct",
@@ -117,8 +117,8 @@ SPEC = {
                 "Throws chunks of itself. Each throw reduces max HP by 5 until repaired",
             ),
         ),
-        "keldaran_mountains",
-        ("keldaran_mountains", "underground"),
+        "brannock_mountains",
+        ("brannock_mountains", "underground"),
     ),
     "saltmarsh_lurker": (
         "beast",
@@ -227,7 +227,7 @@ BEHAVIOR = {
         "Ambush. Hides in rocks, strikes exposed ankles or hands. Does not pursue.",
         "Flees immediately after striking.",
         "Solitary or nest of 2-3",
-        ("Keldaran Mountains", "mountain passes", "cave entrances"),
+        ("Brannock Mountains", "mountain passes", "cave entrances"),
         ("Camouflage", "Tiny"),
         (),
     ),
@@ -235,15 +235,15 @@ BEHAVIOR = {
         "Ambush from tunnel walls or ceiling. Uses tremorsense to detect approaching prey. Fights aggressively — cave drakes are always hungry.",
         "Fights to 25% HP, then attempts to burrow and escape.",
         "Solitary or mated pair",
-        ("Keldaran mines", "mountain caves", "underground passages"),
+        ("Brannock mines", "mountain caves", "underground passages"),
         ("Tremorsense", "Darkvision", "Scales"),
         (),
     ),
     "war_golem": (
-        "Follows last instructions given by its creator. Most Keldaran war golems guard ancient holds or mines. They do not communicate and cannot be reasoned with. They perform their duty until destroyed.",
+        "Follows last instructions given by its creator. Most Brannock war golems guard ancient holds or mines. They do not communicate and cannot be reasoned with. They perform their duty until destroyed.",
         "Fights to destruction. Cannot flee, surrender, or negotiate.",
         "Solitary (guarding a specific location)",
-        ("Keldaran ancient holds", "deep mines", "ruins from the pre-Sundering era"),
+        ("Brannock ancient holds", "deep mines", "ruins from the pre-Sundering era"),
         ("Damage Immunity", "Resistance", "Magic Resistance", "Immutable Form"),
         (),
     ),

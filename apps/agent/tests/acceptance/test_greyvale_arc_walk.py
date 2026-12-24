@@ -250,7 +250,7 @@ def first_blood_exclusion(harness, case):
     from acceptance.first_blood_walk import FirstBloodWalk
 
     options = {
-        "wrong": {"encounter": "shadeling_cluster"},
+        "wrong": {"encounter": "shade_cluster"},
         "defeat": {"outcome": "defeat"},
         "fled": {"outcome": "fled"},
         "deescalated": {"outcome": "deescalated"},

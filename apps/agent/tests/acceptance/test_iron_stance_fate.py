@@ -17,7 +17,7 @@ from kismet_fate_core import LUCKY
 pytestmark = pytest.mark.pack_acceptance
 
 
-@pytest.mark.parametrize("walk", [("fragment_shadeling", "greyvale_wilderness_north")], indirect=True)
+@pytest.mark.parametrize("walk", [("fragment_shade", "greyvale_wilderness_north")], indirect=True)
 async def test_lucky_flip_keeps_flipped_death_save(walk: GnasherHarness, rolls) -> None:
     actor, ally = walk.players
     favor = {"patron": "kismet", "level": 40, "max": 100}
@@ -27,7 +27,7 @@ async def test_lucky_flip_keeps_flipped_death_save(walk: GnasherHarness, rolls) 
         json.dumps({"divine_favor": favor, "patron_gifts": {FATE: {"spent": True}}}),
     )
     await enter(walk)
-    foe = await place_foe(walk, "hollow_shadeling")
+    foe = await place_foe(walk, "hollow_shade")
     state = await walk.reload()
     participant(state, actor).hp_current = 2
     await walk.persist()

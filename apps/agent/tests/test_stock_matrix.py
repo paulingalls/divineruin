@@ -56,12 +56,12 @@ def test_other_m62_traits(trait, economy):
 def test_authored_range_and_rounding(pools, economy):
     pool = pools["weapons_armor_basic"]
     spear = next(entry for entry in pool["tier_2_items"] if entry["item_id"] == "spear_common")
-    for size, expected in [("village", [1, 3]), ("city", [3, 8]), ("keldaran_hold", [3, 8]), ("capital", [3, 8])]:
+    for size, expected in [("village", [1, 3]), ("city", [3, 8]), ("brannock_hold", [3, 8]), ("capital", [3, 8])]:
         assert stock_range(spear, size) == expected
     for size, traits, rolled, expected in [
         ("village", ["scholarly"], 3, 3),
         ("city", ["scholarly"], 8, 8),
-        ("keldaran_hold", ["scholarly"], 8, 8),
+        ("brannock_hold", ["scholarly"], 8, 8),
         ("capital", ["scholarly"], 3, 4),
         ("capital", ["scholarly"], 8, 11),
         ("capital", ["prosperous"], 8, 13),
@@ -105,7 +105,7 @@ def test_military_stock_for_other_pools(pool_id, expected, pools, economy):
         ("town", ["scholarly"], ["city"], 0.25, 0),
         ("capital", ["scholarly"], ["city"], 0.25, 0),
         ("capital", ["devout"], ["capital"], 0.25, 0.25),
-        ("keldaran_hold", ["refuge"], ["city"], 0.25, 0.25),
+        ("brannock_hold", ["refuge"], ["city"], 0.25, 0.25),
     ],
 )
 def test_tier_3_chance(size, traits, eligible, base, expected, economy):
@@ -124,7 +124,7 @@ def test_tier_3_chance(size, traits, eligible, base, expected, economy):
         ("town", ["scholarly"], 1, 1),
         ("city", ["scholarly"], 4, 4),
         ("capital", ["scholarly"], 4, 4),
-        ("keldaran_hold", ["scholarly"], 4, 4),
+        ("brannock_hold", ["scholarly"], 4, 4),
         ("city", ["struggling"], 4, 0),
         ("city", ["prosperous", "frontier"], 4, 0),
     ],

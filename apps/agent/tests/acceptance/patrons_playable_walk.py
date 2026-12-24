@@ -65,7 +65,7 @@ async def travel_south_road(run: Episode) -> None:
 
 
 async def enter_combat(run: Episode) -> CombatState:
-    await run.command("enter_mode", {"mode": "combat", "encounter_id": "fragment_shadeling"})
+    await run.command("enter_mode", {"mode": "combat", "encounter_id": "fragment_shade"})
     await until(lambda: run.session.current_agent.__class__.__name__ == "CombatAgent")
     state = run.session.userdata.combat_state
     assert state is not None
@@ -210,7 +210,7 @@ async def nythera(run: Episode, patron: dict) -> None:
     assert sensed["hours_traveled_since_long_rest"] == (await player(run))["travel_hours_since_rest"] == 2
     progress = await db_activity_queries.get_player_map_progress(run.player_id)
     assert {"accord_market_square", SOUTH_ROAD} <= {entry["location_id"] for entry in progress}
-    assert sensed["nearest_unexplored"] == {"name": "Keldaran Southern Pass", "legs": 1}
+    assert sensed["nearest_unexplored"] == {"name": "Brannock Southern Pass", "legs": 1}
 
 
 async def orenthel(run: Episode, gift: dict) -> None:

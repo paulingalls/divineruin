@@ -71,7 +71,7 @@ Not the full city — a single district with enough locations to feel real and t
 
 **Dockside Quarter**
 - Residential area (NPC homes, personal story threads)
-- Refugee quarter (Aelindran diaspora NPCs, lore and emotional grounding)
+- Refugee quarter (Alindra diaspora NPCs, lore and emotional grounding)
 - Audio identity: quieter, waves against docks, domestic sounds, the melancholy undertone of displaced people
 
 ### The Greyvale — Wilderness Zone
@@ -85,7 +85,7 @@ Rolling countryside north of the Accord of Tides, transitioning into something d
 - Audio identity: pastoral turning anxious — birdsong, wind, distant worry
 
 **The Greyvale Ruins**
-- An ancient site predating the Sundering, possibly connected to Aelindra
+- An ancient site predating the Sundering, possibly connected to Alindra
 - Dungeon exploration content (3–5 rooms/areas)
 - Puzzle and skill challenge content
 - The key discovery: an artifact bearing Veythar's seal or a journal fragment referencing "thinning the barrier"
@@ -126,8 +126,8 @@ A self-contained story in 3–5 sessions that tests all core systems while plant
 **The rider and the bundle**
 - Hooves stumble over cobbles. A wounded rider arrives clutching something wrapped in oilcloth.
 - The player and companion help carry him through the guild hall to its infirmary.
-- Sound thins around the bundle. One shadeling condenses beside the cot.
-- The DM starts `fragment_shadeling` at `accord_guild_infirmary`: one standard shadeling, an easy level-1 encounter with the assigned companion.
+- Sound thins around the bundle. One shade condenses beside the cot.
+- The DM starts `fragment_shade` at `accord_guild_infirmary`: one standard shade, an easy level-1 encounter with the assigned companion.
 
 **The fragment and the call north**
 - On victory, defeat, flight or an offered de-escalation, the engine grants `greyvale_veil_fragment`, starts `greyvale_anomaly` at its first stage and completes the saved episode receipt.
@@ -187,7 +187,7 @@ A self-contained story in 3–5 sessions that tests all core systems while plant
 - Environmental elements in combat: unstable structures, arcane energy surges
 
 **The Discovery**
-- At the deepest point: an artifact bearing Veythar's personal seal, or a journal fragment in the Lorekeeper's own notation, referencing "resonance thinning" and "the barrier's permeability"
+- At the deepest point: an artifact bearing Veythar's personal seal, or a journal fragment in the Sage's own notation, referencing "resonance thinning" and "the barrier's permeability"
 - The player can't fully understand it, but the DM's narration makes it clear this is significant
 - The companion reacts: "This... this is old. And it shouldn't be here. We need to show someone who understands."
 
@@ -201,7 +201,7 @@ A self-contained story in 3–5 sessions that tests all core systems while plant
 
 **The Reaction**
 - Return to the Accord of Tides with the artifact/journal
-- Present it to a knowledgeable NPC (an Aelindran scholar, a temple representative, a guild expert)
+- Present it to a knowledgeable NPC (an Alindra scholar, a temple representative, a guild expert)
 - The NPC's reaction raises more questions than it answers. Recognition, alarm, and then careful words: "Where exactly did you find this?"
 - The NPC tries to take the artifact for "safekeeping" — the player can comply or resist
 
@@ -280,9 +280,9 @@ A self-contained story in 3–5 sessions that tests all core systems while plant
 
 | God | Why Included |
 |---|---|
-| **Veythar, the Lorekeeper** | Essential — the mystery revolves around them. Their followers' quests contain the breadcrumbs. |
+| **Veythar, the Sage** | Essential — the mystery revolves around them. Their followers' quests contain the breadcrumbs. |
 | **Kaelen, the Ironhand** | The martial god. Provides clear, action-oriented quest framing. Tests the "fight" path. |
-| **Kindra, the Hearthkeeper** | The civilization god. Governs the Accord of Tides, the crafting system, the async economy. The "build" path. |
+| **Kindra, the Builder** | The civilization god. Governs the Accord of Tides, the crafting system, the async economy. The "build" path. |
 | **Syrath, the Veilwatcher** | The secrets god. Provides the investigation angle, tests the intrigue/information path. Essential for the faction tension in Session 4. |
 
 *Remaining 6 gods deferred. These four create the essential tension: knowledge vs. secrets (Veythar/Syrath), action vs. building (Kaelen/Kindra), and the mystery triangle.*
@@ -538,11 +538,11 @@ The following JSON entities implement the MVP story arc using the schemas define
   "tier": 1,
   "district": "greyvale_ruins",
   "region": "greyvale",
-  "tags": ["dungeon", "ancient", "aelindran", "mystery"],
+  "tags": ["dungeon", "ancient", "alindra", "mystery"],
   "description": "The stairs descend into stone that predates everything above it. The air changes — cool, still, tasting of dust and something faintly metallic. Your footsteps echo in a way that suggests a large space ahead. Light from above fades quickly. Then you hear it — a low, almost subliminal hum, as if the stone itself is vibrating at a frequency just below hearing.",
   "atmosphere": "ancient, hushed, subtly wrong",
   "key_features": [
-    "Aelindran script carved into the archway — partially defaced but legible to a scholar",
+    "Alindra script carved into the archway — partially defaced but legible to a scholar",
     "old sconces that once held arcane lights, now dark",
     "a research station with scattered papers and broken glass, more recent than the ruins themselves"
   ],
@@ -551,7 +551,7 @@ The following JSON entities implement the MVP story arc using the schemas define
       "id": "ruins_journal_fragment",
       "discover_skill": "investigation",
       "dc": 15,
-      "description": "a journal page wedged beneath a fallen shelf — handwriting in academic Aelindran, referencing 'resonance thinning' and a 'controlled aperture'"
+      "description": "a journal page wedged beneath a fallen shelf — handwriting in Alindra Formal, referencing 'resonance thinning' and a 'controlled aperture'"
     },
     {
       "id": "veythar_seal_mark",
@@ -710,27 +710,27 @@ The following JSON entities implement the MVP story arc using the schemas define
   "id": "scholar_emris",
   "name": "Emris of the Diaspora",
   "tier": 1,
-  "role": "Aelindran scholar, artifact expert",
+  "role": "Alindra scholar, artifact expert",
   "species": "elari",
   "gender": "non-binary",
   "age": "appears mid 30s (Elari — actually much older)",
   "appearance": "thin, precise movements, eyes that focus too intensely, ink-stained fingers, always carrying a satchel of notes",
-  "personality": ["brilliant", "socially awkward", "haunted by Aelindra's fall", "desperately hopeful that the old knowledge can be recovered"],
-  "speech_style": "rapid and precise when discussing scholarship, halting and uncertain in casual conversation, occasionally slips into Aelindran academic terminology without realizing",
-  "mannerisms": ["adjusts spectacles that aren't there (lost in the fall of Aelindra, still reaches for them)", "speaks to artifacts as if they can hear"],
-  "backstory_summary": "Survived the fall of Aelindra as a junior archivist. Has spent thirty years cataloging recovered artifacts in the Accord of Tides, searching for any clue about why the city fell. When the player brings the Greyvale artifact, Emris recognizes the notation style immediately — and it terrifies them.",
+  "personality": ["brilliant", "socially awkward", "haunted by Alindra's fall", "desperately hopeful that the old knowledge can be recovered"],
+  "speech_style": "rapid and precise when discussing scholarship, halting and uncertain in casual conversation, occasionally slips into the speech of Alindra without realizing",
+  "mannerisms": ["adjusts spectacles that aren't there (lost in the fall of Alindra, still reaches for them)", "speaks to artifacts as if they can hear"],
+  "backstory_summary": "Survived the fall of Alindra as a junior archivist. Has spent thirty years cataloging recovered artifacts in the Accord of Tides, searching for any clue about why the city fell. When the player brings the Greyvale artifact, Emris recognizes the notation style immediately — and it terrifies them.",
   "knowledge": {
     "free": [
-      "general Aelindran history and the Voidfall narrative",
-      "identification of common Aelindran artifacts"
+      "general Alindra history and the Voidfall narrative",
+      "identification of common Alindra artifacts"
     ],
     "disposition >= friendly": [
-      "the Greyvale ruins were an Aelindran research outpost — one that was officially shut down before the fall",
+      "the Greyvale ruins were an Alindra research outpost — one that was officially shut down before the fall",
       "the artifacts the player found use a notation system only a handful of scholars ever used"
     ],
     "disposition >= trusted": [
       "the notation is Veythar's personal system — not temple standard, private",
-      "Emris recognizes it because their mentor used the same system — and their mentor disappeared before the fall of Aelindra"
+      "Emris recognizes it because their mentor used the same system — and their mentor disappeared before the fall of Alindra"
     ],
     "quest_triggered": {
       "quest": "greyvale_anomaly",
@@ -744,9 +744,9 @@ The following JSON entities implement the MVP story arc using the schemas define
   },
   "default_disposition": "cautious",
   "disposition_modifiers": {
-    "brought_aelindran_artifact": 4,
+    "brought_alindra_artifact": 4,
     "showed_interest_in_scholarship": 2,
-    "dismissed_aelindran_history": -3,
+    "dismissed_alindra_history": -3,
     "mentioned_veythar_connection": 3
   },
   "inventory_pool": null,
@@ -754,7 +754,7 @@ The following JSON entities implement the MVP story arc using the schemas define
     "Emris suspects their missing mentor was working on the same project documented in the Greyvale ruins",
     "they have a letter from their mentor — the last one — that mentions 'a discovery that changes everything' but gives no details"
   ],
-  "faction": "aelindran_diaspora",
+  "faction": "alindra_diaspora",
   "voice_id": "emris_v1",
   "voice_notes": "soft, quick, slightly breathless when excited, Elari accent — elongated vowels, precise consonants"
 }
@@ -909,14 +909,14 @@ The following JSON entities implement the MVP story arc using the schemas define
   "type": "quest_item",
   "rarity": "rare",
   "description": "A smooth stone tablet the size of your palm. It's warm to the touch and covered in precise, tiny notation that shifts when you're not looking directly at it. A seal mark on the reverse — not a temple seal. Something personal.",
-  "tags": ["aelindran", "veythar", "mystery", "quest"],
+  "tags": ["alindra", "veythar", "mystery", "quest"],
   "weight": 0.5,
   "effects": [
     {"type": "passive_detect", "trigger": "near_veil_weakness", "description": "the tablet grows warmer and the notation glows faintly"}
   ],
   "value_base": 0,
   "value_modifiers": {},
-  "lore": "Research notes from an Aelindran outpost that was sealed long before the Sundering. The notation system is non-standard — personal, not academic. Whoever wrote this didn't want it found in the official archives.",
+  "lore": "Research notes from an Alindra outpost that was sealed long before the Sundering. The notation system is non-standard — personal, not academic. Whoever wrote this didn't want it found in the official archives.",
   "found_in": ["greyvale_ruins_entrance"]
 }
 ```
@@ -936,7 +936,7 @@ The following JSON entities implement the MVP story arc using the schemas define
   ],
   "value_base": 50,
   "value_modifiers": {
-    "faction:aelindran_diaspora": 2.0,
+    "faction:alindra_diaspora": 2.0,
     "npc:scholar_emris": 3.0
   },
   "lore": "Salvaged from a Hollow creature after combat. Scholars in the Accord would pay well for a sample — intact Hollow material is rare this far south.",

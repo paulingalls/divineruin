@@ -13,7 +13,7 @@
   },
   {
     "id": "loot_hollow_drift",
-    "description": "Shared drift-Hollow residue table. Shadelings, drifts, wisps — fragile things that leave only a smear of residue behind.",
+    "description": "Shared drift-Hollow residue table. Shades, drifts, wisps — fragile things that leave only a smear of residue behind.",
     "hollow_residue": true,
     "drops": [
       {
@@ -459,7 +459,7 @@
   },
   {
     "id": "loot_hollow_warden",
-    "description": "Bespoke Warden table. A boss is a headline drop — dense residue, the experimental Hollow-edge blade, and an Aelindran focus the Warden was guarding.",
+    "description": "Bespoke Warden table. A boss is a headline drop — dense residue, the experimental Hollow-edge blade, and an Alindra focus the Warden was guarding.",
     "hollow_residue": true,
     "drops": [
       {
@@ -479,7 +479,7 @@
         "quantity": 1
       },
       {
-        "item_id": "aelindran_focus_crystal",
+        "item_id": "alindra_focus_crystal",
         "chance": 0.25,
         "quantity": 1
       }

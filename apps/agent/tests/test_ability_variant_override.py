@@ -35,15 +35,15 @@ def _dravik_variant(ability_id: str = "warrior_cleaving_blow") -> AbilityVariant
     )
 
 
-def _keldaran_variant() -> AbilityVariant:
+def _brannock_variant() -> AbilityVariant:
     return AbilityVariant(
-        id="warrior_cleaving_blow_keldaran",
+        id="warrior_cleaving_blow_brannock",
         ability_id="warrior_cleaving_blow",
-        mentor_id="mentor_keldaran_shieldthane",
+        mentor_id="mentor_brannock_shieldthane",
         cost=Cost(stamina=3, focus=1, scaling=None),
-        effect="A measured cleave backed by Keldaran formation craft.",
-        narration_cue="The blade moves with disciplined Keldaran precision.",
-        cultural_attribution="Keldaran Holds technique",
+        effect="A measured cleave backed by Brannock formation craft.",
+        narration_cue="The blade moves with disciplined Brannock precision.",
+        cultural_attribution="Brannock Holds technique",
     )
 
 
@@ -134,7 +134,7 @@ class TestExplicitVariantActivation:
             await _call(
                 "warrior_cleaving_blow",
                 variant_id=variant.id,
-                active_variant_id="warrior_cleaving_blow_keldaran",
+                active_variant_id="warrior_cleaving_blow_brannock",
                 variant=variant,
             )
         message = str(refused.value)
@@ -147,10 +147,10 @@ class TestExplicitVariantActivation:
         ctx = make_context()
         ctx.userdata.combat_state = MagicMock()
 
-        with pytest.raises(ToolError, match="warrior_unstoppable_charge_keldaran"):
+        with pytest.raises(ToolError, match="warrior_unstoppable_charge_brannock"):
             await _call(
                 "warrior_unstoppable_charge",
-                variant_id="warrior_unstoppable_charge_keldaran",
+                variant_id="warrior_unstoppable_charge_brannock",
                 context=ctx,
             )
 
@@ -167,7 +167,7 @@ class TestBaseActivation:
         assert kwargs["stamina"] == 6
 
     async def test_base_succeeds_without_focus_despite_active_focus_costing_variant(self):
-        variant = _keldaran_variant()
+        variant = _brannock_variant()
         result, persistence, variants = await _call(
             "warrior_cleaving_blow",
             active_variant_id=variant.id,

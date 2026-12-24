@@ -82,7 +82,7 @@
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "COMPANION_LIRA",
-    "notes": "Warms when a theory excites her. Goes flat and careful when frightened. Aelindran cadence."
+    "notes": "Warms when a theory excites her. Goes flat and careful when frightened. Her cadence carries the speech of Alindra."
   },
   {
     "character_id": "COMPANION_TAM",
@@ -217,14 +217,14 @@
     "notes": "Steppe roll on the r's. Never hesitates on tactics; softens and slows only when the dead come up."
   },
   {
-    "character_id": "KELDARAN_DORAN",
+    "character_id": "BRANNOCK_DORAN",
     "inworld_voice": "Dennis",
     "rate_offset": 0.0,
     "prompt_order": 19,
     "name": "Forge-Master Doran Ironvein",
     "voice_provider": "inworld",
     "voice_tier": "max",
-    "voice_id": "KELDARAN_DORAN",
+    "voice_id": "BRANNOCK_DORAN",
     "notes": "Faint metallic undertone. Warms only when the subject is good craft."
   },
   {
@@ -243,7 +243,7 @@
     "inworld_voice": "Alex",
     "rate_offset": 0.0,
     "prompt_order": 21,
-    "name": "Bosun Marek Tideborn",
+    "name": "Bosun Marek Saltborn",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "TIDECALLER_MAREK",
@@ -254,7 +254,7 @@
     "inworld_voice": "Graham",
     "rate_offset": -0.1,
     "prompt_order": 24,
-    "name": "Veythar, the Lorekeeper",
+    "name": "Veythar, the Sage",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "GOD_VEYTHAR",
@@ -276,7 +276,7 @@
     "inworld_voice": "Loretta",
     "rate_offset": -0.05,
     "prompt_order": 27,
-    "name": "Kindra, the Hearthkeeper",
+    "name": "Kindra, the Builder",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "GOD_KINDRA",

@@ -38,7 +38,7 @@ BURST = "arcane_elemental_burst"
 HASTE = "arcane_haste"
 ARMED = {"spent": False, "armed": True}
 SPENT = {"spent": True}
-OTHER_GIFT = {"veythar_lorekeepers_insight": {"spent": False, "pending": None}}
+OTHER_GIFT = {"veythar_sages_insight": {"spent": False, "pending": None}}
 
 
 async def caster(world, *spells, total=0, patron="veythar", favor=75, gifts=OTHER_GIFT, focus=2):

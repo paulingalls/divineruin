@@ -172,7 +172,7 @@ def test_combat_prompt_explains_slippery_still_held_packet():
 def test_a_bystanders_malformed_spend_does_not_block_the_targets_grapple():
     state = _state()
     state.participants.append(
-        CombatParticipant(id="player_2", name="Bram", type="player", initiative=10, hp_current=20, hp_max=20, ac=14)
+        CombatParticipant(id="player_2", name="Hugo", type="player", initiative=10, hp_current=20, hp_max=20, ac=14)
     )
     place_actors(state)
     head = {

@@ -73,9 +73,9 @@ def test_creature_references_admit_an_alternate_pack():
 
 
 def test_hollow_exemplar_fixtures_match_catalog() -> None:
-    exemplar_ids = {"hollow_shadeling", "hollow_dustwing"}
+    exemplar_ids = {"hollow_shade", "hollow_dustwing"}
     corpus = json.loads(CORPUS.read_text())
-    exemplar_names = {"spec_shadeling", "spec_dustwing"}
+    exemplar_names = {"spec_shade", "spec_dustwing"}
     exemplars = [case for case in corpus["valid"] if case["name"] in exemplar_names]
     assert {case["block"]["id"] for case in exemplars} == exemplar_ids
     catalog = {row["id"]: row for row in json.loads((pack_file("creatures.json")).read_text())}
@@ -224,7 +224,7 @@ CATALOG_TRAITS = {
     "deepstone_guardian": ("", "poison psychic", ""),
     "tidecaller_eel": ("", "lightning", ""),
     "thunderbird": ("", "lightning", ""),
-    "hollow_shadeling": ("", "poison", "radiant fire"),
+    "hollow_shade": ("", "poison", "radiant fire"),
     "hollow_dustwing": ("", "poison", "fire radiant"),
     "hollow_gnasher": ("", "poison", "radiant"),
     "hollow_weaver": ("", "poison", "slashing piercing bludgeoning radiant"),

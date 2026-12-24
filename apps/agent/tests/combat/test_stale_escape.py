@@ -24,7 +24,7 @@ def _round_setup(*, grappled: bool):
     grappler.initiative = 5
     disabler = CombatParticipant(
         id="player_2",
-        name="Bram",
+        name="Hugo",
         type="player",
         initiative=20,
         hp_current=24,

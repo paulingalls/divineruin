@@ -22,7 +22,7 @@ All game content is authored in JSON. The schemas are designed for machine gener
 
 ### Authoring a Location
 
-A checklist for adding a row to `games/divineruin/content/locations.json`. The schema examples under Entity Schemas are illustrative and will not seed: they omit `terrain` and `region_type`. Copy one of the four terrain exemplars instead: `thornwall_old_growth_grove` (ancient_forest), `keldaran_southern_pass` (mountain), `sunward_tidal_shore` (coast), `sunward_reed_marsh` (wetland).
+A checklist for adding a row to `games/divineruin/content/locations.json`. The schema examples under Entity Schemas are illustrative and will not seed: they omit `terrain` and `region_type`. Copy one of the four terrain exemplars instead: `thornwall_old_growth_grove` (ancient_forest), `brannock_southern_pass` (mountain), `sunward_tidal_shore` (coast), `sunward_reed_marsh` (wetland).
 
 **Read first.** In [aethos_lore.md](aethos_lore.md): The Geography of Aethos, especially your region's section and its *Audio landscape*, and Divine Influence and Regional Culture, so the place carries its god's culture. In this doc: Content Style Guide → Writing Location Descriptions and General Principles. Read every description and night override aloud before committing.
 
@@ -49,7 +49,7 @@ A checklist for adding a row to `games/divineruin/content/locations.json`. The s
 
 **Arrival.** Set each location's `corruption_level` from 0 to 3 and its `map_position` with a display label, display region and unique coordinates in 0–1000. The agent sends map positions with session snapshots and arrivals. Visitation and connections control which nodes the map shows. Set each culture's starting location in `games/divineruin/content/cultures.json` and author NPC disposition aliases with `effect_shorthand` on the NPC row.
 
-**Exits.** Exits are directed. They are routes, not adjacent rooms: `greyvale_south_road` → `keldaran_southern_pass` is a road into the mountains, not a doorway. Give each new row an entry from an existing location, and give every exit a matching return exit on its destination. Match destinations, not opposite compass words: `up`/`down`, `out` and `deeper` are all used. If the geography gives the place no plausible connection to today's graph, stop and ask rather than ship an island.
+**Exits.** Exits are directed. They are routes, not adjacent rooms: `greyvale_south_road` → `brannock_southern_pass` is a road into the mountains, not a doorway. Give each new row an entry from an existing location, and give every exit a matching return exit on its destination. Match destinations, not opposite compass words: `up`/`down`, `out` and `deeper` are all used. If the geography gives the place no plausible connection to today's graph, stop and ask rather than ship an island.
 
 **References.** Seed validates terrain and region, exit destinations, gathering-node references, `resource_table` materials, and day and night soundscape ids against `audio_manifest.json`. See the [bundled sound authoring steps](audio_sfx_pipeline.md#6-integration-notes-for-stories-002003). Every NPC, item or scene id you name must already exist in its `games/divineruin/content/*.json`.
 
@@ -551,7 +551,7 @@ Every word of authored content will be spoken aloud by the AI DM and heard throu
 
 Choose a plainly spelled name that sounds distinct from names already in the pack. Say it once to someone who hasn't seen it and ask them to repeat it. If they hesitate or hear a different name, try a simpler spelling or a different name.
 
-Add the name under `names` in `games/divineruin/content/prompt_world.json`. Set `name` to the written form, `say` to an easy pronunciation guide, and `hint` to whether speech recognition should receive the spelling as a hint. Add bare `ipa` without slashes if synthesis needs help.
+Add the name under `names` in `games/divineruin/content/prompt_world.json`. Set `name` to the written form, `say` to an easy pronunciation guide, and `hint` to whether speech recognition should receive the spelling as a hint. Add bare `ipa` without slashes if synthesis needs help. At most 60 names may carry hints. Deepgram recommends 20 to 50 terms and limits a request to 500 tokens.
 
 From the repository root, preview the names without passing evidence and the estimated cost.
 
@@ -565,7 +565,7 @@ For an approved paid check, have `ffmpeg` on PATH and the Inworld and Deepgram k
 ALLOW_PAID_TESTS=1 uv run --env-file .env --project apps/agent python scripts/name_voice_check.py --paid --names "<name>"
 ```
 
-Listen to the WAVs in the temporary folder the command prints. Paste the passing `heard` pair into the matching row. If a name fails, revise the name or its pronunciation or hint, then retest. The checker sends each padded clip to Deepgram in a single prerecorded request. The game uses live streaming recognition.
+Listen to the WAVs in the temporary folder the command prints. Paste the passing `heard` pair into the matching row. The content check refuses a shipped name without passing evidence. If a name fails, revise the name or its pronunciation or hint, then retest. The checker sends each padded clip to Deepgram in a single prerecorded request. The game uses live streaming recognition.
 
 ### Writing Location Descriptions
 

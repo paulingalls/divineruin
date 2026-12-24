@@ -238,7 +238,7 @@ def test_dm_inventory_has_no_false_executables():
             ("passives", "Adaptive Learning"),
             ("passives", "Unsettling Silence"),
         },
-        "hollow_shadeling": {
+        "hollow_shade": {
             ("attacks", "Corrosive Touch"),
             ("hollow", "hollow"),
             ("passives", "Amorphous"),

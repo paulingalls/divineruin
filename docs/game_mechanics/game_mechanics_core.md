@@ -872,7 +872,7 @@ The companion encounters a fork in the road and checks in. Same structure as Tra
 
 Every errand completion delivers a narrated scene. This is the companion's moment — they're telling you what happened, in character, with personality.
 
-**Kael returns from a scout:** *"The northern road is worse than we thought. The barricade's holding but barely. I ran into someone at the crossroads — an Aelindran woman asking questions about the ruins. She wouldn't give her name."* Decision: Investigate the tracks next session / Send Kael to follow her.
+**Kael returns from a scout:** *"The northern road is worse than we thought. The barricade's holding but barely. I ran into someone at the crossroads — an Alindra woman asking questions about the ruins. She wouldn't give her name."* Decision: Investigate the tracks next session / Send Kael to follow her.
 
 **Lira returns from a social errand:** *"The merchant's cousin left town two days ago. But his neighbor — she knows something. She got nervous when I mentioned the ruins. She'll talk, but only to you. And only at the tavern, after dark."* Decision: Meet the contact next session / Send Lira to press for more.
 
@@ -999,7 +999,7 @@ The player names their character. The DM acknowledges it with weight — this is
 
 These are computed automatically from the player's narrative choices:
 
-**Culture and starting region** — Auto-derived from race + archetype + patron. The system selects the most narratively coherent starting culture and region. A Dravik Warrior of Kaelen → Dravik Steppe. An Elari Seeker of Veythar → Aelindran Diaspora in the Accord. A Human Cleric of Orenthel → Sunward Accord. For ambiguous combinations, defaults to the Sunward Accord (most cosmopolitan, any combination works). The player experiences their culture through play, not through a creation menu.
+**Culture and starting region** — Auto-derived from race + archetype + patron. The system selects the most narratively coherent starting culture and region. A Dravik Warrior of Kaelen → Dravik Steppe. An Elari Seeker of Veythar → Alindra Diaspora in the Accord. A Human Cleric of Orenthel → Sunward Accord. For ambiguous combinations, defaults to the Sunward Accord (most cosmopolitan, any combination works). The player experiences their culture through play, not through a creation menu.
 
 **Starting equipment** — Assigned automatically from archetype category. No shopping at creation.
 

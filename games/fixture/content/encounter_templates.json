@@ -7,7 +7,7 @@
     "enemies": [
       {
         "id": "fixture_bell_guard",
-        "creature_id": "hollow_shadeling",
+        "creature_id": "hollow_shade",
         "role": "standard"
       }
     ],
@@ -35,19 +35,19 @@
     }
   },
   {
-    "id": "shadeling_cluster",
-    "name": "Shadeling Cluster",
+    "id": "shade_cluster",
+    "name": "Shade Cluster",
     "description": "Two smears of wrongness drifting low across the ground. They move like smoke — formless, slow, but the grass withers beneath them and the air goes cold where they pass. Individually fragile. Together, a creeping threat that dissolves what it touches.",
     "difficulty": "easy",
     "enemies": [
       {
-        "id": "shadeling_1",
-        "creature_id": "hollow_shadeling",
+        "id": "shade_1",
+        "creature_id": "hollow_shade",
         "role": "standard"
       },
       {
-        "id": "shadeling_2",
-        "creature_id": "hollow_shadeling",
+        "id": "shade_2",
+        "creature_id": "hollow_shade",
         "role": "standard"
       }
     ],
@@ -64,12 +64,12 @@
         "z": 0
       },
       "actors": {
-        "shadeling_1": {
+        "shade_1": {
           "x": 20,
           "y": -5,
           "z": 0
         },
-        "shadeling_2": {
+        "shade_2": {
           "x": 20,
           "y": 5,
           "z": 0
@@ -441,14 +441,14 @@
     }
   },
   {
-    "id": "fragment_shadeling",
+    "id": "fragment_shade",
     "name": "The Fragment Shadow",
     "description": "A single smear of wrongness gathers beside the oilcloth bundle. Linen stops rustling. The room goes cold.",
     "difficulty": "easy",
     "enemies": [
       {
-        "id": "shadeling_1",
-        "creature_id": "hollow_shadeling",
+        "id": "shade_1",
+        "creature_id": "hollow_shade",
         "role": "standard"
       }
     ],
@@ -465,7 +465,7 @@
         "z": 0
       },
       "actors": {
-        "shadeling_1": {
+        "shade_1": {
           "x": 20,
           "y": -5,
           "z": 0
@@ -478,7 +478,7 @@
   {
     "id": "fixture_corrupted_quay",
     "name": "Hollow-Corrupted Settlement",
-    "description": "The village still stands, after a fashion. Doors hang open on dark rooms, and the things that were neighbors drift between the houses. A Hollowed Knight stands in the square where a well used to be, a gnasher circling its feet while shadelings pour from the broken windows at its silent command.",
+    "description": "The village still stands, after a fashion. Doors hang open on dark rooms, and the things that were neighbors drift between the houses. A Hollowed Knight stands in the square where a well used to be, a gnasher circling its feet while shades pour from the broken windows at its silent command.",
     "difficulty": "hard",
     "enemies": [
       {
@@ -493,12 +493,12 @@
       },
       {
         "id": "hollow_drift_1",
-        "creature_id": "hollow_shadeling",
+        "creature_id": "hollow_shade",
         "role": "minion"
       },
       {
         "id": "hollow_drift_2",
-        "creature_id": "hollow_shadeling",
+        "creature_id": "hollow_shade",
         "role": "minion"
       }
     ],

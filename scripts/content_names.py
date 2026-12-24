@@ -56,7 +56,7 @@ def prose(value: Any, key: str = "") -> Iterator[str]:
             yield from prose(child, key)
 
 
-def check_names(snapshot: dict[str, Any], errors: list[str], notices: list[str]) -> None:
+def check_names(snapshot: dict[str, Any], errors: list[str], missing_evidence: list[str]) -> None:
     filename = "prompt_world.json"
     world = snapshot[filename]
     entries = [(entry["name"], "names") for entry in world["names"]]
@@ -87,6 +87,6 @@ def check_names(snapshot: dict[str, Any], errors: list[str], notices: list[str])
     for index, entry in enumerate(world["names"]):
         location = f"{filename}: /names/{index}/heard: {entry['name']!r}"
         if "heard" not in entry:
-            notices.append(f"{location} has no recognition evidence")
+            missing_evidence.append(f"{location} has no recognition evidence")
         elif not passed(entry):
             errors.append(f"{location} fails the recognition pass rule: {entry['heard']}")

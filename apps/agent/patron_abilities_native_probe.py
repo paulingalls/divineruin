@@ -91,7 +91,7 @@ async def run(args):
                 if current == primary:
                     await initial()
             elif name == "activate":
-                await command("activate", {"id": "veythar_lorekeepers_library"})
+                await command("activate", {"id": "veythar_sages_library"})
             elif name in ("short", "long"):
                 await command("rest", {"rest_type": name, "use_song_of_rest": False})
             elif name == "promote":

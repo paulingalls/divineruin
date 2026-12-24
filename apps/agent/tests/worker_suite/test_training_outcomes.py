@@ -323,15 +323,15 @@ class TestMentorVariantCompletion:
             patch(
                 "async_worker_training.ability_persistence.get_active_variant",
                 new_callable=AsyncMock,
-                return_value="warrior_cleaving_blow_keldaran",  # a prior, different active variant
+                return_value="warrior_cleaving_blow_brannock",  # a prior, different active variant
             ),
             patch(
                 "async_worker_training.ability_variants.get_ability_variant",
-                return_value=SimpleNamespace(cultural_attribution="Keldaran Holds technique"),
+                return_value=SimpleNamespace(cultural_attribution="Brannock Holds technique"),
             ),
         ):
             count = await advance_training_cycles()
 
         assert count == 1
         outcome = mock_narration.call_args[0][0]
-        assert outcome["narrative_context"]["replaced_cultural_attribution"] == "Keldaran Holds technique"
+        assert outcome["narrative_context"]["replaced_cultural_attribution"] == "Brannock Holds technique"

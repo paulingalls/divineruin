@@ -76,7 +76,7 @@ function Pantheon() {
   const gods = [
     {
       name: "Veythar",
-      title: "the Lorekeeper",
+      title: "the Sage",
       domain: "Knowledge / Memory",
       quote: "Every story has a story it does not tell. Be patient with mine."
     },
@@ -106,7 +106,7 @@ function Pantheon() {
     },
     {
       name: "Kindra",
-      title: "the Hearthkeeper",
+      title: "the Builder",
       domain: "Civilization / Bonds",
       quote: "A hearth is a small light. Tend yours. The dark is large."
     },

@@ -562,14 +562,14 @@
           "rotation_group": "exotic_features"
         },
         {
-          "item_id": "keldaran_mining_tool",
+          "item_id": "brannock_mining_tool",
           "settlements": ["city", "capital"],
           "presence_chance": 1,
           "restock_check": "weekly",
           "rotation_group": "exotic_features"
         },
         {
-          "item_id": "aelindran_star_chart",
+          "item_id": "alindra_star_chart",
           "settlements": ["city", "capital"],
           "presence_chance": 1,
           "restock_check": "weekly",
@@ -830,12 +830,12 @@
       "rarity": "rare",
       "type": "weapon"
     },
-    "keldaran_mining_tool": {
+    "brannock_mining_tool": {
       "value_base": 90,
       "rarity": "rare",
       "type": "tool"
     },
-    "aelindran_star_chart": {
+    "alindra_star_chart": {
       "value_base": 100,
       "rarity": "rare",
       "type": "equipment"
@@ -1064,15 +1064,15 @@
         ],
         "Exotic feature item examples": [
           "dravik_ceremonial_blade",
-          "keldaran_mining_tool",
-          "aelindran_star_chart",
+          "brannock_mining_tool",
+          "alindra_star_chart",
           "sealed_temple_reliquary"
         ]
       }
     },
     "choices": [
       "Four Tier 2 columns. Unavailable sizes are [0, 0].",
-      "Cities and capitals share Tier 3 availability. Keldaran Holds use city rules in the stock matrix.",
+      "Cities and capitals share Tier 3 availability. Brannock Holds use city rules in the stock matrix.",
       "Stolen weapons await fencing. Custom-mixed potions are commissions.",
       "Specialty antidote uses towns and cities without a border qualifier, with a weekly 25% check.",
       "Half plate uses the weekly table cadence. Jeweler Tier 3 checks weekly.",
@@ -1247,7 +1247,7 @@
       "pool": "weapons_armor_quality",
       "path": ["tier_3_items", 0, "settlements"],
       "remove": false,
-      "value": ["keldaran_hold"],
+      "value": ["brannock_hold"],
       "diagnostic": ".tier_3_items[0].settlements"
     },
     {

@@ -49,7 +49,7 @@ def _release_state():
     player.conditions = conditions.apply_condition([], "grappled", source=grappler.id)
     other_target = CombatParticipant(
         id="player_2",
-        name="Bram",
+        name="Hugo",
         type="player",
         initiative=14,
         hp_current=20,

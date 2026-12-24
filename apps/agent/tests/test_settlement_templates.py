@@ -40,8 +40,8 @@ class TestAccessors:
 
     def test_unknown_tier_fails_loud(self):
         set_settlement_templates(*load_fixture_config())
-        with pytest.raises(ValueError, match="keldaran_hold"):
-            get_settlement_tier("keldaran_hold")
+        with pytest.raises(ValueError, match="brannock_hold"):
+            get_settlement_tier("brannock_hold")
 
     def test_unknown_personality_fails_loud(self):
         set_settlement_templates(*load_fixture_config())

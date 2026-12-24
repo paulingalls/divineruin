@@ -133,7 +133,7 @@
     "category": "weapon",
     "tier": "expert",
     "materials": [
-      { "material_id": "keldaran_steel", "quantity": 2, "tier_minimum": 2, "substitutable": false },
+      { "material_id": "brannock_steel", "quantity": 2, "tier_minimum": 2, "substitutable": false },
       { "material_id": "quality_leather", "quantity": 1, "tier_minimum": 2, "substitutable": true }
     ],
     "optional_materials": [],
@@ -161,7 +161,7 @@
     "category": "weapon",
     "tier": "expert",
     "materials": [
-      { "material_id": "keldaran_steel", "quantity": 2, "tier_minimum": 2, "substitutable": false },
+      { "material_id": "brannock_steel", "quantity": 2, "tier_minimum": 2, "substitutable": false },
       { "material_id": "wrack_core", "quantity": 1, "tier_minimum": 3, "substitutable": false },
       { "material_id": "blessed_oil", "quantity": 1, "tier_minimum": 2, "substitutable": false }
     ],
@@ -220,7 +220,7 @@
     "category": "weapon",
     "tier": "expert",
     "materials": [
-      { "material_id": "keldaran_steel", "quantity": 1, "tier_minimum": 2, "substitutable": false },
+      { "material_id": "brannock_steel", "quantity": 1, "tier_minimum": 2, "substitutable": false },
       { "material_id": "quality_leather", "quantity": 1, "tier_minimum": 2, "substitutable": true }
     ],
     "optional_materials": [],
@@ -510,7 +510,7 @@
     "category": "armor",
     "tier": "expert",
     "materials": [
-      { "material_id": "keldaran_steel", "quantity": 3, "tier_minimum": 2, "substitutable": false },
+      { "material_id": "brannock_steel", "quantity": 3, "tier_minimum": 2, "substitutable": false },
       {
         "material_id": "riftbreaker_carapace",
         "quantity": 1,
@@ -628,7 +628,7 @@
       { "material_id": "leather_strip", "quantity": 1, "tier_minimum": 1, "substitutable": true }
     ],
     "optional_materials": [
-      { "material_id": "keldaran_steel", "quantity": 1, "tier_minimum": 2, "substitutable": false }
+      { "material_id": "brannock_steel", "quantity": 1, "tier_minimum": 2, "substitutable": false }
     ],
     "tainted_materials": false,
     "workspace_required": "forge",
@@ -1539,7 +1539,7 @@
     "category": "tool",
     "tier": "expert",
     "materials": [
-      { "material_id": "keldaran_steel", "quantity": 3, "tier_minimum": 2, "substitutable": false },
+      { "material_id": "brannock_steel", "quantity": 3, "tier_minimum": 2, "substitutable": false },
       {
         "material_id": "alchemical_reagent",
         "quantity": 2,
@@ -2023,7 +2023,7 @@
     "category": "weapon",
     "tier": "expert",
     "materials": [
-      { "material_id": "keldaran_steel", "quantity": 3, "tier_minimum": 2, "substitutable": false },
+      { "material_id": "brannock_steel", "quantity": 3, "tier_minimum": 2, "substitutable": false },
       { "material_id": "quality_leather", "quantity": 1, "tier_minimum": 2, "substitutable": true }
     ],
     "optional_materials": [],
@@ -2130,7 +2130,7 @@
     "tier": "expert",
     "materials": [
       {
-        "material_id": "keldaran_steel",
+        "material_id": "brannock_steel",
         "quantity": 2,
         "tier_minimum": 2,
         "substitutable": false

@@ -28,7 +28,7 @@ def assert_catalog_rows(rows):
     assert rows
     ids = [row["id"] for row in rows]
     assert len(ids) == len(set(ids))
-    assert {"hollow_shadeling", "hollow_dustwing"} <= set(ids)
+    assert {"hollow_shade", "hollow_dustwing"} <= set(ids)
     for row in rows:
         data = json.loads(row["data"])
         assert isinstance(data["terrains"], list) and data["terrains"]
@@ -159,8 +159,8 @@ async def test_public_creature_queries(reset_db_pool, location, levels, region, 
         await h.prepare(levels, location=location)
         async with h.pool.acquire() as conn:
             async with conn.transaction():
-                shadeling = json.loads(await conn.fetchval("SELECT data FROM creatures WHERE id='hollow_shadeling'"))
-                scratch = {**shadeling, "id": "scratch_tier_two", "tier": 2, "regions": ["greyvale"]}
+                shade = json.loads(await conn.fetchval("SELECT data FROM creatures WHERE id='hollow_shade'"))
+                scratch = {**shade, "id": "scratch_tier_two", "tier": 2, "regions": ["greyvale"]}
                 await conn.execute(
                     "INSERT INTO creatures (id,data) VALUES ($1,$2::jsonb)", scratch["id"], json.dumps(scratch)
                 )
@@ -178,7 +178,7 @@ async def test_public_creature_queries(reset_db_pool, location, levels, region, 
                         )
                     }
                     assert expected and {r["id"] for r in result["creatures"]} == expected
-                    assert ("hollow_shadeling" in expected) == (region == "greyvale" and tier == 1)
+                    assert ("hollow_shade" in expected) == (region == "greyvale" and tier == 1)
                     assert ("scratch_tier_two" in expected) == (region == "greyvale" and tier == 2)
                     explicit = await h.command("query_info", {"kind": "creature", "target_id": "tidecaller_eel"})
                     row = json.loads(await conn.fetchval("SELECT data FROM creatures WHERE id='tidecaller_eel'"))

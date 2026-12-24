@@ -99,7 +99,7 @@ async def test_warm_rebuild_uses_one_instant_for_period_and_npcs(reset_db_pool, 
         assert location is not None
         instants = iter((schedule_instant(17, 59),))
         night = schedule_instant(18)
-        mentor = await db_content_queries.get_npc("mentor_keldaran_forgemaster")
+        mentor = await db_content_queries.get_npc("mentor_brannock_forgemaster")
         assert mentor is not None
         async with AgentSession(llm=walk.model, userdata=walk.sd) as session:
             await session.start(ExplorationAgent())
@@ -259,7 +259,7 @@ async def test_seeded_quest_hints_do_not_place_scheduled_people(reset_db_pool):
         "Warleader Hessa Stormhand": "Hessa",
         "Forge-Master Doran Ironvein": "Doran",
         "Elder Senna Rootwarden": "Senna",
-        "Bosun Marek Tideborn": "Marek",
+        "Bosun Marek Saltborn": "Marek",
     }
 
     def inspect(hint, path):

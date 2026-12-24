@@ -210,18 +210,18 @@
       "intellectually fearless",
       "surprised by her own emotions"
     ],
-    "speech_style": "quick and clipped when excited, slow and over-explanatory when she finds something obvious, Aelindran cadence",
+    "speech_style": "quick and clipped when excited, slow and over-explanatory when she finds something obvious, with the cadence of the speech of Alindra",
     "onboarding_meeting": "A crate has gone over on the wet cobbles — cracked lid, a smell like scorched copper, warded reagents rolling toward the gutter. The vendor and the carter are already arguing about who eats the loss. One woman in the crowd is not listening to either of them; she is crouched at the lid, watching the glyph on it flicker and fade. She needs someone to hold a lantern steady.",
     "mannerisms": [
       "taps two fingers when thinking",
       "corrects people mid-sentence",
       "goes very still when genuinely afraid"
     ],
-    "backstory_summary": "An Aelindran academic who studies Veil energy. Convinced the official story of the Sundering is incomplete and left her institute when they buried her findings. Travels to test her theories where the Veil is thinnest.",
+    "backstory_summary": "A scholar from Alindra who studies Veil energy. Convinced the official story of the Sundering is incomplete and left her institute when they buried her findings. Travels to test her theories where the Veil is thinnest.",
     "knowledge": {
       "free": [
         "identification of common magical effects and reagents",
-        "Aelindran history and the academic account of the Sundering",
+        "Alindra history and the academic account of the Sundering",
         "how to read warding glyphs and arcane residue"
       ],
       "disposition >= friendly": [
@@ -300,7 +300,7 @@
       },
       {
         "name": "Lore Knowledge",
-        "description": "Lira automatically identifies magical effects, Hollow corruption stages, and Aelindran artifacts. The DM weaves this into narration without the player needing to ask."
+        "description": "Lira automatically identifies magical effects, Hollow corruption stages, and Alindra artifacts. The DM weaves this into narration without the player needing to ask."
       }
     ],
     "actives": [

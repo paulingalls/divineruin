@@ -238,7 +238,7 @@ def test_actual_speed_sources():
     for enemy, ref in zip(enemies, template["enemies"], strict=True):
         assert "speed" in enemy
         assert enemy["speed"] == rows[ref["creature_id"]]["speed"]
-    stationary = deepcopy(rows["hollow_shadeling"])
+    stationary = deepcopy(rows["hollow_shade"])
     stationary["speed"] = 0
     assert (
         translate_creature(stationary, encounter_id="stationary", enemy_id="stationary", role="standard")["speed"] == 0

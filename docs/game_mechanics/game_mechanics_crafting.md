@@ -10,7 +10,7 @@
 
 > **Crafting mirrors spellcasting:** recipes are learned, not inherent. Just as a Mage must learn Fireball before casting it, a crafter must learn a recipe before making the item. The three-track model from spell acquisition maps directly: **capacity** (how many projects you can run), **knowledge** (your library of recipes), and **workspace** (where you're crafting determines what's possible).
 
-In voice-first play, the player says: *"I want to take the wrack core from that Hollowed Knight and the Keldaran steel and forge a blade that's effective against Hollow creatures."* The rules engine checks: does the player know a recipe that uses those materials? Do they have the Crafting skill tier required? Is their workspace sufficient? Then it resolves deterministically and returns a narrative-ready result.
+In voice-first play, the player says: *"I want to take the wrack core from that Hollowed Knight and the Brannock steel and forge a blade that's effective against Hollow creatures."* The rules engine checks: does the player know a recipe that uses those materials? Do they have the Crafting skill tier required? Is their workspace sufficient? Then it resolves deterministically and returns a narrative-ready result.
 
 ---
 
@@ -141,7 +141,7 @@ class Recipe:
     narration_cues: dict         # Per-outcome narration cues for the DM
 
 class MaterialReq:
-    material_id: str             # "keldaran_steel", "wrack_core"
+    material_id: str             # "brannock_steel", "wrack_core"
     quantity: int
     tier_minimum: int            # Minimum material tier (1-4)
     substitutable: bool          # Can a different material of same category be used?
@@ -198,7 +198,7 @@ The primary method for accessing Workshop, Forge, and Laboratory. The player pay
 | Workshop | Any settlement with a craftsperson (village+) | 2 sp / day | 1 day minimum | Trained recipes: leather armor, wooden weapons, herbal remedies, tool repair, rope, traps |
 | Forge | Blacksmith in town+ | 5 sp / day | 1 day minimum | Expert recipes: metal weapons, metal armor, shields, weapon modifications |
 | Laboratory | Alchemist in city, temple sanctum | 10 sp / day | 1 day minimum | Expert+ recipes: potions, enchantments, Veil-ward components, Hollow material processing, scrolls |
-| Forge + Laboratory | City with both (or Keldaran hold) | 12 sp / day | 1 day minimum | Any recipe. Required for highest-tier crafting (Anti-Hollow weapons, Veil-Forged items) |
+| Forge + Laboratory | City with both (or Brannock hold) | 12 sp / day | 1 day minimum | Any recipe. Required for highest-tier crafting (Anti-Hollow weapons, Veil-Forged items) |
 
 **Rental rules:**
 - A multi-workspace offer is available only when the current location's tags host every workspace it grants
@@ -213,7 +213,7 @@ The primary method for accessing Workshop, Forge, and Laboratory. The player pay
 
 At **Trusted** disposition with a craftsperson NPC, they may offer **standing access** — you can use their workspace without paying rental, in exchange for ongoing service (repair their equipment, share rare materials, take commissions). This is unlocked through a disposition milestone conversation:
 
-*"You've been good to me. Look — the forge is yours whenever you need it. Just keep bringing me that Keldaran steel when you find it."*
+*"You've been good to me. Look — the forge is yours whenever you need it. Just keep bringing me that Brannock steel when you find it."*
 
 Standing access doesn't cost gold but comes with a social obligation. Neglecting the relationship (not visiting, not fulfilling requests) causes the standing access to decay — the NPC mentions it casually, and after prolonged neglect, revokes it. This keeps the relationship alive as a gameplay loop.
 
@@ -239,7 +239,7 @@ Not every settlement has every workspace. This ties to the settlement templates 
 | Village | Always | Usually (1 craftsperson) | Rarely (traveling smith visits) | Never |
 | Town | Always | Always (2-3 options) | Usually (1-2 blacksmiths) | Rarely (temple only, limited) |
 | City | Always | Always (many options) | Always (multiple smiths) | Usually (alchemist + temple) |
-| Keldaran Hold | Always | Always | Always (renowned forges) | Sometimes (Keldaran focus on metalwork, not alchemy) |
+| Brannock Hold | Always | Always | Always (renowned forges) | Sometimes (Brannock focus on metalwork, not alchemy) |
 
 This creates **geographic crafting incentive:** a player who harvests drake scales in a mountain cave must travel to a town with a forge to craft scale mail. A player who finds Hollow residue near the Ashmark must reach a city with a laboratory to process it. The journey between harvesting and crafting is content — travel encounters, NPC interactions, economic decisions.
 
@@ -273,8 +273,8 @@ When a player attempts to create something they don't have a recipe for, the Exp
 | Bone Dagger | Basic | 2 bones/teeth (any) | Field | 10 | 1 hour | Dagger (1d4 piercing, light, finesse) |
 | Hunting Bow | Trained | 1 quality wood + 1 fiber/sinew | Workshop | 12 | 1 day | Shortbow (1d6 piercing, 80/320) |
 | Iron Sword | Trained | 3 iron ore + 1 wood (handle) | Forge | 13 | 1 day | Longsword (1d8 slashing, versatile 1d10) |
-| Steel Longsword | Expert | 2 Keldaran steel + 1 quality leather (grip) | Forge | 16 | 3 days | Longsword +1 (1d8+1 slashing, versatile 1d10+1) |
-| Anti-Hollow Blade | Expert | 2 Keldaran steel + 1 wrack core (purified) + 1 blessed oil | Forge + Laboratory | 18 | 1 week | Longsword +1 with +1d6 radiant vs Hollow. Permanently blessed |
+| Steel Longsword | Expert | 2 Brannock steel + 1 quality leather (grip) | Forge | 16 | 3 days | Longsword +1 (1d8+1 slashing, versatile 1d10+1) |
+| Anti-Hollow Blade | Expert | 2 Brannock steel + 1 wrack core (purified) + 1 blessed oil | Forge + Laboratory | 18 | 1 week | Longsword +1 with +1d6 radiant vs Hollow. Permanently blessed |
 | Veil-Forged Weapon | Master | 2 Tier 3+ metal + 1 Named fragment + 1 Veil shard + 1 divine material | Forge + Laboratory | 22 | 2 weeks | Weapon +2, unique property (Masterwork declaration). Anti-Hollow. Resonance-reducing aura |
 
 ### Armor
@@ -286,7 +286,7 @@ When a player attempts to create something they don't have a recipe for, the Exp
 | Studded Leather | Trained | 2 hides/pelts + 1 iron ore | Workshop | 13 | 1 day | AC 12 + DEX. Best light armor |
 | Chain Shirt | Expert | 4 iron ore | Forge | 16 | 3 days | AC 13 + DEX (max 2) |
 | Scale Mail | Expert | 3 drake/creature scales (Tier 2+) + 2 iron ore | Forge | 17 | 3 days | AC 14 + DEX (max 2). Themed to creature source |
-| Hollow-Ward Armor | Expert | 3 Keldaran steel + 1 Riftbreaker carapace (purified) + 1 blessed oil | Forge + Laboratory | 19 | 1 week | AC 15 + DEX (max 2). Resistance to necrotic. +2 saves vs Hollow effects |
+| Hollow-Ward Armor | Expert | 3 Brannock steel + 1 Riftbreaker carapace (purified) + 1 blessed oil | Forge + Laboratory | 19 | 1 week | AC 15 + DEX (max 2). Resistance to necrotic. +2 saves vs Hollow effects |
 | Masterwork Plate | Master | 6 Tier 3+ metal + 2 quality leather + 1 divine material | Forge | 22 | 2 weeks | AC 18. Masterwork declaration: unique property |
 
 ### Consumables — Potions & Elixirs
@@ -324,7 +324,7 @@ When a player attempts to create something they don't have a recipe for, the Exp
 | Lockpicks | Trained | 1 iron ore | Workshop | 14 | 2 hours | Thieves' tools. Required for picking locks |
 | Trap (snare) | Trained | 1 rope + 1 metal | Workshop | 13 | 1 hour | DC 12 DEX save or Restrained. Manual trigger or tripwire |
 | Trap (spike) | Expert | 2 metal + 1 poison (optional) | Forge | 16 | 2 hours | DC 14 DEX save or 2d6 piercing (+ poison if applied) |
-| Artificer's Portable Lab | Expert | 3 Keldaran steel + 2 alchemical reagents + 1 crystal + 1 quality leather case | Forge + Laboratory | 18 | 1 week | Portable Laboratory workspace. Artificer-only. Allows Laboratory-tier crafting in the field |
+| Artificer's Portable Lab | Expert | 3 Brannock steel + 2 alchemical reagents + 1 crystal + 1 quality leather case | Forge + Laboratory | 18 | 1 week | Portable Laboratory workspace. Artificer-only. Allows Laboratory-tier crafting in the field |
 | Veil-Ward Anchor (small) | Expert | 1 spatial residue (purified) + 1 blessed oil + 1 enchanted stone | Laboratory | 18 | 1 day | Creates a 15 ft Veil Ward for 1 hour. Consumed on use. Cleric/Artificer only |
 | Veil-Ward Anchor (large) | Master | 1 Riftbreaker carapace + 1 Named fragment + 2 divine materials + 1 Veil shard | Laboratory | 22 | 1 week | Creates permanent 30 ft Veil Ward at a location. Not consumed. Relocatable with 1 day's work |
 
@@ -433,12 +433,12 @@ When a player attempts to create something they don't have a recipe for, the Exp
 
 **Blade of the Ashmark**
 *Weapon (longsword), Rare, requires attunement*
-A sword forged from Keldaran steel and quenched in blessed oil. Carried by Ashmark veterans.
+A sword forged from Brannock steel and quenched in blessed oil. Carried by Ashmark veterans.
 - +1 to attack and damage
 - +1d6 radiant damage vs Hollow creatures
 - Glows faintly when Hollow creatures are within 60 ft (player hears a soft chime in-game)
 *Audio:* Soft radiant hum when drawn. Blade chime intensifies near Hollow.
-*Crafted from:* 2 Keldaran steel + 1 wrack core (purified) + 1 blessed oil. Expert recipe.
+*Crafted from:* 2 Brannock steel + 1 wrack core (purified) + 1 blessed oil. Expert recipe.
 
 **Thornwall Guardian Shield**
 *Armor (shield), Rare, requires attunement*
@@ -458,7 +458,7 @@ A cloak woven from Dravik steppe grass and razorwing feathers. Moves as if alway
 
 **Veil-Sight Lens**
 *Wondrous item, Rare, requires attunement by a caster*
-A monocle crafted from a Veil shard, set in Keldaran silver. Shows the invisible.
+A monocle crafted from a Veil shard, set in Brannock silver. Shows the invisible.
 - See invisible creatures and objects within 30 ft
 - See through illusions (advantage on Investigation to disbelieve)
 - See Resonance levels as a faint glow around casters (DM reveals current Resonance state)

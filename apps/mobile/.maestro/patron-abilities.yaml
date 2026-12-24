@@ -17,23 +17,23 @@ appId: com.divineruin.app
     timeout: 15000
 - assertVisible: ".*Scholar's Ward.*locked"
 - assertVisible: ".*veythar.*40/61"
-- assertVisible: ".*Lorekeeper.*Library.*Devoted.*ready"
+- assertVisible: ".*Sage.*Library.*Devoted.*ready"
 - takeScreenshot: initial
 - tapOn:
     id: "patron-activate"
 - extendedWaitUntil:
-    visible: ".*Lorekeeper.*Library.*spent"
+    visible: ".*Sage.*Library.*spent"
     timeout: 15000
 - tapOn:
     id: "patron-short"
 - extendedWaitUntil:
     visible: "Completed short"
     timeout: 15000
-- assertVisible: ".*Lorekeeper.*Library.*spent"
+- assertVisible: ".*Sage.*Library.*spent"
 - tapOn:
     id: "patron-long"
 - extendedWaitUntil:
-    visible: ".*Lorekeeper.*Library.*ready"
+    visible: ".*Sage.*Library.*ready"
     timeout: 15000
 - tapOn:
     id: "patron-promote"
@@ -43,7 +43,7 @@ appId: com.divineruin.app
 - tapOn:
     id: "patron-regress"
 - extendedWaitUntil:
-    visible: ".*Lorekeeper.*Library.*locked"
+    visible: ".*Sage.*Library.*locked"
     timeout: 15000
 - assertVisible: ".*veythar.*20/61"
 - tapOn:

@@ -31,7 +31,7 @@ from mode_tools import enter_mode
 pytestmark = pytest.mark.pack_acceptance
 
 COAST = "sunward_tidal_shore"
-DECK, BOARDING, ASHORE = "sunward_ship_deck", "sunward_dock_boarding", "shadeling_cluster"
+DECK, BOARDING, ASHORE = "sunward_ship_deck", "sunward_dock_boarding", "shade_cluster"
 DECK_CLAUSE, GUARD_CLAUSE = "nythera_deck_footing", "nythera_gangway_guard"
 FATE = "kismet_fates_thread"
 BASE_AC = 14

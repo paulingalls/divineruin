@@ -43,10 +43,10 @@ LEAVES = "tomorrow at 20:00"
 ROPE = "rope_hemp"
 OIL = "oil_flask"
 EXOTIC = "rare_crafting_reagents"
-STAR_CHART = "aelindran_star_chart"
+STAR_CHART = "alindra_star_chart"
 RELIQUARY = "sealed_temple_reliquary"
 BLADE = "dravik_ceremonial_blade"
-MINING_TOOL = "keldaran_mining_tool"
+MINING_TOOL = "brannock_mining_tool"
 BASICS = dict.fromkeys(("healers_kit", "lantern_hooded", "tent_two", "grappling_hook", "holy_symbol"), 1)
 FIRST_CART = {**BASICS, "ink_quill": 1, "crystal_flask": 1, "imported_spices": 1, EXOTIC: 1, STAR_CHART: 1}
 NEXT_CART = {**BASICS, "climbing_kit": 1, "foreign_cultural_goods": 1, EXOTIC: 1, RELIQUARY: 1}
@@ -148,7 +148,7 @@ async def test_registered_visit_lifecycle(
         feature = first["feature_item"]
         assert (feature["item_id"], feature["name"], feature["quantity"], feature["in_stock"]) == (
             STAR_CHART,
-            "Aelindran Star Chart",
+            "Alindra Star Chart",
             1,
             True,
         )

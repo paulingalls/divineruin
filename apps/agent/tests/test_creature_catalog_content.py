@@ -10,10 +10,10 @@ from creature_spec_pins_hollow_rend_wrack import (  # noqa: F401
     test_spec_mechanics,
     test_spec_stats_hollow_and_attacks,
 )
-from creature_spec_pins_steppe_keldaran_sunward import ABILITIES as NEW_ABILITIES
-from creature_spec_pins_steppe_keldaran_sunward import BEHAVIOR as NEW_BEHAVIOR
-from creature_spec_pins_steppe_keldaran_sunward import LOOT as NEW_LOOT
-from creature_spec_pins_steppe_keldaran_sunward import SPEC as NEW_SPEC
+from creature_spec_pins_steppe_brannock_sunward import ABILITIES as NEW_ABILITIES
+from creature_spec_pins_steppe_brannock_sunward import BEHAVIOR as NEW_BEHAVIOR
+from creature_spec_pins_steppe_brannock_sunward import LOOT as NEW_LOOT
+from creature_spec_pins_steppe_brannock_sunward import SPEC as NEW_SPEC
 from creature_spec_pins_underground_multi_region import ABILITIES as FINAL_ABILITIES
 from creature_spec_pins_underground_multi_region import BEHAVIOR as FINAL_BEHAVIOR
 from creature_spec_pins_underground_multi_region import LOOT as FINAL_LOOT
@@ -38,7 +38,7 @@ SPEC = {
         ("DEX", "WIS"),
         (("Bite", "melee", 5, 4, "1d6+2", "piercing", "DC 11 STR save or knocked prone"),),
         "greyvale",
-        ("greyvale", "thornwall", "dravik_steppe", "keldaran_mountains"),
+        ("greyvale", "thornwall", "dravik_steppe", "brannock_mountains"),
     ),
     "wild_boar": (
         "beast",
@@ -380,7 +380,7 @@ def test_spec_stats_regions_and_behavior():
     assert {attack["name"] for attack in rows["bandit_captain"]["attacks"]} == {"Longsword", "Heavy Crossbow"}
     assert {attack["name"] for attack in rows["troll"]["attacks"]} == {"Claw", "Bite"}
     assert rows["bandit"]["home_region"] == "greyvale" and rows["bandit"]["tier"] == 1
-    assert rows["war_golem"]["home_region"] == "keldaran_mountains" and rows["war_golem"]["tier"] == 3
+    assert rows["war_golem"]["home_region"] == "brannock_mountains" and rows["war_golem"]["tier"] == 3
 
 
 def drop_rows(table):

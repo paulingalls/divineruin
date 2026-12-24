@@ -867,7 +867,7 @@ Travel time is abstract — measured in narrative beats, not hours. The world si
 |---|---|---|---|
 | Short (within a region, e.g., Accord to nearby village) | Instant narration. "You arrive." | 1-2 minutes narration | 5-10 minutes gameplay |
 | Medium (adjacent regions, e.g., Accord to Millhaven) | Brief montage. ~30 seconds | 3-5 minutes narration | 10-20 minutes gameplay (may span session break) |
-| Long (distant regions, e.g., Accord to Keldaran Holds) | Extended montage. ~1 minute | Not used — long routes always have encounters | 20+ minutes, possibly multiple sessions. Async travel bridge: begin in one session, encounter during async check-in, arrive in next session |
+| Long (distant regions, e.g., Accord to Brannock Holds) | Extended montage. ~1 minute | Not used — long routes always have encounters | 20+ minutes, possibly multiple sessions. Async travel bridge: begin in one session, encounter during async check-in, arrive in next session |
 
 **In-game time passed:**
 
@@ -877,7 +877,7 @@ Travel time is abstract — measured in narrative beats, not hours. The world si
 | Medium | 1-2 days |
 | Long | 3-7 days |
 
-Time passing matters: NPC schedules advance, corruption spreads, faction events progress, companion errands may complete during travel. A long journey to the Keldaran Holds means the world moved while you walked.
+Time passing matters: NPC schedules advance, corruption spreads, faction events progress, companion errands may complete during travel. A long journey to the Brannock Holds means the world moved while you walked.
 
 ### Travel Encounters
 
@@ -1022,7 +1022,7 @@ Each region in the world data defines what materials can be found there:
 | **Greyvale / Farmlands** | Medicinal herbs, wood, fiber | Quality wood, iron ore | — | 10 |
 | **Thornwall / Deep Forest** | Medicinal herbs, wood, fiber, plants | Thornwall ironwood, rare herbs, spider silk | Corrupted heartwood, Thornwall amber | 12 |
 | **Dravik Steppe** | Hides, bones, sinew, herbs | Razorwing feathers, dire bear parts | Steppe crystals | 12 |
-| **Keldaran Mountains** | Iron ore, stone, wood | Keldaran steel, quality gems, cave drake parts | Power crystals, rare ores | 14 |
+| **Brannock Mountains** | Iron ore, stone, wood | Brannock steel, quality gems, cave drake parts | Power crystals, rare ores | 14 |
 | **Sunward Coast / Wetlands** | Fish, saltwater plants, driftwood | Coral, pearl, tidecaller eel parts | Sea crystals | 12 |
 | **Ashmark / Hollow territory** | Corrupted materials (tainted) | Hollow residue (rend shards, wrack cores) | Veil shards, spatial residue | 16 |
 | **Underground / Umbral Deep** | Stone, fungus, cave materials | Rare ores, crystals, umbral crawler parts | Deep gems, ancient materials | 16 |
@@ -1047,7 +1047,7 @@ Some locations in the world data have fixed gathering nodes — specific places 
 
 | Node Type | Examples | Availability | Special Rules |
 |---|---|---|---|
-| **Ore vein** | Mine entrance, exposed cliff face, cave wall | Respawns on simulation tick (1-3 days) | Requires pickaxe or Athletics check. Keldaran Mountains have the richest veins |
+| **Ore vein** | Mine entrance, exposed cliff face, cave wall | Respawns on simulation tick (1-3 days) | Requires pickaxe or Athletics check. Brannock Mountains have the richest veins |
 | **Herb garden** | Forest clearing, riverside, temple garden | Respawns 1-2 days | Nature check to identify. Some herbs only grow in specific seasons (world simulation) |
 | **Crystal deposit** | Deep cave, volcanic vent, ancient ruin | Respawns 3-7 days (rare) | Arcana check to safely extract. Hollow-adjacent deposits may be tainted |
 | **Timber stand** | Forest edge, lumber camp, fallen ancient tree | Respawns 7+ days (slow growth) | Survival check. Thornwall ironwood only found in deep Thornwall |

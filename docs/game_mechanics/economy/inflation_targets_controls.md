@@ -148,7 +148,7 @@ When the ratio drifts outside acceptable ranges, three intervention mechanisms c
 
 Per `game_mechanics_patrons.md`, the ten gods are active simulation agents with heartbeats every 15-30 minutes. Several gods have economic domains and can take economic actions when the simulation detects drift.
 
-**Aelindra (Preservation, Memory, Value):**
+**Alindra (Preservation, Memory, Value):**
 - Detects: low overall wealth (sink-heavy economy, players struggling)
 - Action: grants visions of forgotten ruins, lost caches, hidden treasure
 - Mechanic: spawns treasure-discovery events with quest hooks pointing to high-value loot
@@ -172,7 +172,7 @@ Per `game_mechanics_patrons.md`, the ten gods are active simulation agents with 
 - Mechanic: War event activates (per `supply_demand_engine.md`), creating military demand spikes
 - Net effect: increases sink rate via consumable/repair demand during conflicts
 
-The god-agent intervention system is **narratively elegant** because it disguises macroeconomic balancing as worldbuilding events. The player never sees "inflation control event"; they see "Aelindra has granted you a vision of an old Aelindran cache near the ruins" or "Mortaen demands greater tribute this season — resurrection costs have risen."
+The god-agent intervention system is **narratively elegant** because it disguises macroeconomic balancing as worldbuilding events. The player never sees "inflation control event"; they see "Alindra has granted you a vision of an old Alindra cache near the ruins" or "Mortaen demands greater tribute this season — resurrection costs have risen."
 
 ##### 2. Seasonal Economic Events
 
@@ -182,8 +182,8 @@ The world has cultural seasons that produce predictable economic cycles. Each se
 
 | Season | Duration | Economic Effect |
 |---|---|---|
-| **Lantern Festival** (Aelindran) | 1 in-game week, annual | Luxury surplus (-15% on luxury), divine demand (+15% divine), social events trigger |
-| **Forge Day** (Keldaran) | 1 in-game week, annual | Weapons/armor surplus (-15%), commission discounts (-25% Tier 1-2), faction reputation events |
+| **Lantern Festival** (Alindra) | 1 in-game week, annual | Luxury surplus (-15% on luxury), divine demand (+15% divine), social events trigger |
+| **Forge Day** (Brannock) | 1 in-game week, annual | Weapons/armor surplus (-15%), commission discounts (-25% Tier 1-2), faction reputation events |
 | **Veil Wane** (between Hollow incursion peaks) | 2 in-game weeks, semi-annual | Anti-Hollow gear surplus, healing price normalization, recovery events |
 | **Veil Wax** (peak Hollow activity) | 2 in-game weeks, semi-annual | Hollow Incursion events more likely, anti-Hollow demand spikes, military mobilization |
 | **Harvest Time** (autumn) | 1 in-game month, annual | Bumper Harvest events common, food prices low |
@@ -229,7 +229,7 @@ Effects narrated to players naturally (no economic UI dashboard)
 Loop continues
 ```
 
-The player never sees the inflation control system directly. They see Mortaen demanding tribute. They see Aelindra's visions. They see Forge Day approaching. They see the world responding to economic pressures through gods and seasons. This is the heart of the design — macroeconomics expressed as worldbuilding.
+The player never sees the inflation control system directly. They see Mortaen demanding tribute. They see Alindra's visions. They see Forge Day approaching. They see the world responding to economic pressures through gods and seasons. This is the heart of the design — macroeconomics expressed as worldbuilding.
 
 ---
 
@@ -270,6 +270,6 @@ The Phase 1/Phase 2+ split keeps initial development scoped while ensuring no ma
 
 **Decision 119: Seasonal economic events are authored content with calendar triggers, not procedural.** Reason: seasonal events should feel cultural and intentional — Lantern Festival is a real festival that real NPCs celebrate, not a random discount event. Procedural generation would make seasons feel artificial. Authored content gives each season a distinct character that players can learn, anticipate, and engage with. The cost is that seasonal content must be authored and rotated, but this is a content-team responsibility, not engineering complexity.
 
-**Decision 120: The player must never see the inflation control system directly.** Reason: economic dashboards, "inflation indicators," or any UI that exposes the macro-economic state would break the worldbuilding. The player should experience economic shifts as Mortaen's tribute demands, Aelindra's blessings, the approach of Forge Day, the deepening of the Long Dark — narrative phenomena, not statistical readouts. This is voice-first design extended to the economy: the world responds, the DM narrates, the player feels.
+**Decision 120: The player must never see the inflation control system directly.** Reason: economic dashboards, "inflation indicators," or any UI that exposes the macro-economic state would break the worldbuilding. The player should experience economic shifts as Mortaen's tribute demands, Alindra's blessings, the approach of Forge Day, the deepening of the Long Dark — narrative phenomena, not statistical readouts. This is voice-first design extended to the economy: the world responds, the DM narrates, the player feels.
 
 **Decision 121: Wealth variance from player choice is not a bug.** Reason: hoarders, spenders, and crafters will naturally land at different wealth levels. The curve targets are *typical experience targets*, not constraints. The economy should produce different experiences for different play styles — that's a feature. Inflation controls target *aggregate* drift, not individual deviation. A player choosing to hoard wealth shouldn't be penalized; they just have nothing exciting to spend it on until endgame sinks unlock.

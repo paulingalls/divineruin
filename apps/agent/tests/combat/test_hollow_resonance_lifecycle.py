@@ -32,7 +32,7 @@ async def test_actual_cast_max_stacking(level, expected):
 async def test_actual_cast_cantrip_refusal_and_zero_values():
     from livekit.agents.llm import ToolError
 
-    ctx, state, _ = scenario(creature_id="hollow_shadeling", distance=0)
+    ctx, state, _ = scenario(creature_id="hollow_shade", distance=0)
     result, mutations, persistence = await cast(ctx, state, "arcane_bolt", patron="none")
     assert result.generated == 0
     mutations.update_player_resonance.assert_not_called()

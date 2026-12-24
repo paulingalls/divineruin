@@ -245,11 +245,11 @@ Quest reward processing ships at `apps/agent/quest_tools.py:138-167` (handles XP
 
 **Status: DESIGNED↔confirmed at substrate, NOT_SHIPPED at pipeline.**
 
-Strongest BUILT substrate of any Phase 9 subsystem. `Faction` interface ships `reputation_tiers: Record<string, ReputationTier>` (`packages/shared/src/entities/faction.ts:1-21`) with `{threshold, effects[]}`. `games/divineruin/content/factions.json` ships 4 factions (accord_guild, aelindran_diaspora, independent, temple_authority), **each populating all 6 spec tiers with EXACT spec thresholds** (-10/-5/0/+5/+15/+25 verified on accord_guild). `factions` + `player_reputation` tables BUILT (migration 001:57-66, 135-143) + `idx_player_reputation_faction` (002:5).
+Strongest BUILT substrate of any Phase 9 subsystem. `Faction` interface ships `reputation_tiers: Record<string, ReputationTier>` (`packages/shared/src/entities/faction.ts:1-21`) with `{threshold, effects[]}`. `games/divineruin/content/factions.json` ships 4 factions (accord_guild, alindra_diaspora, independent, temple_authority), **each populating all 6 spec tiers with EXACT spec thresholds** (-10/-5/0/+5/+15/+25 verified on accord_guild). `factions` + `player_reputation` tables BUILT (migration 001:57-66, 135-143) + `idx_player_reputation_faction` (002:5).
 
 What does NOT ship: zero code reads or writes `player_reputation`; no `ReputationTier.price_modifier: number` field; no `compute_faction_modifier` function; zero of 5 grant + 5 loss handlers; no caps/cooldowns; no service-refusal gating; no faction-tier-gated inventory; no narration templates. The `effects: string[]` field carries **narrative prose only** (e.g. `"banned from guild hall"`), not numerical modifiers.
 
-Content/spec divergence: spec uses **Thornwatch + Merchant Guild** as worked examples; shipped roster is accord_guild + aelindran_diaspora + independent + temple_authority. **Capstone follow-up:** decide whether to backfill Thornwatch in content or rewrite spec to use shipped faction ids.
+Content/spec divergence: spec uses **Thornwatch + Merchant Guild** as worked examples; shipped roster is accord_guild + alindra_diaspora + independent + temple_authority. **Capstone follow-up:** decide whether to backfill Thornwatch in content or rewrite spec to use shipped faction ids.
 
 ---
 
@@ -264,7 +264,7 @@ Content/spec divergence: spec uses **Thornwatch + Merchant Guild** as worked exa
 - Tier classification on `Item` schema OR on pool entries
 - 7 inventory pools (`general_supplies`, `weapons_armor_basic`, `weapons_armor_quality`, `alchemical_supplies_common`, `exotic_goods`, `jeweler_goods`, `black_market`)
 - Pool schema with `tier_1_items[]` + `tier_2_items[{item_id, quantity_by_settlement: {hamlet, village, town, city}}]` + `tier_3_items[{item_id, settlements, presence_chance, restock_check, rotation_group?, quantity?}]`
-- Authored Tier 2 ranges for Hamlet, Village, Town and City already include size scaling. Capital scales the city roll by 4/3. Keldaran Hold uses city stock policy.
+- Authored Tier 2 ranges for Hamlet, Village, Town and City already include size scaling. Capital scales the city roll by 4/3. Brannock Hold uses city stock policy.
 - Stock and gold use the authored economy trait modifiers. Frontier carries the spec’s Isolated policy, and Corrupt carries Cursed. Capital and Trade Hub are economy inputs.
 - M6.2 location schema supplies `settlement_tier` and `personality`; policy also accepts composed personality traits.
 - PostgreSQL `merchant_state` stores `current_inventory`, `current_gold_sp`, `max_gold_sp`, `last_restock_day`, `buyback_history` and `consigned_items`.
@@ -290,7 +290,7 @@ Content/spec divergence: spec uses **Thornwatch + Merchant Guild** as worked exa
 - [x] Tests cover every cell of size×personality matrix, every buyback-limit edge case, consignment expiration paths, traveling merchant visit lifecycle
 - [x] A player sale removes the owned quantity and credits engine-computed proceeds. MerchantAgent’s `sell_item` accepts item ID, NPC ID, quantity and `offer_id`. The DM reads an offer aloud and confirms the returned ID after the player accepts. Friendly and trusted merchants can take eligible goods on consignment. The registered voice and PostgreSQL acceptance tests verify settlement and rollback.
 - [x] The async crafting `sell` decision settles engine-priced proceeds exactly once and grants no item. Exercise the HTTP/DB path and its agreement with agent pricing. See [Crafting § Async Crafting Flow](../game_mechanics/game_mechanics_crafting.md#async-crafting-flow) and [Economy § Merchant Pricing Formula](../game_mechanics/game_mechanics_economy.md#merchant-pricing-formula). The authenticated inventory spec checks proceeds, retry, concurrent combat rewards and unchanged inventory. Both pricing suites share the crafted quote, and the Common Bond worker acceptance checks zero-proceeds crafts offer keep only.
-- [x] A fence buys stolen goods at an engine-computed price, Kindra's rogue Honest Hustle improves that price, and M9.5 applies a −3 faction reputation cost when fencing stolen faction goods is detected. See [Faction Pricing § Earning Reputation Through Economic Activity](../game_mechanics/economy/faction_reputation_pricing.md#earning-reputation-through-economic-activity) and [Patrons § Kindra / Rogue](../game_mechanics/game_mechanics_patrons.md#kindra-the-hearthkeeper). Nella at Accord Dockside buys stolen stacks for immediate silver after the player accepts her offer. `test_fence_sale.py` covers DC 12 Deception on faction-marked Quick Fingers loot, post-commit dice publication, and rollback on a failed reputation write.
+- [x] A fence buys stolen goods at an engine-computed price, Kindra's rogue Honest Hustle improves that price, and M9.5 applies a −3 faction reputation cost when fencing stolen faction goods is detected. See [Faction Pricing § Earning Reputation Through Economic Activity](../game_mechanics/economy/faction_reputation_pricing.md#earning-reputation-through-economic-activity) and [Patrons § Kindra / Rogue](../game_mechanics/game_mechanics_patrons.md#kindra-the-builder). Nella at Accord Dockside buys stolen stacks for immediate silver after the player accepts her offer. `test_fence_sale.py` covers DC 12 Deception on faction-marked Quick Fingers loot, post-commit dice publication, and rollback on a failed reputation write.
 
 **Key references:**
 - *Economy — Merchant Inventory & Restock* (`docs/game_mechanics/economy/merchant_inventory_restock.md`)
@@ -426,7 +426,7 @@ What does NOT ship: 0 of 8 category constants; 0 magnitude analysis aggregator; 
 
 **Deliverables (Phase 2+ — stub now, activate later):**
 - 4 ratio-target window thresholds (24h 0.7-1.4 / 7d 0.85-1.2 / 30d 0.95-1.1 / 90d 0.98-1.05) with escalation policy
-- Per-god economic intervention handlers (Mortaen tribute / Kindra vision / Veythar research / Kaelen conflict — see honesty note on Kindra vs spec's "Aelindra")
+- Per-god economic intervention handlers (Mortaen tribute / Kindra vision / Veythar research / Kaelen conflict — see honesty note on Kindra vs spec's "Alindra")
 - 6 seasonal events (Lantern Festival / Forge Day / Veil Wane / Veil Wax / Harvest Time / Long Dark) with calendar triggers
 - 6-step inflation control loop (data ingestion → aggregation → drift detection → escalation by window → effect propagation → narration)
 
@@ -453,9 +453,9 @@ What does NOT ship: 0 of 8 category constants; 0 magnitude analysis aggregator; 
 
 Substrate BUILT for god-whisper generation (not inflation): `games/divineruin/content/gods.json` ships 10 gods including `mortaen`, `veythar`, `kaelen` (matches spec's named economic gods); `god_whispers` table BUILT (migration 009); `god_whisper_generator.py:16` ships `generate_god_whisper`; `async_worker.py:396-426` invokes it on patron-id triggers. **But the trigger pipeline is patron-id-driven, not economic-state-driven** — no `evaluate_economic_state` heartbeat consideration.
 
-**God roster divergence:** spec names **Aelindra** (Preservation/Memory/Value) as an economic-intervention god. **Aelindra is NOT in the shipped god roster** — closest analogue is `kindra` (Civilization/commerce/crafting/community). Faction `aelindran_diaspora` exists separately. Capstone follow-up: rename `kindra` → `aelindra` OR update spec to use shipped `kindra`.
+**God roster divergence:** spec names **Alindra** (Preservation/Memory/Value) as an economic-intervention god. **Alindra is NOT in the shipped god roster** — closest analogue is `kindra` (Civilization/commerce/crafting/community). Faction `alindra_diaspora` exists separately. Capstone follow-up: rename `kindra` → `alindra` OR update spec to use shipped `kindra`.
 
-What does NOT ship: 0 faucet_event_log; 0 wealth_curve constants; 0 aggregate metrics; 0 ratio-window enforcement; 0 of 6 seasonal events (Keldaran faction also missing from `games/divineruin/content/factions.json` — Forge Day has no cultural backing); 0 parameter tuning config; 0 of 8 decisions 114-121 encoded.
+What does NOT ship: 0 faucet_event_log; 0 wealth_curve constants; 0 aggregate metrics; 0 ratio-window enforcement; 0 of 6 seasonal events (Brannock faction also missing from `games/divineruin/content/factions.json` — Forge Day has no cultural backing); 0 parameter tuning config; 0 of 8 decisions 114-121 encoded.
 
 ---
 
@@ -521,11 +521,11 @@ Phase 2+ trade mechanics intentionally NOT_SHIPPED. 0 of 7 decisions 122-128 enc
 See `audit/README.md` Sprint-006 follow-up candidates section for the full list. Highlights:
 
 - **M9.2 disposition_modifiers field collision** (rename or add `price_disposition_modifiers`). Schema decision required before M9.2 ships.
-- **M9.5 faction content reconciliation** (Thornwatch + Merchant Guild + Keldaran missing from `games/divineruin/content/factions.json`).
+- **M9.5 faction content reconciliation** (Thornwatch + Merchant Guild + Brannock missing from `games/divineruin/content/factions.json`).
 - **M9.6 + M9.10 Location.settlement_id field** (shared blocker — multi-layer gap).
 - **M9.7 Item.economic_tags field** (separate from narrative tags) — 1 of 11 spec tags appears organically (`healing`).
 - **M9.8 player.gold one-write-no-read pattern** — needs `add_gold` / `consume_gold` / `attempt_charge` mutation surface alongside the read path.
-- **M9.9 god roster: Kindra vs spec's Aelindra** — rename or accept the mapping.
+- **M9.9 god roster: Kindra vs spec's Alindra** — rename or accept the mapping.
 - **M9.10 per-instance item UUID** — current `(player_id, item_id)` PK is on template id, blocks per-copy provenance.
 - **`Item.tier` field name collision** — sprint-004 punch list calls for widening `Item.tier: 1 | 2` to `1 | 2 | 3 | 4` for **rarity** (Common / Uncommon / Rare / Legendary). M9.6 introduces a separate Tier 1/2/3 axis for **stock availability** (always-stocked / limited / unique). Both compete for the same field name. Capstone should rename one (proposal: `Item.rarity_tier` for M5.4 + `Item.stock_tier` for M9.6, OR reuse `Item.rarity: enum` and put stock tier on pool entries).
 - **M9.7 `market_disruption` event id reconciliation** — `games/divineruin/content/events.json` ships an event with id `market_disruption` typed `scripted` (narrative beat: "The Wounded Rider"). Id reads economic; type is not. When M9.7 supply/demand events land with `type: "economic"`, decide whether to rename this entry to disambiguate or upgrade its type. Flagged in `phase-9-supply-demand.md` punch-list but not yet in any concrete M9.x AC.

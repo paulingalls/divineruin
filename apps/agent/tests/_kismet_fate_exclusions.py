@@ -29,7 +29,7 @@ async def initiative(world):
             _, result = await game_tools(session, enter_mode)(
                 "enter_mode",
                 mode="combat",
-                encounter_id="fragment_shadeling",
+                encounter_id="fragment_shade",
                 encounter_description="An ambush",
             )
         assert len(result["initiative_order"]) >= 2

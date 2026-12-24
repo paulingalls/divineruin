@@ -38,9 +38,9 @@ class TestCulturalAttributionInNarration:
 class TestReplacementNotice:
     def test_completion_prompt_notes_the_replaced_variant(self):
         outcome = _variant_outcome()
-        outcome["narrative_context"]["replaced_cultural_attribution"] = "Keldaran Holds technique"
+        outcome["narrative_context"]["replaced_cultural_attribution"] = "Brannock Holds technique"
         prompt, _voices = build_narration_prompt("training_completion", outcome)
-        assert "Keldaran Holds technique" in prompt
+        assert "Brannock Holds technique" in prompt
         assert "supplant" in prompt.lower()
 
     def test_no_replacement_line_when_no_prior_variant(self):
@@ -74,10 +74,10 @@ class TestOutcomeCarriesCulturalAttribution:
             "ability_id": "warrior_cleaving_blow",
             "mentor_id": "fixture_mentor",
             "cultural_attribution": "Dravik Clans technique",
-            "replaced_cultural_attribution": "Keldaran Holds technique",
+            "replaced_cultural_attribution": "Brannock Holds technique",
         }
         outcome = build_training_completion_outcome(completion, data, None)
-        assert outcome["narrative_context"]["replaced_cultural_attribution"] == "Keldaran Holds technique"
+        assert outcome["narrative_context"]["replaced_cultural_attribution"] == "Brannock Holds technique"
 
     def test_replaced_attribution_is_none_without_replacement(self):
         completion = CompletionResult(state="complete", counter_increment=0, micro_bonus={})

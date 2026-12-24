@@ -8,7 +8,8 @@ from content_names import passed
 from game_pack import ROOT
 
 RETIRED = re.compile(
-    r"zhael|aelora|vaelti|drathi|thornveld|thyra_thornwall|mawling|veilrender|wyrm|treant|hollowmoth|beastcaller",
+    r"zhael|aelora|vaelti|drathi|thornveld|thyra_thornwall|mawling|veilrender|wyrm|treant|hollowmoth|beastcaller"
+    r"|shadeling|keldar|tideborn|aelindra|lorekeeper|hearthkeeper",
     re.IGNORECASE,
 )
 # Records of what happened keep the names of their time; this file spells them to look for them.

@@ -1,4 +1,4 @@
-"""Authored Kindra fencing and Hearthkeeper's Bond contracts."""
+"""Authored Kindra fencing and Builder's Bond contracts."""
 
 import json
 from pathlib import Path
@@ -69,7 +69,7 @@ async def test_honest_hustle(reset_db_pool: str, patron: str, archetype: str, un
     await honest_hustle(SimpleNamespace(pool=await db.get_pool()), patron, archetype, unit, clause)
 
 
-async def test_hearthkeepers_bond_matches_live_deception(reset_db_pool: str) -> None:
+async def test_builders_bond_matches_live_deception(reset_db_pool: str) -> None:
     await unnoticed_fence_sale(
         DOCKS, FENCE, MARKS, patron="kindra", companion=CompanionState(id="companion_kael", name="Kael"), bonus=1
     )

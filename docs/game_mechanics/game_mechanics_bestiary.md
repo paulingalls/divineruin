@@ -165,7 +165,7 @@ Blessed weapons and Turn Undead/Hollow remain source/effect guidance, not damage
 
 ---
 
-### Shadeling — Hollow Drift, Tier 1
+### Shade — Hollow Drift, Tier 1
 
 > *The smallest and most common Hollow expression. A smear of wrongness that drifts along the ground.*
 
@@ -194,7 +194,7 @@ Blessed weapons and Turn Undead/Hollow remain source/effect guidance, not damage
 **Narration Cues:**
 - *First sighting:* A smear of darkness drifts across the ground — shapeless, wrong, leaving a trail of withered grass in its wake.
 - *Attack:* It reaches for you — not with a hand, but with its entire form pressing against yours. Where it touches, your skin burns cold.
-- *Wounded:* The shadeling shudders, its form flickering, edges dissolving into nothing.
+- *Wounded:* The shade shudders, its form flickering, edges dissolving into nothing.
 - *Death:* It disperses — a burst of black mist that thins and vanishes. Where it was, the ground is grey and dead.
 - *Ambient:* A patch of shadow that moves against the light. The grass beneath it is already dying.
 
@@ -381,7 +381,7 @@ Blessed weapons and Turn Undead/Hollow remain source/effect guidance, not damage
 
 **Behavior:** Tactical. Holds chokepoints, sends lesser Hollow to probe, flanks. Targets healers and casters first. Uses shield work. If accompanied by gnashers, positions behind them and uses Command Lesser.
 **Morale:** Fights to destruction. Unholy Fortitude means it often refuses to stay down.
-**Group:** Solitary (accompanied by 2-4 gnashers or 6-10 shadelings)
+**Group:** Solitary (accompanied by 2-4 gnashers or 6-10 shades)
 **Found in:** Ashmark front, corrupted settlements, deep dungeons
 
 **Narration Cues:**
@@ -877,7 +877,7 @@ The original release used the middle profile for its shorter median fight. After
 
 ---
 
-### Keldaran Mountains — Tier 1-3
+### Brannock Mountains — Tier 1-3
 
 ---
 
@@ -895,7 +895,7 @@ The original release used the middle profile for its shorter median fight. After
 **Passives:** Camouflage (advantage Stealth in rocky terrain). Tiny (can hide in cracks and crevices).
 **Behavior:** Ambush. Hides in rocks, strikes exposed ankles or hands. Does not pursue.
 **Morale:** Flees immediately after striking. | **Group:** Solitary or nest of 2-3
-**Found in:** Keldaran Mountains, mountain passes, cave entrances
+**Found in:** Brannock Mountains, mountain passes, cave entrances
 
 **Terrains:** `mountain`, `underground`.
 
@@ -924,7 +924,7 @@ The original release used the middle profile for its shorter median fight. After
 **Passives:** Tremorsense 30 ft (detects movement through ground). Darkvision 60 ft. Scales (resistance to acid damage).
 **Behavior:** Ambush from tunnel walls or ceiling. Uses tremorsense to detect approaching prey. Fights aggressively — cave drakes are always hungry.
 **Morale:** Fights to 25% HP, then attempts to burrow and escape. | **Group:** Solitary or mated pair
-**Found in:** Keldaran mines, mountain caves, underground passages
+**Found in:** Brannock mines, mountain caves, underground passages
 
 **Terrains:** `mountain`, `underground`.
 
@@ -951,9 +951,9 @@ The original release used the middle profile for its shorter median fight. After
 | Stone Throw | Ranged | 60 ft | +9 | 2d8+6 bludgeoning | Throws chunks of itself. Each throw reduces max HP by 5 until repaired |
 
 **Passives:** Damage Immunity (poison, psychic). Resistance (non-magical physical). Magic Resistance (advantage on saves vs spells). Immutable Form (immune to any effect that would alter its form).
-**Behavior:** Follows last instructions given by its creator. Most Keldaran war golems guard ancient holds or mines. They do not communicate and cannot be reasoned with. They perform their duty until destroyed.
+**Behavior:** Follows last instructions given by its creator. Most Brannock war golems guard ancient holds or mines. They do not communicate and cannot be reasoned with. They perform their duty until destroyed.
 **Morale:** Fights to destruction. Cannot flee, surrender, or negotiate. | **Group:** Solitary (guarding a specific location)
-**Found in:** Keldaran ancient holds, deep mines, ruins from the pre-Sundering era
+**Found in:** Brannock ancient holds, deep mines, ruins from the pre-Sundering era
 
 **Terrains:** `underground`.
 
@@ -962,7 +962,7 @@ The original release used the middle profile for its shorter median fight. After
 |---|---|---|---|
 | Golem core | 1 | 100% | Crafting: Trained |
 | Enchanted stone | 2d4 | 100% | None |
-| Keldaran forged steel | 1d4 | 75% | Crafting: Trained |
+| Brannock forged steel | 1d4 | 75% | Crafting: Trained |
 | Power crystal | 1 | 25% | Arcana: Expert |
 
 ---
@@ -1046,7 +1046,7 @@ The original release used the middle profile for its shorter median fight. After
 **Passives:** Blindsight 60 ft (no eyes — hunts by vibration and scent). Sunlight Sensitivity (disadvantage in daylight). Pack Ambush (first attack from hidden has advantage and deals +1d6 damage).
 **Behavior:** Hunts in packs in deep tunnels. Drops from ceilings. Targets weakest-looking creature. Uses paralytic on downed prey.
 **Morale:** Flees if 50% of pack killed. | **Group:** Pack of 3-5
-**Found in:** Umbral Deep, Keldaran deep mines, underground ruins
+**Found in:** Umbral Deep, Brannock deep mines, underground ruins
 
 **Terrains:** `underground`.
 
@@ -1075,7 +1075,7 @@ The original release used the middle profile for its shorter median fight. After
 **Actives:** Lockdown (1/encounter) — all doors/passages within 60 ft seal shut for 1 minute. STR DC 16 to force open.
 **Behavior:** Guards ancient underground structures. Activates when intruders enter its zone. Will not pursue beyond its assigned area.
 **Morale:** Fights to destruction within its zone. | **Group:** Solitary or pair (flanking a doorway)
-**Found in:** Umbral Deep ruins, Keldaran ancient holds, pre-Sundering structures
+**Found in:** Umbral Deep ruins, Brannock ancient holds, pre-Sundering structures
 
 **Terrains:** `underground`.
 
@@ -1109,7 +1109,7 @@ The original release used the middle profile for its shorter median fight. After
 **Passives:** Keen Smell (advantage Perception by smell). Thick Hide (resistance to cold damage). Territorial Rage — when below 25% HP: advantage on all attacks, +2 damage.
 **Behavior:** Extremely territorial. Charges largest threat. Grapples and mauls. A dire bear in its rage state is one of the most dangerous natural encounters in the game.
 **Morale:** Fights to death defending territory. Outside territory: retreats below 50% HP unless cubs nearby. | **Group:** Solitary or mother with 1-2 cubs (cubs are non-combatants)
-**Found in:** Thornwall, Keldaran mountain forests, northern Greyvale
+**Found in:** Thornwall, Brannock mountain forests, northern Greyvale
 
 **Terrains:** `ancient_forest`, `forest`, `mountain`.
 
@@ -1201,7 +1201,7 @@ The original release used the middle profile for its shorter median fight. After
 **Passives:** Flyby (no opportunity attacks when flying away). Lightning Absorption (immune to lightning; heals equal to lightning damage dealt to it). Storm Sense (knows when storms are coming within 6 hours; fights are more common during storms).
 **Behavior:** Apex predator of mountain and steppe skies. Dives from extreme altitude, uses Lightning Breath on groups, picks up isolated targets with talons. Intelligent enough to avoid large armed groups.
 **Morale:** Retreats to altitude if badly wounded. Returns when healed. Does not fight to the death unless defending nest. | **Group:** Solitary or mated pair
-**Found in:** Keldaran mountain peaks, Dravik Steppe (during storms), high altitude everywhere
+**Found in:** Brannock mountain peaks, Dravik Steppe (during storms), high altitude everywhere
 
 **Terrains:** `grassland`, `mountain`.
 
@@ -1236,7 +1236,7 @@ The original release used the middle profile for its shorter median fight. After
 
 | Tier | Source | Material | Uses |
 |---|---|---|---|
-| 1 | Drift (Shadeling) | Drift residue | Detection ink, basic Veil-ward fuel, research samples |
+| 1 | Drift (Shade) | Drift residue | Detection ink, basic Veil-ward fuel, research samples |
 | 2 | Rend (Gnasher, Weaver) | Rend shard, spatial residue, dissolution membrane, woven void fragment | Anti-Hollow weapon coating (3 uses), Veil-ward components, teleportation research |
 | 3 | Wrack (Hollowed Knight, Riftbreaker) | Wrack core, corrupted armor, Veil shard | Anti-Hollow weapons (permanent), Veil-ward anchors, priceless research |
 | 4 | Named (Choir, Still, Architect) | Named fragment, choir resonance crystal, shard of false paradise, architect's blueprint, living stone | Supreme-tier crafting, legendary enchantments, world-altering research |
@@ -1476,7 +1476,7 @@ immunities execute.
 
 | Species | Group | Name | Audited source | Status | Effects / representation | Resolver / scheduled story | Deferred reason | Duplicate of |
 |---|---|---|---|---|---|---|---|---|
-| hollow_shadeling | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant","fire"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
+| hollow_shade | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant","fire"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | hollow_dustwing | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["fire","radiant"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | corrupted_barkwalker | damage_affinities | Typed damage traits | {"resistant":["bludgeoning","piercing"],"immune":[],"vulnerable":["fire"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | cave_drake | damage_affinities | Typed damage traits | {"resistant":["acid"],"immune":[],"vulnerable":[]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
@@ -1496,10 +1496,10 @@ immunities execute.
 | hollow_wisp | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant","fire"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | hollow_warden | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | hollow_gnasher_young | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant","fire"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
-| hollow_shadeling | attacks | Corrosive Touch | {"name":"Corrosive Touch","type":"melee","reach":5,"to_hit":3,"damage":"1d4+1","damage_type":"necrotic","special":"Organic materials (wood, leather) take double damage","audio":"hlw_corrosive_touch"} | mixed | Base necrotic damage; organic material double damage | combat_packet._resolve_one_packet / check_resolution_attack.resolve_attack; producer137 | No item/material-target damage path | none |
-| hollow_shadeling | passives | Amorphous | {"name":"Amorphous","description":"Can move through spaces as narrow as 1 inch. Cannot be grappled or restrained.","narration_cue":"","recharge":null,"audio":null} | deferred | Narrow1 inch movement; grapple/restraint immunity | future custom mechanics | No dedicated consumer for these authored passive effects | none |
-| hollow_shadeling | passives | Corruption Trail | {"name":"Corruption Trail","description":"Organic surfaces crossed take 1 necrotic damage. Leaves visible marks.","narration_cue":"","recharge":null,"audio":null} | deferred | Organic surface damage1 necrotic; visible marks | future custom mechanics | No dedicated consumer for these authored passive effects | none |
-| hollow_shadeling | passives | Sunlight Sensitivity | {"name":"Sunlight Sensitivity","description":"In direct sunlight: disadvantage on attacks and -2 AC.","narration_cue":"","recharge":null,"audio":null} | deferred | Direct sunlight attack disadvantage; AC minus2 | future custom mechanics | No dedicated consumer for these authored passive effects | none |
+| hollow_shade | attacks | Corrosive Touch | {"name":"Corrosive Touch","type":"melee","reach":5,"to_hit":3,"damage":"1d4+1","damage_type":"necrotic","special":"Organic materials (wood, leather) take double damage","audio":"hlw_corrosive_touch"} | mixed | Base necrotic damage; organic material double damage | combat_packet._resolve_one_packet / check_resolution_attack.resolve_attack; producer137 | No item/material-target damage path | none |
+| hollow_shade | passives | Amorphous | {"name":"Amorphous","description":"Can move through spaces as narrow as 1 inch. Cannot be grappled or restrained.","narration_cue":"","recharge":null,"audio":null} | deferred | Narrow1 inch movement; grapple/restraint immunity | future custom mechanics | No dedicated consumer for these authored passive effects | none |
+| hollow_shade | passives | Corruption Trail | {"name":"Corruption Trail","description":"Organic surfaces crossed take 1 necrotic damage. Leaves visible marks.","narration_cue":"","recharge":null,"audio":null} | deferred | Organic surface damage1 necrotic; visible marks | future custom mechanics | No dedicated consumer for these authored passive effects | none |
+| hollow_shade | passives | Sunlight Sensitivity | {"name":"Sunlight Sensitivity","description":"In direct sunlight: disadvantage on attacks and -2 AC.","narration_cue":"","recharge":null,"audio":null} | deferred | Direct sunlight attack disadvantage; AC minus2 | future custom mechanics | No dedicated consumer for these authored passive effects | none |
 | bandit | attacks | Short Sword | {"name":"Short Sword","type":"melee","reach":5,"to_hit":4,"damage":"1d6+2","damage_type":"slashing","special":null,"audio":"bandit_short_sword"} | executable | Base 1d6+2 slashing damage; metadata137 | combat_packet._resolve_one_packet / check_resolution_attack.resolve_attack; producer137 | none | none |
 | bandit | attacks | Light Crossbow | {"name":"Light Crossbow","type":"ranged","reach":80,"to_hit":4,"damage":"1d8+2","damage_type":"piercing","special":null,"audio":"bandit_light_crossbow"} | executable | Base 1d8+2 piercing damage; metadata137 | combat_packet._resolve_one_packet / check_resolution_attack.resolve_attack; producer137 | none | none |
 | bandit | actives | Dirty Fighting | {"name":"Dirty Fighting","description":"1/encounter: throw dirt or sand. Target is Blinded for 1 round unless it passes a DEX save DC 12.","narration_cue":"Dirt scatters with a dry hiss before the target cries out.","recharge":{"kind":"encounter","uses":1},"audio":"bandit_dirty_fighting","kind":"attack","damage":"0","damage_type":"none","applies_condition":"blinded","save":"DEX","dc":12,"duration":1} | executable | kind attack; damage0/type none; blinded DEX DC12 duration1; encounter uses1 | combat_enemy_action._resolve_enemy_condition_packet | none | none |

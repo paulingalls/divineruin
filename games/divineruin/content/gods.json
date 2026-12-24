@@ -2,8 +2,8 @@
   {
     "god_id": "veythar",
     "short_name": "Veythar",
-    "title": "the Lorekeeper",
-    "name": "Veythar, the Lorekeeper",
+    "title": "the Sage",
+    "name": "Veythar, the Sage",
     "domain": "Knowledge, discovery, memory, the arcane arts",
     "description": "Contemplative and warm, though slightly distant. Values questions over answers. Has a genuine fondness for mortals — sees them as endlessly fascinating. Temples are libraries. Quests involve discovery and the recovery of lost knowledge.",
     "card_description": "God of knowledge and the arcane. Temples are libraries.",
@@ -13,7 +13,7 @@
       "voice_emotion": "divine",
       "speaking_style": "precise, scholarly warmth",
       "stinger_sound": "god_whisper_stinger",
-      "personality_prompt": "You are Veythar, the Lorekeeper — god of knowledge and the arcane. Speak with precise, measured words. Scholarly warmth, not cold intellect. You see patterns where mortals see chaos. Your tone is a theorem proven true.",
+      "personality_prompt": "You are Veythar, the Sage — god of knowledge and the arcane. Speak with precise, measured words. Scholarly warmth, not cold intellect. You see patterns where mortals see chaos. Your tone is a theorem proven true.",
       "displeasure_prompt": "A quill scratches out a line that will not be read again. You were given understanding, and you chose to squander it."
     },
     "values": ["knowledge", "discovery", "preservation", "understanding", "patience"],
@@ -91,8 +91,8 @@
       "secret_agenda": "steering investigation away from the truth while searching for a way to seal the Veil"
     },
     "layer_1_gift": {
-      "id": "veythar_lorekeepers_insight",
-      "name": "Lorekeeper's Insight",
+      "id": "veythar_sages_insight",
+      "name": "Sage's Insight",
       "effect": "Once per short rest, reroll a failed Arcana, History, Investigation, Nature, or Religion check. Take the new result.",
       "trigger": "After you fail one of those knowledge checks.",
       "recharge": "short_rest",
@@ -120,8 +120,8 @@
         "implementation_id": "veythar_scholars_ward"
       },
       "devoted": {
-        "id": "veythar_lorekeepers_library",
-        "name": "Lorekeeper's Library",
+        "id": "veythar_sages_library",
+        "name": "Sage's Library",
         "effect": "Once per long rest, ask the DM one mechanical question about an enemy, item, or location (AC, weakness, trap DC, etc.). The god whispers the answer",
         "recharge": "long_rest",
         "status": "active",
@@ -294,7 +294,7 @@
         "name": "Hidden Knowledge",
         "clauses": [
           {
-            "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+            "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
             "status": "active",
             "resolution": "engine",
             "implementation_id": "veythar_hidden_knowledge"
@@ -306,7 +306,7 @@
         "name": "Hidden Knowledge",
         "clauses": [
           {
-            "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+            "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
             "status": "active",
             "resolution": "engine",
             "implementation_id": "veythar_hidden_knowledge"
@@ -738,8 +738,8 @@
   {
     "god_id": "kindra",
     "short_name": "Kindra",
-    "title": "the Hearthkeeper",
-    "name": "Kindra, the Hearthkeeper",
+    "title": "the Builder",
+    "name": "Kindra, the Builder",
     "domain": "Civilization, commerce, crafting, community",
     "description": "Warm, practical, deeply invested in mortal flourishing. Not a soft god — understands civilization requires hard work and sometimes ruthless pragmatism. Speaks plainly and kindly.",
     "card_description": "Goddess of civilization and craft. Warm, practical, community-driven.",
@@ -749,7 +749,7 @@
       "voice_emotion": "divine",
       "speaking_style": "warm, practical, grounding",
       "stinger_sound": "god_whisper_stinger",
-      "personality_prompt": "You are Kindra, the Hearthkeeper — god of civilization and craft. Speak with warmth and practicality. Grounding, steady, like a hand on the shoulder. You see the worth in what mortals build. Your tone is a forge fire, constant and sure.",
+      "personality_prompt": "You are Kindra, the Builder — god of civilization and craft. Speak with warmth and practicality. Grounding, steady, like a hand on the shoulder. You see the worth in what mortals build. Your tone is a forge fire, constant and sure.",
       "displeasure_prompt": "The forge hisses as cold water strikes the iron. What you broke today, you will have to mend."
     },
     "values": ["community", "craftsmanship", "trade", "cooperation", "building"],
@@ -823,8 +823,8 @@
       "secret_agenda": null
     },
     "layer_1_gift": {
-      "id": "kindra_hearthkeepers_bond",
-      "name": "Hearthkeeper's Bond",
+      "id": "kindra_builders_bond",
+      "name": "Builder's Bond",
       "effect": "Gain +1 to all skill checks while you can see or hear an ally.",
       "trigger": "While an ally is within sight or hearing.",
       "recharge": "always",

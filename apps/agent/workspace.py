@@ -124,7 +124,7 @@ class SettlementSize(StrEnum):
     VILLAGE = "village"
     TOWN = "town"
     CITY = "city"
-    KELDARAN_HOLD = "keldaran_hold"
+    BRANNOCK_HOLD = "brannock_hold"
 
 
 # Settlement workspace availability (spec §Settlement Workspace Availability).
@@ -152,7 +152,7 @@ _SETTLEMENT_AVAILABILITY: dict[SettlementSize, dict[WorkspaceType, Availability]
         WorkspaceType.FORGE: Availability.ALWAYS,
         WorkspaceType.LABORATORY: Availability.USUALLY,
     },
-    SettlementSize.KELDARAN_HOLD: {
+    SettlementSize.BRANNOCK_HOLD: {
         WorkspaceType.WORKSHOP: Availability.ALWAYS,
         WorkspaceType.FORGE: Availability.ALWAYS,
         WorkspaceType.LABORATORY: Availability.SOMETIMES,

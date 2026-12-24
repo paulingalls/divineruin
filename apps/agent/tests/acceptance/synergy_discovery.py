@@ -20,7 +20,7 @@ from query_tools import query_info
 LOCATION = "greyvale_ruins_entrance"
 ELEMENT = "ruins_journal_fragment"
 CLAUSE = {
-    "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+    "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
     "status": "active",
     "resolution": "engine",
     "implementation_id": "veythar_hidden_knowledge",

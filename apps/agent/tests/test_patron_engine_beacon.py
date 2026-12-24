@@ -15,8 +15,8 @@ from combat_turn import declare_phase, resolve_phase
 from mode_tools import enter_mode
 
 BEACON = "orenthel_beacon"
-HOLLOW_A = "shadeling_a"
-HOLLOW_B = "shadeling_b"
+HOLLOW_A = "shade_a"
+HOLLOW_B = "shade_b"
 BANDIT = "bandit"
 SOURCE = "attack_disadvantage_source"
 
@@ -38,7 +38,7 @@ async def beacon_fight(world, *, guest_patron="none", host_class="warrior"):
         )
     session = world.ctx.userdata
     call = game_tools(session, enter_mode, declare_phase, resolve_phase, end_combat)
-    actors = {HOLLOW_A: "hollow_shadeling", HOLLOW_B: "hollow_shadeling", BANDIT: "bandit"}
+    actors = {HOLLOW_A: "hollow_shade", HOLLOW_B: "hollow_shade", BANDIT: "bandit"}
     encounter = {
         "id": "beacon_test",
         "name": "Beacon test",
