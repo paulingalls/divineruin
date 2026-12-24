@@ -5,8 +5,7 @@ from typing import Any
 
 from content_world_rows import WORLD_SCHEMAS
 
-UNSEEDED = frozenset({"audio_manifest.json"})
-TABLE_MAP = {filename: filename.removesuffix(".json") for filename in WORLD_SCHEMAS if filename not in UNSEEDED}
+TABLE_MAP = {filename: filename.removesuffix(".json") for filename in WORLD_SCHEMAS}
 OBJECT_CATALOGS = frozenset(filename for filename in TABLE_MAP if WORLD_SCHEMAS[filename][1] is None)
 EMPTY_OBJECT_CATALOGS = frozenset({"scene_encounters.json"})
 PK_COLUMN = {

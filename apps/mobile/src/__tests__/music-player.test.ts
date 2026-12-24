@@ -1,28 +1,9 @@
-import { test, expect, beforeEach, mock } from "bun:test";
+import { test, expect, beforeEach, afterEach, jest } from "bun:test";
+import { lookupMusic } from "@/audio/music-registry";
 import { sessionStore } from "@/stores/session-store";
 
-const mockPlayers: { volume: number; loop: boolean; removed: boolean; playing: boolean }[] = [];
-void mock.module("expo-audio", () => ({
-  createAudioPlayer: (_asset: number) => {
-    const player = {
-      volume: 0,
-      loop: false,
-      removed: false,
-      playing: false,
-      play() {
-        this.playing = true;
-      },
-      remove() {
-        this.removed = true;
-      },
-      addListener: () => ({ remove: () => {} }),
-    };
-    mockPlayers.push(player);
-    return player;
-  },
-}));
+import { mockPlayers } from "./audio-player.mock";
 
-// Must import after mock
 import {
   transitionToMusic,
   setMusicDucking,
@@ -43,13 +24,18 @@ beforeEach(() => {
   sessionStore.getState().reset();
 });
 
+afterEach(() => {
+  _resetForTesting();
+  jest.useRealTimers();
+});
+
 test("transitionToMusic to exploration creates a player", () => {
   transitionToMusic("exploration");
   expect(_getState()).toBe("playing");
   expect(_getMusicState()).toBe("exploration");
   expect(mockPlayers.length).toBe(1);
   expect(mockPlayers[0].loop).toBe(true);
-  expect(mockPlayers[0].playing).toBe(true);
+  expect(mockPlayers[0].playCalls).toBe(1);
 });
 
 test("transitionToMusic to combat creates player immediately", () => {
@@ -86,30 +72,114 @@ test("crossfade between states creates new player, releases old", async () => {
   expect(mockPlayers[0].removed).toBe(true);
 });
 
-test("setMusicDucking does not crash", () => {
+test("default duck ramps and releases without writing to a retired player", () => {
+  jest.useFakeTimers();
   transitionToMusic("exploration");
-  const player = mockPlayers[0];
-  player.volume = 0.7;
+  jest.advanceTimersByTime(33);
+  const old = mockPlayers[0];
+  expect(old.volume).toBeCloseTo(0.3);
+  setMusicDucking(true);
+  jest.advanceTimersByTime(33);
+  expect(old.volume).toBeCloseTo(0.3 * (1 + ((0.3 - 1) * 33) / 50));
+  jest.advanceTimersByTime(33);
+  expect(old.volume).toBeCloseTo(0.3 * 0.3);
+  setMusicDucking(false);
+  transitionToMusic("combat_standard");
+  jest.advanceTimersByTime(33);
+  expect(old.removed).toBe(true);
+  const retiredVolume = old.volume;
+  jest.advanceTimersByTime(200);
+  expect(old.volume).toBe(retiredVolume);
+  expect(mockPlayers[1].volume).toBeCloseTo(0.3);
+});
+
+test("speech changes multiply the gain envelope throughout fades", () => {
+  jest.useFakeTimers();
+  _setDurationsForTesting({ fadeInMs: 330, crossfadeMs: 330, fadeOutMs: 330 });
+  transitionToMusic("exploration");
+  jest.advanceTimersByTime(99);
+  const old = mockPlayers[0];
+  expect(old.volume).toBeCloseTo(0.09);
+  setMusicDucking(true);
+  jest.advanceTimersByTime(66);
+  expect(old.volume).toBeCloseTo(0.3 * 0.3 * 0.5);
+  jest.advanceTimersByTime(165);
+  expect(old.volume).toBeCloseTo(0.09);
+
+  transitionToMusic("combat_standard");
+  const next = mockPlayers[1];
+  jest.advanceTimersByTime(99);
+  expect(old.volume).toBeCloseTo(0.09 * 0.7);
+  setMusicDucking(false);
+  jest.advanceTimersByTime(66);
+  const releasingGain = 0.3 * (0.3 + ((1 - 0.3) * 66) / 200);
+  expect(old.volume).toBeCloseTo(releasingGain * 0.5);
+  expect(next.volume).toBeCloseTo(releasingGain * 0.5);
+  jest.advanceTimersByTime(165);
+  expect(old.removeCalls).toBe(1);
+  expect(next.volume).toBeCloseTo(0.3);
+
+  transitionToMusic("silence");
+  setMusicDucking(true);
+  jest.advanceTimersByTime(66);
+  expect(next.volume).toBeCloseTo(0.3 * 0.3 * 0.8);
+  jest.advanceTimersByTime(264);
+  expect(next.volume).toBe(0);
+  expect(next.removeCalls).toBe(1);
+});
+
+test("speech that ends before its first ramp tick leaves the track at full gain", () => {
+  jest.useFakeTimers();
+  transitionToMusic("exploration");
+  jest.advanceTimersByTime(33);
   setMusicDucking(true);
   setMusicDucking(false);
+  jest.advanceTimersByTime(300);
+  expect(mockPlayers[0].volume).toBeCloseTo(0.3);
 });
 
-test("setMusicDucking same value is no-op", () => {
+test("stopping mid-crossfade releases both tracks", () => {
+  jest.useFakeTimers();
+  _setDurationsForTesting({ crossfadeMs: 330 });
   transitionToMusic("exploration");
-  setMusicDucking(false); // already false
+  jest.advanceTimersByTime(33);
+  transitionToMusic("combat_standard");
+  jest.advanceTimersByTime(99);
+  stopMusicEngine();
+  jest.advanceTimersByTime(330);
+  expect(mockPlayers.map(({ removeCalls }) => removeCalls)).toEqual([1, 1]);
 });
 
-test("wonder one-shot returns to previous state after duration", () => {
-  transitionToMusic("exploration");
-  expect(_getMusicState()).toBe("exploration");
-
+test("a one-shot that interrupts a fade to silence returns to silence", () => {
+  jest.useFakeTimers();
+  _setDurationsForTesting({ fadeOutMs: 330 });
+  transitionToMusic("combat_standard");
+  jest.advanceTimersByTime(33);
+  transitionToMusic("silence");
+  jest.advanceTimersByTime(99);
   transitionToMusic("wonder");
-  expect(_getMusicState()).toBe("wonder");
-  expect(mockPlayers.length).toBe(2); // exploration + wonder
+  jest.advanceTimersByTime(120000);
+  expect(_getMusicState()).toBe("silence");
+  expect(mockPlayers).toHaveLength(2);
+});
 
-  // Wonder entry has 30s duration - too long to wait in test
-  // Just verify it set up correctly
-  expect(mockPlayers[1].loop).toBe(false);
+test("a track authored as a one-shot returns to the previous track", () => {
+  jest.useFakeTimers();
+  const entry = lookupMusic("sorrow")!;
+  const originalLoop = entry.loop;
+  entry.loop = false;
+  try {
+    transitionToMusic("exploration");
+    transitionToMusic("sorrow");
+    expect(mockPlayers[1].loop).toBe(false);
+
+    jest.advanceTimersByTime(entry.durationMs);
+
+    expect(_getMusicState()).toBe("exploration");
+    expect(mockPlayers[2].playCalls).toBe(1);
+  } finally {
+    entry.loop = originalLoop;
+  }
 });
 
 test("combat interrupts one-shot", () => {
@@ -157,13 +227,6 @@ test("store subscription: corruptionLevel >= 1 triggers tension", () => {
   startMusicEngine();
   sessionStore.getState().setCorruptionLevel(1);
   expect(_getMusicState()).toBe("tension");
-  stopMusicEngine();
-});
-
-test("store subscription: corruptionLevel >= 3 triggers hollow_dissolution", () => {
-  startMusicEngine();
-  sessionStore.getState().setCorruptionLevel(3);
-  expect(_getMusicState()).toBe("hollow_dissolution");
   stopMusicEngine();
 });
 

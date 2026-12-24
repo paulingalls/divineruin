@@ -16,6 +16,7 @@ from quest_stage_reseed import describe_quest_stage_edit, live_quest_refusals, p
 from release_pin import latest_content_release
 
 RowKey = tuple[str, str]
+DEPLOYED_MEDIA = frozenset({"audio_manifest.json", "location_art.json"})
 
 
 async def stored_release(conn: asyncpg.Connection, release_id: int) -> ContentRelease:
@@ -59,7 +60,8 @@ async def protected_quests(conn: asyncpg.Connection, old: Snapshot, current: Sna
 
 class RollbackCatalogs:
     def __init__(self, old: Snapshot, current: Snapshot, quests: dict[str, list[str]]) -> None:
-        self.catalogs = current | old
+        # These rows describe the files in the deployed build.
+        self.catalogs = current | {name: rows for name, rows in old.items() if name not in DEPLOYED_MEDIA}
         self.added: set[RowKey] = set()
         self.pending_retirement: set[RowKey] = set()
         self.reasons: dict[RowKey, str] = {}
@@ -70,7 +72,7 @@ class RollbackCatalogs:
         # The real successor is admitted only after that decision.
         trial_successor = next((row["id"] for row in old_locations if not is_retired(row)), old_locations[0]["id"])
         for filename, (_, identity) in WORLD_SCHEMAS.items():
-            if identity is None:
+            if identity is None or filename in DEPLOYED_MEDIA:
                 continue
             kind = filename.removesuffix(".json")
             current_rows = {row[identity]: row for row in current.get(filename, [])}
@@ -79,6 +81,15 @@ class RollbackCatalogs:
             rows = self.catalogs[filename] = []
             for row_id, row in old_rows.items():
                 key = (kind, row_id)
+                if kind == "locations" and row_id in current_rows:
+                    row = {
+                        **{
+                            field: current_rows[row_id][field]
+                            for field in ("ambient_sounds", "ambient_sounds_night")
+                            if field in current_rows[row_id] and field not in row
+                        },
+                        **row,
+                    }
                 if kind == "quests" and row_id in quests:
                     row = current_rows[row_id]
                     self.reasons[key] = "; ".join(quests[row_id])

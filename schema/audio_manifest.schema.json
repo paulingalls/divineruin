@@ -1,36 +1,244 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["id", "kind", "status"],
+  "required": ["id", "kind", "generation", "asset", "sha256", "size_bytes", "duration_ms"],
   "properties": {
     "id": {
       "type": "string",
       "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
     },
     "kind": {
-      "enum": ["soundscape", "music", "sfx"]
+      "enum": ["soundscape", "music", "sfx", "texture"]
     },
-    "status": {
-      "enum": ["bundled", "owed"]
+    "generation": {
+      "type": "object",
+      "required": ["prompt", "engine", "duration", "settings", "recorded"],
+      "properties": {
+        "prompt": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+        },
+        "engine": {
+          "enum": [
+            "stable-audio-3-small-sfx",
+            "stable-audio-3-small-music",
+            "stable-audio-3-medium"
+          ]
+        },
+        "duration": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "settings": {
+          "type": "object",
+          "required": ["steps", "cfg_scale"],
+          "properties": {
+            "steps": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "cfg_scale": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "recorded": {
+          "type": "boolean"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
     },
     "asset": {
-      "type": "string",
-      "minLength": 1
+      "$ref": "media_file.schema.json#/$defs/asset"
+    },
+    "sha256": {
+      "$ref": "media_file.schema.json#/$defs/sha256"
+    },
+    "size_bytes": {
+      "$ref": "media_file.schema.json#/$defs/size_bytes"
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "loop": {
+      "type": "boolean"
+    },
+    "mixing": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "level": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "duck": { "type": "number", "minimum": 0, "maximum": 1 },
+        "dropout": {
+          "type": "object",
+          "required": ["interval_ms", "length_ms"],
+          "additionalProperties": false,
+          "properties": {
+            "interval_ms": { "type": "integer", "minimum": 1000, "maximum": 120000 },
+            "length_ms": { "type": "integer", "minimum": 1, "maximum": 3000 }
+          }
+        },
+        "drift": {
+          "type": "object",
+          "required": ["depth", "period_ms"],
+          "additionalProperties": false,
+          "properties": {
+            "depth": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.05 },
+            "period_ms": { "type": "integer", "minimum": 4000, "maximum": 120000 }
+          }
+        }
+      }
+    },
+    "textures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["texture_id", "min_interval", "max_interval", "volume_scale"],
+        "properties": {
+          "texture_id": {
+            "type": "string",
+            "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+          },
+          "min_interval": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "max_interval": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "volume_scale": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["levelling"],
+      "properties": {
+        "source": {
+          "type": "object",
+          "required": [
+            "engine",
+            "take",
+            "variant_index",
+            "seed_offset",
+            "seed",
+            "steps",
+            "cfg_scale"
+          ],
+          "properties": {
+            "engine": {
+              "type": "string",
+              "minLength": 1
+            },
+            "take": {
+              "type": "string",
+              "minLength": 1
+            },
+            "variant_index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "seed_offset": {
+              "type": ["integer", "null"]
+            },
+            "seed": {
+              "type": ["integer", "null"]
+            },
+            "steps": {
+              "type": ["integer", "null"]
+            },
+            "cfg_scale": {
+              "type": ["number", "null"]
+            }
+          },
+          "additionalProperties": false
+        },
+        "levelling": {
+          "type": "object",
+          "required": ["method", "gain_db"],
+          "properties": {
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "gain_db": {
+              "type": "number"
+            },
+            "limiter": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
     }
   },
-  "if": {
-    "properties": {
-      "status": {
-        "const": "bundled"
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": { "enum": ["sfx", "texture"] }
+        }
+      },
+      "then": {
+        "properties": {
+          "mixing": { "not": {} }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "music"
+          }
+        }
+      },
+      "then": {
+        "required": ["loop"]
+      },
+      "else": {
+        "properties": {
+          "loop": {
+            "not": {}
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "soundscape"
+          }
+        }
+      },
+      "then": {
+        "required": ["textures"]
+      },
+      "else": {
+        "properties": {
+          "textures": {
+            "not": {}
+          }
+        }
       }
     }
-  },
-  "then": {
-    "required": ["asset"]
-  },
-  "else": {
-    "properties": {
-      "asset": { "not": {} }
-    }
-  }
+  ]
 }

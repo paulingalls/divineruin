@@ -28,6 +28,7 @@ COPY apps/agent/*.py ./apps/agent/
 COPY schema/ ./schema/
 COPY games/divineruin/content/ ./games/divineruin/content/
 COPY apps/mobile/assets/sounds/ ./apps/mobile/assets/sounds/
+COPY apps/mobile/assets/images/locations/ ./apps/mobile/assets/images/locations/
 ARG RELEASE_VERSION
 ENV RELEASE_VERSION=$RELEASE_VERSION
 RUN scripts/.venv/bin/python scripts/content_release.py build --out /app/content-release.json

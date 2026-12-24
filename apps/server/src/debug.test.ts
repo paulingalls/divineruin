@@ -1,3 +1,4 @@
+import { DEBUG_SFX, DEBUG_SOUNDSCAPES } from "./generated/media-ids";
 import { test, expect, describe, beforeAll } from "bun:test";
 import "./test-env.ts";
 import { createContext, runInContext } from "node:vm";
@@ -212,35 +213,15 @@ describe("handleDebugPage", () => {
     expect(res.headers.get("Content-Security-Policy")).toContain("script-src 'unsafe-inline'");
   });
 
-  test("HTML contains all 20 SFX names", () => {
-    const allSfx = [
-      "dice_roll",
-      "sword_clash",
-      "tavern",
-      "quest_sting",
-      "level_up_sting",
-      "item_pickup",
-      "notification",
-      "success_sting",
-      "fail_sting",
-      "menu_open",
-      "menu_close",
-      "spell_cast",
-      "arrow_loose",
-      "hit_taken",
-      "critical_hit_sting",
-      "shield_block",
-      "potion_use",
-      "door_creak",
-      "discovery_chime",
-      "god_whisper_stinger",
-    ];
-    for (const sfx of allSfx) {
-      expect(html).toContain(`sound_name:'${sfx}'`);
+  test("every bundled sound effect has a play button", () => {
+    for (const id of DEBUG_SFX) {
+      expect(html).toContain(
+        `onclick="send({type:'play_sound',sound_name:${Bun.escapeHTML(JSON.stringify(id))}})">`,
+      );
     }
   });
 
-  test("location IDs match art registry", () => {
+  test("location buttons cover the authored debug tour", () => {
     const artRegistryIds = [
       "accord_market_square",
       "accord_guild_hall",
@@ -266,22 +247,11 @@ describe("handleDebugPage", () => {
     }
   });
 
-  test("HTML contains all 11 soundscape names", () => {
-    const soundscapes = [
-      "market_bustle",
-      "harbor_quiet",
-      "rural_town_uneasy",
-      "dungeon_ancient_hum",
-      "hollow_wrongness",
-      "guild_hall_bustle",
-      "temple_row_chanting",
-      "harbor_activity",
-      "tavern_busy",
-      "wind_ruins",
-      "dungeon_resonance_deep",
-    ];
-    for (const sc of soundscapes) {
-      expect(html).toContain(sc);
+  test("every bundled soundscape has an override button", () => {
+    for (const id of DEBUG_SOUNDSCAPES) {
+      expect(html).toContain(
+        `onclick="sendSoundscapeOverride(${Bun.escapeHTML(JSON.stringify(id))})">`,
+      );
     }
   });
 

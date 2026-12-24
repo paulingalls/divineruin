@@ -31,7 +31,7 @@ A checklist for adding a row to `games/divineruin/content/locations.json`. The s
 - `key_features`: concrete things the DM reveals when the player investigates.
 - `hidden_elements`: `{id, discover_skill, dc, description, attaches_to}`. The id is a local discovery name, not an item id. `attaches_to` is a word that appears whole in one of the `key_features`, so the discovery surfaces when the player examines that feature.
 - `conditions.time_night` can supply `description_override`, `atmosphere` and an absolute `danger_level`. When there is only a `danger_level_add`, the scene uses the top-level danger plus the signed adjustment, clamped to 0–3. Errand dispatch and resurrection use top-level danger.
-- `ambient_sounds` (optional `ambient_sounds_night`) and `danger_level` (integer 0-3).
+- `ambient_sounds` and `ambient_sounds_night` name the day and night soundscape ids. Both are required at pack admission. Repeat the day id for locations with the same sound at night. `danger_level` is an integer from 0 to 3.
 - Wilderness rows: `navigation` and a `resource_table` of `common`/`uncommon`/`rare` lists of `games/divineruin/content/materials_catalog.json` ids. Gathering takes the first id of a bucket, so put the most typical material first.
 - Settlement rows (`region_type: city`) carry `settlement_tier` and `personality`; dungeon and wilderness rows omit both.
 
@@ -51,7 +51,12 @@ A checklist for adding a row to `games/divineruin/content/locations.json`. The s
 
 **Exits.** Exits are directed. They are routes, not adjacent rooms: `greyvale_south_road` → `keldaran_southern_pass` is a road into the mountains, not a doorway. Give each new row an entry from an existing location, and give every exit a matching return exit on its destination. Match destinations, not opposite compass words: `up`/`down`, `out` and `deeper` are all used. If the geography gives the place no plausible connection to today's graph, stop and ask rather than ship an island.
 
-**References.** Seed validates terrain/region_type, exit destinations, gathering-node refs and `resource_table` materials. It does not validate `ambient_sounds`. Check each bed against `SoundscapeName` in `apps/mobile/src/audio/soundscape-registry.ts`; an unknown bed plays silence. Every NPC, item or scene id you name must already exist in its `games/divineruin/content/*.json`.
+**References.** Seed validates terrain and region, exit destinations, gathering-node references, `resource_table` materials, and day and night soundscape ids against `audio_manifest.json`. See the [bundled sound authoring steps](audio_sfx_pipeline.md#6-integration-notes-for-stories-002003). Every NPC, item or scene id you name must already exist in its `games/divineruin/content/*.json`.
+
+**Location pictures.** Put the PNG under `apps/mobile/assets/images/locations/`.
+Add a `location_art.json` row with the location id and repo-relative asset path.
+Run `uv run --project scripts python scripts/media_rows.py refresh` and then
+`bun scripts/generate-media-registry.ts` from the repository root.
 
 **Catalog pins a new row turns red.** Update the applicable pins in the same commit:
 - `LOCATION_COUNT` in `apps/server/src/locations-load.test.ts`.

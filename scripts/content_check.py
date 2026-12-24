@@ -8,9 +8,9 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from content_audio import AUDIO_CATALOGS, check_ambience, validate_audio
 from content_names import check_names
 from game_pack import ROOT, game_pack_dir
+from media_rows import validate_media
 
 sys.path.insert(0, str(ROOT / "apps" / "agent"))
 
@@ -20,6 +20,7 @@ from content_agent_catalogs import (
     check_economy_catalogs,
     check_encounter_templates,
 )
+from content_audio import check_ambience
 from content_world_rows import WORLD_SCHEMAS, world_indexes
 from loot_validation import loot_table_errors
 from world_content_references import (
@@ -92,7 +93,7 @@ class ReferenceCheck:
                         "missing frame for allowed errand",
                     )
 
-    def locations(self) -> None:
+    def locations(self, unplayable: set[str]) -> None:
         name = "locations"
         locations = self.entities(name)
         coordinates: dict[tuple[float, float], str] = {}
@@ -132,7 +133,7 @@ class ReferenceCheck:
                     "scenes",
                     "scene",
                 )
-            check_ambience(self.indexes["audio_manifest"], row, error, notice)
+            check_ambience(self.indexes["audio_manifest"], row, unplayable, error)
             for rarity, materials in row.get("resource_table", {}).items():
                 for i, item in enumerate(materials):
                     self.reference(
@@ -450,15 +451,11 @@ def validate_rows(
     registry = check.entities("scene_encounters").get("scene_encounters")
     check_retirement_references(check.indexes, check.error, scene_manifest=registry, requirements=requirements)
     check.errors.extend(voice_reference_errors(check.indexes))
+    unplayable: set[str] = set()
     if check_assets:
         check_catalog_parsers(rows, check.indexes, root, check.error)
-        validate_audio(
-            root,
-            check.indexes["audio_manifest"],
-            {name: check.entities(name) for name in AUDIO_CATALOGS if name != "audio_manifest"},
-            check.error,
-        )
-    check.locations()
+        unplayable = validate_media(root, check.indexes, check.error)
+    check.locations(unplayable)
     check.cultures()
     check.starting_kits()
     check.npcs()

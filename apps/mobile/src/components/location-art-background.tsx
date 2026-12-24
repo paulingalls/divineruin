@@ -47,9 +47,11 @@ export function LocationArtBackground() {
   const nightOpacity = useSharedValue(0);
 
   // Derive slot state during render (React-recommended pattern for derived state)
-  if (locationId && locationId !== slots.appliedLocationId) {
+  if (locationId !== slots.appliedLocationId) {
     const art = resolveLocationArt(locationId);
-    if (art !== null) {
+    if (art === null) {
+      setSlots({ ...INITIAL_SLOT_STATE, appliedLocationId: locationId });
+    } else {
       if (slots.activeSlot === "A") {
         setSlots({
           sourceA: art,
@@ -72,7 +74,11 @@ export function LocationArtBackground() {
 
   // Animate opacities when slot state changes
   useEffect(() => {
-    if (!slots.appliedLocationId) return;
+    if (slots.changeCount === 0) {
+      opacityA.value = 0;
+      opacityB.value = 0;
+      return;
+    }
 
     const duration = slots.changeCount <= 1 ? FIRST_LOAD_DURATION : CROSSFADE_DURATION;
 
