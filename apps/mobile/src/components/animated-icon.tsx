@@ -4,8 +4,7 @@ import Animated, { Easing, Keyframe, runOnJS } from "react-native-reanimated";
 
 import { BrandColors } from "@/constants/theme";
 
-// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-const splashImage: number = require("../../assets/images/splash.png");
+import { LOADING_ART } from "@/constants/location-art-registry";
 
 const DURATION = 800;
 
@@ -32,7 +31,7 @@ export function AnimatedSplashOverlay() {
       })}
       style={styles.container}
     >
-      <Image source={splashImage} style={styles.image} resizeMode="cover" />
+      <Image source={LOADING_ART} style={styles.image} resizeMode="cover" />
     </Animated.View>
   );
 }

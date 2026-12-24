@@ -9,11 +9,34 @@ export function settleMedia(): Promise<void> {
   return new Promise((resolve) => realTimeout(resolve, 0));
 }
 
+export function serveMedia(rows: MediaRow[], response = Promise.resolve()) {
+  return spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      async () => {
+        await response;
+        return Response.json({ media: rows });
+      },
+      { preconnect: fetch.preconnect },
+    ),
+  );
+}
+
+export async function authoredMedia(kind: string): Promise<AuthoredRowWithUrl[]> {
+  const filename = kind === "location_art" ? "location_art.json" : "audio_manifest.json";
+  const manifest = (await Bun.file(packFile(filename)).json()) as AuthoredRow[];
+  return manifest
+    .filter((row) => (kind === "location_art" || row.kind === kind) && row.delivery === "remote")
+    .map((row) => ({
+      ...row,
+      kind,
+      url: `https://media.example.test/${row.sha256}.${kind === "location_art" ? "png" : "mp3"}`,
+    }));
+}
+
+type AuthoredRowWithUrl = AuthoredRow & Pick<MediaRow, "url">;
+
 export async function authoredSoundscapes() {
-  const manifest = (await Bun.file(packFile("audio_manifest.json")).json()) as AuthoredRow[];
-  const rows = manifest
-    .filter((row) => row.kind === "soundscape" && row.delivery === "remote")
-    .map((row) => ({ ...row, url: `https://media.example.test/${row.sha256}.mp3` }));
+  const rows = await authoredMedia("soundscape");
   const beds = Object.fromEntries(rows.map((row) => [row.id, row.bed!]));
   const rowFor = (id: string) => {
     const row = rows.find((entry) => entry.id === id);
@@ -24,11 +47,6 @@ export async function authoredSoundscapes() {
     rows,
     beds,
     rowFor,
-    serve: () =>
-      spyOn(globalThis, "fetch").mockImplementation(
-        Object.assign(() => Promise.resolve(Response.json({ media: rows })), {
-          preconnect: fetch.preconnect,
-        }),
-      ),
+    serve: () => serveMedia(rows),
   };
 }

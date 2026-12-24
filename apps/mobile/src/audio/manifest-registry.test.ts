@@ -1,10 +1,10 @@
 import { DEBUG_SFX, DEBUG_SOUNDSCAPES } from "../../../../apps/server/src/generated/media-ids";
 import { packAcceptanceFile, packFile } from "../../../../packages/shared/fixtures/pack-file";
 import { expect, test } from "bun:test";
-import { resolveLocationArt } from "@/constants/location-art-registry";
+import { MUSIC_STATES } from "@divineruin/shared";
 import type { MixingSettings } from "./mixing";
 import { SOUNDSCAPE_BEDS } from "@/generated/media";
-import { knownMusicStates, lookupMusic } from "./music-registry";
+import { knownBundledMusicStates, lookupMusic } from "./music-registry";
 import { knownSoundNames, lookupSound } from "./sound-registry";
 import {
   knownSoundscapeNames,
@@ -41,7 +41,6 @@ const aliases = (
     ),
   )
 ).flat();
-const art = (await Bun.file(packFile("location_art.json")).json()) as AssetRow[];
 const source = (row: AssetRow) =>
   expect.stringMatching(
     `/${row.delivery === "remote" ? "games/divineruin/" : ""}${row.asset}$`,
@@ -51,12 +50,12 @@ test("bundled media rows resolve to their files and playback settings", () => {
   const idsByKind = {
     texture: knownTextureNames(),
     soundscape: knownSoundscapeNames(),
-    music: knownMusicStates(),
+    music: knownBundledMusicStates(),
   };
   for (const kind of ["texture", "soundscape", "music"] as const) {
     expect([...idsByKind[kind]].sort()).toEqual(
       rows
-        .filter((row) => row.kind === kind && (kind !== "soundscape" || row.delivery === "bundled"))
+        .filter((row) => row.kind === kind && row.delivery === "bundled")
         .map(({ id }) => id)
         .sort(),
     );
@@ -82,7 +81,7 @@ test("bundled media rows resolve to their files and playback settings", () => {
   for (const [id, asset] of sfx) expect(lookupSound(id)).toEqual(sourceById.get(asset)!);
   for (const row of rows) {
     if (row.kind === "texture") expect(lookupTexture(row.id)).toEqual(sourceById.get(row.id)!);
-    if (row.kind === "music") {
+    if (row.kind === "music" && row.delivery === "bundled") {
       expect(lookupMusic(row.id)).toEqual({
         ...(row.mixing ? { mixing: row.mixing } : {}),
         asset: sourceById.get(row.id)!,
@@ -103,8 +102,13 @@ test("bundled media rows resolve to their files and playback settings", () => {
       });
     }
   }
-  for (const row of art) expect(resolveLocationArt(row.id)).toEqual(source(row));
   for (const cue of ["action_move", "action_travel", "action_begin_companion_errand"]) {
     expect(lookupSound(cue)).toBe(lookupTexture("footstep_stone"));
   }
+});
+
+test("authored music covers exactly the playable wire states", () => {
+  expect(new Set(rows.filter(({ kind }) => kind === "music").map(({ id }) => id))).toEqual(
+    new Set(MUSIC_STATES.filter((id) => id !== "silence")),
+  );
 });

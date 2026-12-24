@@ -4,9 +4,18 @@ import { withCharacterFixture } from "./iron-resolve-fixture";
 import type { createInventoryProxy } from "./verify-http-inventory";
 import type { OwnedProcesses } from "./native-transport-processes";
 import { applyNativeMediaRelease } from "./native-media-release";
-import { progressing, startedSince, until, type Observation } from "./native-media-evidence";
+import {
+  displayedSince,
+  progressing,
+  startedSince,
+  until,
+  type Observation,
+} from "./native-media-evidence";
+import { nativeMediaGates } from "./native-media-gates";
+import { verifyCombatMedia, verifyLocationMedia } from "./native-cutover-evidence";
 
 type Proxy = ReturnType<typeof createInventoryProxy>;
+type JourneyArt = { market: string; departed: string; temple: string; forge: string };
 export async function runMediaDownloadJourney(
   scope: OwnedProcesses,
   root: string,
@@ -42,6 +51,21 @@ export async function runMediaDownloadJourney(
     const row = authored.find((row) => row.id === id);
     if (!row) throw new Error(`Missing authored ${id} loop`);
     return row.sha256;
+  };
+  const artRows = (await Bun.file(
+    join(root, "games/divineruin/content/location_art.json"),
+  ).json()) as typeof authored;
+  const picture = (id: string) => {
+    const row = artRows.find((row) => row.id === id);
+    if (!row) throw new Error(`Missing authored ${id} picture`);
+    return row.sha256;
+  };
+  const tracks = { standard: sound("combat_standard"), boss: sound("combat_boss") };
+  const art: JourneyArt = {
+    market: picture("accord_market_square"),
+    departed: picture("emris_study"),
+    temple: picture("accord_temple_row"),
+    forge: picture("accord_forge"),
   };
   const loops = {
     market: sound("market_bustle"),
@@ -105,6 +129,8 @@ export async function runMediaDownloadJourney(
         runId,
         auth.token,
         loops,
+        tracks,
+        art,
         cache,
         cacheFiles,
         maestro,
@@ -129,6 +155,8 @@ async function exercise(
   runId: string,
   apiToken: string,
   loops: Record<"market" | "forge" | "docks" | "temple" | "village" | "hollow" | "tavern", string>,
+  tracks: { standard: string; boss: string },
+  art: JourneyArt,
   cache: string,
   cacheFiles: () => Promise<string[]>,
   maestro: (route: string) => Promise<void>,
@@ -144,22 +172,28 @@ async function exercise(
   }
   const observations: Observation[] = [];
   const eviction: { before?: string[]; after?: string[] } = {};
-  const attempts: { started: number; finished?: number; files: string[] }[] = [];
   const joined = new Set<string>();
-  const list = Promise.withResolvers<void>();
-  const bytes = Promise.withResolvers<void>();
-  const pending = new Map(
-    [loops.forge, loops.docks, loops.temple, loops.tavern].map((digest) => [
-      digest,
-      { ...Promise.withResolvers<void>(), arrived: false },
-    ]),
+  const gates = nativeMediaGates(
+    apiToken,
+    loops.market,
+    [
+      loops.forge,
+      loops.docks,
+      loops.temple,
+      loops.tavern,
+      tracks.standard,
+      tracks.boss,
+      art.departed,
+      art.temple,
+    ],
+    cacheFiles,
   );
-  let active = 0;
-  let peak = 0;
-  let hasList = false;
-  let offline = false;
+  const { attempts, pending, requests, list, bytes, violations } = gates;
   let state = "Media journey running";
-  const violations: Error[] = [];
+  const publish = async (step: string) => {
+    const response = await fetch(`${publisher}/?step=${step}`, { method: "POST" });
+    if (!response.ok) throw new Error(await response.text());
+  };
   const fixture = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -180,7 +214,11 @@ async function exercise(
         const runtime = url.searchParams.get("runtime");
         if (!runtime) return new Response("Missing player runtime", { status: 400 });
         const response = await fetch(`${publisher}/?step=init`, { method: "POST" });
-        if (response.ok) joined.add(runtime);
+        if (response.ok) {
+          // The eviction measurement exercises the warm pair, loop and picture leases.
+          if (generation > 0) await publish("silence");
+          joined.add(runtime);
+        }
         return response;
       }
       const response = await fetch(publisher);
@@ -189,10 +227,6 @@ async function exercise(
     },
   });
   const route = `divineruin://media-download-test?endpoint=${encodeURIComponent(`http://127.0.0.1:${fixture.port}`)}&run_id=${runId}`;
-  const publish = async (step: string) => {
-    const response = await fetch(`${publisher}/?step=${step}`, { method: "POST" });
-    if (!response.ok) throw new Error(await response.text());
-  };
   const exerciseMedia = async () => {
     const bed = (uri: string) => uri.includes("rural_town_uneasy");
     const local = (uri: string) => uri.startsWith("file:") && uri.endsWith(`/${hash}.mp3`);
@@ -203,24 +237,16 @@ async function exercise(
       () => [...joined][0],
       60_000,
     );
-    await until(scope, "authenticated release list request", () => hasList);
+    await until(scope, "authenticated release list request", () => gates.hasList);
     await until(scope, "audible bundled bed while the list is held", () =>
       progressing(observations, first, bed),
     );
     list.resolve();
+    await verifyCombatMedia(scope, first, tracks, gates, observations, publish, cache);
     await until(scope, "market object request", () => attempts[0]);
-    await publish("cues");
-    for (const cue of ["dice_roll", "quest_sting", "weapon_hit"]) {
-      await until(scope, `bundled ${cue} playback during the held transfer`, () =>
-        observations.some(
-          ({ runtime, players }) =>
-            runtime === first &&
-            players.some(
-              (player) => player.cue === cue && player.currentTime > 0 && player.gain > 0,
-            ),
-        ),
-      );
-    }
+    await until(scope, "market picture while its loop is held", () =>
+      displayedSince(observations, 0, first, art.market),
+    );
     if (!progressing(observations, first, bed))
       throw new Error("Market did not start its bed ahead of the download");
     bytes.resolve();
@@ -291,8 +317,8 @@ async function exercise(
     await publish("accord_temple_row");
     await publish("combat-end");
     await scope.wait(Bun.sleep(200));
-    if (pending.get(loops.temple)?.arrived || peak !== 2)
-      throw new Error(`Expected two simultaneous downloads before the third. Peak ${peak}`);
+    if (pending.get(loops.temple)?.arrived || gates.peak !== 2)
+      throw new Error(`Expected two simultaneous downloads before the third. Peak ${gates.peak}`);
     pending.get(loops.forge)!.resolve();
     await until(
       scope,
@@ -303,9 +329,13 @@ async function exercise(
     await until(scope, "the dockside file to settle before the temple file", () =>
       Bun.file(join(cache, `${loops.docks}.mp3`)).exists(),
     );
+    pending.get(art.temple)!.resolve();
     pending.get(loops.temple)!.resolve();
     await until(scope, "the current temple loop", () =>
       progressing(observations, first, (uri) => uri.endsWith(`/${loops.temple}.mp3`)),
+    );
+    await until(scope, "the temple picture after the dockside file", () =>
+      displayedSince(observations, 0, first, art.temple),
     );
     if (
       observations.some(({ events }) =>
@@ -317,6 +347,19 @@ async function exercise(
       )
     )
       throw new Error("An obsolete transfer played or exceeded the two-transfer limit");
+
+    await verifyLocationMedia(scope, first, art, gates, observations, publish, cache);
+
+    const beforeTempleReturn = observations.length;
+    await publish("accord_temple_row");
+    await until(
+      scope,
+      "temple loop and picture to be read again after dockside",
+      () =>
+        startedSince(observations, beforeTempleReturn, first, (uri) =>
+          uri.endsWith(`/${loops.temple}.mp3`),
+        ) && displayedSince(observations, beforeTempleReturn, first, art.temple),
+    );
 
     const beforeVillage = observations.length;
     await publish("millhaven");
@@ -347,12 +390,16 @@ async function exercise(
       );
       return gap !== -1 && frames.slice(gap + 1).some(({ gain }) => gain > 0);
     });
+    const beforeForge = observations.length;
     await publish("accord_forge");
     await until(scope, "a second use of the older forge object", () =>
       progressing(observations, first, (uri) => uri.endsWith(`/${loops.forge}.mp3`)),
     );
+    await until(scope, "forge picture refreshed after the dockside file", () =>
+      displayedSince(observations, beforeForge, first, art.forge),
+    );
     await publish("accord_market_square");
-    offline = true;
+    gates.offline = true;
     state = "Restart media app";
     const restarted = await until(scope, "a new runtime reconnecting with media offline", () =>
       [...joined].find((runtime) => runtime !== first),
@@ -361,13 +408,15 @@ async function exercise(
       progressing(observations, restarted, local),
     );
     if (violations.length) throw new AggregateError(violations, "Invalid native media requests");
-    offline = false;
+    gates.offline = false;
     await publish("accord_hearthstone_tavern");
     const tavern = pending.get(loops.tavern)!;
     await until(scope, "a held object before session teardown", () => tavern.arrived);
 
     const next = await publishNext();
-    const beforeApply = (await cacheFiles()).filter((file) => file.endsWith(".mp3"));
+    const beforeApply = (await cacheFiles()).filter((file) =>
+      /^[a-f0-9]{64}\.[a-z0-9]+$/.test(file),
+    );
     eviction.before = beforeApply;
     const victim = `${loops.docks}.mp3`;
     if (!beforeApply.includes(victim))
@@ -392,15 +441,25 @@ async function exercise(
       beforeApply.some((file) => file !== victim && !afterApply.has(file))
     )
       throw new Error("Cache eviction did not use persisted access order");
+    await until(scope, "market picture in the replacement generation", () =>
+      observations.some(
+        (frame) =>
+          frame.runtime === restarted &&
+          frame.generation === generation &&
+          frame.pictures.some((uri) => uri.endsWith(`/${art.market}.png`)),
+      ),
+    );
     cacheBudget = next.size - 1;
     await until(scope, "an over-budget protected player file", async () => {
       const files = await cacheFiles();
       if (!files.includes(`${next.hash}.mp3`))
         throw new Error("Eviction removed the playing source");
-      return files.length === 1;
+      const expected = [next.hash, tracks.standard, tracks.boss].map((hash) => `${hash}.mp3`);
+      expected.push(`${art.market}.png`);
+      return files.length === expected.length && expected.every((name) => files.includes(name));
     });
     tavern.resolve();
-    await until(scope, "the retired session's HTTP transfer to settle", () => active === 0);
+    await until(scope, "the retired session's HTTP transfer to settle", () => gates.active === 0);
     await scope.wait(Bun.sleep(350));
     if (
       observations.some(({ events }) =>
@@ -411,87 +470,26 @@ async function exercise(
     state = "Media journey complete";
   };
   try {
-    await proxy.withIntercept(
-      async (request, forward) => {
-        const url = new URL(request.url);
-        if (url.pathname === "/api/media") {
-          if (offline) return new Response("Media offline", { status: 503 });
-          if (
-            request.headers.get("Authorization") !== `Bearer ${apiToken}` ||
-            !url.searchParams.has("release_id")
-          ) {
-            violations.push(
-              new Error("The app did not authenticate and pin the release list request"),
-            );
-            return new Response("Missing pinned authentication", { status: 401 });
-          }
-          hasList = true;
-          await list.promise;
-          return forward(request);
-        }
-        if (!url.pathname.startsWith("/media/")) return;
-        if (request.headers.has("Authorization")) {
-          violations.push(new Error("The app sent credentials to a media object"));
-          return new Response("Unexpected credentials", { status: 400 });
-        }
-        if (offline) return new Response("Media offline", { status: 503 });
-        const gate = pending.get(url.pathname.split("/").at(-1)?.split(".")[0] ?? "");
-        if (gate) {
-          const firstRequest = !gate.arrived;
-          if (firstRequest) {
-            gate.arrived = true;
-            active++;
-            peak = Math.max(peak, active);
-          }
-          try {
-            await gate.promise;
-            const response = await forward(request);
-            return new Response(await response.arrayBuffer(), response);
-          } finally {
-            if (firstRequest) active--;
-          }
-        }
-        if (!url.pathname.endsWith(`/${hash}.mp3`)) return;
-        const attempt = { started: Date.now(), files: await cacheFiles(), finished: 0 };
-        attempts.push(attempt);
-        const number = attempts.length;
-        if (number === 1) await bytes.promise;
-        const response = await forward(request);
-        if (!response.ok || number > 2) return response;
-        const body = new Uint8Array(await response.arrayBuffer());
-        if (number === 2) {
-          const firstByte = body.at(0);
-          if (firstByte === undefined) throw new Error("The market response contains no bytes");
-          body[0] = firstByte ^ 1;
-        }
-        attempt.finished = Date.now();
-        return new Response(number === 1 ? body.slice(0, body.length / 2) : body, {
-          headers: { "Content-Type": "audio/mpeg" },
-        });
-      },
-      async () => {
-        const running = maestro(route);
-        try {
-          await Promise.race([
-            exerciseMedia(),
-            running.then(() => {
-              throw new Error("Maestro finished before the native evidence was checked");
-            }),
-          ]);
-          await running;
-        } finally {
-          if (state !== "Media journey complete") state = "Media journey failed";
-          list.resolve();
-          bytes.resolve();
-          for (const gate of pending.values()) gate.resolve();
-        }
-      },
-    );
+    await proxy.withIntercept(gates.intercept, async () => {
+      const running = maestro(route);
+      try {
+        await Promise.race([
+          exerciseMedia(),
+          running.then(() => {
+            throw new Error("Maestro finished before the native evidence was checked");
+          }),
+        ]);
+        await running;
+      } finally {
+        if (state !== "Media journey complete") state = "Media journey failed";
+        gates.releaseAll();
+      }
+    });
   } finally {
     await fixture.stop(true);
     await Bun.write(
       join(results, "media-evidence.json"),
-      JSON.stringify({ observations, attempts, peak, eviction }, null, 2),
+      JSON.stringify({ observations, requests, attempts, peak: gates.peak, eviction }, null, 2),
     );
   }
 }

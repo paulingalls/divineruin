@@ -15,7 +15,7 @@ appId: com.divineruin.app
     optional: true
 - extendedWaitUntil:
     visible: "Restart media app"
-    timeout: 95000
+    timeout: 140000
 - stopApp
 - openLink: ${APP_LAUNCH_URL}
 - extendedWaitUntil:
@@ -30,4 +30,4 @@ appId: com.divineruin.app
     optional: true
 - extendedWaitUntil:
     visible: "Media journey complete"
-    timeout: 95000
+    timeout: 140000

@@ -10,12 +10,14 @@ export interface MusicEntry {
   durationMs: number;
 }
 
-const PLAYABLE_MUSIC_STATES = Object.keys(MUSIC);
+export const COMBAT_MUSIC = { standard: "combat_standard", boss: "combat_boss" } as const;
+
+const BUNDLED_MUSIC_STATES = Object.keys(MUSIC);
 
 export function lookupMusic(state: MusicState): MusicEntry | null {
   return Object.hasOwn(MUSIC, state) ? MUSIC[state as keyof typeof MUSIC] : null;
 }
 
-export function knownMusicStates(): MusicState[] {
-  return PLAYABLE_MUSIC_STATES;
+export function knownBundledMusicStates(): MusicState[] {
+  return BUNDLED_MUSIC_STATES;
 }

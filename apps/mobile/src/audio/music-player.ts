@@ -1,5 +1,10 @@
+import { Platform } from "react-native";
+import { MUSIC_STATES } from "@divineruin/shared";
+import { mediaRelease, watchMediaRelease } from "@/media/media-catalog";
+import { isLoopingMusic, requestMediaSource } from "@/media/media-source";
+import type { MixingSettings } from "./mixing";
 import { LoopMixer } from "./mixing";
-import { lookupMusic, type MusicState } from "./music-registry";
+import { COMBAT_MUSIC, type MusicState } from "./music-registry";
 import { getEffectiveVolume, addVolumeListener } from "./volume";
 import { sessionStore } from "@/stores/session-store";
 
@@ -17,7 +22,12 @@ let currentMusicState: MusicState = "silence";
 let removeVolumeListener: (() => void) | null = null;
 let storeUnsubscribe: (() => void) | null = null;
 let agentOverride = false;
-let previousMusicState: MusicState = "silence";
+let intent: MusicState = "silence";
+let binding: ReturnType<typeof mediaRelease>;
+let cancelSource: (() => void) | undefined;
+let unwatchRelease: (() => void) | undefined;
+let playingAsset: number | string | undefined;
+let earlierRequests: MusicState[] = [];
 let oneShotTimer: ReturnType<typeof setTimeout> | null = null;
 let delayTimer: ReturnType<typeof setTimeout> | null = null;
 let postCombatTimer: ReturnType<typeof setTimeout> | null = null;
@@ -46,51 +56,108 @@ function clearPostCombatTimer(): void {
 function fadeOutCurrent(durationMs: number): void {
   mixer.fadeOut(durationMs, () => {
     currentMusicState = "silence";
+    playingAsset = undefined;
   });
+}
+
+function requestTrack(state: MusicState): void {
+  cancelSource?.();
+  cancelSource = undefined;
+  mixer.cancelPendingStart();
+  binding = mediaRelease();
+
+  if (state === "silence") {
+    fadeOutCurrent(timings.fadeOutMs);
+    return;
+  }
+
+  const play = (track: {
+    asset: number | string;
+    loop: boolean;
+    durationMs: number;
+    mixing?: MixingSettings;
+    release?: () => void;
+  }) => {
+    if (track.loop && track.asset === playingAsset && mixer.state !== "fadingOut") {
+      track.release?.();
+      return;
+    }
+
+    clearOneShotTimer();
+    const waitForStart = Platform.OS === "web" && typeof track.asset === "string";
+    const markPlaying = () => {
+      playingAsset = track.asset;
+      currentMusicState = state;
+    };
+    if (!waitForStart) markPlaying();
+    mixer.play(
+      {
+        ...track,
+        waitForStart,
+        onStart:
+          track.loop && !waitForStart
+            ? undefined
+            : (elapsedMs) => {
+                if (waitForStart) markPlaying();
+                if (track.loop || intent !== state) return;
+                oneShotTimer = setTimeout(
+                  () => {
+                    oneShotTimer = null;
+                    const corrupt =
+                      state === "hollow_dissolution" &&
+                      sessionStore.getState().corruptionLevel >= 3;
+                    transitionToMusic(
+                      corrupt ? "silence" : (earlierRequests.find(isLoopingMusic) ?? "silence"),
+                    );
+                  },
+                  Math.max(0, track.durationMs - elapsedMs),
+                );
+              },
+      },
+      timings.fadeInMs,
+      timings.crossfadeMs,
+    );
+  };
+
+  const source = requestMediaSource("music", state, (media) => {
+    if (!media) {
+      clearOneShotTimer();
+      fadeOutCurrent(timings.fadeOutMs);
+      return;
+    }
+    play({
+      asset: media.uri,
+      loop: media.row.loop!,
+      durationMs: media.row.duration_ms!,
+      mixing: media.row.mixing,
+      release: media.release,
+    });
+  });
+  cancelSource = source.release;
+  if (source.immediate) play(source.immediate);
+  else if (!binding || sessionStore.getState().inCombat || !MUSIC_STATES.includes(state)) {
+    fadeOutCurrent(timings.fadeOutMs);
+  }
 }
 
 export function transitionToMusic(newState: MusicState): void {
   clearDelayTimer();
   clearPostCombatTimer();
 
-  if (newState === currentMusicState && mixer.state === "playing") return;
+  if (newState === intent && binding === mediaRelease() && (cancelSource || mixer.state === "idle"))
+    return;
 
-  // Clear any running one-shot timer
+  if (newState === "silence") earlierRequests = [];
+  else if (intent !== newState && intent !== "silence") {
+    earlierRequests = [intent, ...earlierRequests.filter((state) => state !== intent)];
+  }
   clearOneShotTimer();
+  intent = newState;
+  requestTrack(newState);
+}
 
-  if (newState === "silence") {
-    previousMusicState = currentMusicState;
-    fadeOutCurrent(timings.fadeOutMs);
-    return;
-  }
-
-  const entry = lookupMusic(newState);
-  if (!entry) {
-    fadeOutCurrent(timings.fadeOutMs);
-    return;
-  }
-
-  // Save previous state for one-shots
-  if (!entry.loop) {
-    previousMusicState = mixer.state === "fadingOut" ? "silence" : currentMusicState;
-  }
-
-  mixer.play(entry, timings.fadeInMs, timings.crossfadeMs);
-  currentMusicState = newState;
-
-  // Schedule return from one-shot
-  if (!entry.loop) {
-    oneShotTimer = setTimeout(() => {
-      oneShotTimer = null;
-      if (currentMusicState !== newState) return;
-      if (newState === "hollow_dissolution") {
-        const corruption = sessionStore.getState().corruptionLevel;
-        transitionToMusic(corruption >= 3 ? "silence" : previousMusicState);
-      } else {
-        transitionToMusic(previousMusicState);
-      }
-    }, entry.durationMs);
-  }
+function combatTrack(difficulty: ReturnType<typeof sessionStore.getState>["combatDifficulty"]) {
+  return difficulty === "hard" ? COMBAT_MUSIC.boss : COMBAT_MUSIC.standard;
 }
 
 export function setMusicDucking(ducked: boolean): void {
@@ -138,6 +205,8 @@ export function startMusicEngine(): void {
     }
   });
 
+  unwatchRelease = watchMediaRelease(() => requestTrack(intent));
+
   const initial = sessionStore.getState();
   let prevCombat = initial.inCombat;
   let prevCorruption = initial.corruptionLevel;
@@ -152,7 +221,7 @@ export function startMusicEngine(): void {
         clearPostCombatTimer();
         agentOverride = false;
         clearOneShotTimer();
-        transitionToMusic(s.combatDifficulty === "hard" ? "combat_boss" : "combat_standard");
+        transitionToMusic(combatTrack(s.combatDifficulty));
       } else {
         clearPostCombatTimer();
         transitionToMusic("silence");
@@ -193,9 +262,8 @@ export function startMusicEngine(): void {
   });
 
   // Play initial state if appropriate
-  if (!prevCombat) {
-    inferExplorationState();
-  }
+  if (prevCombat) transitionToMusic(combatTrack(initial.combatDifficulty));
+  else inferExplorationState();
 }
 
 export function stopMusicEngine(): void {
@@ -208,6 +276,13 @@ export function stopMusicEngine(): void {
     storeUnsubscribe = null;
   }
 
+  unwatchRelease?.();
+  unwatchRelease = undefined;
+  cancelSource?.();
+  cancelSource = undefined;
+  intent = "silence";
+  earlierRequests = [];
+  agentOverride = false;
   clearOneShotTimer();
   clearDelayTimer();
   clearPostCombatTimer();
@@ -231,20 +306,10 @@ export function _setDurationsForTesting(overrides: Partial<typeof DEFAULT_TIMING
 
 /** For testing — resets all state without fade. */
 export function _resetForTesting(): void {
+  stopMusicEngine();
   timings = { ...DEFAULT_TIMINGS };
   mixer.reset();
-  clearOneShotTimer();
-  clearDelayTimer();
-  clearPostCombatTimer();
   currentMusicState = "silence";
-  previousMusicState = "silence";
-  agentOverride = false;
-  if (removeVolumeListener) {
-    removeVolumeListener();
-    removeVolumeListener = null;
-  }
-  if (storeUnsubscribe) {
-    storeUnsubscribe();
-    storeUnsubscribe = null;
-  }
+  playingAsset = undefined;
+  binding = undefined;
 }

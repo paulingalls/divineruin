@@ -87,78 +87,6 @@ const asset42 = require("../../assets/sounds/textures/wind_gust.mp3") as number;
 
 const asset43 = require("../../assets/sounds/weapon_miss.mp3") as number;
 
-const asset44 =
-  require("../../../../games/divineruin/media/images/locations/accord_dockside.png") as number;
-
-const asset45 =
-  require("../../../../games/divineruin/media/images/locations/accord_forge.png") as number;
-
-const asset46 =
-  require("../../../../games/divineruin/media/images/locations/accord_guild_hall.png") as number;
-
-const asset47 =
-  require("../../../../games/divineruin/media/images/locations/accord_hearthstone_tavern.png") as number;
-
-const asset48 =
-  require("../../../../games/divineruin/media/images/locations/accord_market_square.png") as number;
-
-const asset49 =
-  require("../../../../games/divineruin/media/images/locations/accord_temple_row.png") as number;
-
-const asset50 =
-  require("../../../../games/divineruin/media/images/locations/emris_study.png") as number;
-
-const asset51 =
-  require("../../../../games/divineruin/media/images/locations/greyvale_ruins_entrance.png") as number;
-
-const asset52 =
-  require("../../../../games/divineruin/media/images/locations/greyvale_ruins_exterior.png") as number;
-
-const asset53 =
-  require("../../../../games/divineruin/media/images/locations/greyvale_ruins_inner.png") as number;
-
-const asset54 =
-  require("../../../../games/divineruin/media/images/locations/greyvale_south_road.png") as number;
-
-const asset55 =
-  require("../../../../games/divineruin/media/images/locations/greyvale_wilderness_north.png") as number;
-
-const asset56 =
-  require("../../../../games/divineruin/media/images/locations/grimjaw_quarters.png") as number;
-
-const asset57 =
-  require("../../../../games/divineruin/media/images/locations/hollow_incursion_site.png") as number;
-
-const asset58 =
-  require("../../../../games/divineruin/media/images/locations/millhaven.png") as number;
-
-const asset59 =
-  require("../../../../games/divineruin/media/images/locations/millhaven_inn.png") as number;
-
-const asset60 =
-  require("../../../../games/divineruin/media/images/locations/torin_quarters.png") as number;
-
-const asset61 =
-  require("../../../../games/divineruin/media/images/locations/yanna_farmhouse.png") as number;
-
-const asset62 =
-  require("../../../../games/divineruin/media/sounds/music/combat_boss.mp3") as number;
-
-const asset63 =
-  require("../../../../games/divineruin/media/sounds/music/combat_standard.mp3") as number;
-
-const asset64 =
-  require("../../../../games/divineruin/media/sounds/music/exploration.mp3") as number;
-
-const asset65 =
-  require("../../../../games/divineruin/media/sounds/music/hollow_dissolution.mp3") as number;
-
-const asset66 = require("../../../../games/divineruin/media/sounds/music/sorrow.mp3") as number;
-
-const asset67 = require("../../../../games/divineruin/media/sounds/music/tension.mp3") as number;
-
-const asset68 = require("../../../../games/divineruin/media/sounds/music/wonder.mp3") as number;
-
 export const SFX = {
   ["arrow_loose"]: asset0,
   ["critical_hit_sting"]: asset1,
@@ -249,40 +177,7 @@ export const SOUNDSCAPE_BEDS = {
 };
 
 export const MUSIC = {
-  ["combat_boss"]: { asset: asset62, loop: true, durationMs: 90000 },
-  ["combat_standard"]: { asset: asset63, loop: true, durationMs: 60000 },
-  ["exploration"]: { asset: asset64, loop: true, durationMs: 90000 },
-  ["hollow_dissolution"]: {
-    asset: asset65,
-    loop: false,
-    durationMs: 60000,
-    mixing: { duck: 0.5, drift: { depth: 0.04, period_ms: 20000 } },
-  },
-  ["sorrow"]: { asset: asset66, loop: true, durationMs: 60000 },
-  ["tension"]: { asset: asset67, loop: true, durationMs: 60000 },
   ["title"]: { asset: asset13, loop: true, durationMs: 120000 },
-  ["wonder"]: { asset: asset68, loop: false, durationMs: 30000 },
-};
-
-export const LOCATION_ART = {
-  ["accord_dockside"]: asset44,
-  ["accord_forge"]: asset45,
-  ["accord_guild_hall"]: asset46,
-  ["accord_hearthstone_tavern"]: asset47,
-  ["accord_market_square"]: asset48,
-  ["accord_temple_row"]: asset49,
-  ["emris_study"]: asset50,
-  ["greyvale_ruins_entrance"]: asset51,
-  ["greyvale_ruins_exterior"]: asset52,
-  ["greyvale_ruins_inner"]: asset53,
-  ["greyvale_south_road"]: asset54,
-  ["greyvale_wilderness_north"]: asset55,
-  ["grimjaw_quarters"]: asset56,
-  ["hollow_incursion_site"]: asset57,
-  ["millhaven"]: asset58,
-  ["millhaven_inn"]: asset59,
-  ["torin_quarters"]: asset60,
-  ["yanna_farmhouse"]: asset61,
 };
 
 export const COMBAT_ALIASES = [

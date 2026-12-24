@@ -15,6 +15,8 @@ type Track = {
   loop: boolean;
   mixing?: MixingSettings;
   release?: () => void;
+  onStart?: (elapsedMs: number) => void;
+  waitForStart?: boolean;
 };
 
 type Channel = {
@@ -25,6 +27,7 @@ type Channel = {
   speechDuck: number;
   gap: boolean;
   stopEffects?: () => void;
+  stopStartListener?: () => void;
   release?: () => void;
 };
 
@@ -89,6 +92,7 @@ function advance(ramp: Ramp): boolean {
 
 export class LoopMixer {
   private current: Channel | null = null;
+  private pending: Channel | null = null;
   private outgoing: Channel[] = [];
   private fade: Ramp | null = null;
   private duck: Ramp | null = null;
@@ -141,15 +145,18 @@ export class LoopMixer {
   }
 
   private retireEffects(channel: Channel): void {
+    channel.stopStartListener?.();
+    channel.stopStartListener = undefined;
     channel.stopEffects?.();
     channel.stopEffects = undefined;
   }
 
-  play({ asset, loop, mixing, release }: Track, fadeInMs: number, crossfadeMs: number): void {
-    if (this.state === "fadingOut") this.finishFade();
-
-    if (this.current) this.retireEffects(this.current);
-    const outgoing = this.channels();
+  play(
+    { asset, loop, mixing, release, onStart, waitForStart }: Track,
+    fadeInMs: number,
+    crossfadeMs: number,
+  ): void {
+    this.cancelPendingStart();
     const player = createAudioPlayer(asset);
     const stopObservation = observePlayer(player, asset);
     if (mixing?.drift) {
@@ -159,13 +166,12 @@ export class LoopMixer {
     }
     player.loop = loop;
     player.volume = 0;
-    player.play();
 
     const speechDuck = mixing?.duck ?? this.defaultDuck;
     const incoming: Channel = {
       player,
       envelope: 0,
-      duck: this.speaking ? speechDuck : 1,
+      duck: 1,
       level: mixing?.level ?? 1,
       speechDuck,
       gap: false,
@@ -174,56 +180,92 @@ export class LoopMixer {
         release?.();
       },
     };
-    this.current = incoming;
-    this.outgoing = outgoing;
-    if (mixing?.dropout || mixing?.drift) {
-      incoming.stopEffects = startEffects(incoming, mixing, () => this.updateVolume(), this.onGap);
-    }
-    this.state = outgoing.length ? "crossfading" : "playing";
-    const starts = outgoing.map(({ envelope }) => envelope);
-    this.fade = {
-      elapsed: 0,
-      duration: outgoing.length ? crossfadeMs : fadeInMs,
-      step: (progress) => {
-        incoming.envelope = progress;
-        outgoing.forEach((channel, index) => {
-          channel.envelope = starts[index] * (1 - progress);
-        });
-        if (progress === 1) {
-          for (const channel of outgoing) this.release(channel);
-          this.outgoing = [];
-          this.state = "playing";
-        }
-      },
+    const activate = () => {
+      this.pending = null;
+      if (this.current) this.retireEffects(this.current);
+      const outgoing = this.channels();
+      incoming.duck = this.speaking ? speechDuck : 1;
+      this.current = incoming;
+      this.outgoing = outgoing;
+      if (mixing?.dropout || mixing?.drift) {
+        incoming.stopEffects = startEffects(
+          incoming,
+          mixing,
+          () => this.updateVolume(),
+          this.onGap,
+        );
+      }
+      this.state = outgoing.length ? "crossfading" : "playing";
+      const starts = outgoing.map(({ envelope }) => envelope);
+      this.fade = {
+        elapsed: 0,
+        duration: outgoing.length ? crossfadeMs : fadeInMs,
+        step: (progress) => {
+          incoming.envelope = progress;
+          outgoing.forEach((channel, index) => {
+            channel.envelope = starts[index] * (1 - progress);
+          });
+          if (progress === 1) {
+            for (const channel of outgoing) this.release(channel);
+            this.outgoing = [];
+            this.state = "playing";
+          }
+        },
+      };
+      this.startClock();
     };
-    this.startClock();
+
+    if (waitForStart) this.pending = incoming;
+    else activate();
+    if (onStart || waitForStart) {
+      const subscription = player.addListener("playbackStatusUpdate", (status) => {
+        if (
+          !incoming.stopStartListener ||
+          !status.playing ||
+          status.isBuffering ||
+          (waitForStart && status.timeControlStatus !== "playing")
+        )
+          return;
+        incoming.stopStartListener();
+        incoming.stopStartListener = undefined;
+        if (waitForStart) activate();
+        onStart?.(status.currentTime * 1000);
+      });
+      incoming.stopStartListener = () => subscription.remove();
+    }
+    player.play();
   }
 
-  private finishFade(): void {
-    this.fade?.step(1);
-    this.fade = null;
-    this.updateVolume();
+  cancelPendingStart(): void {
+    const pending = this.pending;
+    if (!pending) return;
+    this.pending = null;
+    this.retireEffects(pending);
+    this.release(pending);
   }
 
   fadeOut(duration: number, onComplete: () => void): void {
-    if (this.state === "crossfading" || this.state === "fadingOut") this.finishFade();
-    const channel = this.current;
-    if (!channel) {
+    this.cancelPendingStart();
+    const channels = this.channels();
+    if (!channels.length) {
       onComplete();
       return;
     }
 
-    this.retireEffects(channel);
+    for (const channel of channels) this.retireEffects(channel);
     this.state = "fadingOut";
-    const start = channel.envelope;
+    const starts = channels.map(({ envelope }) => envelope);
     this.fade = {
       elapsed: 0,
       duration,
       step: (progress) => {
-        channel.envelope = start * (1 - progress);
+        channels.forEach((channel, index) => {
+          channel.envelope = starts[index] * (1 - progress);
+        });
         if (progress === 1) {
-          this.release(channel);
+          for (const channel of channels) this.release(channel);
           this.current = null;
+          this.outgoing = [];
           this.state = "idle";
           onComplete();
         }
@@ -253,6 +295,7 @@ export class LoopMixer {
   }
 
   reset(): void {
+    this.cancelPendingStart();
     this.stopClock();
     this.fade = null;
     this.duck = null;

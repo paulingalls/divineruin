@@ -63,8 +63,7 @@ def test_registry_sources_equal_delivered_files() -> None:
         "textures": textures,
     }
     for subdir, played in families.items():
-        roots = (_SOUNDS_DIR,) if subdir == "soundscapes" else (_SOUNDS_DIR, pack_file("").parent / "media/sounds")
-        bundled = {str(path) for root in roots for path in (root / subdir).glob("*.mp3")}
+        bundled = {str(path) for path in (_SOUNDS_DIR / subdir).glob("*.mp3")}
         assert bundled, f"{subdir}: missing bundled files"
         assert played == bundled, subdir
 

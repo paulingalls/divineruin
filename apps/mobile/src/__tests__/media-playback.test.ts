@@ -1,6 +1,12 @@
 import { expect, jest, spyOn, test } from "bun:test";
 import { bindMediaRelease } from "@/media/media-catalog";
-import { _resetForTesting, setDucking, transitionToSoundscape } from "@/audio/soundscape-player";
+import {
+  _resetForTesting,
+  setDucking,
+  startSoundscapeEngine,
+  transitionToSoundscape,
+} from "@/audio/soundscape-player";
+import { sessionStore } from "@/stores/session-store";
 import { getEffectiveVolume } from "@/audio/volume";
 import { mockPlayers } from "./audio-player.mock";
 import { settleMedia } from "./soundscape-test-media";
@@ -8,12 +14,23 @@ import { settleMedia } from "./soundscape-test-media";
 test("an id absent from the app registry plays the release loop with authored texture gain and gaps", async () => {
   const sha256 = "1".repeat(64);
   const url = `https://media.example.test/${sha256}.mp3`;
+  const nextHash = "2".repeat(64);
+  const nextUrl = `https://media.example.test/${nextHash}.mp3`;
   const announce = spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(
       () =>
         Promise.resolve(
           Response.json({
             media: [
+              {
+                id: "replacement",
+                kind: "soundscape",
+                sha256: nextHash,
+                url: nextUrl,
+                textures: [
+                  { texture_id: "cart_wheel", min_interval: 1, max_interval: 1, volume_scale: 0.5 },
+                ],
+              },
               {
                 id: "scratch_bed",
                 kind: "soundscape",
@@ -70,8 +87,37 @@ test("an id absent from the app registry plays the release loop with authored te
     jest.advanceTimersByTime(201);
     expect(mockPlayers).toHaveLength(count + 2);
     expect(loop.volume).toBeCloseTo(getEffectiveVolume("ambience") * 0.32);
+
+    startSoundscapeEngine();
+    const store = sessionStore.getState();
+    store.setCombat(true);
+    store.setLocationContext({
+      locationId: "replacement",
+      locationName: "",
+      atmosphere: "",
+      region: "",
+      tags: [],
+      ambientSounds: "replacement",
+      timeOfDay: "night",
+    });
+    await settleMedia();
+    expect(mockPlayers.at(-1)?.source).toBe(nextUrl);
+    expect(
+      mockPlayers
+        .filter(({ source }) => String(source).endsWith("/water_drip.mp3"))
+        .every(({ removed }) => removed),
+    ).toBe(true);
+    const beforeResume = mockPlayers.length;
+    jest.advanceTimersByTime(1500);
+    expect(mockPlayers).toHaveLength(beforeResume);
+    store.setCombat(false);
+    jest.advanceTimersByTime(1000);
+    expect(
+      mockPlayers.slice(beforeResume).map(({ source }) => String(source).split("/").at(-1)),
+    ).toEqual(["cart_wheel.mp3"]);
   } finally {
     _resetForTesting();
+    sessionStore.getState().reset();
     announce.mockRestore();
     jest.useRealTimers();
   }

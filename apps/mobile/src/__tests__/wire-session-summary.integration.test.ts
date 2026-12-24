@@ -7,13 +7,16 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { handleGameEventMessage } from "@/audio/game-event-handler";
 import { authStore } from "@/stores/auth-store";
 import { characterStore } from "@/stores/character-store";
+import { bindSessionMedia } from "@/media/media-source";
+import { mediaRelease } from "@/media/media-catalog";
+import { serveMedia, settleMedia } from "./soundscape-test-media";
 import { sessionStore } from "@/stores/session-store";
 import { encode, resetStores, SAMPLE_CHARACTER } from "./use-game-events.helpers";
 
 const router = { replace: mock() };
 void mock.module("expo-router", () => ({ useRouter: () => router }));
-void mock.module("@/constants/location-art-registry", () => ({ resolveLocationArt: () => null }));
-void mock.module("expo-image", () => ({ Image: () => null }));
+const LocationImage = () => null;
+void mock.module("expo-image", () => ({ Image: LocationImage }));
 void mock.module("react-native-safe-area-context", () => ({ SafeAreaView: "SafeAreaView" }));
 void mock.module("@/components/cached-image", () => ({ CachedImage: () => null }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -79,6 +82,7 @@ async function displaySummary() {
   let tree!: ReactTestRenderer;
   await act(() => {
     tree = create(createElement(SessionSummaryScreen));
+    return settleMedia();
   });
   try {
     const text = tree.root
@@ -87,7 +91,8 @@ async function displaySummary() {
     const images = tree.root
       .findAllByType(CachedImage)
       .map(({ props }) => props.uri as string | null);
-    return { sessionSummary, text, images };
+    const art = tree.root.findByType(LocationImage).props.source as { uri: string };
+    return { sessionSummary, text, images, art };
   } finally {
     await act(() => tree.unmount());
   }
@@ -97,6 +102,15 @@ test.each(Object.entries(captures))(
   "%s reaches the same summary screen through the event and recap",
   async (name, { owner, packet, recap }) => {
     const locationId = "wire-summary-location";
+    const sha256 = "b".repeat(64);
+    const url = `https://wire.test/${sha256}.png`;
+    const pin = async () => {
+      const media = serveMedia([{ id: locationId, kind: "location_art", url, sha256 }]);
+      bindSessionMedia(name === "LLM" ? "903" : "904");
+      await settleMedia();
+      media.mockRestore();
+    };
+    await pin();
     sessionStore.getState().setLocationContext({
       locationId,
       locationName: "Bell tower",
@@ -107,11 +121,19 @@ test.each(Object.entries(captures))(
       timeOfDay: "",
     });
     authStore.setState({ playerId: owner });
-    send(new TextEncoder().encode(packet));
+    let live!: ReactTestRenderer;
+    await act(() => {
+      live = create(createElement(Connection, { state: ConnectionState.Connected }));
+    });
+    await act(() => send(new TextEncoder().encode(packet)));
+    await act(() => live.unmount());
     const event = await displaySummary();
+    expect(event.art).toEqual({ uri: url });
+    expect(mediaRelease()).toBeUndefined();
 
     start(owner);
     characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: owner, locationId });
+    await pin();
     const fetch = spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json(recap));
     let lifecycle: ReactTestRenderer | undefined;
     try {
@@ -126,6 +148,7 @@ test.each(Object.entries(captures))(
       await act(() => lifecycle?.unmount());
       lifecycle = undefined;
       expect(await displaySummary()).toEqual(event);
+      expect(mediaRelease()).toBeUndefined();
     } finally {
       fetch.mockRestore();
       await act(() => lifecycle?.unmount());

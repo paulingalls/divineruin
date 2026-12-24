@@ -15,6 +15,8 @@ import {
   _resetForTesting,
   _setDurationsForTesting,
 } from "@/audio/music-player";
+import { bindMediaRelease, type MediaRow } from "@/media/media-catalog";
+import { serveMedia, settleMedia } from "./soundscape-test-media";
 import { lookupMusic } from "@/audio/music-registry";
 import { authStore } from "@/stores/auth-store";
 import { HOLLOW_ECHO_DISPLAY, hudStore, RESONANCE_DISPLAY } from "@/stores/hud-store";
@@ -75,6 +77,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   _resetForTesting();
+  bindMediaRelease();
+  jest.restoreAllMocks();
   jest.useRealTimers();
 });
 
@@ -123,21 +127,38 @@ test("agent Hollow Echo packets create a fresh qualitative overlay for every ban
   }
 });
 
-test("agent music packets play each bundled track and fade to silence", () => {
+test("agent music packets play the source selected by the release and fade to silence", async () => {
+  const rows = MUSIC_STATES.filter((id) => id !== "silence" && id !== "title").map(
+    (id, index): MediaRow => {
+      const sha256 = String(index).repeat(64);
+      return {
+        id,
+        kind: "music",
+        url: `https://wire.test/${sha256}.mp3`,
+        sha256,
+        loop: true,
+        duration_ms: 1000,
+      };
+    },
+  );
+  serveMedia(rows);
+  bindMediaRelease("901");
+  await settleMedia();
   const cases = casesFor(E.SET_MUSIC_STATE, "music_state", MUSIC_STATES);
   for (const { bytes, event } of cases) {
     const id = event.music_state;
     if (typeof id !== "string") throw new Error("Music packet has no state");
     expect(event).toEqual({ type: E.SET_MUSIC_STATE, music_state: id });
     if (id === "silence") continue;
-    const entry = lookupMusic(id);
-    if (!entry) throw new Error(`Music state ${id} has no track`);
+    const source = id === "title" ? lookupMusic(id)?.asset : rows.find((row) => row.id === id)?.url;
+    if (!source) throw new Error(`Music state ${id} has no track`);
     const before = mockPlayers.length;
     handleGameEventMessage({ from: agent, payload: bytes });
+    await settleMedia();
     expect(_getMusicState()).toBe(id);
     expect(mockPlayers).toHaveLength(before + 1);
     expect(mockPlayers[before]).toMatchObject({
-      source: entry.asset,
+      source,
       playCalls: 1,
       removed: false,
     });

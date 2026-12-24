@@ -7,6 +7,8 @@ export type MediaRow = {
   kind: string;
   url: string;
   sha256: string;
+  loop?: boolean;
+  duration_ms?: number;
   textures?: {
     texture_id: string;
     min_interval: number;
@@ -24,13 +26,20 @@ export type MediaRow = {
 type Binding = {
   id: string;
   beds: Readonly<Record<string, string>>;
-  rows: MediaRow[];
+  rows?: MediaRow[];
   listeners: Set<(rows: MediaRow[]) => void>;
   stop: AbortController;
   retry?: ReturnType<typeof setTimeout>;
+  release?: () => void;
 };
 
 let current: Binding | undefined;
+const bindingListeners = new Set<() => void>();
+
+export function watchMediaRelease(listener: () => void): () => void {
+  bindingListeners.add(listener);
+  return () => bindingListeners.delete(listener);
+}
 
 function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -78,7 +87,9 @@ function readRows(value: unknown): MediaRow[] {
       typeof row.url !== "string" ||
       (row.textures !== undefined &&
         (!Array.isArray(row.textures) || !row.textures.every(validTexture))) ||
-      (row.mixing !== undefined && !validMixing(row.mixing))
+      (row.mixing !== undefined && !validMixing(row.mixing)) ||
+      (row.kind === "music" &&
+        (typeof row.loop !== "boolean" || !finite(row.duration_ms) || row.duration_ms <= 0))
     )
       throw new Error("Invalid media catalog row");
 
@@ -143,7 +154,12 @@ async function load(binding: Binding): Promise<void> {
   if (!binding.stop.signal.aborted) await refresh(binding, key);
 }
 
-export function bindMediaRelease(id?: string, beds?: Readonly<Record<string, string>>): void {
+export function bindMediaRelease(
+  id?: string,
+  beds?: Readonly<Record<string, string>>,
+  prepare?: () => () => void,
+): void {
+  if (!current && id === undefined) return;
   if (current && current.id === id) {
     if (beds) current.beds = beds;
     return;
@@ -151,6 +167,7 @@ export function bindMediaRelease(id?: string, beds?: Readonly<Record<string, str
   if (current) {
     current.stop.abort();
     clearTimeout(current.retry);
+    current.release?.();
   }
   current =
     id === undefined
@@ -158,11 +175,14 @@ export function bindMediaRelease(id?: string, beds?: Readonly<Record<string, str
       : {
           id,
           beds: beds ?? {},
-          rows: [],
           listeners: new Set(),
           stop: new AbortController(),
         };
-  if (current) void load(current);
+  if (current) {
+    current.release = prepare?.();
+    void load(current);
+  }
+  for (const listener of bindingListeners) listener();
 }
 
 export function mediaRelease() {
@@ -171,6 +191,6 @@ export function mediaRelease() {
 
 export function watchMediaRows(binding: Binding, listener: (rows: MediaRow[]) => void): () => void {
   binding.listeners.add(listener);
-  listener(binding.rows);
+  if (binding.rows) listener(binding.rows);
   return () => binding.listeners.delete(listener);
 }

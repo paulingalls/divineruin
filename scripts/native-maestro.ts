@@ -21,7 +21,7 @@ import { withCharacterFixture } from "../apps/mobile/scripts/iron-resolve-fixtur
 import { createInventoryProxy } from "../apps/mobile/scripts/verify-http-inventory";
 import { runPreparedLiveMaterial } from "../apps/mobile/scripts/verify-live-material-inventory";
 import { runMediaDownloadJourney } from "../apps/mobile/scripts/verify-media-download";
-import { exportAndVerifySoundscapes } from "../apps/mobile/scripts/verify-exported-soundscapes";
+import { exportAndVerifyMedia } from "../apps/mobile/scripts/verify-exported-soundscapes";
 
 // Only this journey needs a BlackHole 2ch device, so it is its own Proof task.
 const microphoneFlow = "native-transport.yaml";
@@ -276,7 +276,7 @@ async function runNativeMaestro() {
         await withNativeOwnedBackend(scope, root, environment, results, async (backend) => {
           const proxy = createInventoryProxy(backend.EXPO_PUBLIC_API_URL);
           try {
-            if (!microphone) await exportAndVerifySoundscapes(scope, root, results, backend);
+            if (!microphone) await exportAndVerifyMedia(scope, root, results, backend);
             console.log(
               `Native provider: API ${proxy.origin}, Postgres port ${new URL(provider.DATABASE_URL).port}, ` +
                 `Valkey port ${new URL(provider.REDIS_URL).port}, LiveKit ${provider.PROOF_LIVEKIT_WS}`,

@@ -9,7 +9,8 @@ import { sessionStore } from "@/stores/session-store";
 import { transcriptStore } from "@/stores/transcript-store";
 import { expect, jest, spyOn, test } from "bun:test";
 import { _getMusicState, _resetForTesting } from "@/audio/music-player";
-import { lookupMusic } from "@/audio/music-registry";
+import { bindMediaRelease } from "@/media/media-catalog";
+import { serveMedia, settleMedia } from "./soundscape-test-media";
 import { releaseAllPlayers } from "@/audio/sfx-player";
 import { mockPlayers } from "./audio-player.mock";
 import {
@@ -53,18 +54,29 @@ const [musicRefusal, periodRefusal, nightfallRefusal] = checkPacketClosure(
   [invalidMusic, invalidPeriod, invalidNightfall],
 );
 
-test("the schema refuses unknown music before replacing an active track", () => {
+test("the schema refuses unknown music before replacing an active track", async () => {
+  const sha256 = "a".repeat(64);
+  const url = `https://wire.test/${sha256}.mp3`;
+  const fetchCatalog = serveMedia([
+    { id: "exploration", kind: "music", url, sha256, loop: true, duration_ms: 1000 },
+  ]);
   jest.useFakeTimers();
   try {
     startReplay(world.playerId);
+    bindMediaRelease("902");
     replay(music.raw);
+    await settleMedia();
     expect(_getMusicState()).toBe("exploration");
-    expect(mockPlayers.at(-1)?.source).toBe(lookupMusic("exploration")?.asset);
+    const player = mockPlayers.at(-1);
+    expect(player?.source).toBe(url);
     expectReceiptRefusal(
       "set_music_state",
       JSON.stringify(invalidMusic),
       "wire/events/world.schema.json#/$defs/setMusicState: /music_state: must be equal to one of the allowed values",
     );
+    await settleMedia();
+    expect(mockPlayers.at(-1)).toBe(player);
+    expect(player?.removed).toBe(false);
     expect(musicRefusal.error).toMatch(
       /^wire\/events\/world\.schema\.json#\/\$defs\/setMusicState: \/music_state:/,
     );
@@ -74,6 +86,8 @@ test("the schema refuses unknown music before replacing an active track", () => 
     });
   } finally {
     _resetForTesting();
+    bindMediaRelease();
+    fetchCatalog.mockRestore();
     releaseAllPlayers();
     jest.useRealTimers();
   }

@@ -90,6 +90,15 @@ export function setDevelopmentCacheLimit(limit = MAX_BYTES): void {
   if (trim()) void persistIndex();
 }
 
+export function developmentMediaCacheState() {
+  if (!__DEV__) throw new Error("Cache inspection requires a development build");
+  return {
+    leases: Object.fromEntries(leases),
+    files: [...objects.values()].map(({ file, size }) => ({ name: file.name, size })),
+    limit: maxBytes,
+  };
+}
+
 async function verified(file: File, expected: string): Promise<boolean> {
   const bytes = await file.bytes();
   const hash = new Uint8Array(await digest(CryptoDigestAlgorithm.SHA256, bytes));
@@ -158,6 +167,7 @@ async function start(job: Job): Promise<void> {
     if (uri !== undefined) {
       jobs.delete(job.row.sha256);
       for (const ready of job.ready) ready(uri);
+      pump();
       return;
     }
   } catch (error) {
@@ -198,6 +208,7 @@ async function run(job: Job): Promise<void> {
 function pump(): void {
   for (const job of jobs.values()) {
     if (running >= MAX_TRANSFERS) return;
+    if (!job.checkedDisk && job.ready.size) return;
     if (job.checkedDisk && !job.running && !job.retry && job.ready.size) void run(job);
   }
 }
