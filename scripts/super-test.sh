@@ -99,6 +99,14 @@ validate_clone() {
   fi
 }
 
+prune_artifacts() {
+  local cutoff="+604800s"
+  if [ -d "$TARGET/flake-artifacts" ]; then
+    find -P "$TARGET/flake-artifacts" -mindepth 1 -maxdepth 1 -mtime "$cutoff" -exec rm -rf -- {} +
+  fi
+  find -P "$ART" -mindepth 1 -maxdepth 1 -type d -name 'super-*-coverage' -mtime "$cutoff" -exec rm -rf -- {} +
+}
+
 prepare() {
   [ "$#" -le 1 ] || { echo "Usage: $0 [ref]" >&2; return 1; }
   local remote="${SUPER_REMOTE:-}" ref="${1:-origin/develop}" script_root root commit develop
@@ -119,6 +127,7 @@ prepare() {
   fi
   cd "$TARGET"
   validate_clone "$remote"
+  prune_artifacts
   touch "$STACK_MARK"
   git fetch --prune origin
   commit="$(git rev-parse --verify --end-of-options "${ref}^{commit}")"
