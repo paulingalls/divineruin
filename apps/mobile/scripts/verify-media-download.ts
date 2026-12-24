@@ -143,6 +143,7 @@ async function exercise(
       await Bun.file(join(cache, file)).delete();
   }
   const observations: Observation[] = [];
+  const eviction: { before?: string[]; after?: string[] } = {};
   const attempts: { started: number; finished?: number; files: string[] }[] = [];
   const joined = new Set<string>();
   const list = Promise.withResolvers<void>();
@@ -360,7 +361,8 @@ async function exercise(
     await until(scope, "a held object before session teardown", () => tavern.arrived);
 
     const next = await publishNext();
-    const beforeApply = await cacheFiles();
+    const beforeApply = (await cacheFiles()).filter((file) => file.endsWith(".mp3"));
+    eviction.before = beforeApply;
     const victim = `${loops.docks}.mp3`;
     if (!beforeApply.includes(victim))
       throw new Error("The LRU case did not populate its oldest file");
@@ -377,7 +379,8 @@ async function exercise(
       .digest("hex");
     if (expectedHash !== next.hash)
       throw new Error("The new release player URI has the wrong bytes");
-    const afterApply = new Set(await cacheFiles());
+    eviction.after = await cacheFiles();
+    const afterApply = new Set(eviction.after);
     if (
       afterApply.has(victim) ||
       beforeApply.some((file) => file !== victim && !afterApply.has(file))
@@ -427,16 +430,19 @@ async function exercise(
         }
         if (offline) return new Response("Media offline", { status: 503 });
         const gate = pending.get(url.pathname.split("/").at(-1)?.split(".")[0] ?? "");
-        if (gate && !gate.arrived) {
-          gate.arrived = true;
-          active++;
-          peak = Math.max(peak, active);
+        if (gate) {
+          const firstRequest = !gate.arrived;
+          if (firstRequest) {
+            gate.arrived = true;
+            active++;
+            peak = Math.max(peak, active);
+          }
           try {
             await gate.promise;
             const response = await forward(request);
             return new Response(await response.arrayBuffer(), response);
           } finally {
-            active--;
+            if (firstRequest) active--;
           }
         }
         if (!url.pathname.endsWith(`/${hash}.mp3`)) return;
@@ -479,7 +485,7 @@ async function exercise(
     await fixture.stop(true);
     await Bun.write(
       join(results, "media-evidence.json"),
-      JSON.stringify({ observations, attempts, peak }, null, 2),
+      JSON.stringify({ observations, attempts, peak, eviction }, null, 2),
     );
   }
 }

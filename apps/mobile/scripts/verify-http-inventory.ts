@@ -71,7 +71,10 @@ export function createInventoryProxy(origin: string) {
       handle: (request: Request, forward: Forward) => Promise<Response | undefined>,
       run: () => Promise<T>,
     ): Promise<T> {
-      intercept = (request) => handle(request, forward);
+      intercept = (request) => {
+        proxy.timeout(request, 0);
+        return handle(request, forward);
+      };
       try {
         return await run();
       } finally {
