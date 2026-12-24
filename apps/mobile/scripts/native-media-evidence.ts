@@ -27,6 +27,26 @@ export async function until<T>(
   throw new Error(`Timed out waiting for ${label}`);
 }
 
+/** Playback by a player created after `from`, so an earlier or fading player cannot satisfy it. */
+export function startedSince(
+  observations: Observation[],
+  from: number,
+  runtime: string,
+  match: (uri: string) => boolean,
+): boolean {
+  const later = observations.slice(from).filter((observation) => observation.runtime === runtime);
+  const created = new Set(
+    later.flatMap(({ events }) =>
+      events.filter(({ event, uri }) => event === "create" && match(uri)).map(({ id }) => id),
+    ),
+  );
+  const own = later.map((observation) => ({
+    ...observation,
+    players: observation.players.filter(({ id }) => created.has(id)),
+  }));
+  return progressing(own, runtime, match);
+}
+
 export function progressing(
   observations: Observation[],
   runtime: string,

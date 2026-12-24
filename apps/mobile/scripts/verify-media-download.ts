@@ -4,7 +4,7 @@ import { withCharacterFixture } from "./iron-resolve-fixture";
 import type { createInventoryProxy } from "./verify-http-inventory";
 import type { OwnedProcesses } from "./native-transport-processes";
 import { applyNativeMediaRelease } from "./native-media-release";
-import { progressing, until, type Observation } from "./native-media-evidence";
+import { progressing, startedSince, until, type Observation } from "./native-media-evidence";
 
 type Proxy = ReturnType<typeof createInventoryProxy>;
 export async function runMediaDownloadJourney(
@@ -283,6 +283,11 @@ async function exercise(
     await until(scope, "the first held object", () => pending.get(loops.forge)?.arrived);
     await publish("accord_dockside");
     await until(scope, "the second held object", () => pending.get(loops.docks)?.arrived);
+    const beforeReturn = observations.length;
+    await publish("accord_market_square");
+    await until(scope, "a stored loop while both transfers are held", () =>
+      startedSince(observations, beforeReturn, first, local),
+    );
     await publish("accord_temple_row");
     await publish("combat-end");
     await scope.wait(Bun.sleep(200));
@@ -313,9 +318,10 @@ async function exercise(
     )
       throw new Error("An obsolete transfer played or exceeded the two-transfer limit");
 
+    const beforeVillage = observations.length;
     await publish("millhaven");
     await until(scope, "the stationary village day bed", () =>
-      progressing(observations, first, bed),
+      startedSince(observations, beforeVillage, first, bed),
     );
     await publish("night");
     await until(scope, "the stationary village night loop", () =>

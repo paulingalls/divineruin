@@ -6,6 +6,7 @@ import { retryDelay } from "./media-retry";
 
 const MAX_BYTES = 64 * 1024 * 1024;
 const MAX_TRANSFERS = 2;
+const STALLED_MS = 30_000;
 const STORAGE_KEY = "divineruin:media-lru";
 const directory = new Directory(Paths.cache, "release-media");
 const cachedName = /^([a-f0-9]{64})\.[a-z0-9]{1,8}$/;
@@ -17,6 +18,7 @@ type Job = {
   attempt: number;
   retry?: ReturnType<typeof setTimeout>;
   running: boolean;
+  checkedDisk: boolean;
 };
 
 const objects = new Map<string, ObjectEntry>();
@@ -100,8 +102,15 @@ async function download(row: MediaRow): Promise<File> {
   const part = new File(directory, partName);
   const file = new File(directory, objectName);
   directory.create({ idempotent: true, intermediates: true });
-  const task = File.createDownloadTask(row.url, part);
-  const timeout = setTimeout(() => task.cancel(), 30_000);
+  let stalled: ReturnType<typeof setTimeout> | undefined;
+  let settled = false;
+  const watch = () => {
+    clearTimeout(stalled);
+    if (settled) return;
+    stalled = setTimeout(() => task.cancel(), STALLED_MS);
+  };
+  const task = File.createDownloadTask(row.url, part, { onProgress: watch });
+  watch();
   try {
     const downloaded = await task.downloadAsync();
     if (!downloaded || !(await verified(downloaded, row.sha256))) {
@@ -110,43 +119,62 @@ async function download(row: MediaRow): Promise<File> {
     downloaded.moveSync(file);
     return file;
   } finally {
-    clearTimeout(timeout);
+    settled = true;
+    clearTimeout(stalled);
     // moveSync changes the URI of the File instance it moves.
     const leftover = new File(directory, partName);
     if (leftover.exists) leftover.delete();
   }
 }
 
-async function materialize(row: MediaRow): Promise<string> {
+async function stored(row: MediaRow): Promise<string | undefined> {
   initialized ??= restoreIndex().catch((error: unknown) => {
     initialized = undefined;
     throw error;
   });
   await initialized;
   const { sha256 } = row;
-  let file = objects.get(sha256)?.file;
-  if (file?.exists && !(await verified(file, sha256))) {
+  const file = objects.get(sha256)?.file;
+  if (file?.exists) {
+    if (await verified(file, sha256)) return record(row, file);
     console.warn(`[media] Cached digest mismatch for ${row.id}`);
     file.delete();
   }
-  if (!file?.exists) {
-    objects.delete(sha256);
-    file = await download(row);
-  }
+  objects.delete(sha256);
+  return undefined;
+}
+
+async function record({ sha256 }: MediaRow, file: File): Promise<string> {
   objects.set(sha256, { file, size: file.size, accessed: ++order });
   trim();
   await persistIndex();
   return file.uri;
 }
 
+// A file already on the device never waits behind a transfer.
+async function start(job: Job): Promise<void> {
+  try {
+    const uri = await stored(job.row);
+    if (uri !== undefined) {
+      jobs.delete(job.row.sha256);
+      for (const ready of job.ready) ready(uri);
+      return;
+    }
+  } catch (error) {
+    console.warn("[media] Cache lookup failed", error);
+  }
+  job.checkedDisk = true;
+  if (!job.ready.size) jobs.delete(job.row.sha256);
+  pump();
+}
+
 async function run(job: Job): Promise<void> {
-  const hash = job.row.sha256;
   job.running = true;
   running++;
   let uri: string | undefined;
   try {
-    uri = await materialize(job.row);
-    jobs.delete(hash);
+    uri = (await stored(job.row)) ?? (await record(job.row, await download(job.row)));
+    jobs.delete(job.row.sha256);
   } catch (error) {
     console.warn("[media] Cache attempt failed", error);
     if (job.ready.size) {
@@ -155,7 +183,7 @@ async function run(job: Job): Promise<void> {
         pump();
       }, retryDelay(job.attempt++));
     } else {
-      jobs.delete(hash);
+      jobs.delete(job.row.sha256);
     }
   } finally {
     running--;
@@ -170,7 +198,7 @@ async function run(job: Job): Promise<void> {
 function pump(): void {
   for (const job of jobs.values()) {
     if (running >= MAX_TRANSFERS) return;
-    if (!job.running && !job.retry && job.ready.size) void run(job);
+    if (job.checkedDisk && !job.running && !job.retry && job.ready.size) void run(job);
   }
 }
 
@@ -178,8 +206,9 @@ export function requestMediaFile(row: MediaRow, ready: (uri: string) => void): (
   const hash = row.sha256;
   let job = jobs.get(hash);
   if (!job) {
-    job = { row, ready: new Set(), attempt: 0, running: false };
+    job = { row, ready: new Set(), attempt: 0, running: false, checkedDisk: false };
     jobs.set(hash, job);
+    void start(job);
   } else {
     job.row = row;
   }
@@ -192,7 +221,7 @@ export function requestMediaFile(row: MediaRow, ready: (uri: string) => void): (
     const remaining = leases.get(hash)! - 1;
     if (remaining === 0) leases.delete(hash);
     else leases.set(hash, remaining);
-    if (!job.ready.size && !job.running && jobs.get(hash) === job) {
+    if (!job.ready.size && job.checkedDisk && !job.running && jobs.get(hash) === job) {
       clearTimeout(job.retry);
       jobs.delete(hash);
     }

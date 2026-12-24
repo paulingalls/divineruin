@@ -94,10 +94,10 @@ test("rapid transitions don't leak players", async () => {
   transitionToSoundscape("guild_hall_bustle");
 
   expect(mockPlayers.length).toBe(3);
-  expect(mockPlayers[0].removed).toBe(true); // force-completed first crossfade
 
   await new Promise((r) => setTimeout(r, 50));
   expect(_getState()).toBe("playing");
+  expect(mockPlayers.map(({ removeCalls }) => removeCalls)).toEqual([1, 1, 0]);
 });
 
 test("transition from playing to empty fades out", () => {

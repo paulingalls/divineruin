@@ -1,6 +1,11 @@
 appId: com.divineruin.app
 ---
 - openLink: ${APP_LAUNCH_URL}
+# A route opened before the first screen mounts is dropped. Signed out shows the
+# tagline, signed in shows the settings gear.
+- extendedWaitUntil:
+    visible: "Continue|Listen to the dark|⚙.*"
+    timeout: 60000
 - tapOn:
     text: "Continue"
     optional: true
@@ -13,6 +18,9 @@ appId: com.divineruin.app
     timeout: 95000
 - stopApp
 - openLink: ${APP_LAUNCH_URL}
+- extendedWaitUntil:
+    visible: "Continue|Listen to the dark|⚙.*"
+    timeout: 60000
 - tapOn:
     text: "Continue"
     optional: true

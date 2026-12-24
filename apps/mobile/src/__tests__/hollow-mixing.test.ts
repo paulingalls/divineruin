@@ -103,6 +103,29 @@ test("Hollow ambience keeps its authored level under speech and clean ambience d
   expect(playerFor(cleanBed.url).volume).toBeCloseTo(0.4);
 });
 
+test("leaving for a place whose loop is already here fades the old loop out from its own gain", async () => {
+  setVolume("ambience", 1);
+  moveTo("market_bustle");
+  startSoundscapeEngine();
+  await settleMedia();
+  jest.advanceTimersByTime(2600);
+  const market = playerFor(catalog.rowFor("market_bustle").url);
+  const before = market.volume;
+  moveTo("harbor_quiet");
+  jest.advanceTimersByTime(66);
+  await settleMedia();
+  const clean = playerFor(cleanBed.url);
+  jest.advanceTimersByTime(33);
+  expect(market.removed).toBe(false);
+  expect(market.volume).toBeGreaterThan(0.9 * before);
+  expect(clean.volume).toBeLessThan(0.1 * before);
+  jest.advanceTimersByTime(1250);
+  expect(market.volume).toBeGreaterThan(0.3 * before);
+  jest.advanceTimersByTime(1300);
+  expect(clean.volume).toBeCloseTo(before);
+  expect(mockPlayers.filter(({ loop, removed }) => loop && !removed)).toEqual([clean]);
+});
+
 test("Hollow gaps cut live textures, preserve combat pause and recover current gain", async () => {
   spyOn(Math, "random").mockReturnValue(0);
   moveTo("hollow_wrongness");
@@ -133,7 +156,7 @@ test("Hollow gaps cut live textures, preserve combat pause and recover current g
   await settleMedia();
   sessionStore.getState().setCombat(false);
   jest.advanceTimersByTime(1000);
-  expect(hollow.removed).toBe(true);
+  expect(hollow.removed).toBe(false);
   expect(hollow.volume).toBe(0);
   jest.advanceTimersByTime(11000);
   expect(playerFor(lookupTexture("wind_gust")!)).toBe(wind);
