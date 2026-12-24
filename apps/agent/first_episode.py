@@ -17,6 +17,7 @@ from combat_events import EventSink
 from first_episode_registration_ids import FRAGMENT, QUEST, SCENE
 from inventory_refresh import inventory_payload
 from onboarding_tools import ONBOARDING_COMPLETE
+from player_flag_effect import FIRST_EPISODE_WHISPER_SENT
 from quest_authority import PendingQuest, advance_quest_db
 from quest_completion import finish_quest
 from scene_encounter_registry import SceneFinish, SceneWarmContext
@@ -78,7 +79,7 @@ async def whisper_candidates(pool: Pool) -> set[str]:
 
 
 async def whisper_delivered(player_id: str, mutations: ModuleType) -> None:
-    await mutations.set_player_flag(player_id, "first_episode_whisper_sent", True)
+    await mutations.set_player_flag(player_id, FIRST_EPISODE_WHISPER_SENT, True)
 
 
 async def settle(session: SessionData, cs: CombatState, *, conn, sink: EventSink) -> PendingEpisode | None:

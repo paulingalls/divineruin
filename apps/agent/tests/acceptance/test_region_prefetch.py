@@ -17,6 +17,7 @@ import db_content_queries
 import db_mutations
 import event_types as E
 from attribute_increase_events import publish_snapshots
+from exit_policy import GateFacts
 from media_prefetch import order_media
 from movement_tools import apply_arrival
 
@@ -181,7 +182,7 @@ def test_retired_place_cannot_offer_media_or_open_a_path() -> None:
         "retired": {**place("near", "ruined", north={"destination": "overlook"}), "retired": {}},
         "overlook": place("near", "wind"),
     }
-    assert order_media("start", locations, {"retired", "overlook"}, {}) == ["home"]
+    assert order_media("start", locations, {"retired", "overlook"}, GateFacts()) == ["home"]
 
 
 def test_only_usable_borders_from_the_current_place_seed_adjacent_regions() -> None:
@@ -191,11 +192,11 @@ def test_only_usable_borders_from_the_current_place_seed_adjacent_regions() -> N
             "home",
             north={"destination": "border_north"},
             east={"destination": "border_east"},
-            south={"destination": "locked", "requires": "item:key"},
+            south={"destination": "locked", "requires": {"item": "key"}},
         ),
         "border_north": place("north", "forest", north={"destination": "far"}),
         "border_east": place("east", "ocean"),
         "locked": place("south", "cave"),
         "far": place("far", "wind"),
     }
-    assert order_media("start", locations, set(), {}) == ["home", "ocean", "forest"]
+    assert order_media("start", locations, set(), GateFacts()) == ["home", "ocean", "forest"]

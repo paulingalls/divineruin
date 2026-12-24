@@ -283,6 +283,9 @@ async def _query_location_impl(
         if favor is None:
             raise ToolError("Cannot query location: current player has no divine_favor row.")
         narration.update(await query_patron.ecosystem_cue(session, favor))
+        from location_gates import describe_gates
+
+        narration.update(await describe_gates(location, narration, session.present_member_ids, content=content))
     return json.dumps(narration)
 
 

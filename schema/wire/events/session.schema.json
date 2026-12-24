@@ -41,8 +41,25 @@
         "location": {
           "anyOf": [
             {
-              "$ref": "../../location.schema.json",
-              "unevaluatedProperties": false
+              "allOf": [
+                { "$ref": "../../location.schema.json" },
+                {
+                  "properties": {
+                    "requires": false,
+                    "blocked_hint": false,
+                    "open_hint": false,
+                    "exits": {
+                      "additionalProperties": {
+                        "properties": {
+                          "requires": false,
+                          "blocked_hint": false,
+                          "open_hint": false
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
             },
             {
               "type": "null"

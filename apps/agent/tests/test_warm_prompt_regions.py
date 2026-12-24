@@ -1,8 +1,15 @@
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from prompt_fixtures import SAMPLE_LOCATION, SAMPLE_NPC_RAW, SAMPLE_QUEST, sample_combat_state
 
 from warm_prompts import build_full_prompt, build_warm_layer, format_combat_hot_line
+
+
+@pytest.fixture(autouse=True)
+def location_catalog():
+    with patch("db_content_queries.get_all_locations", new_callable=AsyncMock, return_value={}):
+        yield
 
 
 class TestRegionTypeWarmLayer:

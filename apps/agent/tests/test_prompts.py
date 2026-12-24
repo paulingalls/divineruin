@@ -1,8 +1,10 @@
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from prompt_fixtures import SAMPLE_LOCATION, SAMPLE_NPC_RAW, SAMPLE_QUEST
 
+from exit_policy import GateFacts
 from mode_prompts import DISPATCH_MODE_PROMPT
 from prompt_world import prompts
 from system_prompts import build_system_prompt
@@ -29,6 +31,12 @@ SAMPLE_RUNNING_TRAINING = {
     "state": "running_first_half",
     "data": {"program_name": "Firebolt Study"},
 }
+
+
+@pytest.fixture(autouse=True)
+def location_catalog():
+    with patch("db_content_queries.get_all_locations", new_callable=AsyncMock, return_value={}):
+        yield
 
 
 class TestFormatTrainingSection:
@@ -116,7 +124,7 @@ class TestBuildWarmLayerExits:
         assert "south" in result
         assert "accord_market_square" in result
 
-    @patch("db_exit_queries.load_exit_facts", new_callable=AsyncMock, return_value={})
+    @patch("db_exit_queries.load_exit_facts", new_callable=AsyncMock, return_value=GateFacts())
     @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
     @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
@@ -129,8 +137,9 @@ class TestBuildWarmLayerExits:
             "exits": {
                 "east": {
                     "destination": "accord_temple_row",
-                    "requires": "temple_key",
+                    "requires": {"player_flag": "temple_key"},
                     "blocked_hint": "a sealed bronze door bars the way",
+                    "open_hint": "the bronze door swings inward",
                 },
             },
         }

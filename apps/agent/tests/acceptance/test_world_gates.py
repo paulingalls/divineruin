@@ -1,0 +1,341 @@
+"""Drive authored gates through registered exploration tools and real stored facts."""
+
+import asyncio
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, cast
+from unittest.mock import AsyncMock
+from uuid import uuid4
+
+import asyncpg
+import pytest
+from _kismet_fate_fixtures import game_tools
+from acceptance._seed_snapshot import local_release as local_release
+from acceptance.release_rollback_cli import rollback
+from acceptance.release_snapshot_fixtures import apply, replace_row
+from acceptance.release_snapshot_fixtures import authored_release as authored_release
+from acceptance.seeds import seed_player
+from content_check import load_tree, validate_rows  # type: ignore[import-not-found]
+from content_release import digest  # type: ignore[import-not-found]
+from pack_files import pack_file
+from sample_fixtures import make_context, make_mock_room, published_payloads
+
+import db
+import db_content_queries
+import db_exit_queries
+import db_mutations
+import db_queries
+import event_types as E
+from db_mutations_reputation import adjust_player_faction_reputation
+from movement_tools import move_player
+from participant_lifecycle import _setup_party_join
+from scene_tools import enter_location
+from session_hydration import admit_player_places
+from travel_tools import travel
+from warm_prompts import build_warm_layer
+from world_flags import set_world_flag
+
+QUAY = "fixture_quay"
+ROAD = "fixture_road"
+WOOD = "fixture_wood"
+FLAG = "companion_met"
+ITEM = "fixture_bell_token"
+QUEST = "fixture_bell"
+STAGE = "fixture_clear_bell"
+FACTION = "fixture_tidemenders_circle"
+WORLD = "harbor_access"
+CLOSED = "The watchman's bell rings twice. The road stays shut."
+OPEN = "The watchman's bell rings once. The way is clear."
+
+
+@pytest.fixture
+async def world(reset_db_pool, local_release, monkeypatch):
+    monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"gate-{uuid4().hex}:")
+    player = f"walker_{uuid4().hex}"
+    pool = await db.get_pool()
+    await seed_player(pool, player_id=player, location_id=QUAY)
+    context = make_context(player, location_id=QUAY, room=make_mock_room())
+    tools = game_tools(context.userdata, move_player, travel, enter_location)
+    yield pool, player, context.userdata, tools
+    await (await db.get_pool()).execute("DELETE FROM public.players WHERE player_id = $1", player)
+
+
+async def gate(pool, location_id, requires, *, direction=None, schema="public", **hints):
+    original = json.loads(await pool.fetchval("SELECT data FROM locations WHERE id=$1", location_id))
+    row = json.loads(json.dumps(original))
+    target = row if direction is None else row["exits"][direction]
+    target.update({"requires": requires, "blocked_hint": CLOSED, "open_hint": OPEN, **hints})
+    await pool.execute(f'UPDATE "{schema}".locations SET data=$2::jsonb WHERE id=$1', location_id, json.dumps(row))
+    return original
+
+
+async def restore(pool, row, *, schema="public"):
+    await pool.execute(f'UPDATE "{schema}".locations SET data=$2::jsonb WHERE id=$1', row["id"], json.dumps(row))
+
+
+@pytest.mark.parametrize(
+    "requirement, facts",
+    [
+        ({"player_flag": FLAG}, "flag"),
+        ({"item": ITEM}, "item"),
+        ({"level_at_least": 3}, "level"),
+        ({"quest_stage": {"quest": QUEST, "stage": STAGE}}, "earlier"),
+        ({"quest_stage": {"quest": QUEST, "stage": STAGE}}, "later"),
+        ({"quest_stage": {"quest": QUEST, "stage": STAGE}}, "completed_stage"),
+        ({"quest_completed": QUEST}, "completed"),
+        ({"faction_tier": {"faction": FACTION, "tier": "friendly"}}, "reputation"),
+        ({"world_flag": WORLD}, "world"),
+        ({"beat": WORLD}, "beat"),
+    ],
+)
+async def test_entry_leaves_refuse_until_the_stored_fact_matches(world, requirement, facts):
+    pool, player, session, call = world
+    original = await gate(pool, ROAD, requirement)
+    try:
+        if facts in {"earlier", "later", "completed_stage", "completed"}:
+            await db_mutations.set_player_quest(
+                player, QUEST, {"status": "active", "stage_id": "fixture_find_bell", "completed_stages": []}
+            )
+        if facts == "reputation":
+            await adjust_player_faction_reputation(player, FACTION, 4, "gate setup")
+        if facts in {"world", "beat"}:
+            await set_world_flag(WORLD, False, conn=pool, beat=facts == "beat")
+            await set_world_flag(WORLD, True, conn=pool, beat=facts != "beat")
+
+        assert await call("move_player", destination_id=ROAD) == {
+            "blocked": True,
+            "destination": ROAD,
+            "message": CLOSED,
+        }
+        assert session.location_id == QUAY
+        assert not [e for e in published_payloads(session.room) if e["type"] == E.LOCATION_CHANGED]
+        match facts:
+            case "flag":
+                await db_mutations.set_player_flag(player, FLAG, True)
+            case "item":
+                await db_mutations.add_inventory_item(player, ITEM, 1, tainted=False)
+            case "level":
+                await pool.execute("UPDATE players SET data = data || '{\"level\": 3}' WHERE player_id=$1", player)
+            case "earlier" | "later":
+                stage = STAGE if facts == "earlier" else "fixture_choose_bell"
+                await db_mutations.set_player_quest(
+                    player, QUEST, {"status": "active", "stage_id": stage, "completed_stages": ["fixture_find_bell"]}
+                )
+            case "completed" | "completed_stage":
+                await db_mutations.set_player_quest(player, QUEST, {"status": "completed", "completed_stages": []})
+            case "reputation":
+                await adjust_player_faction_reputation(player, FACTION, 1, "gate threshold")
+            case "world" | "beat":
+                await set_world_flag(WORLD, True, conn=pool, beat=facts == "beat")
+        receipt = await call("move_player", destination_id=ROAD)
+        assert receipt["moved"] and receipt["location"]["id"] == ROAD
+        assert "requires" not in json.dumps(receipt)
+        assert OPEN in receipt["gate_openings"]["lines"]
+    finally:
+        await restore(pool, original)
+        await pool.execute("DELETE FROM world_flags WHERE flag_name IN ($1, $2)", WORLD, f"beat:{WORLD}")
+        await pool.execute("DELETE FROM player_quests WHERE player_id=$1", player)
+        await pool.execute("DELETE FROM player_reputation WHERE player_id=$1", player)
+
+
+async def test_travel_refuses_before_writes_then_next_scene_announces_once(world):
+    pool, player, session, call = world
+    original = await gate(pool, ROAD, {"player_flag": FLAG})
+    try:
+        before = await db_queries.get_player(player)
+        for _ in range(2):
+            receipt = await call("travel", destination_id=ROAD, mode="dangerous", hours=12, forced_march=True)
+            assert receipt == {"blocked": True, "destination": ROAD, "message": CLOSED}
+        assert before == await db_queries.get_player(player)
+        assert session.location_id == QUAY
+        assert not published_payloads(session.room)
+
+        await db_mutations.set_player_flag(player, FLAG, True)
+        receipt = await call("travel", destination_id=ROAD, mode="compressed")
+        assert receipt["arrived"] and "gate_openings" not in receipt
+        new_session = make_context(player, location_id=ROAD, room=make_mock_room()).userdata
+        describe = game_tools(new_session, enter_location)
+        a, b = await asyncio.gather(
+            describe("enter_location", location_id=ROAD), describe("enter_location", location_id=ROAD)
+        )
+        assert [r["gate_openings"]["lines"] for r in (a, b) if "gate_openings" in r] == [[OPEN]]
+        assert "gate_openings" not in await describe("enter_location", location_id=ROAD)
+    finally:
+        await restore(pool, original)
+
+
+async def test_second_hop_place_gate_controls_media_and_current_directions(world):
+    _, player, _, call = world
+    await db.close_all()
+    release = await db.pin_content_release()
+    assert release is not None
+    snapshot = f"content_r{release}"
+    pinned_pool = await db.get_pool()
+    bed = "tavern_busy"
+    old_pinned = await gate(
+        pinned_pool, WOOD, {"player_flag": FLAG}, schema=snapshot, ambient_sounds=bed, ambient_sounds_night=bed
+    )
+    try:
+        catalog = await db_content_queries.get_all_locations()
+        media = await db_exit_queries.load_media_prefetch(QUAY, catalog, (player,))
+        assert WOOD not in media
+        assert bed not in media
+        arrival = await call("move_player", destination_id=ROAD)
+        assert arrival["location"]["exits"]["east"]["obstruction"] == CLOSED
+        warm = await build_warm_layer(ROAD, player, "day", location=catalog[ROAD], npcs_raw=[], quests=[])
+        assert f"east (locked: {CLOSED})" in warm
+        assert await call("move_player", destination_id=WOOD) == {
+            "blocked": True,
+            "destination": WOOD,
+            "message": CLOSED,
+        }
+        await db_mutations.set_player_flag(player, FLAG, True)
+        assert bed in await db_exit_queries.load_media_prefetch(QUAY, catalog, (player,))
+        warm = await build_warm_layer(ROAD, player, "day", location=catalog[ROAD], npcs_raw=[], quests=[])
+        assert f"east → {WOOD}" in warm and OPEN not in warm
+        receipt = await call("move_player", destination_id=WOOD)
+        assert receipt["gate_openings"]["lines"] == [OPEN]
+    finally:
+        await restore(pinned_pool, old_pinned, schema=snapshot)
+
+
+async def test_nested_leaves_need_present_holders_and_refusals_follow_each_player(world, monkeypatch):
+    pool, host, session, call = world
+    guest = await seed_player(pool, player_id=f"guest_{uuid4().hex}", location_id=QUAY)
+    origin = await gate(
+        pool, QUAY, {"all": [{"player_flag": FLAG}, {"any": [{"item": ITEM}, {"level_at_least": 3}]}]}, direction="road"
+    )
+    participant = cast(Any, SimpleNamespace(identity=guest))
+    lifecycle = _setup_party_join(make_mock_room(), session)
+    session.multiplayer_owner = cast(Any, SimpleNamespace(lifecycle=lifecycle))
+    monkeypatch.setattr(lifecycle, "_publish_member_snapshot", AsyncMock())
+    try:
+        lifecycle._on_connected(cast(Any, SimpleNamespace(identity=host)))
+        lifecycle._on_connected(participant)
+        assert await lifecycle.authorize(host) is not None
+        assert await lifecycle.authorize(guest) is not None
+        await db_mutations.set_player_flag(host, FLAG, True)
+
+        assert (await call("move_player", destination_id=ROAD))["message"] == CLOSED
+        await db_mutations.add_inventory_item(guest, ITEM, 1, tainted=False)
+        lifecycle._on_disconnected(participant)
+        assert (await call("move_player", destination_id=ROAD))["message"] == CLOSED
+
+        await db_mutations.add_inventory_item(host, ITEM, 1, tainted=False)
+        host_receipt = await call("move_player", destination_id=ROAD)
+        assert host_receipt["gate_openings"]["lines"] == [OPEN]
+
+        await db_mutations.set_player_flag(guest, FLAG, True)
+        solo = make_context(guest, location_id=QUAY, room=make_mock_room()).userdata
+        guest_call = game_tools(solo, enter_location)
+        assert (await guest_call("enter_location", location_id=QUAY))["gate_openings"]["lines"] == [OPEN]
+        assert "gate_openings" not in await guest_call("enter_location", location_id=QUAY)
+    finally:
+        await lifecycle.aclose()
+        await restore(pool, origin)
+        await pool.execute("DELETE FROM players WHERE player_id=$1", guest)
+
+
+@pytest.mark.parametrize(
+    "leaf, field, diagnostic",
+    [
+        ({"moon": "full"}, "/moon", "unknown property"),
+        ({"item": "absent_item"}, "/item", "unknown item 'absent_item'"),
+        ({"quest_completed": "absent_quest"}, "/quest_completed", "unknown quest 'absent_quest'"),
+        ({"quest_stage": {"quest": QUEST, "stage": "fixture_take_watch"}}, "/quest_stage/stage", "unknown stage"),
+        (
+            {"faction_tier": {"faction": "absent_faction", "tier": "friendly"}},
+            "/faction_tier/faction",
+            "unknown faction",
+        ),
+        ({"faction_tier": {"faction": FACTION, "tier": "absent_tier"}}, "/faction_tier/tier", "unknown tier"),
+        ({"player_flag": "phantom"}, "/player_flag", "no producer for player flag 'phantom'"),
+        ({"world_flag": FLAG}, "/world_flag", "no producer for world_flag"),
+        ({"beat": FLAG}, "/beat", "no producer for beat"),
+        ({"all": []}, "/all", "should be non-empty"),
+    ],
+)
+def test_content_check_names_the_bad_nested_leaf(leaf, field, diagnostic):
+    rows, errors = load_tree(pack_file(""))
+    assert not errors
+    road = next(row for row in rows["locations.json"] if row["id"] == ROAD)
+    road.update(requires={"any": [{"item": ITEM}, leaf]}, blocked_hint=CLOSED, open_hint=OPEN)
+    errors, _ = validate_rows(rows, check_assets=False)
+    assert any(f"locations.json: {ROAD}: /requires/any/1{field}" in error and diagnostic in error for error in errors)
+
+
+@pytest.mark.parametrize("hint", ["blocked_hint", "open_hint"])
+@pytest.mark.parametrize("missing", [False, True])
+def test_content_check_requires_both_lines(hint, missing):
+    rows, errors = load_tree(pack_file(""))
+    assert not errors
+    road = next(row for row in rows["locations.json"] if row["id"] == ROAD)
+    road.update(requires={"level_at_least": 3}, blocked_hint=CLOSED, open_hint=OPEN)
+    if missing:
+        del road[hint]
+    else:
+        road[hint] = "   "
+    errors, _ = validate_rows(rows, check_assets=False)
+    assert any(f"locations.json: {ROAD}:" in error and hint in error for error in errors)
+
+
+async def test_closed_gate_allows_session_place_admission_and_outbound_movement(world):
+    pool, player, _, _ = world
+    original = await gate(pool, ROAD, {"player_flag": FLAG})
+    try:
+        await db_mutations.update_player_location(player, ROAD)
+        saved = await db_queries.get_player(player)
+        assert saved is not None
+        admitted, notice = await admit_player_places(player, saved)
+        assert admitted["location_id"] == ROAD and not notice
+        resumed = make_context(player, location_id=ROAD, room=make_mock_room()).userdata
+        call = game_tools(resumed, enter_location, move_player)
+        assert (await call("enter_location", location_id=ROAD))["location"]["id"] == ROAD
+        assert (await call("move_player", destination_id=QUAY))["location"]["id"] == QUAY
+    finally:
+        await restore(pool, original)
+
+
+async def test_legacy_release_is_refused_during_session_admission_and_rollback(
+    authored_release: Path, fresh_migrated_db: str, tmp_path: Path
+):
+    exits = next(
+        row["exits"] for row in json.loads((authored_release / "locations.json").read_text()) if row["id"] == QUAY
+    )
+    exits["road"].update(requires={"player_flag": FLAG}, blocked_hint=CLOSED, open_hint=OPEN)
+    replace_row(authored_release, "locations", QUAY, exits=exits)
+    legacy = await apply(fresh_migrated_db)
+    assert await db.pin_content_release() == legacy
+    connection = await asyncpg.connect(fresh_migrated_db)
+    try:
+        # Release receipts are hash-checked before rollback reaches content admission.
+        catalogs = json.loads(await connection.fetchval("SELECT catalogs FROM content_releases WHERE id=$1", legacy))
+        quay = next(row for row in catalogs["locations.json"] if row["id"] == QUAY)
+        quay["exits"]["road"] = {"destination": ROAD, "requires": "companion_met || item:fixture_bell_token"}
+        await connection.execute(
+            "UPDATE content_releases SET catalogs=$2, hash=$3 WHERE id=$1",
+            legacy,
+            json.dumps(catalogs),
+            digest(catalogs),
+        )
+        await connection.execute(
+            f'UPDATE "content_r{legacy}".locations SET data=$2 WHERE id=$1', QUAY, json.dumps(quay)
+        )
+        player = {"location_id": ROAD}
+        for cached in (False, True):
+            if cached:
+                catalog = {row["id"]: row for row in catalogs["locations.json"]}
+                await db._cache_set("locations:all", json.dumps(catalog))
+            with pytest.raises(ValueError, match=r"fixture_quay.*?/exits/road/requires"):
+                await admit_player_places("elsewhere", player)
+
+        current = await apply(fresh_migrated_db)
+        output = tmp_path / "legacy-rollback.json"
+        rejected = rollback(legacy, output)
+        assert rejected.returncode == 1 and "fixture_quay" in rejected.stderr
+        assert "/exits/road/requires" in rejected.stderr
+        assert not output.exists()
+        assert await connection.fetchval("SELECT max(id) FROM content_releases") == current
+    finally:
+        await connection.close()

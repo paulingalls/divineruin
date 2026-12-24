@@ -1,6 +1,7 @@
 import asyncio
 import json
 from unittest.mock import patch
+from uuid import uuid4
 
 import pytest
 from _patron_gateway_fixtures import GIFT, MARKET, MILL, charm, cross, offer, party_rows, prepare, snapshot, visit
@@ -9,6 +10,7 @@ from acceptance._encounter_registry_helpers import replace_family
 from livekit.agents.llm import ToolError
 
 import db_content_queries
+import db_mutations
 import db_mutations_resonance
 import db_queries
 from encounter_places import AtPlace, FamilyPlaces
@@ -148,3 +150,23 @@ async def refused_crossing(world, agent, follower):
     async with asyncio.timeout(10):
         with pytest.raises(ToolError, match="Host does not want to leave the Still"):
             await cross(world, agent, actor=follower)
+
+
+async def test_gateway_obeys_the_destination_gate_before_spending(world, monkeypatch):
+    monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"gateway-gate-{uuid4().hex}:")
+    agent = await prepare(world)
+    row = json.loads(await world.pool.fetchval("SELECT data FROM locations WHERE id=$1", MILL))
+    blocked = "The gateway hums, but the far arch stays dark."
+    opened = "A bell rings through the arch. The way is clear."
+    gated = dict(row, requires={"player_flag": "companion_met"}, blocked_hint=blocked, open_hint=opened)
+    await world.pool.execute("UPDATE locations SET data=$2::jsonb WHERE id=$1", MILL, json.dumps(gated))
+    try:
+        before = await snapshot(world, agent)
+        assert await cross(world, agent) == {"blocked": True, "destination": MILL, "message": blocked}
+        assert await snapshot(world, agent) == before
+        await db_mutations.set_player_flag(world.ids[1], "companion_met", True)
+        arrived = await cross(world, agent)
+        assert arrived["location"]["id"] == MILL and arrived["gate_openings"]["lines"] == [opened]
+        assert (await party_rows(world))[world.ids[1]]["patron_gifts"][GIFT]["spent"]
+    finally:
+        await world.pool.execute("UPDATE locations SET data=$2::jsonb WHERE id=$1", MILL, json.dumps(row))

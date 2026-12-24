@@ -116,13 +116,15 @@ def _location_for_narration(location: dict) -> dict:
     reach the DM's narration (their id/description would let the DM voice something the
     player hasn't found). check(discover) adjudicates discovery from the raw location.
     """
+    from location_gates import visible_location
+
     return {
         "id": location.get("id"),
         "name": location.get("name"),
         "description": location.get("description"),
         "atmosphere": location.get("atmosphere"),
         "key_features": location.get("key_features", []),
-        "exits": location.get("exits", {}),
+        "exits": visible_location(location).get("exits", {}),
         "tags": location.get("tags", []),
         "corruption_level": location.get("corruption_level"),
     }

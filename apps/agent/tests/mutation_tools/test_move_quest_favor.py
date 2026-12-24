@@ -26,6 +26,7 @@ from sample_fixtures import (
 )
 
 import event_types as E
+from exit_policy import GateFacts
 from movement_tools import _move_player_impl
 from npc_presence import NPCPresence
 from quest_tools import _update_quest_impl
@@ -122,7 +123,7 @@ class TestMovePlayer:
             )
 
     @pytest.mark.asyncio
-    @patch("db_exit_queries.load_exit_facts", new_callable=AsyncMock, return_value={})
+    @patch("db_exit_queries.load_exit_facts", new_callable=AsyncMock, return_value=GateFacts())
     async def test_blocked_exit(self, mock_check):
         mock_db, mock_content, mock_queries, mock_mutations, _ = self._mocks(locations=[SAMPLE_LOCATION])
         ctx = _make_context()

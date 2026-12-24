@@ -26,6 +26,7 @@ from loot_validation import loot_table_errors
 from world_content_references import (
     RequiredRow,
     admit_reference,
+    check_location_gates,
     check_loot_drops,
     check_retirement_references,
     itinerary_errors,
@@ -155,17 +156,7 @@ class ReferenceCheck:
                     ):
                         record_requirement(self.requirements, (name, entity), (name, dest), return_exit=True)
                         error(f"{field}.destination", f"exit to {dest!r} has no return exit")
-                requires = route.get("requires", "")
-                for i, branch in enumerate(requires.split("||")):
-                    if branch.strip().startswith("item:"):
-                        self.reference(
-                            name,
-                            entity,
-                            f"{field}.requires[{i}]",
-                            branch.strip()[5:],
-                            "items",
-                            "item",
-                        )
+        check_location_gates(self.indexes, self.error, self.requirements)
 
     def cultures(self) -> None:
         cultures = self.entities("cultures")

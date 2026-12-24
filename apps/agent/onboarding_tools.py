@@ -16,6 +16,7 @@ from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
 from companion_profiles import get_companion_profile
 from companion_refusal import REFUSAL_FLAG, CompanionRefusal, RefusalKind, stored_companion_id
 from companion_relationship_queries import hydrate_assigned_companion_state
+from player_flag_effect import COMPANION_MET
 from session_data import SessionData
 
 logger = logging.getLogger("divineruin.onboarding_tools")
@@ -96,7 +97,7 @@ async def _complete_meeting(sd: SessionData, choice: Literal["accept"] | Refusal
             departure = f"The player gave {name} a {choice} refusal. {name} did not join. Narrate their departure."
             result.update(companion_refusal=refusal, narration=departure)
             meeting = f"{departure} The player is alone at {sd.location_id}."
-        await db_mutations.set_player_flag(sd.player_id, "companion_met", True, conn=conn)
+        await db_mutations.set_player_flag(sd.player_id, COMPANION_MET, True, conn=conn)
         await db_mutations.set_player_flag(sd.player_id, "onboarding_beat", ONBOARDING_COMPLETE, conn=conn)
 
     if companion is not None:

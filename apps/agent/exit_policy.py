@@ -1,23 +1,89 @@
-"""Admission for a location exit using facts from present party members."""
+"""Deterministic requirements for places and ways into them."""
 
-from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from collections.abc import Collection, Iterator, Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+from encounter_stance import reputation_threshold
+from quest_path import passed_boundary
+
+Requirement = Mapping[str, Any]
 
 
 @dataclass(frozen=True)
 class ExitFacts:
     flags: Collection[str]
     items: Collection[str]
+    level: int = 0
+    quests: Mapping[str, dict] = field(default_factory=dict)
+    reputation: Mapping[str, int] = field(default_factory=dict)
 
 
-def exit_allowed(requirement: str | None, members: Mapping[str, ExitFacts]) -> bool:
-    if not requirement:
-        return True
-    for part in requirement.split("||"):
-        branch = part.strip()
-        if branch.startswith("item:"):
-            if any(branch[5:] in member.items for member in members.values()):
+@dataclass(frozen=True)
+class GateFacts:
+    members: Mapping[str, ExitFacts] = field(default_factory=dict)
+    world: Collection[str] = ()
+    beats: Collection[str] = ()
+    quest_stages: Mapping[str, list[str]] = field(default_factory=dict)
+    faction_tiers: Mapping[str, dict] = field(default_factory=dict)
+
+
+def requirement_leaves(requirement: Requirement, path: str = "") -> Iterator[tuple[str, str, Any]]:
+    kind, value = next(iter(requirement.items()))
+    path = f"{path}/{kind}"
+    if kind in ("any", "all"):
+        for index, child in enumerate(value):
+            yield from requirement_leaves(child, f"{path}/{index}")
+    else:
+        yield path, kind, value
+
+
+def _personal_leaf(kind: str, value: Any, member: ExitFacts, facts: GateFacts) -> bool:
+    match kind:
+        case "player_flag":
+            return value in member.flags
+        case "item":
+            return value in member.items
+        case "level_at_least":
+            return member.level >= value
+        case "quest_completed":
+            return member.quests.get(value, {}).get("status") == "completed"
+        case "quest_stage":
+            quest = value["quest"]
+            progress = member.quests.get(quest)
+            if progress is None:
+                return False
+            if progress["status"] == "completed":
                 return True
-        elif not branch.startswith("skill_check:") and any(branch in member.flags for member in members.values()):
-            return True
-    return False
+            positions = {stage: index for index, stage in enumerate(facts.quest_stages[quest])}
+            return passed_boundary(positions, progress) >= positions[value["stage"]]
+        case "faction_tier":
+            faction = value["faction"]
+            threshold = reputation_threshold(facts.faction_tiers[faction], value["tier"])
+            return member.reputation.get(faction, 0) >= threshold
+        case _:
+            raise ValueError(f"Unknown gate requirement {kind!r}")
+
+
+def exit_allowed(requirement: Requirement | None, facts: GateFacts) -> bool:
+    if requirement is None:
+        return True
+    kind, value = next(iter(requirement.items()))
+    match kind:
+        case "any":
+            return any(exit_allowed(child, facts) for child in value)
+        case "all":
+            return all(exit_allowed(child, facts) for child in value)
+        case "world_flag":
+            return value in facts.world
+        case "beat":
+            return value in facts.beats
+        case _:
+            return any(_personal_leaf(kind, value, member, facts) for member in facts.members.values())
+
+
+def blocking_gate(edge: dict | None, destination: dict | None, facts: GateFacts) -> dict | None:
+    for gate in (destination, edge):
+        if gate is not None and not exit_allowed(gate.get("requires"), facts):
+            return gate
+    return None
