@@ -1,3 +1,4 @@
+import { expoStartEnv } from "./expo-start-env";
 import {
   copyFile,
   cp,
@@ -203,7 +204,7 @@ function startMetro(
 ): Promise<OwnedProcess> {
   const child = Bun.spawn(["bun", "expo", "start", "--dev-client", "--port", String(port)], {
     cwd: mobileRoot,
-    env: definedEnv({ ...env, CI: "1" }),
+    env: definedEnv({ ...env, CI: "1", ...expoStartEnv }),
     stdout: "inherit",
     stderr: "inherit",
   });
@@ -441,7 +442,12 @@ export function createProofNativeBuildDeps(
           {
             cwd,
             // Expo binds the address its Node process resolves for localhost.
-            env: definedEnv({ ...env, CI: "1", NODE_OPTIONS: "--dns-result-order=ipv4first" }),
+            env: definedEnv({
+              ...env,
+              CI: "1",
+              NODE_OPTIONS: "--dns-result-order=ipv4first",
+              ...expoStartEnv,
+            }),
           },
         ),
       );

@@ -1,3 +1,4 @@
+import { expoStartEnv } from "./expo-start-env";
 import { SQL } from "bun";
 import { mkdir } from "node:fs/promises";
 import { withOwnedProcesses, type OwnedProcesses } from "./native-transport-processes";
@@ -132,7 +133,11 @@ export async function runPatronAbilitiesFlow(
         await reservation.stop(true);
         const metro = scope.spawn(
           ["bunx", "expo", "start", "--dev-client", "--port", String(metroPort)],
-          { cwd: `${root}/apps/mobile`, env: { ...environment, CI: "1" }, capture: true },
+          {
+            cwd: `${root}/apps/mobile`,
+            env: { ...environment, CI: "1", ...expoStartEnv },
+            capture: true,
+          },
         );
         void Bun.write(`${results}/metro.log`, metro.stdout!);
         void Bun.write(`${results}/metro-error.log`, metro.stderr!);
