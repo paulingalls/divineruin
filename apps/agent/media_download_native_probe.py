@@ -62,6 +62,8 @@ async def run(player: str, run_id: str, ready: Path) -> None:
                 with fixed_clock(10):
                     payload = await get_session_init_payload(player)
                 await publish_game_event(room, E.SESSION_INIT, payload, destination_identities=[player])
+            elif step == "silence":
+                await publish_game_event(room, E.SET_MUSIC_STATE, {"music_state": "silence"}, session.event_bus)
             elif step == "night":
                 with fixed_clock(21):
                     await clock.maybe_publish([])

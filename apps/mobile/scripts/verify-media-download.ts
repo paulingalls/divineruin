@@ -190,6 +190,10 @@ async function exercise(
   );
   const { attempts, pending, requests, list, bytes, violations } = gates;
   let state = "Media journey running";
+  const publish = async (step: string) => {
+    const response = await fetch(`${publisher}/?step=${step}`, { method: "POST" });
+    if (!response.ok) throw new Error(await response.text());
+  };
   const fixture = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -210,7 +214,11 @@ async function exercise(
         const runtime = url.searchParams.get("runtime");
         if (!runtime) return new Response("Missing player runtime", { status: 400 });
         const response = await fetch(`${publisher}/?step=init`, { method: "POST" });
-        if (response.ok) joined.add(runtime);
+        if (response.ok) {
+          // The eviction measurement exercises the warm pair, loop and picture leases.
+          if (generation > 0) await publish("silence");
+          joined.add(runtime);
+        }
         return response;
       }
       const response = await fetch(publisher);
@@ -219,10 +227,6 @@ async function exercise(
     },
   });
   const route = `divineruin://media-download-test?endpoint=${encodeURIComponent(`http://127.0.0.1:${fixture.port}`)}&run_id=${runId}`;
-  const publish = async (step: string) => {
-    const response = await fetch(`${publisher}/?step=${step}`, { method: "POST" });
-    if (!response.ok) throw new Error(await response.text());
-  };
   const exerciseMedia = async () => {
     const bed = (uri: string) => uri.includes("rural_town_uneasy");
     const local = (uri: string) => uri.startsWith("file:") && uri.endsWith(`/${hash}.mp3`);
