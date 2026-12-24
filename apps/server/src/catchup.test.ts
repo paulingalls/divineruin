@@ -77,6 +77,7 @@ describe("handleGetCatchUpFeed", () => {
         [
           {
             id: "whisper_abc123",
+            god_name: "Kaelen, the Catalog Title",
             data: {
               deity_id: "kaelen",
               narration_text: "Your blade speaks louder than your words.",
@@ -98,7 +99,7 @@ describe("handleGetCatchUpFeed", () => {
       items: { id: string; type: string; title: string; hasAudio: boolean }[];
     };
     expect(body.items[0]!.type).toBe("god_whisper");
-    expect(body.items[0]!.title).toContain("Kaelen");
+    expect(body.items[0]!.title).toBe("Kaelen, the Catalog Title");
     expect(body.items[0]!.hasAudio).toBe(true);
   });
 
@@ -111,6 +112,7 @@ describe("handleGetCatchUpFeed", () => {
           [
             {
               id: "whisper_abc",
+              god_name: "Orenthel, the Catalog Title",
               data: {
                 deity_id: "orenthel",
                 narration_text: "Light endures.",
