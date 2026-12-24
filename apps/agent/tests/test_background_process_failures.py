@@ -50,17 +50,17 @@ def _background_data():
     with ExitStack() as stack:
 
         def add(path, **kwargs):
-            return stack.enter_context(patch(f"background_process.{path}", new_callable=AsyncMock, **kwargs))
+            return stack.enter_context(patch(path, new_callable=AsyncMock, **kwargs))
 
         add("db_queries.get_player", return_value=None)
         add("db_activity_queries.get_player_activities", return_value=[])
         add("db_quest_queries.get_player_quest_decisions", return_value={})
-        mocks.scene_contexts = add("scenes.warm_contexts", return_value={})
+        mocks.scene_contexts = add("scene_encounter_registry.warm_contexts", return_value={})
         mocks.quests = add("db_quest_queries.get_active_player_quests", return_value=[])
         mocks.location = add("db_content_queries.get_location", return_value={"name": "Guild Hall"})
         mocks.npcs = add("db_queries.get_npc_presence", return_value=NPCPresence([], [], {}))
         mocks.training = add("db_training.get_player_active_training_activities", return_value=[])
-        mocks.build = add("build_warm_layer", side_effect=build)
+        mocks.build = add("warm_prompts.build_warm_layer", side_effect=build)
         yield mocks
 
 
@@ -71,10 +71,7 @@ def _publish_rebuild(sd):
 @contextmanager
 def _delivery_data(process):
     process._rebuild_warm_layer = AsyncMock()
-    with (
-        patch("background_process.db_content_queries.get_scene", new_callable=AsyncMock, return_value=None),
-        patch("bg_whisper_delivery.db_queries.get_player", new=AsyncMock(return_value={"name": "Player"})),
-    ):
+    with patch("db_queries.get_player", new=AsyncMock(return_value={"name": "Player"})):
         yield
 
 

@@ -17,17 +17,17 @@ def _mock_db_for_warm_layer(quests=None, location=None, npcs=None, training=None
     """Mock the DB calls used by _rebuild_warm_layer."""
     with (
         patch("db_quest_queries.get_player_quest_decisions", new_callable=AsyncMock, return_value={}),
-        patch("background_process.db_queries.get_player", new_callable=AsyncMock, return_value=None),
-        patch("background_process.db_activity_queries.get_player_activities", new_callable=AsyncMock, return_value=[]),
+        patch("db_queries.get_player", new_callable=AsyncMock, return_value=None),
+        patch("db_activity_queries.get_player_activities", new_callable=AsyncMock, return_value=[]),
         patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock, return_value=quests or []),
-        patch("background_process.db_content_queries.get_location", new_callable=AsyncMock, return_value=location),
+        patch("db_content_queries.get_location", new_callable=AsyncMock, return_value=location),
         patch(
-            "background_process.db_queries.get_npc_presence",
+            "db_queries.get_npc_presence",
             new_callable=AsyncMock,
             return_value=NPCPresence([], npcs or [], {}),
         ),
         patch(
-            "background_process.db_training.get_player_active_training_activities",
+            "db_training.get_player_active_training_activities",
             new_callable=AsyncMock,
             return_value=training or [],
         ),
@@ -291,7 +291,7 @@ class TestDeliverSpeech:
 
 
 class TestRebuildWarmLayer:
-    @patch("background_process.build_warm_layer", new_callable=AsyncMock)
+    @patch("warm_prompts.build_warm_layer", new_callable=AsyncMock)
     async def test_updates_instructions(self, mock_build):
         mock_build.return_value = "WARM CONTENT"
         bg, agent, _ = _make_bg()
@@ -302,7 +302,7 @@ class TestRebuildWarmLayer:
         assert "WARM CONTENT" in call_arg
         assert bg._last_warm_layer == "WARM CONTENT"
 
-    @patch("background_process.build_warm_layer", new_callable=AsyncMock)
+    @patch("warm_prompts.build_warm_layer", new_callable=AsyncMock)
     async def test_skips_if_unchanged(self, mock_build):
         mock_build.return_value = "SAME"
         bg, agent, _ = _make_bg()
@@ -313,7 +313,7 @@ class TestRebuildWarmLayer:
             await bg._rebuild_warm_layer()
         agent.update_instructions.assert_not_awaited()
 
-    @patch("background_process.build_warm_layer", new_callable=AsyncMock)
+    @patch("warm_prompts.build_warm_layer", new_callable=AsyncMock)
     async def test_handles_build_failure(self, mock_build, caplog):
         failure = OSError("DB down")
         mock_build.side_effect = failure
