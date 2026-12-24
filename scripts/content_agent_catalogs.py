@@ -21,6 +21,7 @@ from encounter_scene import validate_scene
 from hollowed_hallucinations import parse_hollowed_hallucination_row
 from inventory_pools import bound_inventory_pools, parse_inventory_pools
 from item_effects import parse_item_row
+from market_event_rows import market_row_errors
 from materials import parse_material_row
 from milestones import parse_milestone_row
 from quality_outcomes import parse_quality_outcome_row
@@ -142,6 +143,18 @@ def catalog_references(
         admit_reference(
             indexes, report, kind, identity, field, value, target, f"{target} reference", requirements=requirements
         )
+
+    events = indexes["events"] or {}
+    for identity, event in events.items():
+        if event["type"] != "economic":
+            continue
+        market = event["market"]
+        for index, region in enumerate(market["regions"]):
+            reference("events", identity, f"/market/regions/{index}", "regions", region)
+        if "during" in market:
+            reference("events", identity, "/market/during", "events", market["during"])
+    for identity, field, message in market_row_errors(events):
+        report("events", identity, field, message)
 
     for identity, row in (indexes["recipes"] or {}).items():
         reference("recipes", identity, "/output_item", "items", row["output_item"])

@@ -152,6 +152,7 @@ The following events form the baseline economic event set. Each event is a conte
 **Trigger:** Bandit camp established near trade route (faction simulation creates), OR 3+ bandit attacks reported within in-game week.
 **Active duration:** Until camp cleared, OR 2 in-game weeks elapsed.
 **Recovery duration:** 3 in-game days.
+The authored market event runs for 14 days while camp clearance is unavailable.
 **Effects:**
 
 | Tag | Active Multiplier | Notes |
@@ -167,6 +168,7 @@ The following events form the baseline economic event set. Each event is a conte
 **Trigger:** Plague event fires (random or quest-driven), OR `disease_active` flag set on region.
 **Active duration:** 1-3 in-game weeks (varies by disease severity).
 **Recovery duration:** Half the active duration, minimum 1 week.
+The authored market event rolls 7–14 active days and recovers over 7 days.
 **Effects:**
 
 | Tag | Active Multiplier | Notes |
@@ -227,6 +229,7 @@ The following events form the baseline economic event set. Each event is a conte
 **Trigger:** Bandit activity event, Hollow corruption blocks route, war between factions controlling route, natural disaster.
 **Active duration:** Until disruption resolved.
 **Recovery duration:** 5 in-game days (rebuilding caravan trust takes time).
+The authored market event requires active Bandit Activity in the region. It rolls 3–7 active days, capped by the remaining active bandit days, then recovers over 5 days.
 **Effects:**
 
 | Tag | Active Multiplier | Notes |

@@ -9,6 +9,7 @@ import pytest
 from acceptance._seed_snapshot import default_mode as default_mode
 from acceptance.content_plan_state import catalog_lines, plan_command, read_catalog, release, write_catalog
 from acceptance.first_episode_harness import episode, until
+from acceptance.market_seed_cases import CHILD, PARENT
 from acceptance.release_rollback_cli import rollback
 from acceptance.release_rollback_world import (
     ANNEX,
@@ -37,12 +38,20 @@ import db
 
 
 async def test_compose_reads_receipts_after_the_old_schema_expires(
-    authored_release: Path, fresh_migrated_db: str, tmp_path: Path
+    authored_release: Path, fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from content_release import read  # type: ignore[import-not-found]
 
     from session_cap import SESSION_CAP_SECONDS
 
+    items = read_catalog(authored_release, "items")
+    events = read_catalog(authored_release, "events")
+    write_catalog(
+        authored_release,
+        "items",
+        [{key: value for key, value in row.items() if key != "economic_tags"} for row in items],
+    )
+    write_catalog(authored_release, "events", [row for row in events if row["type"] != "economic"])
     first = await apply(fresh_migrated_db)
     conn = await asyncpg.connect(fresh_migrated_db)
     try:
@@ -63,6 +72,8 @@ async def test_compose_reads_receipts_after_the_old_schema_expires(
             }
         )
         write_catalog(authored_release, "voice_registry", voice)
+        write_catalog(authored_release, "items", items)
+        write_catalog(authored_release, "events", events)
         third = await apply(fresh_migrated_db)
         assert await conn.fetchval("SELECT to_regnamespace(public.content_release_schema($1)) IS NULL", first)
         replace_row(authored_release, "items", spear["id"], name="Unpublished spear")
@@ -73,7 +84,15 @@ async def test_compose_reads_receipts_after_the_old_schema_expires(
         stored = await conn.fetchrow("SELECT version, catalogs FROM content_releases WHERE id=$1", first)
         assert artifact.version == stored["version"] + "+rollback"
         assert artifact.composed_against == third
-        assert artifact.catalogs["items.json"] == json.loads(stored["catalogs"])["items.json"]
+        old = json.loads(stored["catalogs"])
+        current = json.loads(await conn.fetchval("SELECT catalogs FROM content_releases WHERE id=$1", third))
+        assert all("economic_tags" not in row for row in old["items.json"])
+        assert any(row.get("economic_tags") for row in current["items.json"])
+        assert all(row["type"] != "economic" for row in old["events.json"])
+        live = {row["id"]: row for row in current["events.json"]}
+        assert "retired" not in live[PARENT] and "retired" not in live[CHILD]
+        assert live[CHILD]["market"]["during"] == PARENT
+        assert artifact.catalogs["items.json"] == old["items.json"]
         assert artifact.catalogs["voice_registry.json"][-1]["character_id"] == "ROLLBACK_NEW_VOICE"
         assert "ROLLBACK_NEW_VOICE" in result.stdout
 
@@ -95,6 +114,21 @@ async def test_compose_reads_receipts_after_the_old_schema_expires(
             assert f"content release {release_id}: content release hash mismatch" in corrupt.stderr
             await conn.execute("UPDATE content_releases SET catalogs=$2 WHERE id=$1", release_id, catalogs)
         assert path.read_bytes() == original
+
+        restored = await admit_rollback(path, fresh_migrated_db, monkeypatch)
+        schema = await conn.fetchval("SELECT public.content_release_schema($1)", restored)
+        for namespace in ("public", schema):
+            restored_events = {
+                row["id"]: json.loads(row["data"])
+                for row in await conn.fetch(f'SELECT id, data FROM "{namespace}".events')
+            }
+            assert restored_events[PARENT].get("retired") == {}
+            assert restored_events[CHILD].get("retired") == {}
+            assert restored_events[CHILD]["market"]["during"] == PARENT
+            assert "retired" not in restored_events["fixture_bell_event"]
+            assert not await conn.fetchval(
+                f"SELECT EXISTS (SELECT FROM \"{namespace}\".items WHERE data ? 'economic_tags')"
+            )
     finally:
         await conn.close()
 

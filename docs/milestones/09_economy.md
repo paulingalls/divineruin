@@ -523,9 +523,7 @@ See `audit/README.md` Sprint-006 follow-up candidates section for the full list.
 - **M9.2 disposition_modifiers field collision** (rename or add `price_disposition_modifiers`). Schema decision required before M9.2 ships.
 - **M9.5 faction content reconciliation** (Thornwatch + Merchant Guild + Brannock missing from `games/divineruin/content/factions.json`).
 - **M9.6 + M9.10 Location.settlement_id field** (shared blocker — multi-layer gap).
-- **M9.7 Item.economic_tags field** (separate from narrative tags) — 1 of 11 spec tags appears organically (`healing`).
 - **M9.8 player.gold one-write-no-read pattern** — needs `add_gold` / `consume_gold` / `attempt_charge` mutation surface alongside the read path.
 - **M9.9 god roster: Kindra vs spec's Alindra** — rename or accept the mapping.
 - **M9.10 per-instance item UUID** — current `(player_id, item_id)` PK is on template id, blocks per-copy provenance.
 - **`Item.tier` field name collision** — sprint-004 punch list calls for widening `Item.tier: 1 | 2` to `1 | 2 | 3 | 4` for **rarity** (Common / Uncommon / Rare / Legendary). M9.6 introduces a separate Tier 1/2/3 axis for **stock availability** (always-stocked / limited / unique). Both compete for the same field name. Capstone should rename one (proposal: `Item.rarity_tier` for M5.4 + `Item.stock_tier` for M9.6, OR reuse `Item.rarity: enum` and put stock tier on pool entries).
-- **M9.7 `market_disruption` event id reconciliation** — `games/divineruin/content/events.json` ships an event with id `market_disruption` typed `scripted` (narrative beat: "The Wounded Rider"). Id reads economic; type is not. When M9.7 supply/demand events land with `type: "economic"`, decide whether to rename this entry to disambiguate or upgrade its type. Flagged in `phase-9-supply-demand.md` punch-list but not yet in any concrete M9.x AC.

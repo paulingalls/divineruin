@@ -514,7 +514,7 @@ Three-tier stock model, inventory pools, daily restock, merchant gold pools, voi
 
 ---
 
-## game_mechanics/economy/supply_demand_engine.md (597 lines)
+## game_mechanics/economy/supply_demand_engine.md (600 lines)
 
 Event-driven price fluctuation, three-phase event lifecycle, standard economic event catalog.
 
@@ -524,11 +524,11 @@ Event-driven price fluctuation, three-phase event lifecycle, standard economic e
 | Magnitude and Stacking Rules | 17-54 | Event modifier sizes, stacking, 0.5×–3.0× clamp |
 | Item Tag Taxonomy (Economic) | 55-82 | Tags events target (food/weapon/luxury/etc.) |
 | Event Lifecycle (Three Phases) | 83-129 | Onset → peak → resolution timing |
-| Catalog of Standard Economic Events | 130-352 | Hollow incursion, plague, festival, blockade, etc. |
-| Worked Example: Multi-Event Crisis | 353-394 | Stacking demonstration |
-| Implementation Reference | 395-525 | Event data shape, evaluation order, hooks |
-| DM Narration Patterns | 526-576 | How NPCs voice market shifts |
-| Design Decisions | 577-597 | Locked decisions for supply/demand |
+| Catalog of Standard Economic Events | 130-355 | Hollow incursion, plague, festival, blockade, etc. |
+| Worked Example: Multi-Event Crisis | 356-397 | Stacking demonstration |
+| Implementation Reference | 398-528 | Event data shape, evaluation order, hooks |
+| DM Narration Patterns | 529-579 | How NPCs voice market shifts |
+| Design Decisions | 580-600 | Locked decisions for supply/demand |
 
 ---
 
@@ -966,7 +966,7 @@ Operate the world scheduler using Compose logs, Postgres watermarks and targeted
 
 ---
 
-## milestones/09_economy.md (531 lines)
+## milestones/09_economy.md (529 lines)
 
 ---
 
