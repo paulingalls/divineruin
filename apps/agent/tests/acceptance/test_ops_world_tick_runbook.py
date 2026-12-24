@@ -3,12 +3,18 @@
 import json
 import re
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import NamedTuple
 
 import asyncpg
 from acceptance._world_loop_harness import ROOT, STEP, Harness, completed
 from acceptance._world_loop_harness import world as world
+from acceptance.market_loop_fixtures import BANDITS, DAY, advance, edit_clock, market, news, occurrences, publish, start
+from acceptance.market_loop_fixtures import JOB as MARKET_JOB
+from acceptance.market_loop_fixtures import authored_release as authored_release
+from acceptance.market_loop_fixtures import loop as loop
 
+from db_mutations import log_world_event
 from world_loop_worker import JOBS
 
 JOB = "gathering_respawn"
@@ -19,12 +25,13 @@ class RunbookSQL(NamedTuple):
     inspect: str
     reset: str
     clean_nodes: str
+    clean_market: str
 
 
 def runbook_sql() -> RunbookSQL:
     text = (ROOT / "docs/ops/world-tick.md").read_text()
     blocks = re.findall(r"^ *```sql\n(.*?)^ *```$", text, re.MULTILINE | re.DOTALL)
-    assert len(blocks) == 3, "Expected inspection, watermark reset and node cleanup SQL"
+    assert len(blocks) == 4, "Expected inspection, watermark reset and both cleanup statements"
     return RunbookSQL(*blocks)
 
 
@@ -124,3 +131,32 @@ async def test_runbook_future_node_cleanup_allows_gathering_pass(world: Harness)
         await world.db.execute(
             "UPDATE public.gathering_nodes SET data = $2 WHERE id = $1", BRUSH, json.dumps(originals[BRUSH])
         )
+
+
+async def test_runbook_market_cleanup_preserves_current_occurrence(loop: Harness, authored_release: Path) -> None:
+    current = await current_boundary(loop.db)
+    future = current + DAY
+    edit_clock(authored_release, epoch=(current - timedelta(hours=10)).isoformat())
+    await publish(loop, authored_release, market(BANDITS, active_min_days=1, active_max_days=1, once=True))
+    prior = current - STEP
+    await loop.seed(prior, MARKET_JOB)
+    worker = await start(loop, current)
+    await completed(worker, MARKET_JOB, current)
+    saved = await occurrences(loop)
+    history = await news(loop)
+    assert len(saved) == len(history) == 1
+
+    await publish(loop, authored_release, market(BANDITS, once=True), market("future_market", once=True))
+    await advance(worker, current, future)
+    await worker.close()
+    assert len(await occurrences(loop)) == 2 and len(await news(loop)) == 3
+    quest_news = {"type": "quest", "description": "A bell rings in the hills."}
+    await log_world_event("bell_rings", quest_news, conn=loop.db, at=future)
+    removed = await loop.db.fetch(runbook_sql().clean_market, 1)
+    assert sorted(tuple(row) for row in removed) == [
+        ("news", BANDITS),
+        ("news", "future_market"),
+        ("occurrence", "future_market"),
+    ]
+    assert await occurrences(loop) == saved
+    assert await news(loop) == [*history, ("bell_rings", future, quest_news)]

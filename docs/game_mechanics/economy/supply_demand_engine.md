@@ -399,29 +399,11 @@ When the player resolves the Hollow incursion (Phase shifts to Recovery), prices
 
 #### Data Structures
 
-```python
-# Event instance state (stored in world_events_log table)
-{
-  "event_id": "hollow_incursion_veldross_2026_03_15",
-  "event_template": "hollow_incursion",
-  "phase": "active",  # active | recovery | resolved
-  "started_at": 1736896000,
-  "phase_started_at": 1736896000,
-  "active_duration_seconds": 1209600,  # 14 in-game days
-  "recovery_duration_seconds": 604800,  # 7 in-game days
-  "affected_regions": ["veldross", "veldross_borderlands"],
-  "active_multipliers": {
-    "anti-hollow": 2.0,
-    "healing": 1.5,
-    "divine": 1.4,
-    "weapons": 1.2
-  },
-  "resolution_conditions": {
-    "hollow_corruption_below": 4,
-    "or_time_elapsed": True
-  }
-}
-```
+Occurrences live in `public.market_events` with a start day, actual active
+duration, recovery duration and a snapshot of the multipliers and spoken lines.
+`apps/agent/market_phase.py` derives phase and the exact tag multiplier for a
+given Aethos day. `world_events_log` carries the dawn-stamped player-facing
+transition history.
 
 #### Price Calculation
 
@@ -488,39 +470,9 @@ def compute_recovery_multipliers(event) -> dict:
 
 #### Simulation Tick Integration
 
-The simulation tick (every 10 minutes real-time) handles event lifecycle:
-
-```python
-def economy_simulation_tick():
-    """
-    Runs every 10 minutes. Updates event lifecycle and triggers new events.
-    """
-    now = current_time()
-    
-    # Update existing events
-    for event in get_all_active_events():
-        if event.phase == "active":
-            # Check resolution conditions
-            if event_resolution_conditions_met(event) or event_active_duration_expired(event):
-                event.phase = "recovery"
-                event.phase_started_at = now
-                emit_event_phase_transition(event)
-        
-        elif event.phase == "recovery":
-            # Check if recovery duration elapsed
-            if (now - event.phase_started_at) >= event.recovery_duration_seconds:
-                event.phase = "resolved"
-                emit_event_phase_transition(event)
-    
-    # Trigger new events
-    for event_template in get_event_templates(type="economic"):
-        if event_template_conditions_met(event_template):
-            instantiate_event(event_template)
-    
-    # Invalidate price caches for affected regions
-    for region in affected_regions:
-        redis.delete(f"region:{region}:prices")
-```
+`apps/agent/world_loop_market.py` evaluates dawns oldest first on the ten-minute
+world tick. Each pass reads the live release and commits occurrences, transition
+logs and the job watermark together.
 
 Prices are computed on-demand when a player interacts with a merchant. They're cached briefly (60-second TTL in Redis) for performance, invalidated when event state changes.
 
