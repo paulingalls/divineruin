@@ -29,6 +29,7 @@ from tts_prerender import (
 CARRIERS = ("{n} is the word they used.", "Tell me about {n} before we leave.")
 INITIAL_VOICES = 3
 TOTAL_VOICES = 6
+NAMES_AT_ONCE = 8
 PADDING_MS = 500
 ESTIMATED_CLIP_SECONDS = 3 + 2 * PADDING_MS / 1000
 # Nova-3 prerecorded English plus keyterm prompting, per minute (2026-12-23).
@@ -117,25 +118,40 @@ async def run_batch(
     cache: Path,
 ) -> None:
     print(f"Listening clips are in {cache}", flush=True)
-    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=120, connect=10)) as session:
+    slots = asyncio.Semaphore(NAMES_AT_ONCE)
+    async with (
+        aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=120, connect=10)) as session,
+        asyncio.TaskGroup() as checks,
+    ):
         for row in rows:
-            name = row["name"]
-            hits = total = 0
-            for group in (voices[:INITIAL_VOICES], voices[INITIAL_VOICES:]):
-                for voice, text in clips(name, group, pronounce):
-                    clip = await cached_clip(session, cache, voice, text)
-                    transcript = await transcribe(session, clip, hints)
-                    total += 1
-                    if heard_name(name, transcript):
-                        hits += 1
-                    else:
-                        print(f"{name} miss in {clip} (heard {transcript!r})", flush=True)
-                if hits == total:
-                    break
-            evidence = {"name": name, "heard": [hits, total]}
-            status = "passes" if passed(evidence) else "needs another try"
-            print(f"{name} {status}", flush=True)
-            print(json.dumps(evidence, ensure_ascii=False), flush=True)
+            checks.create_task(check_name(slots, session, row["name"], voices, pronounce, hints, cache))
+
+
+async def check_name(
+    slots: asyncio.Semaphore,
+    session: aiohttp.ClientSession,
+    name: str,
+    voices: list[str],
+    pronounce: Callable[[str], str],
+    hints: list[str],
+    cache: Path,
+) -> None:
+    async with slots:
+        hits = total = 0
+        for group in (voices[:INITIAL_VOICES], voices[INITIAL_VOICES:]):
+            for voice, text in clips(name, group, pronounce):
+                clip = await cached_clip(session, cache, voice, text)
+                transcript = await transcribe(session, clip, hints)
+                total += 1
+                if heard_name(name, transcript):
+                    hits += 1
+                else:
+                    print(f"{name} miss in {clip} (heard {transcript!r})", flush=True)
+            if hits == total:
+                break
+        evidence = {"name": name, "heard": [hits, total]}
+        status = "passes" if passed(evidence) else "needs another try"
+        print(f"{name} {status}\n{json.dumps(evidence, ensure_ascii=False)}", flush=True)
 
 
 def main() -> None:
