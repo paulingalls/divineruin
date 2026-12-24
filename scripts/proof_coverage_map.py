@@ -17,9 +17,6 @@ COLLECTOR = "scripts/proof_coverage_collect.py"
 OUTPUT_ENV = "PROOF_AGENT_COVERAGE_DIR"
 TASK_PREFIX = "agent-acceptance:"
 DEFINED_FUNCTIONS = "<defined-functions>"
-# The measured maximum, 5, preserves full coverage. Only combat_martial.py and
-# db_mutations.py need a fifth combat representative, adding a few seconds when they change.
-COVER_BUDGET = 5
 
 
 def scenario_files(entry):
@@ -160,7 +157,7 @@ class CoverageMap:
 
     def audit(self, source, family, inventory, reaching, selected, required):
         functions, _, fallbacks = self.family(source, inventory, reaching, required)
-        audit_cover(source, family, functions, selected, required, fallbacks)
+        audit_cover(source, family, functions, selected, fallbacks)
 
     def family(self, source, inventory, reaching, required):
         acceptance = {task for task in reaching if task.startswith(TASK_PREFIX)}
@@ -244,13 +241,9 @@ def greedy_cover(inventory, functions, candidates, required):
     return selected
 
 
-def audit_cover(source, family, functions, selected, required, fallbacks):
+def audit_cover(source, family, functions, selected, fallbacks):
     if missing_fallbacks := fallbacks - selected:
         raise ValueError(f"{source}: family {family}: missing fallback readers {sorted(missing_fallbacks)}")
-    missing = functions.keys() - covers(functions, selected)
-    additions = selected - required - fallbacks
-    if missing or len(additions) > COVER_BUDGET:
-        raise ValueError(
-            f"{source}: family {family}: coverage cap {COVER_BUDGET}, needs {len(additions)}, "
-            f"uncovered functions {sorted(missing)}"
-        )
+    # No cap on the cover: editing a test makes its measurement stale, so its functions need other readers.
+    if missing := functions.keys() - covers(functions, selected):
+        raise ValueError(f"{source}: family {family}: uncovered functions {sorted(missing)}")
