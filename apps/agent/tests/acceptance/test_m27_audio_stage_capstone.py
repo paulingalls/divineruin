@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from _retired_tools import RETIRED_TOOL_REPLACEMENTS
 from agent_tool_profiles import AGENT_TOOL_LISTS
+from creation_stage_fixture import enter_creation
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
 import db
@@ -15,7 +16,6 @@ import db_content_queries
 import event_types as E
 import movement_tools
 import spells
-from creation_agent import CreationAgent
 from session_data import CreationState, SessionData
 from spell_casting import _cast_spell_impl
 
@@ -95,27 +95,15 @@ async def test_location_move_emits_stage_audio_data(reset_db_pool: str) -> None:
 
 async def test_creation_awakening_emits_wonder_resolve() -> None:
     """Leave push_creation_music unpatched to reach the payload through CreationAgent.on_enter."""
-    agent = CreationAgent()
-    mock_session = MagicMock()  # NOT AsyncMock: generate_reply is called un-awaited, and an
-    # un-awaited coroutine raises RuntimeWarning, which pyproject escalates to an error.
     session_data = SessionData(
         player_id="cap_m27_awakening", location_id="", room=make_mock_room(), creation_state=CreationState()
     )
-    mock_session.userdata = session_data
-
-    with (
-        patch.object(type(agent), "session", new_callable=lambda: property(lambda self: mock_session)),
-        # BaseGameAgent's entry starts an affect-analyzer task and opens a TranscriptLogger
-        # file handle; neither is under test and both would leak out of the run.
-        patch("base_agent.TranscriptLogger"),
-        patch.object(agent, "_affect_analyzer"),
-    ):
-        await agent.on_enter()
+    await enter_creation(session_data)
 
     published = published_payloads(session_data.room)
     music_events = [p for p in published if p["type"] == E.SET_MUSIC_STATE]
     assert len(music_events) == 1, f"expected exactly one SET_MUSIC_STATE, got types {[p['type'] for p in published]}"
-    assert music_events[0]["music_state"] == "wonder"
+    assert music_events[0] == {"type": E.SET_MUSIC_STATE, "music_state": "wonder"}
 
 
 # --- 4. Combat/spell SFX still emit PLAY_SOUND -- no regression from the story-003 teardown ---

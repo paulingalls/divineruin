@@ -852,10 +852,11 @@
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
     "keyed": [
-      "{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**,games/divineruin/media/**}"
+      "{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**,games/{divineruin,fixture}/media/**}"
     ],
     "inputs": [
       "$mobile-wire-db",
+      { "imports-of": "scripts/seed_catalogs.ts" },
       {
         "imports-of": "apps/agent/tests/wire_event_refusals.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]

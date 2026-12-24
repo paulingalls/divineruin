@@ -348,6 +348,14 @@
       "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
     }
   ],
+  "apps/agent/tests/acceptance/release_snapshot_fixtures.py": [
+    {
+      "call": "asyncio.create_subprocess_exec('bun', '--no-env-file', '--preload', './test-preload.ts', 'src/__tests__/replay-release-media.ts', cwd=ROOT / 'apps/mobile', env={**os.environ, 'EXPO_PUBLIC_API_URL': server['base_url'], 'RELEASE_REPLAY_PLAYER': player, 'RELEASE_REPLAY_TOKEN': mint_server_jwt(player)}, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)",
+      "roots": ["apps/mobile/src/__tests__/replay-release-media.ts", "apps/mobile/test-preload.ts"],
+      "reason": "Replays a Python session packet in a fresh mobile reader and reads the selected bytes from the real authenticated release lookup.",
+      "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
+    }
+  ],
   "apps/agent/tests/acceptance/release_session_peer.py": [
     {
       "call": "asyncio.create_subprocess_exec(sys.executable, str(Path(__file__).resolve()), json.dumps(server), str(folder), json.dumps({'location': location, 'preserve': preserve, 'player_id': player_id}), env={**os.environ, 'AGENT_ENV': 'development'}, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=stderr)",

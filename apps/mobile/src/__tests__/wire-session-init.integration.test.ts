@@ -6,6 +6,7 @@ import { characterStore } from "@/stores/character-store";
 import { panelStore } from "@/stores/panel-store";
 import { portraitStore } from "@/stores/portrait-store";
 import { sessionStore } from "@/stores/session-store";
+import { bindMediaRelease, mediaRelease } from "@/media/media-catalog";
 import {
   expectReceiptRefusal,
   expectUnchanged,
@@ -14,6 +15,7 @@ import {
   snapshotStores,
 } from "./wire-replay";
 import { resetStores } from "./use-game-events.helpers";
+import { settleMedia } from "./soundscape-test-media";
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
@@ -23,6 +25,58 @@ const captures = runPython("wire_session_init_packets") as Record<string, string
 function capture(name: string): SessionInit {
   return JSON.parse(captures[name]) as SessionInit;
 }
+
+test("the real creation cue selects its pin before hydration supplies the authored beds", async () => {
+  resetStores();
+  const init = capture("creation_init");
+  authStore.setState({ playerId: init.character.player_id, token: "wire-creation-token" });
+  const requests: { url: string; auth: string | null }[] = [];
+  const fetchCatalog = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      (input: RequestInfo | URL, options?: RequestInit) => {
+        requests.push({
+          url: input instanceof Request ? input.url : String(input),
+          auth: new Headers(options?.headers).get("authorization"),
+        });
+        return Promise.resolve(Response.json({ media: [] }));
+      },
+      { preconnect: fetch.preconnect },
+    ),
+  );
+  try {
+    const badInit = { ...init, player_id: "different-player" };
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      replay(JSON.stringify(badInit));
+      const cue = JSON.parse(captures.creation_cue) as Record<string, unknown>;
+      replay(JSON.stringify({ ...cue, release_id: "01" }));
+      await settleMedia();
+      expect(mediaRelease()).toBeUndefined();
+      expect(requests).toEqual([]);
+    } finally {
+      errors.mockRestore();
+    }
+
+    replay(captures.creation_cue);
+    await settleMedia();
+    const release = mediaRelease();
+    expect(release?.id).toBe(init.release_id);
+    expect(release?.beds).toEqual({});
+    expect(requests).toHaveLength(1);
+    expect(new URL(requests[0].url).searchParams.get("release_id")).toBe(init.release_id!);
+    expect(requests[0].auth).toBe("Bearer wire-creation-token");
+
+    replay(captures.creation_init);
+    await settleMedia();
+    expect(mediaRelease()).toBe(release);
+    expect(release?.beds).toMatchObject({ dungeon_ancient_hum: "wind_ruins" });
+    expect(requests).toHaveLength(1);
+  } finally {
+    bindMediaRelease();
+    fetchCatalog.mockRestore();
+    resetStores();
+  }
+});
 
 function expectPanel(packet: SessionInit) {
   const panel = panelStore.getState();
