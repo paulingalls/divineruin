@@ -288,5 +288,5 @@ Blind spots: the Measure excludes content modules, and the fresh-process fixture
 
 Goal: "this is an audio first game, and we don't want screw ups just because a name is hard to pronounce" (human 2026-12-23). Every name a player says or hears is on one list in the pack with its pronunciation, the voices say it that way, the speech recognizer hears it, and a new name passes the same test before it ships.
 Measure: python3 scripts/names_measure.py
-`distance` is `retired` plus `untested`. `retired` counts tracked files that hold one of the twelve names replaced on 2026-12-23, in text or path, outside history records. `untested` counts shipped names without a passing voice test: 5 clips in 6 heard correctly, over at least 6. Before the pack has a `names` list it counts `spoken_names`.
+`distance` is `retired` plus `untested`. `retired` counts tracked files that hold one of the twelve names replaced on 2026-12-23, in text or path, outside history records. `untested` counts shipped names without a passing voice test: 5 clips in 6 heard correctly, over at least 6.
 Candidates: people saying the names in a real room, and the live recognizer stream; the trials used synthetic voices and one-request recognition. Near neighbours that both pass but a person may mix up: Kael and Kaelen, Hessa and Ressa, Torin and Doran.
