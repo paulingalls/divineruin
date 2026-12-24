@@ -1,3 +1,4 @@
+import { expoStartEnv } from "./expo-start-env";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
@@ -254,7 +255,7 @@ export async function runScenario(
       const port = await reservePort();
       metro = scope.spawn(["bun", "expo", "start", "--dev-client", "--port", String(port)], {
         cwd: mobileRoot,
-        env: definedEnv({ ...env, CI: "1" }),
+        env: definedEnv({ ...env, CI: "1", ...expoStartEnv }),
       });
       await waitForMetro(scope, metro, port);
       appLaunchUrl = developmentClientUrl(port);
