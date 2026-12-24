@@ -118,7 +118,7 @@ async def test_startup_refuses_invalid_family(
             altered = {**json.loads(original_template), "id": alternate}
             diagnostic = f"{family!r} has multiple templates: {sorted((template, alternate))!r}"
         else:
-            ordinary = await connection.fetchval("SELECT data FROM creatures WHERE id = 'hollow_shadeling'")
+            ordinary = await connection.fetchval("SELECT data FROM creatures WHERE id = 'hollow_shade'")
             altered = {**json.loads(ordinary), "id": alternate if defect == "zero_renamed" else identity}
             diagnostic = f"{family!r} requires one owner, found []"
         try:

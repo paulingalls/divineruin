@@ -44,7 +44,7 @@ async def prepared(pid):
 
 
 async def produce(run, outcome="victory"):
-    receipt = await run.turn("enter_mode", mode="combat", encounter_id="fragment_shadeling")
+    receipt = await run.turn("enter_mode", mode="combat", encounter_id="fragment_shade")
     assert not receipt.is_error, receipt.output
     await until(lambda: run.session.current_agent.__class__.__name__ == "CombatAgent")
     cs = run.session.userdata.combat_state

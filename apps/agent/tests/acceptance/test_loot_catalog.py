@@ -186,7 +186,7 @@ def mock_combat_agent_factory():
 
 
 CATEGORY_VICTORIES = [
-    ("hollow", "hollow_shadeling", 1, {"hollow_residue_t1": 1}, 0),
+    ("hollow", "hollow_shade", 1, {"hollow_residue_t1": 1}, 0),
     ("beast", "grey_wolf", 9, {"wolf_pelt": 1, "wolf_fangs": 4, "wolf_meat": 2}, 0),
     ("humanoid", "bandit", 9, {"leather_armor_basic": 1, "shortsword_basic": 1}, 4),
     ("construct", "war_golem", 9, {"golem_core": 1, "enchanted_stone": 7, "forged_steel": 2}, 0),

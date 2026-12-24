@@ -21,7 +21,7 @@ test.describe("World sections (apps/web)", () => {
     expect(body).toContain("A Session"); // Session eyebrow
     expect(body).toContain("The Voidmaw"); // World places
     expect(body).toContain("Draethar"); // Races
-    expect(body).toContain("the Lorekeeper"); // Pantheon (Veythar)
+    expect(body).toContain("the Sage"); // Pantheon (Veythar)
     expect(body).toContain("ways to play"); // Classes equation
     expect(body).toContain("LiveKit"); // Tech partner
   });

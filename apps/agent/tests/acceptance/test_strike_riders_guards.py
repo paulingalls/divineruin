@@ -21,7 +21,7 @@ import db_mutations
 import db_queries
 import mentor_variant_progress
 
-KELDARAN = "rogue_crippling_strike_keldaran"
+BRANNOCK = "rogue_crippling_strike_brannock"
 DRAVIK = "rogue_exploit_weakness_dravik"
 
 
@@ -44,7 +44,7 @@ async def activate_variant(walk: GnasherHarness, ability: str, variant: str) -> 
 )
 async def test_preflight_refuses_before_ally_damage(rogue: GnasherHarness, ability: str, guard: str) -> None:
     actor, ally = rogue.players
-    variant = KELDARAN if ability == CRIPPLING else DRAVIK
+    variant = BRANNOCK if ability == CRIPPLING else DRAVIK
     if guard != "inactive":
         await activate_variant(rogue, ability, variant)
     if guard == "unowned":

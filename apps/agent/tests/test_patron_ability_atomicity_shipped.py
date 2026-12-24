@@ -14,7 +14,7 @@ import patron_gift_tools
 # Kismet's Lucky and Kaelen's Battle Cry settlement.
 pytestmark = pytest.mark.pack_acceptance
 
-LIBRARY = "veythar_lorekeepers_library"
+LIBRARY = "veythar_sages_library"
 
 
 async def test_concurrent_lucky_calls_apply_one_flip(world):

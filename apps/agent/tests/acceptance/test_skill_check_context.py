@@ -212,7 +212,7 @@ async def test_dormant_choir_skill_checks(dormant_choir, rolls):
         assert (packet["roll"], packet["total"]) == (result["roll"], result["total"])
 
 
-async def test_dormant_choir_discovery_and_lorekeeper_retry(dormant_choir, rolls):
+async def test_dormant_choir_discovery_and_sage_retry(dormant_choir, rolls):
     session, call = dormant_choir
     await mark_roller(session.player_id, divine_favor=favor("veythar"))
     before = len(published_payloads(session.room))

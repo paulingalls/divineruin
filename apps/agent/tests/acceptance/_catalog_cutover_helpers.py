@@ -44,11 +44,11 @@ TARGETS = {
         [("hollow_gnasher", "standard", 1)],
     ),
     "dustwing_swarm": (3, "moderate", [("hollow_dustwing", "standard", 3)]),
-    "hollow_weaver_ambush": (10, "moderate", [("hollow_weaver", "standard", 1), ("hollow_shadeling", "minion", 2)]),
-    "fragment_shadeling": (1, "easy", [("hollow_shadeling", "standard", 1)]),
-    "shadeling_cluster": (1, "easy", [("hollow_shadeling", "standard", 2)]),
+    "hollow_weaver_ambush": (10, "moderate", [("hollow_weaver", "standard", 1), ("hollow_shade", "minion", 2)]),
+    "fragment_shade": (1, "easy", [("hollow_shade", "standard", 1)]),
+    "shade_cluster": (1, "easy", [("hollow_shade", "standard", 2)]),
     "hollow_wisp": (2, "moderate", [("hollow_wisp", "standard", 1)]),
-    "hollow_patrol_greyvale": (1, "easy", [("hollow_shadeling", "standard", 1), ("hollow_shadeling", "minion", 1)]),
+    "hollow_patrol_greyvale": (1, "easy", [("hollow_shade", "standard", 1), ("hollow_shade", "minion", 1)]),
     "hollowed_scout": (4, "hard", [("hollowed_scout", "elite", 1)]),
     "ruins_gnasher_pair": (
         2,
@@ -62,7 +62,7 @@ TARGETS = {
     "hollow_corrupted_settlement": (
         14,
         "hard",
-        [("hollow_knight", "standard", 1), ("hollow_gnasher", "minion", 1), ("hollow_shadeling", "minion", 2)],
+        [("hollow_knight", "standard", 1), ("hollow_gnasher", "minion", 1), ("hollow_shade", "minion", 2)],
     ),
 }
 ROLE_PINS = {

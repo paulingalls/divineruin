@@ -42,7 +42,7 @@ The Wellspring didn't disappear — it was consumed. The raw creative power was 
 
 *The deep endgame question that divides the gods.*
 
-When Veythar pierced the Veil, the Lorekeeper glimpsed something that has haunted the god ever since: **the Wellspring is still there**. Buried within the Hollow, entangled with it, consumed by it — but not gone. Not entirely.
+When Veythar pierced the Veil, the Sage glimpsed something that has haunted the god ever since: **the Wellspring is still there**. Buried within the Hollow, entangled with it, consumed by it — but not gone. Not entirely.
 
 For one brief, incandescent moment before the Hollow poured through, Veythar felt the Wellspring's presence: infinite creative potential, the raw energy from which Aethos and its gods were forged. It was exactly what the ancient texts promised — pure, formless power capable of reshaping reality itself.
 
@@ -74,7 +74,7 @@ Believe that reaching the Wellspring is not only possible but necessary. Their r
 - The Wellspring represents the answer to the Hollow itself. If the original creative energy could be separated and purified, it might provide the key to not just sealing the Veil but *reversing* the corruption — reclaiming the lost lands, restoring what was consumed.
 - Mortals deserve a future without existential dread. Thirty years of slow retreat, constant loss, and fear of annihilation is no way to live. If there's even a chance the Wellspring could end the invasion permanently, it's worth the risk.
 
-Veythar won't speak for this faction openly (the Lorekeeper's credibility is too damaged), but Kindra has begun to hint at it: *"We owe it to the mortals to explore every option. If there's a way to end this war — truly end it, not just delay the inevitable — we have a responsibility to try."*
+Veythar won't speak for this faction openly (the Sage's credibility is too damaged), but Kindra has begun to hint at it: *"We owe it to the mortals to explore every option. If there's a way to end this war — truly end it, not just delay the inevitable — we have a responsibility to try."*
 
 **The Pragmatists** — Kaelen, Orenthel, Syrath
 
@@ -98,13 +98,13 @@ And the choice wouldn't just be philosophical — it would be practical. Resourc
 
 **What the Wellspring Might Actually Be**
 
-No one knows for certain. Veythar's glimpse was brief and filtered through the moment of the Sundering. The Lorekeeper's memories of it are colored by desperation, hope, and the immediate horror that followed.
+No one knows for certain. Veythar's glimpse was brief and filtered through the moment of the Sundering. The Sage's memories of it are colored by desperation, hope, and the immediate horror that followed.
 
 **Theory One: The Wellspring is dormant but intact.**
 
 The creative energy is still there, suspended within the Hollow like a pearl in an oyster. It hasn't been destroyed or fundamentally altered — it's simply *trapped*. If someone could reach it and extract it, the original power would be recoverable.
 
-This is Veythar's hope. The Lorekeeper believes that with the right tools, the right ritual, and enough preparation, a divine or mortal champion could pierce the Hollow, reach the Wellspring's core, and draw on its power to either restore the gods or seal the Veil permanently from within.
+This is Veythar's hope. The Sage believes that with the right tools, the right ritual, and enough preparation, a divine or mortal champion could pierce the Hollow, reach the Wellspring's core, and draw on its power to either restore the gods or seal the Veil permanently from within.
 
 **Theory Two: The Wellspring has been consumed and repurposed.**
 
@@ -124,7 +124,7 @@ In this interpretation, the Hollow isn't a corruption or a parasite. It's the We
 
 If true, the Hollow isn't mindless. It's intentional. And reaching the Wellspring wouldn't mean reclaiming lost power — it would mean confronting an intelligence vast enough to reshape reality and asking it to stop.
 
-Kismet has mentioned this theory exactly once, in a private conversation with Veythar. The Lorekeeper's response was immediate and visceral: *"No. That's not what I felt. It was creation, not will. Don't spread that idea."*
+Kismet has mentioned this theory exactly once, in a private conversation with Veythar. The Sage's response was immediate and visceral: *"No. That's not what I felt. It was creation, not will. Don't spread that idea."*
 
 Kismet hasn't mentioned it again. But the Fatespinner wonders.
 
@@ -161,7 +161,7 @@ Both paths would be available. Both would require massive coordination. And the 
 
 If the community chooses to **seal the Veil:**
 - The gods fade as intended, but mortal civilization endures, stronger and more self-sufficient. The war ends not with victory but with closure — the wound is sealed, the Hollow is contained, and Aethos moves into a post-divine age.
-- Veythar faces judgment for the Sundering. The community decides the Lorekeeper's fate.
+- Veythar faces judgment for the Sundering. The community decides the Sage's fate.
 - The world is permanently changed, but it survives.
 
 If the community chooses to **reach the Wellspring:**
@@ -189,17 +189,17 @@ The taxonomy is imperfect. Hollow expressions don't fit neatly into categories. 
 
 The most frequently encountered expressions. Soldiers at the Ashmark call them Drift because they move without apparent purpose, like leaves blown across pavement. Drift expressions wander in from corrupted areas individually or in loose clusters. They're the first sign that the Hollow's influence is spreading.
 
-**Shadelings**
+**Shades**
 
-The smallest and most common Hollow expression. Roughly the size of a large dog, but with no fixed shape — they're more like a smear of wrongness than a body. Shadelings drift along the ground, moving through spaces the way smoke moves through a room. They dissolve organic matter on contact — grass withers beneath them, wood rots, flesh burns. But they're slow, they're fragile, and a sharp blow disperses them back into ambient corruption. A single shadeling is barely a threat to an armed and aware person. A dozen of them drifting through a village at night is a different story.
+The smallest and most common Hollow expression. Roughly the size of a large dog, but with no fixed shape — they're more like a smear of wrongness than a body. Shades drift along the ground, moving through spaces the way smoke moves through a room. They dissolve organic matter on contact — grass withers beneath them, wood rots, flesh burns. But they're slow, they're fragile, and a sharp blow disperses them back into ambient corruption. A single shade is barely a threat to an armed and aware person. A dozen of them drifting through a village at night is a different story.
 
-*What they sound like:* A faint static hiss, like a radio between stations but organic — wet and crackling at the edges. As they move, the natural ambient sounds around them thin out. Birdsong stops. Insect hum drops. In their wake, there's a moment of absolute silence before the world fills back in. A cluster of shadelings sounds like reality being slowly erased — patches of nothing moving across the soundscape.
+*What they sound like:* A faint static hiss, like a radio between stations but organic — wet and crackling at the edges. As they move, the natural ambient sounds around them thin out. Birdsong stops. Insect hum drops. In their wake, there's a moment of absolute silence before the world fills back in. A cluster of shades sounds like reality being slowly erased — patches of nothing moving across the soundscape.
 
 *What soldiers say:* "You hear them before you see them, but only because you hear everything else stop."
 
 **Dustwings**
 
-Airborne drift expressions. Patches of visual and auditory distortion flutter through the air in erratic patterns. Harmless individually — they can't corrode flesh like shadelings. But they're drawn to concentrated life energy, which means they swarm around living things. Their real danger is as a warning signal: where dustwings gather, something larger follows. Ashmark scouts watch for dustwings the way sailors watch for certain cloud formations.
+Airborne drift expressions. Patches of visual and auditory distortion flutter through the air in erratic patterns. Harmless individually — they can't corrode flesh like shades. But they're drawn to concentrated life energy, which means they swarm around living things. Their real danger is as a warning signal: where dustwings gather, something larger follows. Ashmark scouts watch for dustwings the way sailors watch for certain cloud formations.
 
 *What they sound like:* A soft, papery flutter — like moth wings but slightly too slow, too rhythmic, as if each wingbeat is a fraction of a second behind where it should be. In a swarm, the combined sound becomes a pulsing, breathing texture. And they produce a barely perceptible high-frequency whine — not painful, but persistent, the kind of sound that makes you clench your jaw without knowing why. People who've spent time near dustwing swarms report hearing faint, melodic patterns in the whine — as if it's almost music, almost language, but never quite resolving into either.
 
@@ -211,7 +211,7 @@ Expressions with enough coherence to be actively dangerous. They don't just drif
 
 **Gnashers**
 
-The standard combat threat of the Hollow. Roughly humanoid in size, but wrong in every proportion — limbs too long, joints bending backwards, a torso that seems to shift between solid and liquid. Gnashers don't have faces. They have an opening where a face would be — not a mouth exactly, more like a tear in their surface that radiates a localized field of dissolution. Getting too close to that opening means losing whatever's closest: a hand, a shield, a weapon. They corrode what they touch, but unlike shadelings, they reach for things. They grab. They pull.
+The standard combat threat of the Hollow. Roughly humanoid in size, but wrong in every proportion — limbs too long, joints bending backwards, a torso that seems to shift between solid and liquid. Gnashers don't have faces. They have an opening where a face would be — not a mouth exactly, more like a tear in their surface that radiates a localized field of dissolution. Getting too close to that opening means losing whatever's closest: a hand, a shield, a weapon. They corrode what they touch, but unlike shades, they reach for things. They grab. They pull.
 
 Gnashers are fast in short bursts and unsettlingly quiet when they want to be. They fight alone or in small groups of two or three. A trained soldier can handle one gnasher. A group of three requires a squad.
 
@@ -289,15 +289,15 @@ The taxonomy raises questions that the people of Aethos aren't comfortable answe
 
 In the Greyvale arc, players encounter Hollow expressions at the lower end of the taxonomy:
 
-- **Shadelings** drift through the northern Greyvale — the first sign that corruption is spreading south. They're encountered during travel and in the outer ruins. Low-threat individually, but atmospheric. Their arrival should be the first time the player thinks "this is real."
+- **Shades** drift through the northern Greyvale — the first sign that corruption is spreading south. They're encountered during travel and in the outer ruins. Low-threat individually, but atmospheric. Their arrival should be the first time the player thinks "this is real."
 - **A small group of gnashers** in the Greyvale Ruins provides the MVP's core combat encounter. They're dangerous enough to require real tactics but not overwhelming for a first-time player with a companion.
-- **A hollow weaver** has been active in the deeper ruins, which is why the interior layout doesn't match the original Aelindran floor plans. The spatial distortion it created is a puzzle as much as a threat. Destroying the weaver snaps the space back to normal — a satisfying moment of mastery.
+- **A hollow weaver** has been active in the deeper ruins, which is why the interior layout doesn't match the original Alindra floor plans. The spatial distortion it created is a puzzle as much as a threat. Destroying the weaver snaps the space back to normal — a satisfying moment of mastery.
 - **Dustwings** swarm near the Hollow Breach at the deepest point of the ruins — a warning signal that something much worse is close to breaking through. The player doesn't fight what's on the other side. Not yet. But they hear it. And what they hear should make them understand why the rest of the world is afraid.
 - **The Hollowed Knight** is the arc's most emotionally significant encounter — optional, discoverable. In the ruins, the player finds evidence of a missing Ashmark scout (referenced by Guildmaster Torin). If they explore deeply enough, they find what's left of the scout: a Hollowed Knight that still wears the scout's armor and, once, in combat, speaks the scout's name. Not its own name — the name of someone the scout loved. The player can fight it, or retreat. Either way, the encounter reframes the Hollow from "distant threat" to "this happened to a person."
 
 ---
 
-## Veythar, the Lorekeeper
+## Veythar, the Sage
 
 ### Who Veythar Is
 
@@ -323,11 +323,11 @@ Most gods accepted this. Some saw grace in it:
 
 Not because of ego or a hunger for power. Veythar's terror was epistemic. The gods carry knowledge that mortals cannot hold — deep, foundational understanding of how reality itself is woven. The laws that govern magic, the structure of the Veil, the nature of the forces that shaped Aethos. If the gods fade, this knowledge fades with them. Mortals would inherit a world they couldn't fully understand, operating systems they couldn't maintain, vulnerable to threats they couldn't even perceive.
 
-Veythar saw the fading not as a graceful transition but as an impending catastrophe of ignorance. And so the Lorekeeper began to search for a way to stop it.
+Veythar saw the fading not as a graceful transition but as an impending catastrophe of ignorance. And so the Sage began to search for a way to stop it.
 
 ### The Secret Research
 
-Veythar spent millennia researching in secret — a quiet, desperate project hidden from the other gods. The Lorekeeper combed through the oldest records of Aethos, texts and memories that predated even the gods themselves, fragments left behind by the original creators.
+Veythar spent millennia researching in secret — a quiet, desperate project hidden from the other gods. The Sage combed through the oldest records of Aethos, texts and memories that predated even the gods themselves, fragments left behind by the original creators.
 
 In these ancient records, Veythar found references to the Wellspring — the source of raw creative power from which Aethos and its gods were forged. The records implied that the Wellspring still existed beyond the Veil, untouched and infinite. If Veythar could reach through the Veil and tap the Wellspring again, the gods could be renewed. Their power restored. The knowledge preserved forever.
 
@@ -335,9 +335,9 @@ In these ancient records, Veythar found references to the Wellspring — the sou
 
 ### The Sundering
 
-Veythar identified a specific point where the Veil was thinnest — a location deep within Aethos, hidden in a remote, forbidden region (this location will be significant in late-game content). Over ages, the Lorekeeper methodically weakened this point, creating artifacts and rituals that slowly thinned the barrier.
+Veythar identified a specific point where the Veil was thinnest — a location deep within Aethos, hidden in a remote, forbidden region (this location will be significant in late-game content). Over ages, the Sage methodically weakened this point, creating artifacts and rituals that slowly thinned the barrier.
 
-Some of Veythar's followers unknowingly participated. Quests from the Lorekeeper that seemed innocent — "retrieve this ancient crystal," "inscribe these runes at this location," "study the resonance patterns in this cavern" — were actually steps in the process of weakening the Veil. These quest fragments will exist in the game as breadcrumbs for attentive players.
+Some of Veythar's followers unknowingly participated. Quests from the Sage that seemed innocent — "retrieve this ancient crystal," "inscribe these runes at this location," "study the resonance patterns in this cavern" — were actually steps in the process of weakening the Veil. These quest fragments will exist in the game as breadcrumbs for attentive players.
 
 When Veythar finally pierced the Veil, **for one brief moment, it worked.** Power flooded through. Veythar felt the Wellspring and it was everything the ancient records promised. Creation itself, raw and infinite. In that instant, Veythar knew the gods could be saved.
 
@@ -347,38 +347,38 @@ The Wellspring was still there — but entangled with, consumed by, something va
 
 Veythar realized immediately what was happening and managed to partially close the breach. But the damage was done. The Veil was sundered — not shattered, but cracked. And the crack is slowly widening.
 
-### The Fall of Aelindra
+### The Fall of Alindra
 
-#### What Was There Before: Aelindra, the City of All Knowledge
+#### What Was There Before: Alindra, the City of All Knowledge
 
-The site of the Voidmaw was once **Aelindra** — the greatest center of learning in all of Aethos. A mountain city built into and around a peak called the **Crown of Aethos**, the highest point on the continent. Aelindra was Veythar's masterwork, the physical expression of everything the Lorekeeper valued: libraries, observatories, arcane academies, and research halls carved into the living rock. Scholars from every culture traveled there. It was considered neutral ground — no faction, no political allegiance, just the pursuit of knowledge.
+The site of the Voidmaw was once **Alindra** — the greatest center of learning in all of Aethos. A mountain city built into and around a peak called the **Crown of Aethos**, the highest point on the continent. Alindra was Veythar's masterwork, the physical expression of everything the Sage valued: libraries, observatories, arcane academies, and research halls carved into the living rock. Scholars from every culture traveled there. It was considered neutral ground — no faction, no political allegiance, just the pursuit of knowledge.
 
-Veythar chose this location for the breach because the Veil was thinnest here. Millennia of concentrated magical research, ritual, and scholarship had worn the barrier thin without anyone realizing it. Veythar recognized this and exploited it. The god didn't destroy Aelindra on purpose — the city was collateral damage. The Crown shattered, the city fell, and the Hollow poured through the wound.
+Veythar chose this location for the breach because the Veil was thinnest here. Millennia of concentrated magical research, ritual, and scholarship had worn the barrier thin without anyone realizing it. Veythar recognized this and exploited it. The god didn't destroy Alindra on purpose — the city was collateral damage. The Crown shattered, the city fell, and the Hollow poured through the wound.
 
-**This makes Veythar's guilt exponentially worse.** The Lorekeeper destroyed their own greatest creation and killed thousands of their most devoted followers. Every scholar who died trusted Veythar completely. The god carries this weight in every interaction — perceptive players may notice that Veythar never speaks about Aelindra directly, always deflecting, always changing the subject.
+**This makes Veythar's guilt exponentially worse.** The Sage destroyed their own greatest creation and killed thousands of their most devoted followers. Every scholar who died trusted Veythar completely. The god carries this weight in every interaction — perceptive players may notice that Veythar never speaks about Alindra directly, always deflecting, always changing the subject.
 
 #### When It Fell: Roughly One Generation Ago (30–40 Years)
 
 Not ancient history. Recent enough that people alive today remember the world before.
 
 **For those who remember:**
-- Parents tell children about Aelindra
+- Parents tell children about Alindra
 - Veterans of the first defense against the Hollow are aging but still active
 - Refugees from the Northern Reaches carry their culture in memory because their homeland is lost
 - The wound is fresh — the invasion is still an active crisis, not something people have adapted to
-- NPCs can describe what the steppe looked like before the watchtowers, what trade was like before northern routes were severed, what Aelindra looked like before it fell
+- NPCs can describe what the steppe looked like before the watchtowers, what trade was like before northern routes were severed, what Alindra looked like before it fell
 
 **For those who don't:**
 - A generation has grown up knowing nothing else
 - The Ashmark has always been there, the Hollow has always been the enemy
-- Aelindra is a story their parents tell, not a memory
+- Alindra is a story their parents tell, not a memory
 - This generational divide — those who remember and those who only know the war — is rich territory for NPC characterization and player backstory
 
 #### The Official Story: The Voidfall
 
 The explanation propagated by Veythar (and not contradicted by the other gods, who genuinely don't know better):
 
-Aelindra was struck by a **Voidfall** — an unprovoked eruption from beyond the Veil. The Veil was naturally thin at the Crown of Aethos due to the mountain's height and concentrated ambient arcane energy, and it simply gave way. A natural disaster on a cosmic scale. Terrible, but no one's fault.
+Alindra was struck by a **Voidfall** — an unprovoked eruption from beyond the Veil. The Veil was naturally thin at the Crown of Aethos due to the mountain's height and concentrated ambient arcane energy, and it simply gave way. A natural disaster on a cosmic scale. Terrible, but no one's fault.
 
 **Public reception:**
 - Accepted by most people, though some find it unsatisfying
@@ -387,38 +387,38 @@ Aelindra was struck by a **Voidfall** — an unprovoked eruption from beyond the
 - Valdris's investigators have noted inconsistencies in the arcane residue patterns at the Ashmark's edge — they don't look natural, they look *worked*
 - These are fringe theories, dismissed by mainstream scholarship — which Veythar subtly influences
 
-#### The Remnants of Aelindra
+#### The Remnants of Alindra
 
 The city didn't vanish completely. The Voidmaw consumed the center — the Crown is gone, replaced by the wound in reality. But the outer reaches, the lower districts built into surrounding mountains, partially survived. They sit at the very edge of the Ashmark: incredibly dangerous to reach, but not fully consumed.
 
 **The Broken Stacks**
-The remains of Aelindra's greatest library. Partially collapsed, partially touched by Hollow influence, but some chambers remain sealed and intact. The knowledge within could be critical to understanding the Veil, the Wellspring, and what Veythar did.
+The remains of Alindra's greatest library. Partially collapsed, partially touched by Hollow influence, but some chambers remain sealed and intact. The knowledge within could be critical to understanding the Veil, the Wellspring, and what Veythar did.
 - *Game function:* Endgame quest content. Recovery expeditions for critical texts.
 - *Narrative danger:* Some books are corrupted — touched by the Hollow, they contain knowledge that is subtly *wrong* in ways that could mislead or endanger.
 
 **The Observatory of the First Light**
-Aelindra's astronomical observatory, built on a secondary peak that survived the collapse. Now a haunted ruin at the Ashmark's edge, but its instruments — designed to observe the Veil itself — might still function.
+Alindra's astronomical observatory, built on a secondary peak that survived the collapse. Now a haunted ruin at the Ashmark's edge, but its instruments — designed to observe the Veil itself — might still function.
 - *Game function:* If players reach and activate it, they can see the structure of the Sundered Veil directly. A major revelation in the mystery questline.
 
 **The Sealed Vaults**
-Beneath Aelindra, connected to the Umbral Deep, Veythar maintained private research chambers. This is where the actual work of weakening the Veil was done. Sealed with protections that only the most powerful and knowledgeable players could bypass.
+Beneath Alindra, connected to the Umbral Deep, Veythar maintained private research chambers. This is where the actual work of weakening the Veil was done. Sealed with protections that only the most powerful and knowledgeable players could bypass.
 - *Game function:* The smoking gun. Inside: Veythar's research notes, ritual components, the truth written in the god's own hand. The ultimate evidence quest.
 
-**The Refugees of Aelindra**
+**The Refugees of Alindra**
 A diaspora scattered across Aethos, concentrated in the Accord of Tides and the Sunward Coast. Bound by shared loss.
 - Among the most educated people in Aethos — scholars, mages, artificers who survived because they were away from the city when it fell
-- Carry fragments of Aelindra's knowledge; some carry artifacts grabbed during the evacuation
+- Carry fragments of Alindra's knowledge; some carry artifacts grabbed during the evacuation
 - Range from elders who remember the fall to adults who were carried out as infants
-- *Game function:* Quest-givers, lore sources, emotional anchors. An Aelindran refugee NPC describing the city they lost — in voice, with real emotion — could be one of the most powerful moments in the game.
+- *Game function:* Quest-givers, lore sources, emotional anchors. An Alindra refugee NPC describing the city they lost — in voice, with real emotion — could be one of the most powerful moments in the game.
 
-**Aelindran Relics**
+**Alindra Relics**
 Items that survived the fall, now scattered across the world:
 - Carried out by refugees during the evacuation
 - In transit at the time — shipments of books, artifacts on loan to other institutions
 - Recovered by expeditions into the Ashmark's edge
 - *Game function:* Both valuable items and lore breadcrumbs. A seemingly ordinary text might contain a margin note that contradicts the official story. An artifact might bear Veythar's personal seal in a context that doesn't make sense unless the god was doing something secret.
 
-**The cumulative effect:** Aelindra haunts the game. It's a constant presence — in refugee NPCs, in scattered relics, in the stories people tell, in the ruins at the Ashmark's edge that players can see but can barely reach. Every piece of Aelindra is a potential thread in the mystery. Players who pay attention to Aelindra will reach the truth faster than those who don't.
+**The cumulative effect:** Alindra haunts the game. It's a constant presence — in refugee NPCs, in scattered relics, in the stories people tell, in the ruins at the Ashmark's edge that players can see but can barely reach. Every piece of Alindra is a potential thread in the mystery. Players who pay attention to Alindra will reach the truth faster than those who don't.
 
 
 
@@ -452,7 +452,7 @@ Veythar's decision to hide the truth is not purely self-preservation. It is driv
 
 *The instruments used to pierce the Veil.*
 
-Veythar didn't shatter the Veil with a single spell or a moment of divine will. The work took millennia. The Lorekeeper created a sequence of artifacts and rituals, each designed to weaken the Veil incrementally at a specific location where it was already thin. Some artifacts were used and discarded. Others remain active, their purpose partially fulfilled but not complete. A few were never deployed — backup plans that Veythar prepared but didn't need.
+Veythar didn't shatter the Veil with a single spell or a moment of divine will. The work took millennia. The Sage created a sequence of artifacts and rituals, each designed to weaken the Veil incrementally at a specific location where it was already thin. Some artifacts were used and discarded. Others remain active, their purpose partially fulfilled but not complete. A few were never deployed — backup plans that Veythar prepared but didn't need.
 
 These artifacts are now scattered across Aethos, hidden in the places Veythar stashed them or lost in the chaos of the Sundering. They are some of the most dangerous objects in the world — not because they're weapons in the traditional sense, but because they interact with the fundamental structure of reality. In the wrong hands (or the right hands with the wrong intent), they could finish what Veythar started.
 
@@ -462,9 +462,9 @@ These artifacts are now scattered across Aethos, hidden in the places Veythar st
 
 **What it is:** A network of crystalline nodes, each about the size of a fist, designed to be placed in a geometric pattern across a large area. When activated in sequence, the nodes create a resonance field that makes the Veil "visible" to mortal senses — a way to study the boundary between Aethos and what lies beyond.
 
-**What Veythar used it for:** Mapping the Veil's structure. The Lorekeeper deployed the Lattice across the region around Aelindra over the course of centuries, gradually building a complete map of where the Veil was thinnest, where it was strongest, and where it could most easily be pierced.
+**What Veythar used it for:** Mapping the Veil's structure. The Sage deployed the Lattice across the region around Alindra over the course of centuries, gradually building a complete map of where the Veil was thinnest, where it was strongest, and where it could most easily be pierced.
 
-**Where it is now:** Most of the nodes were in or around Aelindra and are now lost in the Voidmaw or scattered across the Ashmark. A few were placed further afield as reference points and may still be active, buried in remote locations. If players find one and activate it (accidentally or intentionally), they'll see the Veil — a shimmer in the air, like heat haze, but wrong. Disturbing. The sight of it is unsettling even to those who don't understand what they're looking at.
+**Where it is now:** Most of the nodes were in or around Alindra and are now lost in the Voidmaw or scattered across the Ashmark. A few were placed further afield as reference points and may still be active, buried in remote locations. If players find one and activate it (accidentally or intentionally), they'll see the Veil — a shimmer in the air, like heat haze, but wrong. Disturbing. The sight of it is unsettling even to those who don't understand what they're looking at.
 
 **Game function:** Mid-to-late game discovery. Finding a Lattice node and learning what it does is a major clue in the mystery questline. Multiple nodes could be recovered and assembled to recreate part of Veythar's map, showing players exactly where the Veil is weakest — information that could be used to seal breaches or, horrifyingly, to create new ones.
 
@@ -474,10 +474,10 @@ These artifacts are now scattered across Aethos, hidden in the places Veythar st
 
 **What it is:** A book, but not in any traditional sense. The Lexicon is a compilation of words and symbols that *don't exist in any known language*. Veythar created this vocabulary specifically to describe concepts related to the Veil and the Wellspring — ideas so alien to mortal and divine experience that no existing language had terms for them.
 
-**What Veythar used it for:** Research notes. The Lexicon is both an artifact and a cipher — the key to understanding Veythar's other work. The Lorekeeper's journals, ritual instructions, and technical schematics are all written using Lexicon terms. Without it, even a brilliant mage would struggle to parse what Veythar's notes are describing.
+**What Veythar used it for:** Research notes. The Lexicon is both an artifact and a cipher — the key to understanding Veythar's other work. The Sage's journals, ritual instructions, and technical schematics are all written using Lexicon terms. Without it, even a brilliant mage would struggle to parse what Veythar's notes are describing.
 
-**Where it is now:** The original Lexicon was kept in Veythar's personal study in Aelindra and is now presumed lost in the Voidmaw. But Veythar created copies — partial versions, early drafts — and distributed them to trusted followers (who didn't know what they were really studying). Some of these copies survived the fall and are now scattered:
-- One is in the personal collection of an elderly Aelindran refugee, who treasures it as a relic of the lost city but has never been able to read it.
+**Where it is now:** The original Lexicon was kept in Veythar's personal study in Alindra and is now presumed lost in the Voidmaw. But Veythar created copies — partial versions, early drafts — and distributed them to trusted followers (who didn't know what they were really studying). Some of these copies survived the fall and are now scattered:
+- One is in the personal collection of an elderly Alindra refugee, who treasures it as a relic of the lost city but has never been able to read it.
 - Another was sold to a merchant in the Accord of Tides, who displays it as a curiosity in his shop — "a book in a language no one recognizes."
 - A third is held by the Thornwardens, who found it in a ruin and assumed it was a druidic text. They've been unsuccessfully trying to translate it for twenty years.
 
@@ -493,9 +493,9 @@ These artifacts are now scattered across Aethos, hidden in the places Veythar st
 **What Veythar used them for:** Weakening the Veil directly. The spheres were placed in a specific pattern around the site where Veythar intended to pierce the Veil. When activated in sequence, they created a localized field that thinned the boundary, making the final breach possible. Think of them as the drill bits; the ritual that followed was the drill press.
 
 **Where they are now:**
-- **Four spheres** were at the site of the breach (beneath Aelindra) and are now in the Voidmaw — likely destroyed or consumed by the Hollow. If they survived, retrieving them would require an expedition into the most dangerous location in Aethos.
-- **Two spheres** were held in reserve in different locations (Veythar's contingency planning). One is hidden in the Umbral Deep, in a chamber Veythar sealed with protections that only the Lorekeeper or someone with equivalent knowledge could bypass. The other is in the Greyvale Ruins — this is why Hollow corruption has been spreading there recently. The sphere is active (or partially active), thinning the Veil locally, and the Hollow is leaking through.
-- **One sphere** was never deployed. Veythar kept it as a prototype and later hid it in a location even the Lorekeeper's most trusted followers don't know. This sphere could be anywhere — and if found, it would represent a terrifying temptation. In the hands of someone knowledgeable and desperate, it could be used to attempt another breach.
+- **Four spheres** were at the site of the breach (beneath Alindra) and are now in the Voidmaw — likely destroyed or consumed by the Hollow. If they survived, retrieving them would require an expedition into the most dangerous location in Aethos.
+- **Two spheres** were held in reserve in different locations (Veythar's contingency planning). One is hidden in the Umbral Deep, in a chamber Veythar sealed with protections that only the Sage or someone with equivalent knowledge could bypass. The other is in the Greyvale Ruins — this is why Hollow corruption has been spreading there recently. The sphere is active (or partially active), thinning the Veil locally, and the Hollow is leaking through.
+- **One sphere** was never deployed. Veythar kept it as a prototype and later hid it in a location even the Sage's most trusted followers don't know. This sphere could be anywhere — and if found, it would represent a terrifying temptation. In the hands of someone knowledgeable and desperate, it could be used to attempt another breach.
 
 **Game function:**
 - **The Greyvale sphere** is mid-game content. The MVP story arc could involve discovering that an Attenuation Sphere is causing the Hollow corruption in the Greyvale. Destroying it stops the corruption spread — a significant victory that also introduces players to the fact that Veythar's artifacts are still out there, still active, still dangerous.
@@ -508,25 +508,25 @@ These artifacts are now scattered across Aethos, hidden in the places Veythar st
 
 **What it is:** Not a physical object but a ritual — a sequence of spoken words, gestures, and channeled energy that Veythar designed to be the final step in piercing the Veil. The Invocation had to be performed at the exact moment when all other conditions were met: the Resonance Lattice mapping the target point, the Attenuation Spheres weakening the boundary, the celestial alignments creating favorable resonance.
 
-**What Veythar used it for:** The Sundering itself. Veythar performed the Invocation in a hidden chamber deep beneath Aelindra, at the moment when thirty centuries of preparation converged. The ritual worked exactly as designed — for one brief, terrible moment, Veythar touched the Wellspring. And then the Hollow followed.
+**What Veythar used it for:** The Sundering itself. Veythar performed the Invocation in a hidden chamber deep beneath Alindra, at the moment when thirty centuries of preparation converged. The ritual worked exactly as designed — for one brief, terrible moment, Veythar touched the Wellspring. And then the Hollow followed.
 
 **Where it is now:** The Invocation exists in two places:
-- **In Veythar's memory.** The Lorekeeper knows the words, the gestures, the principles. Veythar could perform it again if the circumstances were right — and that fact terrifies the god. The knowledge is a weight, a temptation, a responsibility. If the truth comes out, other gods may demand that Veythar share the Invocation so it can be studied, understood, and guarded against. Veythar has refused, claiming the knowledge is too dangerous to spread. In truth, the Lorekeeper is afraid that if others understand it, they'll realize how close Veythar came to succeeding — and how possible it might be to try again.
-- **In Veythar's written notes**, hidden in the Sealed Vaults beneath the ruins of Aelindra. The complete ritual is documented in excruciating detail: the theory, the steps, the contingencies, the materials required, the expected outcomes. If players reach the Vaults and recover these notes, they'll possess the knowledge to attempt a second Sundering — or to understand the first one well enough to find a way to reverse it.
+- **In Veythar's memory.** The Sage knows the words, the gestures, the principles. Veythar could perform it again if the circumstances were right — and that fact terrifies the god. The knowledge is a weight, a temptation, a responsibility. If the truth comes out, other gods may demand that Veythar share the Invocation so it can be studied, understood, and guarded against. Veythar has refused, claiming the knowledge is too dangerous to spread. In truth, the Sage is afraid that if others understand it, they'll realize how close Veythar came to succeeding — and how possible it might be to try again.
+- **In Veythar's written notes**, hidden in the Sealed Vaults beneath the ruins of Alindra. The complete ritual is documented in excruciating detail: the theory, the steps, the contingencies, the materials required, the expected outcomes. If players reach the Vaults and recover these notes, they'll possess the knowledge to attempt a second Sundering — or to understand the first one well enough to find a way to reverse it.
 
 **Game function:** The Invocation is the ultimate secret. Discovering that it was a ritual, not a natural disaster, is a mid-game revelation. Learning the ritual's details is late-game content. Deciding what to do with that knowledge — destroy it, share it, use it, weaponize it, attempt to reverse-engineer a way to *seal* the Veil using the same principles — is an endgame choice with massive implications.
 
-**Narrative weight:** The Invocation should never be described casually. When players encounter fragments of it (a line from Veythar's notes, a gesture depicted in ancient Aelindran art, a whispered rumor from a god), the DM should treat it with gravity. This is the spell that broke the world. Even incomplete knowledge of it is dangerous.
+**Narrative weight:** The Invocation should never be described casually. When players encounter fragments of it (a line from Veythar's notes, a gesture depicted in ancient Alindra art, a whispered rumor from a god), the DM should treat it with gravity. This is the spell that broke the world. Even incomplete knowledge of it is dangerous.
 
 #### The Sightstone
 
 **What it is:** A small, polished gem that allows the bearer to see beyond the Veil — not into the Hollow itself, but to perceive the *thinness* of the Veil at any given location. To someone holding the Sightstone, the Veil appears as a faint shimmer in the air, and areas where it's thin glow with a sickly, pulsing light.
 
-**What Veythar used it for:** Field verification. After the Resonance Lattice provided a map, Veythar used the Sightstone to personally inspect sites and confirm the readings. The Lorekeeper carried it for centuries, using it to identify the optimal location for the breach.
+**What Veythar used it for:** Field verification. After the Resonance Lattice provided a map, Veythar used the Sightstone to personally inspect sites and confirm the readings. The Sage carried it for centuries, using it to identify the optimal location for the breach.
 
 **Where it is now:** Veythar still has it. The god carries the Sightstone in secret, using it to monitor the Veil's condition across Aethos and to search for places where it might be weakening further. Veythar's public explanation for these travels is "investigating Hollow incursions" — which isn't entirely a lie, but it's not the full truth either.
 
-**Game function:** The Sightstone introduces a moral dilemma. If players learn that Veythar possesses an artifact that can see where the Veil is weak, they can demand the god share it — it would be invaluable for predicting where the Hollow might breach next. But Veythar will resist, because the Sightstone also reveals evidence of the Lorekeeper's work. Thin spots in the Veil don't occur naturally in the patterns Veythar created. An expert studying the Sightstone's readings could identify artificial thinning and trace it back to deliberate action.
+**Game function:** The Sightstone introduces a moral dilemma. If players learn that Veythar possesses an artifact that can see where the Veil is weak, they can demand the god share it — it would be invaluable for predicting where the Hollow might breach next. But Veythar will resist, because the Sightstone also reveals evidence of the Sage's work. Thin spots in the Veil don't occur naturally in the patterns Veythar created. An expert studying the Sightstone's readings could identify artificial thinning and trace it back to deliberate action.
 
 If Veythar is forced to give up the Sightstone (through player pressure, divine intervention, or political maneuvering), it becomes one of the key pieces of evidence in the mystery's resolution.
 
@@ -534,7 +534,7 @@ If Veythar is forced to give up the Sightstone (through player pressure, divine 
 
 #### The Echoes — Unintentional Artifacts
 
-Not every artifact Veythar created was intentional. The process of weakening the Veil left **residue** — objects, locations, and even people that were touched by the Lorekeeper's work and changed in subtle, irreversible ways.
+Not every artifact Veythar created was intentional. The process of weakening the Veil left **residue** — objects, locations, and even people that were touched by the Sage's work and changed in subtle, irreversible ways.
 
 **Veil-Touched Crystals:** In the regions where Veythar placed Resonance Lattice nodes, natural crystal formations absorbed trace amounts of the resonance energy. These crystals now hum faintly, glow in the dark, and cause minor reality distortions when handled. Merchants sell them as curiosities, unaware of what they are. Mages study them, confused by their properties. Players who collect enough of them may begin to notice patterns in where they were found — a breadcrumb trail leading back to Veythar's activities.
 
@@ -542,7 +542,7 @@ Not every artifact Veythar created was intentional. The process of weakening the
 
 Veythar knows about some of them and has quietly arranged for them to be monitored, relocated, or (in a few cases) "disappeared" when they started asking too many questions. Others remain undiscovered — time bombs of potential revelation. If a player character were to be Veil-touched (perhaps through contact with one of Veythar's artifacts), it would create a permanent, personal connection to the mystery.
 
-**The Threshold Sites:** Locations where Veythar performed preparatory rituals are subtly wrong. The air feels thicker. Sounds echo strangely. Compasses spin. Animals avoid the area. Locals tell stories about these places — "bad luck ground," "the hollow acre," "the place where things get lost" — but no one knows *why* the sites feel wrong. Scholars investigating these locations (including Valdris's agents and Syrath's spies) are slowly, independently mapping them — and if anyone assembles the full map, they'll see a pattern: a network of sites converging on Aelindra.
+**The Threshold Sites:** Locations where Veythar performed preparatory rituals are subtly wrong. The air feels thicker. Sounds echo strangely. Compasses spin. Animals avoid the area. Locals tell stories about these places — "bad luck ground," "the hollow acre," "the place where things get lost" — but no one knows *why* the sites feel wrong. Scholars investigating these locations (including Valdris's agents and Syrath's spies) are slowly, independently mapping them — and if anyone assembles the full map, they'll see a pattern: a network of sites converging on Alindra.
 
 ---
 
@@ -555,7 +555,7 @@ The core mystery unfolds in layers, each reframing everything that came before:
 | **1. The Breach** | The invasion is coming through a specific tear in reality, not appearing randomly | "There's a source — maybe we can close it" |
 | **2. The Cause** | The breach was created deliberately, not naturally | "Someone or something did this on purpose" |
 | **3. The Divine Hand** | A god is responsible | "One of the gods we worship caused this?" |
-| **4. Which God** | It was Veythar, the Lorekeeper | "The god of knowledge? The one I've been following?" |
+| **4. Which God** | It was Veythar, the Sage | "The god of knowledge? The one I've been following?" |
 | **5. The Reason** | Veythar was trying to save the gods from fading | "They did it for us... but they destroyed everything" |
 | **6. The Wellspring** | The original source of creation still exists within the Hollow | "The answer might be on the other side of the thing that's killing us" |
 
@@ -573,7 +573,7 @@ Deep within the Hollow, traces of the original Wellspring — the raw creative p
 - Restoring the gods' fading power
 - Fundamentally transforming Aethos into something new
 
-**Veythar wasn't entirely wrong.** The Wellspring is real. The potential is real. The Lorekeeper's method was catastrophically flawed, but the underlying insight was correct. This creates an agonizing narrative tension: the god who broke the world may also have been the only one who saw how to save it.
+**Veythar wasn't entirely wrong.** The Wellspring is real. The potential is real. The Sage's method was catastrophically flawed, but the underlying insight was correct. This creates an agonizing narrative tension: the god who broke the world may also have been the only one who saw how to save it.
 
 This question — whether to reach for the Wellspring or seal the Veil and accept the gods' slow fade — could be the defining choice of the game's endgame, potentially decided by the player community itself.
 
@@ -593,7 +593,7 @@ The ten gods of Aethos are not a dysfunctional family or a fractious council. Th
 
 ---
 
-### Veythar, the Lorekeeper
+### Veythar, the Sage
 
 **Domain:** Knowledge, discovery, memory, the arcane arts
 
@@ -611,7 +611,7 @@ The ten gods of Aethos are not a dysfunctional family or a fractious council. Th
 - **Valdris** — Veythar respects Valdris's integrity and dreads their investigation in equal measure.
 - **Kismet** — Veythar suspects the Fatespinner knows something but can't be sure. Kismet's riddles keep Veythar up at night.
 
-*Full backstory and narrative arc detailed in "Veythar, the Lorekeeper" section above.*
+*Full backstory and narrative arc detailed in "Veythar, the Sage" section above.*
 
 ---
 
@@ -691,7 +691,7 @@ The ten gods of Aethos are not a dysfunctional family or a fractious council. Th
 
 ---
 
-### Kindra, the Hearthkeeper
+### Kindra, the Builder
 
 **Domain:** Civilization, commerce, crafting, community, the bonds between people
 
@@ -725,7 +725,7 @@ The ten gods of Aethos are not a dysfunctional family or a fractious council. Th
 **Key relationships:**
 - **Kaelen** — Deep mutual respect. War fought justly is righteous.
 - **Syrath** — Tension. Both investigate, but Valdris works in the light and Syrath in shadow. Neither fully trusts the other's methods. If they ever compared notes, they'd find the truth much faster.
-- **Veythar** — Valdris respects the Lorekeeper and has no personal suspicion — yet. But Valdris follows evidence, not loyalty, and the evidence is slowly accumulating.
+- **Veythar** — Valdris respects the Sage and has no personal suspicion — yet. But Valdris follows evidence, not loyalty, and the evidence is slowly accumulating.
 
 ---
 
@@ -780,7 +780,7 @@ The ten gods of Aethos are not a dysfunctional family or a fractious council. Th
 **Invasion theory:** This was always going to happen. It is written in the pattern. The question isn't how to prevent what has already occurred — it's how to survive it and shape what comes after. Kismet's cryptic pronouncements frustrate the other gods, but they carry an unsettling weight because Kismet has never been wrong about the broad strokes of fate — only the details.
 
 **Key relationships:**
-- **Veythar** — The most unsettling relationship for the Lorekeeper. Veythar suspects Kismet knows the truth — or at least fragments of it. But Kismet speaks only in riddles, and Veythar can't tell if the Fatespinner is protecting the secret, planning to reveal it, or simply observing the pattern unfold. Kismet's riddles keep Veythar up at night.
+- **Veythar** — The most unsettling relationship for the Sage. Veythar suspects Kismet knows the truth — or at least fragments of it. But Kismet speaks only in riddles, and Veythar can't tell if the Fatespinner is protecting the secret, planning to reveal it, or simply observing the pattern unfold. Kismet's riddles keep Veythar up at night.
 - **Valdris** — Tension. Valdris deals in evidence and truth; Kismet deals in possibility and pattern. Valdris finds Kismet's refusal to speak plainly maddening. If Kismet simply told Valdris what they knew, the investigation would end overnight.
 - **All gods** — Kismet maintains a slight distance from the entire pantheon. Respected, consulted, but never fully trusted because no one is entirely sure whose side Kismet is on — including whether that's even a meaningful question.
 
@@ -828,9 +828,9 @@ Each major region reflects the values and domain of the god who holds the most s
 
 *The center of everything wrong. Once the Crown of Aethos — now its deepest wound.*
 
-The physical location where Veythar sundered the Veil. Once home to **Aelindra, the City of All Knowledge** — a mountain city built into the Crown of Aethos, the continent's highest peak. Aelindra was the greatest center of learning in the world, Veythar's masterwork, and neutral ground for scholars of every culture. When the Veil was pierced roughly 30–40 years ago, the Crown shattered, the city fell, and the Hollow poured through. What remains is a crater-like wasteland where reality is thin — the mountains around it are broken and wrong, geometry that doesn't work, stone that hums at frequencies that make your teeth ache.
+The physical location where Veythar sundered the Veil. Once home to **Alindra, the City of All Knowledge** — a mountain city built into the Crown of Aethos, the continent's highest peak. Alindra was the greatest center of learning in the world, Veythar's masterwork, and neutral ground for scholars of every culture. When the Veil was pierced roughly 30–40 years ago, the Crown shattered, the city fell, and the Hollow poured through. What remains is a crater-like wasteland where reality is thin — the mountains around it are broken and wrong, geometry that doesn't work, stone that hums at frequencies that make your teeth ache.
 
-*Full Aelindra backstory detailed in "The Fall of Aelindra" section above.*
+*Full Alindra backstory detailed in "The Fall of Alindra" section above.*
 
 **Audio landscape:** Fundamentally alien. Silence where there should be sound. Frequencies that feel wrong. The absence of nature. The deeper you go toward the center, the less the world sounds like a world.
 
@@ -852,19 +852,19 @@ A ring of territory surrounding the Voidmaw that has been touched by the Hollow 
 
 *How the front line moved, and what was lost along the way.*
 
-The Ashmark is not a static line. It's a wound that has grown, slowly and relentlessly, since the moment Aelindra fell. The first months were chaos — no one understood what they were facing, no one knew how to fight it, no one knew where to draw the line. The first organized defensive positions weren't established until six months after the Sundering, and by then, the Hollow had already spread beyond anyone's ability to contain it.
+The Ashmark is not a static line. It's a wound that has grown, slowly and relentlessly, since the moment Alindra fell. The first months were chaos — no one understood what they were facing, no one knew how to fight it, no one knew where to draw the line. The first organized defensive positions weren't established until six months after the Sundering, and by then, the Hollow had already spread beyond anyone's ability to contain it.
 
 What followed was thirty years of slow, grinding retreat punctuated by desperate stands, miraculous holds, and inevitable losses.
 
 **Years 0-5: The Panic**
 
-The immediate aftermath of the Sundering. Aelindra fell in a single day, but the Hollow didn't stop there. Corruption spread outward from the Voidmaw like spilled ink, consuming the immediate surroundings — first the mountain valleys, then the lowlands, then the scattered farming communities that had supplied the city.
+The immediate aftermath of the Sundering. Alindra fell in a single day, but the Hollow didn't stop there. Corruption spread outward from the Voidmaw like spilled ink, consuming the immediate surroundings — first the mountain valleys, then the lowlands, then the scattered farming communities that had supplied the city.
 
-Refugees fled south with stories no one believed. Military commanders tried to organize a response, but there was no precedent, no strategy, no understanding of what they were fighting. Early attempts to "retake Aelindra" ended in catastrophe — entire companies lost, sometimes without survivors to report what happened.
+Refugees fled south with stories no one believed. Military commanders tried to organize a response, but there was no precedent, no strategy, no understanding of what they were fighting. Early attempts to "retake Alindra" ended in catastrophe — entire companies lost, sometimes without survivors to report what happened.
 
 The gods intervened directly during this period, more actively than they had in centuries. Kaelen personally led forces to hold key chokepoints. Orenthel's healers established field hospitals. Kindra coordinated the refugee crisis. But even divine intervention couldn't stop the spread — only slow it.
 
-**What was lost:** Aelindra itself. The Crown of Aethos. The northern valleys (the **Silverflow Basin**, known for its rivers and fertile soil). At least fifteen small towns and villages in the immediate surroundings. Estimated casualties: 40,000-50,000 in the first year alone.
+**What was lost:** Alindra itself. The Crown of Aethos. The northern valleys (the **Silverflow Basin**, known for its rivers and fertile soil). At least fifteen small towns and villages in the immediate surroundings. Estimated casualties: 40,000-50,000 in the first year alone.
 
 **Years 5-10: The First Line**
 
@@ -896,7 +896,7 @@ For five years, the Ashmark barely moved. This is the period historians call **t
 
 It hadn't. The Hollow was consolidating. Riftbreakers were terraforming the consumed territories, converting them fully. The creatures were learning (or evolving, or being deployed strategically — no one knows which). The Named began to appear during this period: the Choir, the Still, the Architect. These weren't the mindless expressions of the early years. These were something else.
 
-The Hold gave the southern regions time to rebuild, to fortify, to prepare. Cities that had been overwhelmed by refugees began to integrate them. Farms adjusted to higher demand. The Keldaran Holds ramped up weapons production. The Dawnsworn expanded their healing network. It felt, almost, like normalcy might be possible.
+The Hold gave the southern regions time to rebuild, to fortify, to prepare. Cities that had been overwhelmed by refugees began to integrate them. Farms adjusted to higher demand. The Brannock Holds ramped up weapons production. The Dawnsworn expanded their healing network. It felt, almost, like normalcy might be possible.
 
 And then the advance resumed.
 
@@ -1031,27 +1031,27 @@ Central-east. Vast open grasslands and rolling hills. Strategically critical —
 
 South and east. The most prosperous and populated region of Aethos. Warm climate, fertile land, major port cities, thriving trade networks. Civilization at its most functional, furthest from the Voidmaw. The invasion feels distant here — some people barely believe the threat is real, which creates interesting political dynamics and denial-based questlines.
 
-**Primary divine influence:** Kindra, the Hearthkeeper.
+**Primary divine influence:** Kindra, the Builder.
 
 **Audio landscape:** Bustling. Market sounds, harbor bells, street musicians, cart wheels on cobblestone, the hum of conversation, laughter from taverns, gulls crying over the harbor. The sound of a society that works. This warmth makes the contrast with Hollow-touched regions even more stark.
 
 **Game function:** Primary new player starting area. Crafting and commerce hub. Low-level quests that introduce the world's normalcy before the threat becomes real. The async economic loop is richest here. Players build attachment to what's at stake by experiencing what life should be like.
 
-**The Greyvale** — Rolling countryside north of the Accord of Tides, transitioning from pastoral farmland into something wilder and darker as you head north toward the Ashmark's edge. The Greyvale is where the Sunward Coast's safety begins to fray — the first place where southern-dwellers encounter signs that the invasion is closer than they thought. Farming towns like **Millhaven** dot the southern Greyvale, increasingly anxious about reports from the north. The **Greyvale Ruins** — an ancient scholarly outpost predating the Sundering, once connected to Aelindran research — sit deeper in, sealed for decades until recently. Strange lights have been reported. The ruins are significant: they contain artifacts bearing Veythar's seal and research notes referencing "resonance thinning" — evidence of the Lorekeeper's secret project to weaken the Veil. A recent Hollow incursion site in the northern Greyvale marks where the corruption is creeping south faster than anyone expected. The Greyvale is the setting for the MVP story arc (*The Greyvale Anomaly* — see *MVP Specification*).
+**The Greyvale** — Rolling countryside north of the Accord of Tides, transitioning from pastoral farmland into something wilder and darker as you head north toward the Ashmark's edge. The Greyvale is where the Sunward Coast's safety begins to fray — the first place where southern-dwellers encounter signs that the invasion is closer than they thought. Farming towns like **Millhaven** dot the southern Greyvale, increasingly anxious about reports from the north. The **Greyvale Ruins** — an ancient scholarly outpost predating the Sundering, once connected to Alindra research — sit deeper in, sealed for decades until recently. Strange lights have been reported. The ruins are significant: they contain artifacts bearing Veythar's seal and research notes referencing "resonance thinning" — evidence of the Sage's secret project to weaken the Veil. A recent Hollow incursion site in the northern Greyvale marks where the corruption is creeping south faster than anyone expected. The Greyvale is the setting for the MVP story arc (*The Greyvale Anomaly* — see *MVP Specification*).
 
 ---
 
-### The Keldara Mountains
+### The Brannock Mountains
 
 *The spine of the world.*
 
 Running roughly north-south along the western edge of the continent, separating the Thornwall from the coast. Rich in minerals and ore — essential to the war effort. Home to mining communities, underground cities, and deep places where old things sleep. The mountains create a natural geographic barrier and a resource lifeline.
 
-**Primary divine influence:** Shared — Kindra (mining communities and commerce) and Kaelen (the strategic importance of resources). The Keldara are a place where these two gods' interests align.
+**Primary divine influence:** Shared — Kindra (mining communities and commerce) and Kaelen (the strategic importance of resources). The Brannock are a place where these two gods' interests align.
 
 **Audio landscape:** Echoing stone, dripping water, the ring of pickaxes, mine cart wheels on iron rails, the groan of deep stone, wind howling through passes. In the underground cities, the warmth of forges and the bustle of subterranean commerce. In the deep places, sounds that have no explanation.
 
-**Game function:** Mid-level content. Mining and crafting questlines, underground dungeon exploration, resource-gathering that feeds the war effort. The Umbral Deep is accessed primarily through the Keldara.
+**Game function:** Mid-level content. Mining and crafting questlines, underground dungeon exploration, resource-gathering that feeds the war effort. The Umbral Deep is accessed primarily through the Brannock.
 
 ---
 
@@ -1087,7 +1087,7 @@ East, rising above the Sunward Coast. Elevated plateaus and dramatic cliff faces
 
 *The edge of the known world.*
 
-Off the western coast, beyond the Keldara Mountains. A chain of volcanic islands with distinct ecosystems and isolated cultures. The sea between them is treacherous. Each island has developed independently — unique flora, fauna, traditions, and secrets. Some islands have barely been explored.
+Off the western coast, beyond the Brannock Mountains. A chain of volcanic islands with distinct ecosystems and isolated cultures. The sea between them is treacherous. Each island has developed independently — unique flora, fauna, traditions, and secrets. Some islands have barely been explored.
 
 **Primary divine influence:** Nythera, the Tidecaller.
 
@@ -1101,7 +1101,7 @@ Off the western coast, beyond the Keldara Mountains. A chain of volcanic islands
 
 *What lies beneath.*
 
-Not a surface region — a vast underground network beneath Aethos. Primary access through the Keldara Mountains, but tunnels extend beneath the Northern Reaches and possibly beneath the Voidmaw itself. The oldest ruins in Aethos are here. Veythar conducted much of the secret work in the Deep's most hidden chambers. Critical artifacts are buried here.
+Not a surface region — a vast underground network beneath Aethos. Primary access through the Brannock Mountains, but tunnels extend beneath the Northern Reaches and possibly beneath the Voidmaw itself. The oldest ruins in Aethos are here. Veythar conducted much of the secret work in the Deep's most hidden chambers. Critical artifacts are buried here.
 
 **Primary divine influence:** None — the Deep predates the current gods. This is the domain of the Original Creators, and their marks are still on the walls.
 
@@ -1135,7 +1135,7 @@ A massive natural harbor where the sea meets the continent's southeastern coast.
 | **The Thornwall** | West | Thyra | Mid–High | Ancient forest, nature resistance |
 | **Dravik Steppe** | Central-east | Kaelen | Mid | Military frontier, territory control |
 | **Sunward Coast** | South-east | Kindra | Low–Mid | New player start, commerce hub |
-| **Keldara Mountains** | Western spine | Shared | Mid | Mining, resources, Deep access |
+| **Brannock Mountains** | Western spine | Shared | Mid | Mining, resources, Deep access |
 | **Pale Marshes** | Southeast interior | Syrath | Mid–High | Secrets, espionage, hidden knowledge |
 | **Dawnspire Highlands** | East | Orenthel | Low–Mid | Healing, pilgrimage, restoration |
 | **Shattered Isles** | Western ocean | Nythera | Mid–High | Exploration, isolated cultures |
@@ -1170,7 +1170,7 @@ Tall, long-lived, with an innate sensitivity to the fabric of reality. Not "elve
 
 **Defining trait:** Veil-sense. They can sense the Veil the way others sense temperature — a background awareness of the membrane between reality and what lies beyond.
 
-**Impact of the Sundering:** Every Elari alive can *feel* the wound in the world. A constant low-grade wrongness they can't shut out. Some have gone mad from it. Others have become the most driven investigators of the breach. Their long lifespan means some still alive today were adults when Aelindra fell — they remember it firsthand. Elari were heavily represented in Aelindra's population, making the diaspora deeply personal for their race.
+**Impact of the Sundering:** Every Elari alive can *feel* the wound in the world. A constant low-grade wrongness they can't shut out. Some have gone mad from it. Others have become the most driven investigators of the breach. Their long lifespan means some still alive today were adults when Alindra fell — they remember it firsthand. Elari were heavily represented in Alindra's population, making the diaspora deeply personal for their race.
 
 **Audio/gameplay note:** Elari characters might perceive subtle narrative cues about Veil integrity — faint audio hints that other races miss, especially near Hollow-touched areas.
 
@@ -1182,7 +1182,7 @@ Broad, dense, stone-touched. A deep biological connection to the earth — not m
 
 **Defining trait:** Earth-sense. Feel tremors before anyone else, navigate underground instinctively, work stone and metal with intuition that borders on communion. Long-lived but not as long as Elari. Tend toward patience, deliberation, and long-term thinking.
 
-**Cultural distribution:** The Keldara Mountains are their ancestral homeland, but Korath communities exist anywhere there's stone to work and earth to know.
+**Cultural distribution:** The Brannock Mountains are their ancestral homeland, but Korath communities exist anywhere there's stone to work and earth to know.
 
 **Audio/gameplay note:** Enhanced environmental awareness underground. May perceive structural information — unstable tunnels, hidden chambers, the quality of ore — through audio cues others don't receive.
 
@@ -1237,11 +1237,11 @@ Fluid, adaptable, with a unique biological trait: their bodies slowly attune to 
 
 Beyond the mortal races, Aethos hosts semi-sentient creatures bonded to the world's ambient arcane energy. These aren't beasts in the common sense — they're expressions of the world's living magic, occupying a space between animal and something more.
 
-**Shadow-foxes** are the most well-known. Small, dark-furred canids with eyes that reflect light they shouldn't be able to catch. They are drawn to concentrations of arcane energy and to individuals who are, for reasons no scholar has fully explained, about to become important. Most cultures consider a shadow-fox encounter an omen — some say good, some say ominous, most agree it means *something is about to change.* Shadow-foxes don't speak, but those bonded to one describe an uncanny sense of mutual understanding — the fox seems to know what you're feeling and responds with body language so precise it borders on communication. They are exceptionally sensitive to Hollow corruption, reacting with visible distress long before mortal senses can detect it. Aelindran scholars studied shadow-foxes extensively before the fall; some of their research notes survive in diaspora archives. A shadow-fox that bonds with a mortal is rare and significant — it happens perhaps once a generation in most communities.
+**Shadow-foxes** are the most well-known. Small, dark-furred canids with eyes that reflect light they shouldn't be able to catch. They are drawn to concentrations of arcane energy and to individuals who are, for reasons no scholar has fully explained, about to become important. Most cultures consider a shadow-fox encounter an omen — some say good, some say ominous, most agree it means *something is about to change.* Shadow-foxes don't speak, but those bonded to one describe an uncanny sense of mutual understanding — the fox seems to know what you're feeling and responds with body language so precise it borders on communication. They are exceptionally sensitive to Hollow corruption, reacting with visible distress long before mortal senses can detect it. Alindra scholars studied shadow-foxes extensively before the fall; some of their research notes survive in diaspora archives. A shadow-fox that bonds with a mortal is rare and significant — it happens perhaps once a generation in most communities.
 
 *Gameplay note:* Shadow-foxes serve as companion NPCs for certain player types. Sable, one of the MVP companion archetypes, is a shadow-fox. Her non-verbal communication is narrated by the DM rather than voiced, creating a distinct companion experience. See *Game Design Document — The Companion* for the full companion design.
 
-Other semi-sentient creatures include the stone-singers of the Keldara Mountains (deep-dwelling creatures whose vibrations communicate through rock), the tide-wraiths of the Shattered Isles (luminescent sea creatures that guide ships through dangerous waters), and the thorn-speakers of the Thornwall (insects whose collective behavior carries warnings from the forest itself). Each is bonded to a region's arcane character and could serve as companion NPCs or environmental gameplay elements in future content.
+Other semi-sentient creatures include the stone-singers of the Brannock Mountains (deep-dwelling creatures whose vibrations communicate through rock), the tide-wraiths of the Shattered Isles (luminescent sea creatures that guide ships through dangerous waters), and the thorn-speakers of the Thornwall (insects whose collective behavior carries warnings from the forest itself). Each is bonded to a region's arcane character and could serve as companion NPCs or environmental gameplay elements in future content.
 
 ---
 
@@ -1258,7 +1258,7 @@ Cultures emerge from geography, divine influence, and history. They determine st
 Cosmopolitan, mercantile, diverse. All six races intermingle freely. The most "modern" feeling culture — bustling cities, representative governance, a professional class of crafters and merchants.
 
 **Values:** Commerce, diplomacy, innovation, community.
-**Primary divine influence:** Kindra, the Hearthkeeper.
+**Primary divine influence:** Kindra, the Builder.
 **Racial mix:** All races represented broadly; the most diverse culture.
 **Character of the people:** Believe in building, trading, and talking problems out. Some in the north consider them soft; they consider the north unsophisticated. The invasion feels distant — many Accord citizens resist sending resources north to fight a war they can barely perceive.
 
@@ -1296,9 +1296,9 @@ Not a single unified society but a network of communities bound by shared relati
 
 ---
 
-#### The Keldaran Holds
+#### The Brannock Holds
 
-*The culture of the Keldara Mountains.*
+*The culture of the Brannock Mountains.*
 
 Mining communities, underground cities, a society built on craftsmanship and deep knowledge of stone and metal. Organized into Holds — semi-independent city-states connected by tunnels and trade routes.
 
@@ -1356,18 +1356,18 @@ Not a single culture but a family of related maritime cultures, each island deve
 
 ---
 
-#### The Aelindran Diaspora
+#### The Alindra Diaspora
 
 *Not a geographic culture — a cultural identity carried by refugees.*
 
-Scholarly, grieving, defined by loss and knowledge. Aelindra welcomed everyone, so the diaspora is the most racially diverse cultural group. Settled primarily in the Sunward Accord and the Accord of Tides, with pockets everywhere.
+Scholarly, grieving, defined by loss and knowledge. Alindra welcomed everyone, so the diaspora is the most racially diverse cultural group. Settled primarily in the Sunward Accord and the Accord of Tides, with pockets everywhere.
 
 **Values:** Knowledge preservation, academic rigor, remembrance, the belief that understanding is the highest form of respect.
-**Primary divine influence:** Veythar, the Lorekeeper — which will become agonizing when the truth emerges.
-**Racial mix:** The most diverse. Elari Aelindrans carry the deepest grief — they remember the fall firsthand and can feel the wound where their city stood.
+**Primary divine influence:** Veythar, the Sage — which will become agonizing when the truth emerges.
+**Racial mix:** The most diverse. Elari from Alindra carry the deepest grief — they remember the fall firsthand and can feel the wound where their city stood.
 **Character of the people:** They maintain traditions: academic debate, knowledge preservation, the annual Remembrance of the Crown. They are both the keepers of the old world's wisdom and the living reminder of what was lost. Some have channeled grief into fury; others into quiet determination; others into denial.
 
-**Audio identity:** The sounds of the cultures they've joined, layered with quieter moments — a shared melody hummed in remembrance, the rustle of preserved manuscripts, conversations that trail off when Aelindra is mentioned.
+**Audio identity:** The sounds of the cultures they've joined, layered with quieter moments — a shared melody hummed in remembrance, the rustle of preserved manuscripts, conversations that trail off when Alindra is mentioned.
 
 ---
 
@@ -1378,11 +1378,11 @@ Scholarly, grieving, defined by loss and knowledge. Aelindra welcomed everyone, 
 | **Sunward Accord** | Sunward Coast / Accord of Tides | Kindra | All races | Cosmopolitan merchants and builders |
 | **Dravik Clans** | Dravik Steppe | Kaelen | Human, Draethar | Martial nomads turned war's backbone |
 | **Thornwardens** | Thornwall | Thyra | Elari, Fennick | Forest network, druidic tradition |
-| **Keldaran Holds** | Keldara Mountains | Kindra/Kaelen | Korath | Mining city-states, master crafters |
+| **Brannock Holds** | Brannock Mountains | Kindra/Kaelen | Korath | Mining city-states, master crafters |
 | **Marsh Kindred** | Pale Marshes | Syrath | Fennick, Thessyn | Insular secret-keepers |
 | **Dawnsworn** | Dawnspire Highlands | Orenthel | All races | Monastic healers and servants |
 | **Tidecallers** | Shattered Isles | Nythera | Thessyn | Maritime explorers |
-| **Aelindran Diaspora** | Scattered (mainly south) | Veythar | All races (Elari prominent) | Refugee scholars, keepers of lost knowledge |
+| **Alindra Diaspora** | Scattered (mainly south) | Veythar | All races (Elari prominent) | Refugee scholars, keepers of lost knowledge |
 
 ---
 
@@ -1404,13 +1404,13 @@ Grammatically related, melodic, designed for projection over distance and wind. 
 - **Writing system:** A cursive script optimized for quick notation on ship manifests and trade ledgers. Elegant when formal, nearly illegible when rushed.
 - **Cultural weight:** Speaking Tidespeak marks you as worldly, connected, someone who's traveled beyond their home region. It's not a prestige language (it's too practical for that), but it's indispensable for anyone who wants to operate beyond local boundaries.
 
-**The Northern Continental Languages** — *Old Dravic* (Dravik Steppe, Northern Reaches), *Keldaran* (mountain holds), *Thornwall dialects*
+**The Northern Continental Languages** — *Old Dravic* (Dravik Steppe, Northern Reaches), *Brannock* (mountain holds), *Thornwall dialects*
 
 Harsher consonants, compound words, languages built for oral history and precision. Old Dravic is the root tongue from which many others descended; modern speakers still use it for formal oaths, genealogies, and battle declarations.
 
 - **Sounds like:** Germanic/Slavic-inspired, with long compound nouns and strict grammatical structures. Dravik warriors can recite their lineage in Old Dravic for ten generations without pausing.
 - **Writing system:** Runic — short, angular characters designed to be carved into wood, stone, or metal. Elegant when inscribed, utilitarian when marked in haste.
-- **Cultural weight:** Old Dravic carries authority. Legal contracts in the Keldaran Holds are written in it. Military oaths are sworn in it. Speaking Old Dravic poorly is worse than not speaking it at all — better to use Tidespeak than to mangle the tongue of your ancestors.
+- **Cultural weight:** Old Dravic carries authority. Legal contracts in the Brannock Holds are written in it. Military oaths are sworn in it. Speaking Old Dravic poorly is worse than not speaking it at all — better to use Tidespeak than to mangle the tongue of your ancestors.
 
 **The Marsh Cant and Pale Speech** — *Not a family, but a linguistic anomaly*
 
@@ -1420,14 +1420,14 @@ The Marsh Kindred speak a language isolate — unrelated to any other tongue in 
 - **Writing system:** The Marsh Kindred traditionally don't write — knowledge is oral, passed through song and recitation. In recent generations, some have adopted a pictographic system borrowed from Thornwall druids, but it's considered a concession to outsiders.
 - **Cultural weight:** The language itself is a form of secrecy. Marsh Kindred can have full conversations in the presence of outsiders who don't even realize language is being spoken. This has made them invaluable as spies and deeply mistrusted as neighbors.
 
-#### The Scholar's Tongue — *Aelindran Formal*
+#### The Scholar's Tongue — *Alindra Formal*
 
-Before the fall, Aelindra developed a constructed language specifically for academic work: precise, unambiguous, designed for philosophy, magic theory, and technical documentation. Aelindran Formal was never a spoken language — it was written and read, used in texts and lectures, but daily conversation in Aelindra used Tidespeak or the scholars' native tongues.
+Before the fall, Alindra developed a constructed language specifically for academic work: precise, unambiguous, designed for philosophy, magic theory, and technical documentation. Alindra Formal was never a spoken language — it was written and read, used in texts and lecture notes, but daily conversation in Alindra used Tidespeak or the scholars' native tongues.
 
-After the fall, Aelindran Formal became a cultural touchstone for the diaspora. To read it is to connect with the lost city. Refugee communities teach it to their children not because it's useful (it isn't) but because it's *theirs*. The language of the place that no longer exists.
+After the fall, Alindra Formal became a cultural touchstone for the diaspora. To read it is to connect with the lost city. Refugee communities teach it to their children not because it's useful (it isn't) but because it's *theirs*. The language of the place that no longer exists.
 
 - **Writing system:** Logographic, each symbol representing a complete concept rather than a sound. Beautiful, complex, takes years to master.
-- **Cultural weight:** Aelindran Formal is grief made linguistic. To write it is to remember.
+- **Cultural weight:** Alindra Formal is grief made linguistic. To write it is to remember.
 
 ### Customs and Ceremonies
 
@@ -1459,9 +1459,9 @@ Since the invasion, some Thornwardens have bonded with trees on the edges of Hol
 
 #### Seasonal Festivals
 
-**The Remembrance of the Crown** — *Aelindran Diaspora*
+**The Remembrance of the Crown** — *Alindra Diaspora*
 
-On the anniversary of Aelindra's fall, Aelindran communities gather to remember. It's not a celebration — it's a vigil. Attendees bring objects that represent what was lost: a book, a piece of jewelry, a tool from a family trade. They place these objects in a central space and sit in silence for an hour as the sun sets.
+On the anniversary of Alindra's fall, Alindra communities gather to remember. It's not a celebration — it's a vigil. Attendees bring objects that represent what was lost: a book, a piece of jewelry, a tool from a family trade. They place these objects in a central space and sit in silence for an hour as the sun sets.
 
 Then, one by one, people speak. A memory. A name. A piece of lost knowledge. The telling can last hours — sometimes all night. No one is required to speak, but most do. The ritual ends at dawn, when the objects are collected and returned, and the community shares a simple meal.
 
@@ -1487,9 +1487,9 @@ Since the invasion, many paper boats now carry the names of those lost to the Ho
 
 **The Southern Coastal Road** — The safest and most profitable route, running along the Sunward Coast to the Accord of Tides. Merchant caravans travel it year-round, carrying goods between the continent's two largest trade hubs. The road is well-maintained, patrolled, and lined with inns and supply stations. Travel time: 12-15 days by cart, 6-7 days by horse.
 
-**The Keldar Run** — A mountain pass connecting the Keldara Holds to the Sunward Coast, used primarily for metal trade. Dangerous in winter (avalanches, ice), lucrative in summer (Keldaran steel, rare ores, gemstones). Caravans hire mountain guides and guards. Travel time: 8 days, weather permitting.
+**The Brannock Run** — A mountain pass connecting the Brannock Holds to the Sunward Coast, used primarily for metal trade. Dangerous in winter (avalanches, ice), lucrative in summer (Brannock steel, rare ores, gemstones). Caravans hire mountain guides and guards. Travel time: 8 days, weather permitting.
 
-**The Northern Circuit (defunct)** — Before the Sundering, this route connected the Northern Reaches, the Dravik Steppe, and Aelindra in a triangular trade network. It's now completely severed. The northern half is lost to Hollow corruption; the southern half ends at the Ashmark. Merchants who ran the Northern Circuit before the fall are now either dead, refugees, or working other routes. Some still talk about the old days when you could cross the continent in 20 days and profit from goods no southern merchant had access to.
+**The Northern Circuit (defunct)** — Before the Sundering, this route connected the Northern Reaches, the Dravik Steppe, and Alindra in a triangular trade network. It's now completely severed. The northern half is lost to Hollow corruption; the southern half ends at the Ashmark. Merchants who ran the Northern Circuit before the fall are now either dead, refugees, or working other routes. Some still talk about the old days when you could cross the continent in 20 days and profit from goods no southern merchant had access to.
 
 **The Islander Network** — Not a single route but a web of sea lanes connecting the Shattered Isles to each other and to the mainland. Thessyn navigators have memorized routes through reefs, around volcanic zones, and across open ocean. Mainlanders who try to sail these routes without Islander guides tend to wreck, get lost, or give up. The network is the Isles' strategic and economic advantage — they control the shipping.
 
@@ -1498,7 +1498,7 @@ Since the invasion, many paper boats now carry the names of those lost to the Ho
 | Region | Exports | Imports | Economic Role |
 |---|---|---|---|
 | **Sunward Coast / Accord of Tides** | Finished goods, luxury items, textiles, preserved foods, books | Raw materials, metals, exotic goods | Economic hub, refinement and distribution |
-| **Keldaran Holds** | Steel, iron, gemstones, tools, weapons, armor | Food, timber, luxury goods | Industrial backbone, military supply |
+| **Brannock Holds** | Steel, iron, gemstones, tools, weapons, armor | Food, timber, luxury goods | Industrial backbone, military supply |
 | **Dravik Steppe** | Horses, livestock, leather, soldiers-for-hire | Metalwork, grain, medical supplies | Martial export, cavalry culture |
 | **Thornwall** | Herbs, alchemical components, rare woods, poisons, antidotes | Manufactured goods, metal tools | Specialist knowledge economy |
 | **Shattered Isles** | Tropical fruits, exotic woods, spices, seafood, navigation services | Everything else | Luxury goods, shipping control |
@@ -1513,7 +1513,7 @@ Aethos uses a mix of coinage and barter, with three primary currencies in circul
 - **Marks** (silver coins) — The everyday currency. Ten Marks = one Sun. Used for most purchases.
 - **Shells** (copper coins) — Small change. Ten Shells = one Mark. Also: actual shells in coastal regions, which merchants accept at fixed rates.
 
-Keldaran Holds also mint **Iron Chits** — metal tokens that represent credit with the Holds' trade guilds. Not widely accepted outside mountain regions, but within the Holds, they're as good as Suns and easier to carry in bulk.
+Brannock Holds also mint **Iron Chits** — metal tokens that represent credit with the Holds' trade guilds. Not widely accepted outside mountain regions, but within the Holds, they're as good as Suns and easier to carry in bulk.
 
 #### The Post-Sundering Economy
 
@@ -1521,7 +1521,7 @@ The invasion broke trade patterns that had been stable for centuries. Key change
 
 **Food prices spiked.** The Northern Reaches were a breadbasket — now lost. Southern regions struggle to compensate. Grain is expensive, rationed in some cities. Famine is a real possibility if the Ashmark advances further south.
 
-**Weapon and armor demand skyrocketed.** The Keldaran Holds are running their forges at capacity and still can't meet demand. Prices for quality steel have tripled. Black market weapons trade is booming.
+**Weapon and armor demand skyrocketed.** The Brannock Holds are running their forges at capacity and still can't meet demand. Prices for quality steel have tripled. Black market weapons trade is booming.
 
 **Refugee labor flooded the market.** Displaced people from the north work for less, driving down wages and creating resentment in communities that took them in. It's an ugly side effect of mass migration, and it's breeding tension.
 
@@ -1535,11 +1535,11 @@ The invasion broke trade patterns that had been stable for centuries. Key change
 
 **The Accord of Tides and the Shattered Isles** — Natural trade partners with a history of cooperation and occasional friction. The Isles control the shipping; the Accord controls the ports. They need each other, but negotiations over tariffs, docking rights, and trade agreements are constant. Since the invasion, this relationship has strengthened — mutual survival trumps old grievances.
 
-**The Keldaran Holds and the Dravik Clans** — Respectful but wary. Both are martial cultures, but the Keldara value stability and craftsmanship while the Dravik value mobility and adaptability. They trade extensively (the Clans need Keldaran steel; the Holds need Dravik horses), but they don't particularly *like* each other. Too much pride on both sides.
+**The Brannock Holds and the Dravik Clans** — Respectful but wary. Both are martial cultures, but the Brannock Holds value stability and craftsmanship while the Dravik value mobility and adaptability. They trade extensively (the Clans need Brannock steel; the Holds need Dravik horses), but they don't particularly *like* each other. Too much pride on both sides.
 
 **The Thornwardens and the Pale Marshes** — Minimal interaction. The Thornwardens are communal, open, proud of their connection to nature. The Marsh Kindred are secretive, insular, and private. When they do interact, it's transactional and brief. Neither trusts the other's motives.
 
-**The Aelindran Diaspora and Everyone Else** — Complicated. The diaspora is mourned, respected, and resented in equal measure. Mourned because Aelindra was a shared treasure and its loss is everyone's loss. Respected because Aelindran refugees are often highly skilled scholars, mages, and crafters. Resented because they're refugees — they need resources, jobs, housing, and they carry trauma that makes them difficult neighbors.
+**The Alindra Diaspora and Everyone Else** — Complicated. The diaspora is mourned, respected, and resented in equal measure. Mourned because Alindra was a shared treasure and its loss is everyone's loss. Respected because Alindra refugees are often highly skilled scholars, mages, and crafters. Resented because they're refugees — they need resources, jobs, housing, and they carry trauma that makes them difficult neighbors.
 
 Some cities have welcomed the diaspora with open arms (the Accord of Tides built an entire district for them). Others have been less generous. The tension is real, and it's getting worse as the war drags on and resources thin.
 
@@ -1557,7 +1557,7 @@ This wasn't paradise. There were still border disputes, bandit raids, droughts, 
 
 **What normal life looked like:**
 
-Trade routes crisscrossed the continent, stable enough that merchant families could plan voyages a generation in advance. The Keldaran Holds supplied metalwork to the Sunward Coast; the Thornwall exported rare herbs and alchemical components; the Shattered Isles sent tropical fruits, exotic woods, and sailing expertise. Aelindra was the hub — knowledge flowed through the Crown of Aethos the way goods flowed through the Accord of Tides.
+Trade routes crisscrossed the continent, stable enough that merchant families could plan voyages a generation in advance. The Brannock Holds supplied metalwork to the Sunward Coast; the Thornwall exported rare herbs and alchemical components; the Shattered Isles sent tropical fruits, exotic woods, and sailing expertise. Alindra was the hub — knowledge flowed through the Crown of Aethos the way goods flowed through the Accord of Tides.
 
 Festivals honored the gods not out of desperate need but out of gratitude and tradition. Harvest celebrations. Remembrance days. The Feast of First Light, when Orenthel's followers gathered at dawn to welcome the longest day of the year. The Forging, when Kindra's crafters competed in friendly rivalry to create the year's finest work.
 
@@ -1565,7 +1565,7 @@ Young people grew up expecting to live longer than their parents, to see their c
 
 **The gods were present but distant.** They spoke to their high priests, blessed their most devoted followers, intervened when disasters struck. But they didn't need to be constantly active — the world was running smoothly. Temples were places of learning, contemplation, community. Not fortresses. Not field hospitals.
 
-**Aelindra in its prime** was the jewel of this age. A city where anyone could study, regardless of birth or wealth. The great library was open to all who could read — and if you couldn't, the scribes would teach you. Scholars from the Dravik Steppe debated philosophy with Thornwarden druids. Korath artificers collaborated with Elari enchanters. It wasn't perfect — academic politics were vicious, funding was always contentious, there were factions and rivalries — but it *worked*. Knowledge grew. Understanding deepened.
+**Alindra in its prime** was the jewel of this age. A city where anyone could study, regardless of birth or wealth. The great library was open to all who could read — and if you couldn't, the scribes would teach you. Scholars from the Dravik Steppe debated philosophy with Thornwarden druids. Korath artificers collaborated with Elari enchanters. It wasn't perfect — academic politics were vicious, funding was always contentious, there were factions and rivalries — but it *worked*. Knowledge grew. Understanding deepened.
 
 People alive during this time remember it with aching clarity: a world where the future felt open, where problems had solutions, where you could plan for next year and the year after that. Where the dark was just the absence of light, not a manifestation of existential dread.
 
@@ -1599,17 +1599,17 @@ Not out of ego, not out of a desire to rule — out of terror. Veythar saw what 
 
 And if a crisis came — something mortals had never faced, something that required that deep knowledge to solve — the world would be helpless.
 
-So Veythar began searching for a solution in secret. The other gods assumed Veythar was simply doing what Veythar always did: researching, cataloging, preserving knowledge for future generations. They didn't know the Lorekeeper was searching for a way to stop the fading itself.
+So Veythar began searching for a solution in secret. The other gods assumed Veythar was simply doing what Veythar always did: researching, cataloging, preserving knowledge for future generations. They didn't know the Sage was searching for a way to stop the fading itself.
 
 ### What Was Lost When the Sundering Came
 
 When Veythar pierced the Veil and the Hollow poured through, the Age of Settled Prosperity ended in a single catastrophic moment.
 
-**Aelindra fell first** — the city that symbolized everything the age had achieved. Thirty thousand people lived there. Scholars, students, crafters, families. Most died in the initial collapse when the Crown of Aethos shattered. Those who survived the collapse fled south, carrying what they could.
+**Alindra fell first** — the city that symbolized everything the age had achieved. Thirty thousand people lived there. Scholars, students, crafters, families. Most died in the initial collapse when the Crown of Aethos shattered. Those who survived the collapse fled south, carrying what they could.
 
 The Hollow spread from the wound. Slowly at first — a creeping corruption that moved like fog through the northern valleys. Then faster as more expressions emerged.
 
-**The Northern Reaches** — a string of farming communities, mining towns, and small cities in the foothills north of Aelindra — were abandoned over the course of a decade. Not destroyed in a single battle but slowly consumed as the corruption spread. Families packed what they could carry and walked south. Some settlements tried to hold. None succeeded.
+**The Northern Reaches** — a string of farming communities, mining towns, and small cities in the foothills north of Alindra — were abandoned over the course of a decade. Not destroyed in a single battle but slowly consumed as the corruption spread. Families packed what they could carry and walked south. Some settlements tried to hold. None succeeded.
 
 **The trade routes broke.** The northern road through the mountains — the fastest route between the eastern and western coasts — became impassable. Merchants who'd planned routes a generation in advance saw their entire livelihood erased. Prices spiked. Famines followed in regions dependent on northern grain.
 
@@ -1664,7 +1664,7 @@ Some gods find this comforting — they're part of a larger design, a plan beyon
 
 There is one place in Aethos where evidence of the Architects survives: the **Umbral Deep**, a vast network of subterranean voids and ancient ruins that exist far beneath the surface world, deeper than any natural cave system.
 
-The Umbral Deep isn't a single location — it's a scattered, disconnected web of chambers, tunnels, and structures that seem to exist *under* the normal rules of space. Entrances are rare and hidden. Some connect to deep caverns in the Keldara Mountains. Others open in forgotten places beneath the ocean floor. A few have been found in the Pale Marshes, where the boundary between solid ground and water is already unreliable.
+The Umbral Deep isn't a single location — it's a scattered, disconnected web of chambers, tunnels, and structures that seem to exist *under* the normal rules of space. Entrances are rare and hidden. Some connect to deep caverns in the Brannock Mountains. Others open in forgotten places beneath the ocean floor. A few have been found in the Pale Marshes, where the boundary between solid ground and water is already unreliable.
 
 **What's down there:**
 
@@ -1678,7 +1678,7 @@ A few phrases have been partially translated, enough to be tantalizing and deepl
 
 - *"The boundary is woven, the interior sustained, the exterior held at distance."* (Interpreted as a description of the Veil's creation.)
 - *"They will tend what we have sown until the tending is no longer needed."* (The gods' purpose, and the implication that their fading was always intended.)
-- *"What lies beyond must remain beyond, unless the structure fails."* (A warning? A statement of fact? Veythar read this inscription three thousand years before the Sundering and dismissed it as theoretical. The Lorekeeper thinks about it every day now.)
+- *"What lies beyond must remain beyond, unless the structure fails."* (A warning? A statement of fact? Veythar read this inscription three thousand years before the Sundering and dismissed it as theoretical. The Sage thinks about it every day now.)
 
 **Machinery that no longer functions** — or perhaps never did. Vast mechanisms built into the deepest chambers, constructed from materials that don't corrode, don't rust, don't degrade. Korath engineers have studied them for centuries and can describe *what* they are (gears, conduits, junction points, something like a control interface) but not *what they do*. There's no power source, no obvious input or output, no clear purpose.
 
@@ -1712,7 +1712,7 @@ Some gods believe the Architects foresaw the Hollow and built the Veil to contai
 
 No one knows.
 
-**Veythar believes they might.** Somewhere beyond Aethos, beyond the Veil, in a space the gods can't perceive or reach. The Lorekeeper has searched for evidence of ongoing Architect presence and found none — but absence of evidence isn't evidence of absence. If the Architects exist on a scale beyond the gods' perception, they could be anywhere, watching, waiting, or simply indifferent.
+**Veythar believes they might.** Somewhere beyond Aethos, beyond the Veil, in a space the gods can't perceive or reach. The Sage has searched for evidence of ongoing Architect presence and found none — but absence of evidence isn't evidence of absence. If the Architects exist on a scale beyond the gods' perception, they could be anywhere, watching, waiting, or simply indifferent.
 
 **Thyra believes they returned to the Wellspring.** That they dissolved back into the raw creative potential from which they'd shaped themselves, completing the cycle. If true, the Hollow may have consumed not just the Wellspring's energy but the remnants of the Architects themselves — a disturbing possibility that would mean the creatures of the Hollow are built, in some distant way, from the repurposed essence of Aethos's creators.
 
@@ -1720,7 +1720,7 @@ No one knows.
 
 **Most gods don't think about it.** The Architects are gone. Their work remains. The gods' task is to tend that work, not to seek their absent creators. Obsessing over beings who left no way to contact them is a distraction from the responsibilities at hand.
 
-But Veythar obsesses. The Lorekeeper always has. And that obsession — the refusal to accept what the Architects intended, the need to understand and control what lies beyond mortal and divine knowledge — is what led directly to the Sundering.
+But Veythar obsesses. The Sage always has. And that obsession — the refusal to accept what the Architects intended, the need to understand and control what lies beyond mortal and divine knowledge — is what led directly to the Sundering.
 
 If the Architects are watching, they've given no sign. And if they have opinions about what Veythar did, they're keeping them to themselves.
 

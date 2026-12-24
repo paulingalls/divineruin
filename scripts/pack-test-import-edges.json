@@ -259,7 +259,7 @@
   ["apps/agent/tests/acceptance/test_strike_riders_guards_shipped.py", "<module>", "apps/agent/tests/acceptance/test_self_buff_electives.py", [["discovered", null], ["receipt", null], ["stamina", null]]],
   ["apps/agent/tests/acceptance/test_strike_riders_guards_shipped.py", "<module>", "apps/agent/tests/acceptance/test_strike_riders.py", [["CRIPPLING", null], ["STUDY", null], ["enter_ambush", null], ["marker", null], ["restart", null], ["rolls", null], ["study", null]]],
   ["apps/agent/tests/acceptance/test_strike_riders_guards_shipped.py", "<module>", "apps/agent/tests/acceptance/test_strike_riders.py", [["rogue", "rogue"]]],
-  ["apps/agent/tests/acceptance/test_strike_riders_guards_shipped.py", "<module>", "apps/agent/tests/acceptance/test_strike_riders_guards.py", [["DRAVIK", null], ["KELDARAN", null], ["activate_variant", null]]],
+  ["apps/agent/tests/acceptance/test_strike_riders_guards_shipped.py", "<module>", "apps/agent/tests/acceptance/test_strike_riders_guards.py", [["BRANNOCK", null], ["DRAVIK", null], ["activate_variant", null]]],
   ["apps/agent/tests/acceptance/test_taunt_shipped.py", "<module>", "apps/agent/tests/acceptance/test_self_buff_electives.py", [["declare", null], ["defend", null], ["receipt", null]]],
   ["apps/agent/tests/acceptance/test_thyra_shape_shipped.py", "<module>", "apps/agent/tests/acceptance/test_wild_shape.py", [["mock_combat_agent_factory", "mock_combat_agent_factory"]]],
   ["apps/agent/tests/acceptance/test_thyra_shape_shipped.py", "<module>", "apps/agent/tests/acceptance/test_wild_shape.py", [["walk", "walk"]]],

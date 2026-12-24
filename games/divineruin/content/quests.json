@@ -402,7 +402,7 @@
     "name": "The Scholar's Burden",
     "tier": 1,
     "type": "side",
-    "description": "Emris has been studying artifacts from Aelindra for thirty years. The Greyvale discovery changes everything — the notation matches their missing mentor's work. Helping Emris may unlock deeper understanding of what happened at the ruins, and what Veythar was doing.",
+    "description": "Emris has been studying artifacts from Alindra for thirty years. The Greyvale discovery changes everything — the notation matches their missing mentor's work. Helping Emris may unlock deeper understanding of what happened at the ruins, and what Veythar was doing.",
     "giver": "scholar_emris",
     "prerequisite": "quest:greyvale_anomaly:stage >= 8",
     "global_hints": {

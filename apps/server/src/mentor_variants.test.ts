@@ -76,7 +76,7 @@ describe("mentor_variants accessors", () => {
     setMentorVariants(
       new Map([
         ["warrior_cleaving_blow_dravik", await variant("warrior_cleaving_blow_dravik")],
-        ["warrior_cleaving_blow_keldaran", await variant("warrior_cleaving_blow_keldaran")],
+        ["warrior_cleaving_blow_brannock", await variant("warrior_cleaving_blow_brannock")],
         [
           "guardian_taunt_thornwarden",
           await variant("guardian_taunt_thornwarden", "guardian_taunt"),
@@ -87,7 +87,7 @@ describe("mentor_variants accessors", () => {
       getVariantsForAbility("warrior_cleaving_blow")
         .map((v) => v.id)
         .sort(),
-    ).toEqual(["warrior_cleaving_blow_dravik", "warrior_cleaving_blow_keldaran"]);
+    ).toEqual(["warrior_cleaving_blow_brannock", "warrior_cleaving_blow_dravik"]);
     expect(getVariantsForAbility("unknown_ability")).toEqual([]);
   });
 });

@@ -357,7 +357,7 @@ async def test_household_omen_stacks_with_bond(world: SimpleNamespace) -> None:
         await lifecycle.aclose()
 
     assert (baseline["total"], result["total"]) == (12, 13)
-    assert baseline["gift_name"] == result["gift_name"] == "Hearthkeeper's Bond"
+    assert baseline["gift_name"] == result["gift_name"] == "Builder's Bond"
     assert "context_synergy" not in baseline
     assert result["context_synergy"] == applied(HEARTH)
     assert result["roll"] == baseline["roll"] == 11

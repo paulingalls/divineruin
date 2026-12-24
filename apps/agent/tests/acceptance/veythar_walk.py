@@ -13,7 +13,7 @@ import db_queries
 from exploration_agent import EXPLORATION_TOOLS
 from session_data import SessionData
 
-GIFT = "veythar_lorekeepers_insight"
+GIFT = "veythar_sages_insight"
 CALL = f'activate(id="{GIFT}")'
 
 

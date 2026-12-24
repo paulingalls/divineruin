@@ -30,18 +30,18 @@
     "description": "Soft ruddy metal that takes a wire's bend without a sound."
   },
   {
-    "id": "keldaran_steel",
-    "name": "Keldaran Steel",
+    "id": "brannock_steel",
+    "name": "Brannock Steel",
     "category": "metal",
     "tier": 2,
     "rarity": "uncommon",
-    "source": "Folded by the smiths of Keldaran hold; traded in city markets.",
+    "source": "Folded by the smiths of Brannock hold; traded in city markets.",
     "weight": 1.0,
     "description": "Dense blue-grey steel that rings true when struck."
   },
   {
     "id": "forged_steel",
-    "name": "Keldaran Forged Steel",
+    "name": "Brannock Forged Steel",
     "category": "metal",
     "tier": 3,
     "rarity": "rare",
@@ -295,7 +295,7 @@
     "category": "hollow_residue",
     "tier": 1,
     "rarity": "uncommon",
-    "source": "Scraped from the dissolving form of a slain Shadeling.",
+    "source": "Scraped from the dissolving form of a slain Shade.",
     "weight": 0.1,
     "description": "A smear of grey ash that drifts upward against the wind."
   },
@@ -558,7 +558,7 @@
     "category": "metal",
     "tier": 2,
     "rarity": "uncommon",
-    "source": "Refined from Keldaran ore; prized for settings that touch the Veil.",
+    "source": "Refined from Brannock ore; prized for settings that touch the Veil.",
     "weight": 1.0,
     "description": "A bright bar that stays cold to the touch and rings high when struck."
   },

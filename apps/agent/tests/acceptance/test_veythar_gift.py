@@ -1,4 +1,4 @@
-"""Lorekeeper's Insight through registered exploration tools."""
+"""Sage's Insight through registered exploration tools."""
 
 import json
 from types import SimpleNamespace

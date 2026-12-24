@@ -113,7 +113,7 @@ def test_final_balance_table():
 
 @pytest.mark.parametrize("companion", ["companion_kael", "companion_lira", "companion_tam", "companion_sable"])
 @pytest.mark.parametrize(
-    "encounter_id", ["shadeling_cluster", "hollow_wisp", "bandit_ambush", "cult_cell", "hollow_corrupted_settlement"]
+    "encounter_id", ["shade_cluster", "hollow_wisp", "bandit_ambush", "cult_cell", "hollow_corrupted_settlement"]
 )
 async def test_actual_companion_boundary_combat(started, companion, encounter_id):
     ctx, roster = await started(encounter_id, companion=companion)
@@ -160,7 +160,7 @@ async def test_actual_companion_boundary_combat(started, companion, encounter_id
 @pytest.mark.parametrize(
     "encounter_id,level",
     [
-        ("shadeling_cluster", 1),
+        ("shade_cluster", 1),
         ("hollow_wisp", 2),
         ("bandit_ambush", 5),
         ("cult_cell", 8),
@@ -226,7 +226,7 @@ async def test_ashmark_stance_and_quest_identity(started):
 
 
 @pytest.mark.parametrize("companion", ["companion_kael", "companion_lira", "companion_tam", "companion_sable"])
-@pytest.mark.parametrize("encounter_id", ["shadeling_cluster", "hollow_wisp"])
+@pytest.mark.parametrize("encounter_id", ["shade_cluster", "hollow_wisp"])
 async def test_actual_companion_committed_outcome(started, companion, encounter_id):
 
     import db_queries
@@ -299,7 +299,7 @@ async def test_actual_companion_committed_outcome(started, companion, encounter_
 
 @pytest.mark.parametrize(
     "encounter_id,level,points",
-    [("shadeling_cluster", 1, 0), ("cult_cell", 8, 4), ("hollow_corrupted_settlement", 14, 6)],
+    [("shade_cluster", 1, 0), ("cult_cell", 8, 4), ("hollow_corrupted_settlement", 14, 6)],
 )
 async def test_strength_fixture_uses_created_warrior_and_level_grants(started, encounter_id, level, points):
     import db_queries

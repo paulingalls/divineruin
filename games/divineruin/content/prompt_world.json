@@ -17,687 +17,1154 @@
       "name": "Veythar",
       "say": "VAY-thar",
       "hint": true,
-      "ipa": "ˈveɪθɑːr"
+      "ipa": "ˈveɪθɑːr",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Kaelen",
       "say": "KAY-len",
       "hint": true,
-      "ipa": "ˈkeɪlən"
+      "ipa": "ˈkeɪlən",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Kindra",
       "say": "KIN-druh",
       "hint": true,
-      "ipa": "ˈkɪndrə"
+      "ipa": "ˈkɪndrə",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Syrath",
       "say": "SEER-ath",
       "hint": true,
-      "ipa": "ˈsɪəræθ"
+      "ipa": "ˈsɪəræθ",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Mortaen",
       "say": "mor-TAYN",
       "hint": true,
-      "ipa": "mɔːrˈteɪn"
+      "ipa": "mɔːrˈteɪn",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Thyra",
       "say": "THIGH-ruh",
       "hint": true,
-      "ipa": "ˈθaɪrə"
+      "ipa": "ˈθaɪrə",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Valdris",
       "say": "VAL-driss",
       "hint": true,
-      "ipa": "ˈvældrɪs"
+      "ipa": "ˈvældrɪs",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Nythera",
       "say": "nigh-THEER-uh",
       "hint": true,
-      "ipa": "naɪˈθɪərə"
+      "ipa": "naɪˈθɪərə",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Orenthel",
       "say": "OR-en-thel",
       "hint": true,
-      "ipa": "ˈɔːrənθɛl"
+      "ipa": "ˈɔːrənθɛl",
+      "heard": [
+        11,
+        12
+      ]
     },
     {
       "name": "Kismet",
       "say": "KIZ-met",
       "hint": false,
-      "ipa": "ˈkɪzmɛt"
-    },
-    {
-      "name": "Lorekeeper",
-      "say": "LOR-kee-per",
-      "hint": false
+      "ipa": "ˈkɪzmɛt",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Ironhand",
       "say": "EYE-urn-hand",
-      "hint": false
-    },
-    {
-      "name": "Hearthkeeper",
-      "say": "HARTH-kee-per",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Veilwatcher",
       "say": "VAYL-wotch-er",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Wildmother",
       "say": "WYLD-muth-er",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Scalebearer",
       "say": "SKAYL-bair-er",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Tidecaller",
       "say": "TYD-kaw-ler",
-      "hint": false
+      "hint": true,
+      "heard": [
+        11,
+        12
+      ]
     },
     {
       "name": "Dawnbringer",
       "say": "DAWN-bring-er",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Fatespinner",
       "say": "FAYT-spin-er",
-      "hint": false
+      "hint": false,
+      "heard": [
+        10,
+        12
+      ]
     },
     {
       "name": "Draethar",
       "say": "DRAY-thar",
       "hint": true,
-      "ipa": "ˈdreɪθɑːr"
+      "ipa": "ˈdreɪθɑːr",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Elari",
       "say": "eh-LAR-ee",
       "hint": true,
-      "ipa": "ɛˈlɑːri"
+      "ipa": "ɛˈlɑːri",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Korath",
       "say": "KOR-ath",
       "hint": true,
-      "ipa": "ˈkɔːræθ"
+      "ipa": "ˈkɔːræθ",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Thessyn",
       "say": "THESS-in",
       "hint": true,
-      "ipa": "ˈθɛsɪn"
+      "ipa": "ˈθɛsɪn",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Fennick",
       "say": "FEN-ik",
-      "hint": true
-    },
-    {
-      "name": "Aelindra",
-      "say": "ay-LIN-druh",
       "hint": true,
-      "ipa": "eɪˈlɪndrə"
-    },
-    {
-      "name": "Aelindran",
-      "say": "ay-LIN-drun",
-      "hint": true,
-      "ipa": "eɪˈlɪndrən"
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Dravik",
       "say": "DRAV-ik",
       "hint": true,
-      "ipa": "ˈdrævɪk"
-    },
-    {
-      "name": "Keldaran",
-      "say": "kel-DAR-un",
-      "hint": true,
-      "ipa": "kɛlˈdɑːrən"
+      "ipa": "ˈdrævɪk",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Thornwarden",
       "say": "THORN-war-den",
-      "hint": false
-    },
-    {
-      "name": "Tideborn",
-      "say": "TYD-born",
-      "hint": true
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Dawnsworn",
       "say": "DAWN-sworn",
-      "hint": true
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Thornwatch",
       "say": "THORN-wotch",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Aethos",
       "say": "AY-thoss",
       "hint": true,
-      "ipa": "ˈeɪθɒs"
+      "ipa": "ˈeɪθɒs",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Greyvale",
       "say": "GRAY-vayl",
-      "hint": false,
-      "ipa": "ˈɡreɪveɪl"
+      "hint": true,
+      "ipa": "ˈɡreɪveɪl",
+      "heard": [
+        11,
+        12
+      ]
     },
     {
       "name": "Thornwall",
       "say": "THORN-wall",
-      "hint": false
+      "hint": false,
+      "heard": [
+        10,
+        12
+      ]
     },
     {
       "name": "Ashmark",
       "say": "ASH-mark",
-      "hint": false
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Millhaven",
       "say": "MILL-hay-ven",
-      "hint": false
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Greyhaven",
       "say": "GRAY-hay-ven",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Ironpeak",
       "say": "EYE-urn-peek",
-      "hint": false
+      "hint": true,
+      "heard": [
+        10,
+        12
+      ]
     },
     {
       "name": "Kael",
       "say": "KAYL",
       "hint": true,
-      "ipa": "keɪl"
+      "ipa": "keɪl",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Lira",
       "say": "LEER-uh",
       "hint": true,
-      "ipa": "ˈlɪərə"
+      "ipa": "ˈlɪərə",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Tam",
       "say": "TAM",
-      "hint": false
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Sable",
       "say": "SAY-bul",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Torin",
       "say": "TOR-in",
-      "hint": false,
-      "ipa": "ˈtɔːrɪn"
+      "hint": true,
+      "ipa": "ˈtɔːrɪn",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Yanna",
       "say": "YAH-nuh",
       "hint": true,
-      "ipa": "ˈjɑːnə"
+      "ipa": "ˈjɑːnə",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Emris",
       "say": "EM-riss",
       "hint": true,
-      "ipa": "ˈɛmrɪs"
+      "ipa": "ˈɛmrɪs",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Maren",
       "say": "MAIR-en",
-      "hint": false,
-      "ipa": "ˈmɛərən"
+      "hint": true,
+      "ipa": "ˈmɛərən",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Neris",
       "say": "NAIR-iss",
       "hint": true,
-      "ipa": "ˈnɛərɪs"
+      "ipa": "ˈnɛərɪs",
+      "heard": [
+        11,
+        12
+      ]
     },
     {
       "name": "Grimjaw",
       "say": "GRIM-jaw",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Bryn",
       "say": "BRIN",
       "hint": true,
-      "ipa": "brɪn"
+      "ipa": "brɪn",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Selene",
       "say": "seh-LEEN",
       "hint": true,
-      "ipa": "səˈliːn"
+      "ipa": "səˈliːn",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Aldric",
       "say": "ALL-drick",
       "hint": true,
-      "ipa": "ˈɔːldrɪk"
+      "ipa": "ˈɔːldrɪk",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Nyx",
       "say": "NIX",
       "hint": true,
-      "ipa": "nɪks"
+      "ipa": "nɪks",
+      "heard": [
+        10,
+        12
+      ]
     },
     {
       "name": "Theron",
       "say": "THAIR-on",
       "hint": true,
-      "ipa": "ˈθɛərɒn"
+      "ipa": "ˈθɛərɒn",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Dara",
       "say": "DAR-uh",
       "hint": false,
-      "ipa": "ˈdɑːrə"
+      "ipa": "ˈdɑːrə",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Hessa",
       "say": "HESS-uh",
       "hint": true,
-      "ipa": "ˈhɛsə"
+      "ipa": "ˈhɛsə",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Doran",
       "say": "DOR-an",
       "hint": true,
-      "ipa": "ˈdɔːræn"
+      "ipa": "ˈdɔːræn",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Senna",
       "say": "SEN-uh",
       "hint": true,
-      "ipa": "ˈsɛnə"
+      "ipa": "ˈsɛnə",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Marek",
       "say": "MAR-ek",
-      "hint": false,
-      "ipa": "ˈmɑːrɛk"
+      "hint": true,
+      "ipa": "ˈmɑːrɛk",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Nella",
       "say": "NEL-uh",
-      "hint": false,
-      "ipa": "ˈnɛlə"
+      "hint": true,
+      "ipa": "ˈnɛlə",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Ressa",
       "say": "RESS-uh",
       "hint": true,
-      "ipa": "ˈrɛsə"
+      "ipa": "ˈrɛsə",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Corrow",
       "say": "KOR-oh",
       "hint": true,
-      "ipa": "ˈkɔːroʊ"
+      "ipa": "ˈkɔːroʊ",
+      "heard": [
+        10,
+        12
+      ]
     },
     {
       "name": "Corvell",
       "say": "kor-VEL",
       "hint": true,
-      "ipa": "kɔːrˈvɛl"
+      "ipa": "kɔːrˈvɛl",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Voss",
       "say": "VOSS",
-      "hint": false,
-      "ipa": "vɒs"
+      "hint": true,
+      "ipa": "vɒs",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Stormhand",
       "say": "STORM-hand",
-      "hint": false
+      "hint": false,
+      "heard": [
+        10,
+        12
+      ]
     },
     {
       "name": "Ironvein",
       "say": "EYE-urn-vayn",
-      "hint": false
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Rootwarden",
       "say": "ROOT-war-den",
-      "hint": false
-    },
-    {
-      "name": "Shadeling",
-      "say": "SHAYD-ling",
-      "hint": true
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Dustwing",
       "say": "DUST-wing",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Gnasher",
       "say": "NASH-er",
-      "hint": true
+      "hint": true,
+      "heard": [
+        11,
+        12
+      ]
     },
     {
       "name": "Riftbreaker",
       "say": "RIFT-bray-ker",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Voidmaw",
       "say": "VOYD-maw",
-      "hint": true
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Razorwing",
       "say": "RAY-zer-wing",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Barkwalker",
       "say": "BARK-waw-ker",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Drake",
       "say": "DRAYK",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Deepstone",
       "say": "DEEP-stohn",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Stillheart",
       "say": "STILL-hart",
-      "hint": false
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Drakefang",
       "say": "DRAYK-fang",
-      "hint": false
+      "hint": false,
+      "heard": [
+        11,
+        12
+      ]
     },
     {
       "name": "Warblade",
       "say": "WAR-blayd",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Sageroot",
       "say": "SAYJ-root",
-      "hint": true
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Voidfall",
       "say": "VOYD-fall",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Beastmaster",
       "say": "BEEST-mass-ter",
-      "hint": false
+      "hint": false,
+      "heard": [
+        10,
+        12
+      ]
     },
     {
       "name": "Artificer",
       "say": "ar-TIF-iss-er",
       "hint": false,
-      "ipa": "ɑːrˈtɪfɪsər"
+      "ipa": "ɑːrˈtɪfɪsər",
+      "heard": [
+        10,
+        12
+      ]
     },
     {
       "name": "Alden",
       "say": "ALL-den",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Ashby",
       "say": "ASH-bee",
-      "hint": false
-    },
-    {
-      "name": "Bera",
-      "say": "BAIR-uh",
       "hint": false,
-      "ipa": "ˈbɛərə"
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Dunmore",
       "say": "DUN-mor",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Edrin",
       "say": "ED-rin",
       "hint": false,
-      "ipa": "ˈɛdrɪn"
-    },
-    {
-      "name": "Fara",
-      "say": "FAR-uh",
-      "hint": false,
-      "ipa": "ˈfɑːrə"
-    },
-    {
-      "name": "Garrow",
-      "say": "GAIR-oh",
-      "hint": false,
-      "ipa": "ˈɡæroʊ"
-    },
-    {
-      "name": "Hesta",
-      "say": "HESS-tuh",
-      "hint": false,
-      "ipa": "ˈhɛstə"
+      "ipa": "ˈɛdrɪn",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Holloway",
       "say": "HOLL-oh-way",
-      "hint": false
-    },
-    {
-      "name": "Iven",
-      "say": "EYE-ven",
       "hint": false,
-      "ipa": "ˈaɪvən"
-    },
-    {
-      "name": "Jora",
-      "say": "JOR-uh",
-      "hint": false,
-      "ipa": "ˈdʒɔːrə"
+      "heard": [
+        10,
+        12
+      ]
     },
     {
       "name": "Larkin",
       "say": "LAR-kin",
-      "hint": false
-    },
-    {
-      "name": "Lysa",
-      "say": "LEE-suh",
       "hint": false,
-      "ipa": "ˈliːsə"
-    },
-    {
-      "name": "Nera",
-      "say": "NAIR-uh",
-      "hint": false,
-      "ipa": "ˈnɛərə"
-    },
-    {
-      "name": "Nyle",
-      "say": "NYL",
-      "hint": false,
-      "ipa": "naɪl"
-    },
-    {
-      "name": "Orin",
-      "say": "OR-in",
-      "hint": false,
-      "ipa": "ˈɔːrɪn"
-    },
-    {
-      "name": "Osric",
-      "say": "OZ-rick",
-      "hint": false,
-      "ipa": "ˈɒzrɪk"
-    },
-    {
-      "name": "Ostry",
-      "say": "OSS-tree",
-      "hint": false,
-      "ipa": "ˈɒstri"
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Pella",
       "say": "PEL-uh",
       "hint": false,
-      "ipa": "ˈpɛlə"
-    },
-    {
-      "name": "Soren",
-      "say": "SOR-en",
-      "hint": false,
-      "ipa": "ˈsɔːrən"
-    },
-    {
-      "name": "Talia",
-      "say": "TAH-lee-uh",
-      "hint": false,
-      "ipa": "ˈtɑːliə"
-    },
-    {
-      "name": "Ulric",
-      "say": "ULL-rick",
-      "hint": false,
-      "ipa": "ˈʌlrɪk"
-    },
-    {
-      "name": "Veya",
-      "say": "VAY-uh",
-      "hint": false,
-      "ipa": "ˈveɪə"
+      "ipa": "ˈpɛlə",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Yara",
       "say": "YAR-uh",
       "hint": false,
-      "ipa": "ˈjɑːrə"
+      "ipa": "ˈjɑːrə",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Corin",
       "say": "KOR-in",
       "hint": false,
-      "ipa": "ˈkɔːrɪn"
+      "ipa": "ˈkɔːrɪn",
+      "heard": [
+        10,
+        12
+      ]
     },
     {
       "name": "Dessa",
       "say": "DESS-uh",
       "hint": false,
-      "ipa": "ˈdɛsə"
-    },
-    {
-      "name": "Galen",
-      "say": "GAY-len",
-      "hint": false,
-      "ipa": "ˈɡeɪlən"
-    },
-    {
-      "name": "Bram",
-      "say": "BRAM",
-      "hint": false
+      "ipa": "ˈdɛsə",
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Quill",
       "say": "KWILL",
-      "hint": false
-    },
-    {
-      "name": "Wren",
-      "say": "REN",
-      "hint": false
-    },
-    {
-      "name": "Brookes",
-      "say": "BROOKS",
-      "hint": false
-    },
-    {
-      "name": "Carrow",
-      "say": "KAIR-oh",
       "hint": false,
-      "ipa": "ˈkæroʊ"
-    },
-    {
-      "name": "Mere",
-      "say": "MEER",
-      "hint": false
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Pike",
       "say": "PYK",
-      "hint": false
-    },
-    {
-      "name": "Quarry",
-      "say": "KWOR-ee",
-      "hint": false
-    },
-    {
-      "name": "Redd",
-      "say": "RED",
-      "hint": false
+      "hint": false,
+      "heard": [
+        11,
+        12
+      ]
     },
     {
       "name": "Thatch",
       "say": "THATCH",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Vance",
       "say": "VANSS",
-      "hint": false
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Wick",
       "say": "WIK",
-      "hint": false
+      "hint": false,
+      "heard": [
+        11,
+        12
+      ]
     },
     {
       "name": "Thornwardens",
       "say": "THORN-war-denz",
-      "hint": false
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ]
     },
     {
       "name": "Tidecallers",
       "say": "TYD-kaw-lerz",
-      "hint": false
+      "hint": true,
+      "heard": [
+        11,
+        12
+      ]
+    },
+    {
+      "name": "Martha",
+      "say": "MAR-thuh",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Clara",
+      "say": "KLAIR-uh",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Walter",
+      "say": "WALL-ter",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Agnes",
+      "say": "AG-ness",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Edwin",
+      "say": "ED-win",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Nora",
+      "say": "NOR-uh",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Oscar",
+      "say": "OSS-ker",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Simon",
+      "say": "SY-mun",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Rosa",
+      "say": "ROH-zuh",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Hugo",
+      "say": "HYOO-go",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Felix",
+      "say": "FEE-liks",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Lucas",
+      "say": "LOO-kus",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Victor",
+      "say": "VIK-ter",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Stella",
+      "say": "STEL-uh",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Lisa",
+      "say": "LEE-suh",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Oliver",
+      "say": "OL-ih-ver",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Brooks",
+      "say": "BROOKS",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Fletcher",
+      "say": "FLETCH-er",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Mason",
+      "say": "MAY-sun",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Cooper",
+      "say": "KOO-per",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Turner",
+      "say": "TURN-er",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Harper",
+      "say": "HAR-per",
+      "hint": false,
+      "heard": [
+        11,
+        12
+      ]
+    },
+    {
+      "name": "Parker",
+      "say": "PAR-ker",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Baker",
+      "say": "BAY-ker",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Brannock",
+      "say": "BRAN-uk",
+      "hint": true,
+      "heard": [
+        11,
+        12
+      ]
+    },
+    {
+      "name": "Saltborn",
+      "say": "SALT-born",
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Alindra",
+      "say": "ay-LIN-druh",
+      "hint": true,
+      "ipa": "eɪˈlɪndrə",
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Shade",
+      "say": "SHAYD",
+      "hint": false,
+      "heard": [
+        11,
+        12
+      ]
+    },
+    {
+      "name": "Sage",
+      "say": "SAYJ",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "Builder",
+      "say": "BIL-der",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ]
     }
   ],
   "plain_words": [

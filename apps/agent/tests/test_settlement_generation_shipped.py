@@ -48,9 +48,9 @@ def _reachable_role_maxima() -> dict[str, int]:
     return maxima
 
 
-# Every SettlementSize (keldaran_hold has no tier row — generate normalizes it to city)
+# Every SettlementSize (brannock_hold has no tier row — generate normalizes it to city)
 # crossed with every personality. The E2E sweep asserts no unknown role/disposition escapes.
-_ALL_TIERS = [*_TIER_IDS, "keldaran_hold"]
+_ALL_TIERS = [*_TIER_IDS, "brannock_hold"]
 
 
 class TestGenerate:

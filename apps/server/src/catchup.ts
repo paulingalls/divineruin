@@ -75,7 +75,7 @@ const DEITY_DISPLAY_NAMES: Record<string, string> = {
   veythar: "Veythar, the Unbound",
   mortaen: "Mortaen, the Still",
   thyra: "Thyra, the Thornmother",
-  kindra: "Kindra, the Hearthkeeper",
+  kindra: "Kindra, the Builder",
   valdris: "Valdris, the Unyielding",
   nythera: "Nythera, the Drifting Star",
   orenthel: "Orenthel, the Dawnbearer",

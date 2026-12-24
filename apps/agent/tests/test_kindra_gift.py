@@ -26,7 +26,7 @@ from social_tools import _check_social_impl
 from tools._discover_fixtures import _roll
 from travel_tools import _travel_impl
 
-# Kindra's Hearthkeeper's Bond and its live ally eligibility.
+# Kindra's Builder's Bond and its live ally eligibility.
 pytestmark = pytest.mark.pack_acceptance
 
 
@@ -61,7 +61,7 @@ def test_bond_uses_content_amount_only_with_an_ally(monkeypatch):
         player("kindra"), "athletics", 13, ToolRng(10), natural_terrain=False, ally_present=True, hearing_only=False
     )
     assert together.total - solo.total == 1
-    assert together.gift_name == "Hearthkeeper's Bond"
+    assert together.gift_name == "Builder's Bond"
     assert solo.gift_name is None
     for patron in ("veythar", None):
         other = check_resolution._resolve_skill_check_impl(
@@ -277,12 +277,12 @@ async def test_tool_response_names_bond_only_with_present_ally(producer, enhance
     with_ally = await invoke(True)
     alone = await invoke(False)
     absent_companion = await invoke("absent")
-    assert with_ally["gift_name"] == "Hearthkeeper's Bond"
+    assert with_ally["gift_name"] == "Builder's Bond"
     assert "gift_name" not in alone
     assert "gift_name" not in absent_companion
     assert with_ally["total"] - alone["total"] == (2 if enhanced else 1)
     assert absent_companion["total"] == alone["total"]
-    assert (await invoke("host_live"))["gift_name"] == "Hearthkeeper's Bond"
+    assert (await invoke("host_live"))["gift_name"] == "Builder's Bond"
     assert "gift_name" not in await invoke("host_dropped")
 
 
@@ -325,7 +325,7 @@ async def test_guest_deescalation_uses_guest_presence_when_host_drops():
             rng=ToolRng(10),
         )
 
-    assert (await invoke())["gift_name"] == "Hearthkeeper's Bond"
+    assert (await invoke())["gift_name"] == "Builder's Bond"
     handlers["participant_disconnected"](host)
     assert "gift_name" not in await invoke()
     await lifecycle.aclose()

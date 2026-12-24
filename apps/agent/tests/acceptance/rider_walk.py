@@ -82,7 +82,7 @@ async def finish_first_episode(run):
     assert acquired["name"] == "Shortsword"
     assert acquired["image_url"] == shortsword["image_url"] == "/api/assets/images/item_shortsword"
 
-    receipt = await run.turn("enter_mode", mode="combat", encounter_id="fragment_shadeling")
+    receipt = await run.turn("enter_mode", mode="combat", encounter_id="fragment_shade")
     assert not receipt.is_error, receipt.output
     await until(lambda: run.session.current_agent.__class__.__name__ == "CombatAgent")
     cs = sd.combat_state

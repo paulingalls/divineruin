@@ -59,7 +59,7 @@ async def test_replay_preserves_fragment_and_advanced_quest(fragment_player, que
     assert quest_starts.await_args.args[1:] == ("greyvale_anomaly", 0)
     await update_quest(ctx, "greyvale_anomaly", 1)
     ctx.userdata.location_id = "accord_guild_infirmary"
-    await enter_mode(ctx, "combat", "fragment_shadeling", "Replay")
+    await enter_mode(ctx, "combat", "fragment_shade", "Replay")
     await end_combat(ctx, "fled")
     await assert_settled(ctx, stage=1)
     assert quest_starts.await_count == 1
@@ -82,7 +82,7 @@ async def test_replay_preserves_fragment_and_advanced_quest(fragment_player, que
         {"location": "accord_market_square"},
         {"receipt": None},
         {"receipt": "complete"},
-        {"encounter": "shadeling_cluster"},
+        {"encounter": "shade_cluster"},
     ],
 )
 async def test_unrelated_fight_does_not_start_episode(fragment_player, quest_starts, overrides):
@@ -144,11 +144,11 @@ async def test_seeded_rider_instructions_and_retained_events(reset_db_pool):
     scene = await db_content_queries.get_scene("scene_rider_arrival")
     assert scene is not None
     instructions = scene["instructions"]
-    assert 'enter_mode(mode="combat", encounter_id="fragment_shadeling")' in instructions
+    assert 'enter_mode(mode="combat", encounter_id="fragment_shade")' in instructions
     assert "accord_guild_infirmary" in instructions
     assert all(
         cue in instructions + scene["aftermath"]
-        for cue in ("oilcloth", "Sound thins", "One shadeling", "After the fight", "Torin", "north")
+        for cue in ("oilcloth", "Sound thins", "One shade", "After the fight", "Torin", "north")
     )
     assert scene["beats"] and all(beat["companion_hints"] for beat in scene["beats"])
 

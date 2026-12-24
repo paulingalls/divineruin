@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[3]
 IDS = {
     "hollow_dustwing",
     "hollow_weaver",
-    "hollow_shadeling",
+    "hollow_shade",
     "hollow_wisp",
     "hollow_gnasher",
     "hollowed_scout",

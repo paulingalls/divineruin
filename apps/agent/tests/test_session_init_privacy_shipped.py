@@ -15,7 +15,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 async def test_exploration_handback_targets_the_payload_player(dev_db_pool):
     async with AbilityWalk(dev_db_pool) as w:
-        await w.use("veythar_lorekeepers_library")
+        await w.use("veythar_sages_library")
         room = cast(MagicMock, w.sd.room)
         room.local_participant.publish_data.reset_mock()
         await ExplorationAgent()._publish_session_init(w.sd)

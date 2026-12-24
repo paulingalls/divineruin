@@ -1,8 +1,8 @@
 [
   {
     "terrains": ["ancient_forest", "forest", "grassland", "mountain", "coast", "wetland", "underground", "farmland", "village", "city"],
-    "id": "hollow_shadeling",
-    "name": "Shadeling",
+    "id": "hollow_shade",
+    "name": "Shade",
     "category": "hollow",
     "tier": 1,
     "description": "The smallest and most common Hollow expression. A smear of wrongness that drifts along the ground.",
@@ -83,7 +83,7 @@
     "narration": {
       "first_sighting": "A wet hiss skims the ground. A shapeless smear of darkness trails withered grass.",
       "attack_cue": "A static hiss presses close as its whole form reaches for you. Its touch burns cold.",
-      "wounded_cue": "A thin crackle breaks as the shadeling shudders and its edges dissolve.",
+      "wounded_cue": "A thin crackle breaks as the shade shudders and its edges dissolve.",
       "death_cue": "A brief hiss escapes as it disperses into black mist. The ground beneath is grey and dead.",
       "ambient_cue": "A low hum swallows birdsong beside a patch of moving shadow. The grass beneath it is dying."
     },
@@ -320,7 +320,7 @@
       "greyvale",
       "thornwall",
       "dravik_steppe",
-      "keldaran_mountains"
+      "brannock_mountains"
     ]
   },
   {
@@ -927,7 +927,7 @@
     "home_region": "dravik_steppe",
     "regions": [
       "dravik_steppe",
-      "keldaran_mountains"
+      "brannock_mountains"
     ]
   },
   {
@@ -1067,7 +1067,7 @@
       "morale": "Flees immediately after striking.",
       "group_size": "Solitary or nest of 2-3",
       "environment": [
-        "Keldaran Mountains",
+        "Brannock Mountains",
         "mountain passes",
         "cave entrances"
       ]
@@ -1088,9 +1088,9 @@
     },
     "loot_table_id": "loot_rock_viper",
     "xp_reward": 15,
-    "home_region": "keldaran_mountains",
+    "home_region": "brannock_mountains",
     "regions": [
-      "keldaran_mountains"
+      "brannock_mountains"
     ]
   },
   {
@@ -1180,7 +1180,7 @@
       "morale": "Fights to 25% HP, then attempts to burrow and escape.",
       "group_size": "Solitary or mated pair",
       "environment": [
-        "Keldaran mines",
+        "Brannock mines",
         "mountain caves",
         "underground passages"
       ]
@@ -1201,9 +1201,9 @@
     },
     "loot_table_id": "loot_cave_drake",
     "xp_reward": 150,
-    "home_region": "keldaran_mountains",
+    "home_region": "brannock_mountains",
     "regions": [
-      "keldaran_mountains",
+      "brannock_mountains",
       "underground"
     ],
     "damage_affinities": {
@@ -1295,11 +1295,11 @@
     "reactions": [],
     "hollow": null,
     "behavior": {
-      "tactics": "Follows last instructions given by its creator. Most Keldaran war golems guard ancient holds or mines. They do not communicate and cannot be reasoned with. They perform their duty until destroyed.",
+      "tactics": "Follows last instructions given by its creator. Most Brannock war golems guard ancient holds or mines. They do not communicate and cannot be reasoned with. They perform their duty until destroyed.",
       "morale": "Fights to destruction. Cannot flee, surrender, or negotiate.",
       "group_size": "Solitary (guarding a specific location)",
       "environment": [
-        "Keldaran ancient holds",
+        "Brannock ancient holds",
         "deep mines",
         "ruins from the pre-Sundering era"
       ]
@@ -1320,9 +1320,9 @@
     },
     "loot_table_id": "loot_war_golem",
     "xp_reward": 500,
-    "home_region": "keldaran_mountains",
+    "home_region": "brannock_mountains",
     "regions": [
-      "keldaran_mountains",
+      "brannock_mountains",
       "underground"
     ],
     "damage_affinities": {
@@ -1623,7 +1623,7 @@
       "group_size": "Pack of 3-5",
       "environment": [
         "Umbral Deep",
-        "Keldaran deep mines",
+        "Brannock deep mines",
         "underground ruins"
       ]
     },
@@ -1646,7 +1646,7 @@
     "home_region": "underground",
     "regions": [
       "underground",
-      "keldaran_mountains"
+      "brannock_mountains"
     ]
   },
   {
@@ -1743,7 +1743,7 @@
       "group_size": "Solitary or pair (flanking a doorway)",
       "environment": [
         "Umbral Deep ruins",
-        "Keldaran ancient holds",
+        "Brannock ancient holds",
         "pre-Sundering structures"
       ]
     },
@@ -1766,7 +1766,7 @@
     "home_region": "underground",
     "regions": [
       "underground",
-      "keldaran_mountains"
+      "brannock_mountains"
     ],
     "damage_affinities": {
       "resistant": [],
@@ -1865,7 +1865,7 @@
       "group_size": "Solitary or mother with 1-2 cubs (cubs are non-combatants)",
       "environment": [
         "Thornwall",
-        "Keldaran mountain forests",
+        "Brannock mountain forests",
         "northern Greyvale"
       ]
     },
@@ -1888,7 +1888,7 @@
     "home_region": "multi_region",
     "regions": [
       "thornwall",
-      "keldaran_mountains",
+      "brannock_mountains",
       "greyvale"
     ],
     "damage_affinities": {
@@ -2000,7 +2000,7 @@
     "home_region": "multi_region",
     "regions": [
       "thornwall",
-      "keldaran_mountains",
+      "brannock_mountains",
       "sunward_coast"
     ]
   },
@@ -2221,7 +2221,7 @@
       "morale": "Retreats to altitude if badly wounded. Returns when healed. Does not fight to the death unless defending nest.",
       "group_size": "Solitary or mated pair",
       "environment": [
-        "Keldaran mountain peaks",
+        "Brannock mountain peaks",
         "Dravik Steppe (during storms)",
         "high altitude everywhere"
       ]
@@ -2244,7 +2244,7 @@
     "xp_reward": 500,
     "home_region": "multi_region",
     "regions": [
-      "keldaran_mountains",
+      "brannock_mountains",
       "dravik_steppe"
     ],
     "damage_affinities": {
@@ -2687,7 +2687,7 @@
     "behavior": {
       "tactics": "Holds chokepoints, sends lesser Hollow to probe, flanks, and targets healers and casters first.",
       "morale": "fights_to_destruction",
-      "group_size": "solitary_with_gnashers_or_shadelings",
+      "group_size": "solitary_with_gnashers_or_shades",
       "environment": [
         "Ashmark front",
         "corrupted settlements",

@@ -175,12 +175,12 @@ async def test_unresolvable_terrain_starts_nothing(reset_db_pool, terrain, exist
 async def test_generated_victory_uses_saved_loot_tables_and_gates(reset_db_pool, skills, expected):
     h = LootHarness()
     await h.prepare()
-    original = await h.pool.fetchval("SELECT data FROM creatures WHERE id='hollow_shadeling'")
+    original = await h.pool.fetchval("SELECT data FROM creatures WHERE id='hollow_shade'")
     assert original is not None
     try:
         await h.pool.execute(
             'UPDATE creatures SET data = data || \'{"loot_table_id":"loot_hollow_drift"}\'::jsonb '
-            "WHERE id='hollow_shadeling'"
+            "WHERE id='hollow_shade'"
         )
         await h.pool.execute(
             "UPDATE players SET data=jsonb_set(data,'{proficiencies}',$2::jsonb) WHERE player_id=$1",
@@ -203,7 +203,7 @@ async def test_generated_victory_uses_saved_loot_tables_and_gates(reset_db_pool,
         enemies = [p for p in state.participants if p.type == "enemy"]
         assert [(p.creature_id, p.role, p.loot_table_id) for p in enemies] == [
             ("thornwall_stalker", "standard", "loot_thornwall_stalker"),
-            ("hollow_shadeling", "minion", "loot_hollow_drift"),
+            ("hollow_shade", "minion", "loot_hollow_drift"),
             ("grey_wolf", "standard", "loot_grey_wolf"),
             ("bandit", "minion", "loot_bandit"),
         ]
@@ -220,7 +220,7 @@ async def test_generated_victory_uses_saved_loot_tables_and_gates(reset_db_pool,
         player = await get_player(h.players[0])
         assert player is not None and player["gold"] == 0
     finally:
-        await h.pool.execute("UPDATE creatures SET data=$1::jsonb WHERE id='hollow_shadeling'", original)
+        await h.pool.execute("UPDATE creatures SET data=$1::jsonb WHERE id='hollow_shade'", original)
         await h.close()
 
 

@@ -199,7 +199,7 @@ async def test_field_ineligible(maw, field_dice, case):
     elif case == "source_stunned":
         owner.conditions.append({"type": "stunned", "duration": 10})
     elif case == "other_owner":
-        owner.creature_id = "hollow_shadeling"
+        owner.creature_id = "hollow_shade"
     elif case == "victim_dead":
         victim.is_dead = True
     elif case == "terminal":

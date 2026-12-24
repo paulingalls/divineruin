@@ -12,7 +12,7 @@
 
 All magic in Aethos flows from the same ultimate origin — the **Wellspring**, the raw creative energy the Architects used to forge the world. But magic reaches practitioners through three fundamentally different channels. These are not flavor categories. They interact differently with the Veil, respond differently to the Hollow, and create different risks.
 
-> **Before the Sundering:** The Veil was intact. It functioned like perfectly insulated shielding between Aethos and the Wellspring's residual energy beyond. Casters pulled from residue safely contained inside the barrier. No ripples escaped. No Resonance accumulated. Magic was reliable, predictable, and safe — studied like physics at Aelindra.
+> **Before the Sundering:** The Veil was intact. It functioned like perfectly insulated shielding between Aethos and the Wellspring's residual energy beyond. Casters pulled from residue safely contained inside the barrier. No ripples escaped. No Resonance accumulated. Magic was reliable, predictable, and safe — studied like physics at Alindra.
 >
 > **After the Sundering:** The Veil is cracked. When a caster reaches for energy, some of that reach leaks through the cracks. The Hollow — which fills available space like water fills a crack — notices. That leaking disturbance is **Resonance**.
 >
@@ -26,7 +26,7 @@ All magic in Aethos flows from the same ultimate origin — the **Wellspring**, 
 
 **How it works:** Arcane casters reach into the world's structure and pull residual creative energy into patterns. They don't pray or commune — they manipulate the world's underlying magical substrate.
 
-**Why Veythar governs it:** The Lorekeeper understood the Wellspring better than any other god. Arcane magic is applied Wellspring theory.
+**Why Veythar governs it:** The Sage understood the Wellspring better than any other god. Arcane magic is applied Wellspring theory.
 
 **Resonance interaction:** **Highest rate.** Arcane casting makes direct contact with ambient energy entangled with the Veil. Every spell sends ripples through the cracks.
 

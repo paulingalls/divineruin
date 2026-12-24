@@ -17,22 +17,22 @@
     "id": "the_sundering",
     "title": "The Sundering",
     "category": "history",
-    "tags": ["sundering", "veythar", "aelindra", "catastrophe", "voidmaw"],
-    "content": "Roughly thirty years ago, the god Veythar pierced the Veil beneath the city of Aelindra, trying to reach the Wellspring before the gods faded entirely. For one moment it worked. Then the Hollow poured through. Veythar partially closed the breach, but Aelindra fell in a single day. The Crown of Aethos shattered and the Voidmaw formed in its place. The official story calls it a Voidfall, a natural eruption. Most people accept this."
+    "tags": ["sundering", "veythar", "alindra", "catastrophe", "voidmaw"],
+    "content": "Roughly thirty years ago, the god Veythar pierced the Veil beneath the city of Alindra, trying to reach the Wellspring before the gods faded entirely. For one moment it worked. Then the Hollow poured through. Veythar partially closed the breach, but Alindra fell in a single day. The Crown of Aethos shattered and the Voidmaw formed in its place. The official story calls it a Voidfall, a natural eruption. Most people accept this."
   },
   {
-    "id": "veythar_lorekeeper",
-    "title": "Veythar, the Lorekeeper",
+    "id": "veythar_sage",
+    "title": "Veythar, the Sage",
     "category": "gods",
-    "tags": ["veythar", "god", "knowledge", "lorekeeper", "arcane"],
-    "content": "Veythar is the god of knowledge, discovery, memory, and the arcane arts. Temples to the Lorekeeper are libraries. Beloved by scholars and mages, Veythar speaks with patience and precision. There is warmth in the Lorekeeper's voice, and something else beneath it. Something that might be sorrow, if a god could carry such a weight and still stand."
+    "tags": ["veythar", "god", "knowledge", "sage", "arcane"],
+    "content": "Veythar is the god of knowledge, discovery, memory, and the arcane arts. Temples to the Sage are libraries. Beloved by scholars and mages, Veythar speaks with patience and precision. There is warmth in the Sage's voice, and something else beneath it. Something that might be sorrow, if a god could carry such a weight and still stand."
   },
   {
-    "id": "aelindra_fallen",
-    "title": "Aelindra, the City of All Knowledge",
+    "id": "alindra_fallen",
+    "title": "Alindra, the City of All Knowledge",
     "category": "history",
-    "tags": ["aelindra", "city", "fallen", "elari", "diaspora", "crown"],
-    "content": "Aelindra was a mountain city built into the Crown of Aethos, the continent's highest peak. It was the greatest center of learning in the world. Libraries, observatories, and arcane academies carved into living rock. It fell in a single day during the Sundering. The Elari were heavily represented among its people. Survivors scattered across Aethos as the Aelindran Diaspora, carrying fragments of knowledge and relics of a city that haunts the world like a dead friend."
+    "tags": ["alindra", "city", "fallen", "elari", "diaspora", "crown"],
+    "content": "Alindra was a mountain city built into the Crown of Aethos, the continent's highest peak. It was the greatest center of learning in the world. Libraries, observatories, and arcane academies carved into living rock. It fell in a single day during the Sundering. The Elari were heavily represented among its people. Survivors scattered across Aethos as the Alindra Diaspora, carrying fragments of knowledge and relics of a city that haunts the world like a dead friend."
   },
   {
     "id": "kaelen_ironhand",
@@ -42,11 +42,11 @@
     "content": "Kaelen is the god of war, conflict, valor, and martial discipline. The Ironhand does not raise a sword for glory. Kaelen raises a sword because there is something behind it worth protecting, and someone must stand between the two. Temples to Kaelen are training grounds and war halls. Thirty years into a losing fight against the Hollow, the war god carries a tiredness that was not there before. Not defeat. Never defeat. But the weight of a promise that grows heavier with every mile of ground surrendered."
   },
   {
-    "id": "kindra_hearthkeeper",
-    "title": "Kindra, the Hearthkeeper",
+    "id": "kindra_builder",
+    "title": "Kindra, the Builder",
     "category": "gods",
     "tags": ["kindra", "god", "civilization", "crafting", "commerce"],
-    "content": "Kindra is the god of civilization, commerce, crafting, and the bonds between people. Not a soft god. Kindra understands that civilization requires hard work, compromise, and sometimes ruthless pragmatism. The Hearthkeeper speaks of supply lines, harvest yields, and whether the new aqueduct will hold through winter. Wars are won by swords, the god says. But they are survived by bread."
+    "content": "Kindra is the god of civilization, commerce, crafting, and the bonds between people. Not a soft god. Kindra understands that civilization requires hard work, compromise, and sometimes ruthless pragmatism. The Builder speaks of supply lines, harvest yields, and whether the new aqueduct will hold through winter. Wars are won by swords, the god says. But they are survived by bread."
   },
   {
     "id": "syrath_veilwatcher",
@@ -73,22 +73,22 @@
     "id": "the_elari",
     "title": "The Elari",
     "category": "races",
-    "tags": ["elari", "race", "veil-sense", "long-lived", "aelindra"],
-    "content": "The Elari are tall, long-lived, and possess an innate sense of the Veil. They perceive the boundary between worlds the way others sense temperature. Every Elari alive can feel the Sundering's wound as a constant low-grade wrongness. Some have gone mad from the sensation. Others became the most driven investigators of the Hollow threat. Some alive today were adults when Aelindra fell. They remember."
+    "tags": ["elari", "race", "veil-sense", "long-lived", "alindra"],
+    "content": "The Elari are tall, long-lived, and possess an innate sense of the Veil. They perceive the boundary between worlds the way others sense temperature. Every Elari alive can feel the Sundering's wound as a constant low-grade wrongness. Some have gone mad from the sensation. Others became the most driven investigators of the Hollow threat. Some alive today were adults when Alindra fell. They remember."
   },
   {
     "id": "accord_of_tides",
     "title": "The Accord of Tides",
     "category": "geography",
     "tags": ["accord", "city", "harbor", "trade", "cosmopolitan", "starting_area"],
-    "content": "The Accord of Tides is the largest city in Aethos, a cosmopolitan trading hub in a massive natural harbor on the southeastern coast. A dozen languages in a single market square. Ship horns echoing off harbor stone. The smell of spice and salt. All cultures, all factions, and all divine followings converge here. The invasion feels distant. Some citizens barely believe the threat is real. The Aelindran Diaspora has a strong presence among the dockside scholars."
+    "content": "The Accord of Tides is the largest city in Aethos, a cosmopolitan trading hub in a massive natural harbor on the southeastern coast. A dozen languages in a single market square. Ship horns echoing off harbor stone. The smell of spice and salt. All cultures, all factions, and all divine followings converge here. The invasion feels distant. Some citizens barely believe the threat is real. The Alindra Diaspora has a strong presence among the dockside scholars."
   },
   {
     "id": "the_greyvale",
     "title": "The Greyvale",
     "category": "geography",
     "tags": ["greyvale", "region", "millhaven", "ruins", "quest"],
-    "content": "The Greyvale is rolling countryside north of the Accord of Tides. The southern fields still look the way the world is supposed to look. But the farmers do not look north anymore. The Greyvale Ruins are an ancient Aelindran outpost, recently unsealed after decades. Strange lights have been reported. The farming town of Millhaven sits at the edge of it all, watching its northern tree line with growing dread."
+    "content": "The Greyvale is rolling countryside north of the Accord of Tides. The southern fields still look the way the world is supposed to look. But the farmers do not look north anymore. The Greyvale Ruins are an ancient Alindra outpost, recently unsealed after decades. Strange lights have been reported. The farming town of Millhaven sits at the edge of it all, watching its northern tree line with growing dread."
   },
   {
     "id": "guild_of_accord",

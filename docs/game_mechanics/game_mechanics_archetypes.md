@@ -1321,7 +1321,7 @@ If you train that technique **with a specific NPC mentor**, you learn a **style 
 | Variant Name | Mentor Culture | Added Effect |
 |---|---|---|
 | *Steppe Wind* | Dravik Clans | After the blow, move 5 ft without provoking reactions. Nomad fighting style: never stop moving. |
-| *Stone Splitter* | Keldaran Holds | Against targets in heavy armor, ignore 2 AC. Mountain-dwellers adapted to armored foes. |
+| *Stone Splitter* | Brannock Holds | Against targets in heavy armor, ignore 2 AC. Mountain-dwellers adapted to armored foes. |
 | *Thornwall Sweep* | Thornwardens | In natural terrain, both targets must DEX save or fall prone. Forest fighters use the land. |
 | *Tide Breaker* | Tidecallers | On a ship or near water, attack hits up to 3 targets (instead of 2). Sea-fighters swing wide. |
 

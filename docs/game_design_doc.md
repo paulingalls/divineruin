@@ -63,7 +63,7 @@ The player chooses a patron deity — or chooses none (a valid path with its own
 
 > *"And what do they call you?"*
 
-The player names their character. The DM then collaboratively builds a brief backstory through conversation — a few key details that tie the character to the world. Where were you when the Ashmark last expanded? Do you know anyone who remembers Aelindra? What drives you forward?
+The player names their character. The DM then collaboratively builds a brief backstory through conversation — a few key details that tie the character to the world. Where were you when the Ashmark last expanded? Do you know anyone who remembers Alindra? What drives you forward?
 
 This backstory feeds into the AI systems — the DM and NPCs will reference it throughout the game, making the player feel known.
 
@@ -635,7 +635,7 @@ In a voice game, NPC quality is make-or-break. Players can't skim past bad dialo
 **Tier 1 — Authored Characters**
 Major story NPCs with hand-crafted personalities, backstories, gated knowledge trees, and authored prose descriptions. These are the characters players form relationships with — quest givers, mentors, rivals, love interests, faction leaders. Each has a unique `voice_id` in the TTS pipeline for a distinct vocal identity. The DM agent receives their full personality, speech style, mannerisms, and secrets from the NPC schema and portrays them through the ventriloquism system: `[CHARACTER, emotion]: "dialogue"`. ~5-6 tier 1 NPCs for MVP.
 
-Examples: the guild master who sends you to the Greyvale, the Aelindran scholar who recognizes the artifact, the companion who travels with you, the mysterious NPC who knows too much about the ruins.
+Examples: the guild master who sends you to the Greyvale, the Alindra scholar who recognizes the artifact, the companion who travels with you, the mysterious NPC who knows too much about the ruins.
 
 **Tier 2 — Generated Characters**
 Minor NPCs the DM improvises from structured tags and attributes — no authored prose, just enough data for a convincing performance. Guards, merchants, townsfolk, random travelers. They have personality tags (gruff, nervous, cheerful), a role, and maybe one interesting detail. The DM weaves them into the scene naturally. They share a small pool of generic voice profiles. ~15-20 tier 2 NPCs for MVP, with on-demand generation for unexplored areas.
@@ -775,9 +775,9 @@ A former caravan guard who lost his entire company to a Hollow incursion six mon
 
 **Lira — The Skeptical Scholar**
 
-An Aelindran academic who studies residual Veil energy. She was part of a research team that was quietly shut down by temple authorities for asking uncomfortable questions about why the Veil shattered. She's convinced the official story is incomplete — not conspiratorially, but with the frustrated certainty of a scientist whose funding was pulled. She's sharp, occasionally condescending, and deeply passionate about understanding what happened to her people's city. She works in the Accord's archives now, cataloging recovered Aelindran artifacts. She's bored, underutilized, and itching for fieldwork.
+A scholar from Alindra who studies residual Veil energy. She was part of a research team that was quietly shut down by temple authorities for asking uncomfortable questions about why the Veil shattered. She's convinced the official story is incomplete — not conspiratorially, but with the frustrated certainty of a scientist whose funding was pulled. She's sharp, occasionally condescending, and deeply passionate about understanding what happened to her people's city. She works in the Accord's archives now, cataloging recovered Alindra artifacts. She's bored, underutilized, and itching for fieldwork.
 
-*Meeting (Sunward Accord):* The player's character creation or early exploration leads them near the archives or a scholar's stall. Lira notices something about the player — their race, their patron, something they said — and approaches with a question. Not friendly small talk. A pointed, specific question about something most people wouldn't care about. If the player engages, Lira lights up. She's found someone who might actually be useful. When the disruption happens and the Greyvale reports come in, Lira immediately recognizes the significance — the Greyvale ruins were an old Aelindran research outpost. She *has* to go. She asks to come along, framing it as practical ("you need someone who can read old Aelindran, and I need someone who can keep me alive").
+*Meeting (Sunward Accord):* The player's character creation or early exploration leads them near the archives or a scholar's stall. Lira notices something about the player — their race, their patron, something they said — and approaches with a question. Not friendly small talk. A pointed, specific question about something most people wouldn't care about. If the player engages, Lira lights up. She's found someone who might actually be useful. When the disruption happens and the Greyvale reports come in, Lira immediately recognizes the significance — the Greyvale ruins were an old Alindra research outpost. She *has* to go. She asks to come along, framing it as practical ("you need someone who can read old Alindra, and I need someone who can keep me alive").
 
 *Why she's there:* The Greyvale anomaly is connected to her banned research. This is her chance to find answers.
 *What she offers:* Lore knowledge, investigation skills, the ability to read and analyze arcane phenomena.
@@ -956,7 +956,7 @@ Sending the companion out into the world while the player is away. This is one o
 - **Acquisition:** "Find me some hollow-ward herbs." The companion searches for a specific resource or item. Success depends on the companion's skills and the difficulty of the request. They might return with the item, a lead on where to find it, or a story about why they couldn't get it.
 - **Relationship:** "Go check on Elder Yanna." The companion visits an NPC the player has a relationship with. They return with news about that NPC — how they're doing, whether anything's changed, messages or requests. This maintains NPC relationships during the player's absence.
 
-**The return scene:** When the companion returns, the player gets a 30-60 second voiced scene. The companion describes what happened — not as a report, but as a story. "So I went to the northern road like you asked. It's bad. The barricade's holding but barely. And I ran into someone interesting at the crossroads — an Aelindran woman asking questions about the ruins. She wouldn't give her name." The scene always ends with information that creates a decision or a hook for the next sync session.
+**The return scene:** When the companion returns, the player gets a 30-60 second voiced scene. The companion describes what happened — not as a report, but as a story. "So I went to the northern road like you asked. It's bad. The barricade's holding but barely. And I ran into someone interesting at the crossroads — an Alindra woman asking questions about the ruins. She wouldn't give her name." The scene always ends with information that creates a decision or a hook for the next sync session.
 
 **Companion risk:** Some errands carry risk. A scouting mission into dangerous territory might result in the companion returning injured (reduced capability at the start of the next sync session) or getting into trouble that becomes a side quest. The player learns to weigh risk against reward — and to worry about their companion while they're gone.
 
@@ -1072,9 +1072,9 @@ Item values are defined in the `value_base` field of the item schema, modified b
 
 - **Supply and demand:** Healing potions cost more in a town near the Ashmark (high demand) than in the Dawnspire Highlands (plentiful supply). Weapons are cheap where the military is strong and expensive in peaceful regions.
 - **Merchant disposition:** NPCs with high disposition toward the player offer better prices. A merchant you've helped gives you the "friend discount." One you've offended charges extra or refuses to sell.
-- **Faction reputation:** High standing with a faction's merchants reduces prices across the board. The Keldaran Holds' forges offer discounts to allies of the Holds.
+- **Faction reputation:** High standing with a faction's merchants reduces prices across the board. The Brannock Holds' forges offer discounts to allies of the Holds.
 - **World events:** A Hollow incursion disrupts trade routes, raising prices in affected regions. A successful defense restores them. The economy simulation tick (layer 2) handles these adjustments automatically.
-- **Rarity context:** A common sword is cheap everywhere. A relic from Aelindra is priceless in the Diaspora quarter and merely expensive elsewhere.
+- **Rarity context:** A common sword is cheap everywhere. A relic from Alindra is priceless in the Diaspora quarter and merely expensive elsewhere.
 
 **Merchants restock over time.** A merchant who sells their last healing potion won't have more until the next simulation tick restocks their inventory. This creates organic scarcity without artificial limits.
 
@@ -1385,7 +1385,7 @@ Before character creation, the game opens with a **narrated prologue** — grand
 The prologue establishes:
 - Aethos was a living, beautiful world tended by gods
 - The Veil broke (no one knows why or how — seeds the mystery)
-- The great city of Aelindra fell — now only the Voidmaw remains
+- The great city of Alindra fell — now only the Voidmaw remains
 - Something pours through that doesn't speak, think, or stop
 - The gods disagree on what it is; the peoples disagree on how to fight it
 - The world needs heroes — and that's where you come in
@@ -1410,11 +1410,11 @@ Race → Class → Divine Patronage → Starting Placement → Name & Backstory
 
 New players should not choose a starting culture from a list of unfamiliar names. Instead:
 
-**Default: The story places you.** Your race, class, and divine patronage imply a natural starting culture. The system selects the most narratively coherent option and the DM narrates you into it. An Elari Seeker who chose Veythar → Aelindran Diaspora. A Draethar Warrior who chose Kaelen → Dravik Clans. It feels like destiny, not a menu.
+**Default: The story places you.** Your race, class, and divine patronage imply a natural starting culture. The system selects the most narratively coherent option and the DM narrates you into it. An Elari Seeker who chose Veythar → Alindra Diaspora. A Draethar Warrior who chose Kaelen → Dravik Clans. It feels like destiny, not a menu.
 
 **For ambiguous combinations:** The DM offers a light narrative choice between 2–3 options that make sense:
 
-> *"A scholar like you... where did you study? The great libraries of the Accord of Tides? The quiet archives of the Dawnspire? Or among the Aelindran refugees, carrying the torch of a lost city?"*
+> *"A scholar like you... where did you study? The great libraries of the Accord of Tides? The quiet archives of the Dawnspire? Or among the Alindra refugees, carrying the torch of a lost city?"*
 
 The player chooses between vivid images, not unfamiliar names. The DM has already narrowed options to what fits.
 
@@ -1431,15 +1431,15 @@ All starting placements must be in regions safe enough for new players. Dangerou
 | **Sunward Accord** | Sunward Coast / Accord of Tides | Safe | Default fallback for any combination. Most common start. |
 | **Dravik Clans** | Dravik Steppe (settled areas) | Safe-Mid | Clan camps and garrison towns are safe. Danger is at the Ashmark edge. |
 | **Thornwardens** | Thornwall (southern communities) | Safe-Mid | Established communities near southern edges. Deep forest comes later. |
-| **Keldaran Holds** | Keldara Mountains (established holds) | Safe-Mid | Mining towns and holds are safe. The deep places are not. |
+| **Brannock Holds** | Brannock Mountains (established holds) | Safe-Mid | Mining towns and holds are safe. The deep places are not. |
 | **Dawnsworn** | Dawnspire Highlands | Safe | Inherently safe — healing and pilgrimage region. |
 | **Tidecallers** | Shattered Isles (port towns) | Safe-Mid | Individual islands and ports are fine. Open sea danger comes later. |
 | **Marsh Kindred** | Pale Marshes (Kindred settlements) | Mid | Viable but must start in a safe settlement, not the open marshes. |
-| **Aelindran Diaspora** | Sunward Coast / Accord of Tides | Safe | Refugees settled in safe southern regions. |
+| **Alindra Diaspora** | Sunward Coast / Accord of Tides | Safe | Refugees settled in safe southern regions. |
 
 **Never Starting Zones:** The Voidmaw, the Ashmark, the Northern Reaches, the Umbral Deep.
 
-**Displacement as backstory:** If a character's ideal placement would be too dangerous, the system places them in the nearest safe region with a narrative reason. A Korath whose combination points toward the Northern Reaches: *"Your family fled south when the Ashmark expanded. You grew up in the Keldaran Holds, but the stories your parents tell of a homeland you never knew drive you forward."* The displacement itself becomes compelling backstory and motivation.
+**Displacement as backstory:** If a character's ideal placement would be too dangerous, the system places them in the nearest safe region with a narrative reason. A Korath whose combination points toward the Northern Reaches: *"Your family fled south when the Ashmark expanded. You grew up in the Brannock Holds, but the stories your parents tell of a homeland you never knew drive you forward."* The displacement itself becomes compelling backstory and motivation.
 
 ### Phase 5: Normalcy (5 Minutes of Play)
 
@@ -1472,7 +1472,7 @@ You're riding with your clan on the steppe. Wind, hoofbeats, easy banter. Your c
 **Thornwardens**
 You're in the canopy, helping your community with a seasonal task. The forest sounds layered and alive. Your mentor teaches you to listen to the forest. Then the forest *reacts* — trees groaning, birds scattering, a silence spreading from the north. Something is pushing against the Thornwall's edge. The forest is resisting, but it's afraid. Your mentor has never seen this before.
 
-**Keldaran Holds**
+**Brannock Holds**
 You're in the mines or a forge, learning your craft. The sounds of industry, echoing stone. A routine day. Then a tremor — not an earthquake, something else. The Korath feel it first: something wrong in the deep stone. An expedition returns from the Umbral Deep with news — a tunnel that's been stable for centuries has... changed. The stone is wrong. Something is seeping up from below.
 
 **Marsh Kindred**
@@ -1484,8 +1484,8 @@ You're in a monastery, tending to the wounded. Dawn light, bells, chanting. A he
 **Tidecallers**
 You're on a ship or an island shore. Waves, wind, the thrill of open water. A routine voyage or fishing expedition. Then you find something in the water — or on a previously charted island — that shouldn't be there. A substance, a creature, a wrongness in the sea itself. The Hollow's influence has reached the ocean. Nythera's domain is no longer safe. Your captain sends you to the mainland with a warning no one has heard yet.
 
-**Aelindran Diaspora**
-You're in a refugee quarter, sorting recovered relics for a scholar. The bittersweet atmosphere of people preserving what they've lost. An older Elari NPC tells you about Aelindra. Then you find something in the relics that doesn't make sense — an artifact with unrecognizable markings, or a journal entry contradicting the official Voidfall story. The NPC goes pale. *"Where did you find this?"* Your story begins with a mystery, not a battle.
+**Alindra Diaspora**
+You're in a refugee quarter, sorting recovered relics for a scholar. The bittersweet atmosphere of people preserving what they've lost. An older Elari NPC tells you about Alindra. Then you find something in the relics that doesn't make sense — an artifact with unrecognizable markings, or a journal entry contradicting the official Voidfall story. The NPC goes pale. *"Where did you find this?"* Your story begins with a mystery, not a battle.
 
 ### Post-Opening: Into the World
 

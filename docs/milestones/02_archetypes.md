@@ -34,7 +34,7 @@ Sprint-002 reconciled this milestone against `game_mechanics_archetypes.md` (135
 
 - **M2.4 spell acquisition ↔ Phase 3 Magic** — `character_spells.spell_id` foreign key needs the Arcane/Divine/Primal catalogs from `game_mechanics_magic.md`. See `audit/phase-3-magic.md`.
 - **M2.3 L5 specialization options ↔ Phase 8 Patrons** — Cleric Domain Specialization (archetypes spec L265) and Paladin Oath Specialization (L817) are patron-driven; Oracle's "dual allegiance" (L833) is patron-system territory. See `audit/phase-8-patrons.md`.
-- **M2.5 mentors ↔ Phase 6 NPCs** — "Valid mentor NPC relationship" precondition depends on Phase 6 disposition system. Cultural attribution (Dravik Clans / Keldaran Holds / Thornwardens / Tidecallers — spec L1313) depends on Phase 5/6 region+culture content.
+- **M2.5 mentors ↔ Phase 6 NPCs** — "Valid mentor NPC relationship" precondition depends on Phase 6 disposition system. Cultural attribution (Dravik Clans / Brannock Holds / Thornwardens / Tidecallers — spec L1313) depends on Phase 5/6 region+culture content.
 - **M2.2 reaction abilities ↔ Combat phase** — Combat-window enforcement shipped in M2.2 story-002 (`combat_phase.validate_reaction_activation` + the `ability_tools` activation gate), not in Phase 4.
 - **M2.5 ↔ Async activity system** — `apps/server/src/training_state_machine.ts` is the extension point for the multi-session mentor loop.
 

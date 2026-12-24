@@ -165,14 +165,12 @@ def catalog_edition(content: Path, title: str, *, hp: int, reward: int, durabili
         knowledge={"free": [f"Listen for {title}."], "disposition >= friendly": [], "disposition >= trusted": []},
     )
     replace_row(content, "items", "spear_common", name=f"Spear of {title}", durability_tier=durability)
-    replace_row(content, "encounter_templates", "shadeling_cluster", difficulty="easy" if hp == 8 else "moderate")
-    creature = next(
-        row for row in json.loads((content / "creatures.json").read_text()) if row["id"] == "hollow_shadeling"
-    )
+    replace_row(content, "encounter_templates", "shade_cluster", difficulty="easy" if hp == 8 else "moderate")
+    creature = next(row for row in json.loads((content / "creatures.json").read_text()) if row["id"] == "hollow_shade")
     replace_row(
         content,
         "creatures",
-        "hollow_shadeling",
+        "hollow_shade",
         hp=hp,
         narration={**creature["narration"], "first_sighting": f"Scraping near {title}."},
     )
@@ -189,8 +187,8 @@ async def catalog_observations(peer: ReleaseSession) -> tuple:
     pack = await tool(peer, "query_info", kind="inventory")
     spear = next(item for item in pack["items"] if item["id"] == "spear_common")
     bestiary = await tool(peer, "query_info", kind="creature")
-    encounter = next(row for row in bestiary["encounter_templates"] if row["id"] == "shadeling_cluster")
-    creature = await tool(peer, "query_info", kind="creature", target_id="hollow_shadeling")
+    encounter = next(row for row in bestiary["encounter_templates"] if row["id"] == "shade_cluster")
+    creature = await tool(peer, "query_info", kind="creature", target_id="hollow_shade")
     warm = await peer.request("warm")
     return here["description"], npc["knowledge"], spear, encounter, creature["hp"], warm
 

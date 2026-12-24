@@ -218,7 +218,7 @@
     "type": "quest_item",
     "rarity": "rare",
     "description": "A smooth stone tablet the size of your palm. It's warm to the touch and covered in precise, tiny notation that shifts when you're not looking directly at it. A seal mark on the reverse — not a temple seal. Something personal.",
-    "tags": ["aelindran", "veythar", "mystery", "quest"],
+    "tags": ["alindra", "veythar", "mystery", "quest"],
     "weight": 0.5,
     "effects": [
       {
@@ -229,7 +229,7 @@
     ],
     "value_base": 0,
     "value_modifiers": {},
-    "lore": "Research notes from an Aelindran outpost that was sealed long before the Sundering. The notation system is non-standard — personal, not academic. Whoever wrote this didn't want it found in the official archives.",
+    "lore": "Research notes from an Alindra outpost that was sealed long before the Sundering. The notation system is non-standard — personal, not academic. Whoever wrote this didn't want it found in the official archives.",
     "found_in": ["greyvale_ruins_inner"],
     "art_template": {
       "asset_id": "item_sealed_research_tablet",
@@ -1018,7 +1018,7 @@
     ],
     "value_base": 50,
     "value_modifiers": {
-      "faction:aelindran_diaspora": 2.0,
+      "faction:alindra_diaspora": 2.0,
       "npc:scholar_emris": 3.0
     },
     "lore": "Salvaged from a Hollow creature after combat. Scholars in the Accord would pay well for a sample — intact Hollow material is rare this far south.",
@@ -1158,8 +1158,8 @@
     }
   },
   {
-    "id": "aelindran_star_chart",
-    "name": "Aelindran Star Chart",
+    "id": "alindra_star_chart",
+    "name": "Alindra Star Chart",
     "tier": 3,
     "type": "equipment",
     "rarity": "rare",
@@ -1607,8 +1607,8 @@
     "durability_tier": "standard"
   },
   {
-    "id": "keldaran_mining_tool",
-    "name": "Keldaran Mining Tool",
+    "id": "brannock_mining_tool",
+    "name": "Brannock Mining Tool",
     "tier": 3,
     "type": "tool",
     "rarity": "rare",
@@ -2168,14 +2168,14 @@
     "kind": "hollow_residue"
   },
   {
-    "id": "aelindran_focus_crystal",
-    "name": "Aelindran Focus Crystal",
+    "id": "alindra_focus_crystal",
+    "name": "Alindra Focus Crystal",
     "tier": 3,
     "type": "accessory",
     "rarity": "rare",
     "description": "A faceted crystal the size of a walnut, mounted in a tarnished silver cage on a fine chain. It's old — centuries old. When you hold it, you feel a faint pressure behind your eyes, like the beginning of a memory that isn't yours.",
     "tags": [
-      "aelindran",
+      "alindra",
       "caster",
       "focus",
       "accessory",
@@ -2196,14 +2196,14 @@
     "value_base": 0,
     "value_modifiers": {
       "npc:scholar_emris": 50.0,
-      "faction:aelindran_diaspora": 5.0
+      "faction:alindra_diaspora": 5.0
     },
-    "lore": "Found on the remains of an Aelindran researcher in the inner ruins. The silver cage is engraved with Veythar's personal notation — the same system as the journal pages. Whoever carried this was part of the secret project.",
+    "lore": "Found on the remains of an Alindra researcher in the inner ruins. The silver cage is engraved with Veythar's personal notation — the same system as the journal pages. Whoever carried this was part of the secret project.",
     "found_in": [
       "greyvale_ruins_inner"
     ],
     "art_template": {
-      "asset_id": "item_aelindran_focus_crystal",
+      "asset_id": "item_alindra_focus_crystal",
       "template_id": "item_quest",
       "vars": {
         "item_description": "a faceted crystal in a tarnished silver cage on a fine chain",
@@ -2369,7 +2369,7 @@
     "weapon_range": "melee",
     "weapon_kind": "longsword",
     "rarity": "rare",
-    "description": "A longsword of Keldaran steel quenched in blessed oil. It rings softly when drawn and chimes louder as the Hollow draws near.",
+    "description": "A longsword of Brannock steel quenched in blessed oil. It rings softly when drawn and chimes louder as the Hollow draws near.",
     "tags": [
       "magic",
       "rare",

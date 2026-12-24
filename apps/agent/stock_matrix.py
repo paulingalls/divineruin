@@ -9,7 +9,7 @@ from sale_pricing import economy_size, economy_traits
 
 def _stock_size(size: str) -> str:
     size = economy_size(size, "stock")
-    return "city" if size == "keldaran_hold" else size
+    return "city" if size == "brannock_hold" else size
 
 
 def stock_range(entry: InventoryPoolTier2, size: str) -> list[int]:

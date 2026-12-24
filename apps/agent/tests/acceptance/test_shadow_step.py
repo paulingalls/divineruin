@@ -35,7 +35,7 @@ async def test_step_commits_and_survives_reconnect(shadow_fight: GnasherHarness,
 async def step_commits_and_survives_reconnect(shadow_fight: GnasherHarness, cover: str) -> None:
     walk = shadow_fight
     rogue, ally = walk.players
-    variant = "rogue_shadow_step_keldaran" if cover == "variant" else None
+    variant = "rogue_shadow_step_brannock" if cover == "variant" else None
     if variant:
         await mentor_variant_progress.record_unlocked(rogue, variant, conn=walk.pool)
         await ability_persistence.set_active_variant(rogue, STEP, variant, conn=walk.pool)
@@ -72,7 +72,7 @@ async def step_commits_and_survives_reconnect(shadow_fight: GnasherHarness, cove
     assert stepped["concealment"] == {"player_id": rogue, "before": False, "concealed": True}
     assert stepped.get("variant_id") == variant
     if variant:
-        assert stepped["cultural_attribution"] == "Keldaran Holds technique"
+        assert stepped["cultural_attribution"] == "Brannock Holds technique"
     assert not strikes(packets)
 
     await reconnect(walk)

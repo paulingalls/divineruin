@@ -146,7 +146,7 @@
     "name": "Return to Accord",
     "type": "quest",
     "region_type": "city",
-    "instructions": "The player is returning to the Accord of Tides holding the sealed tablet and the journal fragment. Respect the remembered artifact choice: the companion only knows about the tablet if the player showed it. The journey back should feel reflective — the weight of discovery settling in. Once at the Accord, guide the player toward Emris the Aelindran scholar. The revelation scene with Emris should be quiet and devastating — recognition, confusion, fear. End the quest with more questions than answers.",
+    "instructions": "The player is returning to the Accord of Tides holding the sealed tablet and the journal fragment. Respect the remembered artifact choice: the companion only knows about the tablet if the player showed it. The journey back should feel reflective — the weight of discovery settling in. Once at the Accord, guide the player toward Emris the Alindra scholar. The revelation scene with Emris should be quiet and devastating — recognition, confusion, fear. End the quest with more questions than answers.",
     "aftermath": "The tablet's hum drops a note. Paper rustles, then stops in Emris's hands. [SCHOLAR_EMRIS, fearful]: \"This notation. My mentor used it. But Greyvale was only one site.\" Somewhere under the floor, something answers the tablet.",
     "beats": [
       {
@@ -155,7 +155,7 @@
         "completion_condition": "Player begins the return journey",
         "companion_hints": [
           "Your companion is quiet for a while, then says: 'We need someone who can read the journal. Back to the Accord.'",
-          "Your companion mentions: 'The Aelindran scholars in the Dockside Quarter — if anyone can read old academic notation, it's them.'"
+          "Your companion mentions: 'The Alindra scholars in the Dockside Quarter — if anyone can read old academic notation, it's them.'"
         ],
         "hint_delay_seconds": 45
       },
@@ -164,7 +164,7 @@
         "description": "Emris compares the held tablet with the journal notation. Recognition turns to fear.",
         "completion_condition": "Player brings the sealed tablet and journal evidence to Emris",
         "companion_hints": [
-          "Your companion says: 'Emris, the Aelindran archivist. They'd know what this means.'",
+          "Your companion says: 'Emris, the Alindra archivist. They'd know what this means.'",
           "Your companion says directly: 'We should find Emris. Now.'"
         ],
         "hint_delay_seconds": 60
@@ -176,7 +176,7 @@
     "name": "Rider Arrival",
     "type": "event",
     "region_type": "city",
-    "instructions": "Hooves stumble over the square cobbles. A wounded rider slides from the saddle, both arms locked around an oilcloth bundle. He will not let anyone take it. [WOUNDED_RIDER, urgent]: \"Greyvale. It followed me. Don't unwrap it.\" Let the player and companion help carry him through accord_guild_hall to accord_guild_infirmary. Use move_player for the journey. On the way, the street noise falls behind them too quickly.\n\nIn the infirmary, linen rustles and boiled herbs sting the nose. Then less of each. Sound thins around the bundle: a dropped basin lands without a ring, and voices arrive late and flat. The cold comes next. One shadeling condenses beside the cot, a smear of wrongness leaning toward the bundle, not toward the people. Call enter_mode(mode=\"combat\", encounter_id=\"fragment_shadeling\") here, at accord_guild_infirmary. There is only one foe.",
+    "instructions": "Hooves stumble over the square cobbles. A wounded rider slides from the saddle, both arms locked around an oilcloth bundle. He will not let anyone take it. [WOUNDED_RIDER, urgent]: \"Greyvale. It followed me. Don't unwrap it.\" Let the player and companion help carry him through accord_guild_hall to accord_guild_infirmary. Use move_player for the journey. On the way, the street noise falls behind them too quickly.\n\nIn the infirmary, linen rustles and boiled herbs sting the nose. Then less of each. Sound thins around the bundle: a dropped basin lands without a ring, and voices arrive late and flat. The cold comes next. One shade condenses beside the cot, a smear of wrongness leaning toward the bundle, not toward the people. Call enter_mode(mode=\"combat\", encounter_id=\"fragment_shade\") here, at accord_guild_infirmary. There is only one foe.",
     "aftermath": "After the fight, the engine grants greyvale_veil_fragment and starts greyvale_anomaly on every outcome; do not grant them yourself. The oilcloth has slipped. Inside is a shard of pale stone, cold, humming just under hearing, cut with a small seal mark. Not a temple seal. Something personal. If the player asks about the mark, Torin looks at it a moment too long, covers it, and changes the subject. Never explain the mark. [GUILDMASTER_TORIN, secretive]: \"Keep that wrapped, and keep it on you. That thing came for the stone, not for us. Millhaven lies north. Find out what is happening before more of it follows.\" Leave space for the player to answer the call north.",
     "entry_conditions": {
       "location": "accord_market_square",

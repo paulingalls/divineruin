@@ -99,7 +99,7 @@ async def activate(
 
     Pass the id of the thing being activated. For spells, abilities, and learned mentor variants
     this is their content id (e.g. 'arcane_bolt', 'warrior_devastating_strike', or
-    'warrior_cleaving_blow_keldaran'); for a Veil Anchor it is the carried item's id (e.g.
+    'warrior_cleaving_blow_brannock'); for a Veil Anchor it is the carried item's id (e.g.
     'veil_ward_anchor_small'). The reserved tokens have no content id of their own:
     'veil_ward' raises a Veil Ward and 'veil_ward_dismiss' drops one. 'unbound_raw_channeling' adds exactly 3
     Resonance for an Unbound member, once per encounter; query_info(kind='patron') lists it.
@@ -113,7 +113,7 @@ async def activate(
     'syrath_shadow_veil' is combat-only: hide through the current round, plus the next round for a
     Syrath rogue, spy, or whisper. Attacking, casting, or failing Stealth ends it. A short rest restores it.
 
-    After an offered failed knowledge check, 'veythar_lorekeepers_insight' rerolls it once;
+    After an offered failed knowledge check, 'veythar_sages_insight' rerolls it once;
     take the new result. A short rest restores this gift.
 
     For a voiced Fate's Thread offer, activate 'kismet_fates_thread' with offer_id to spend it and

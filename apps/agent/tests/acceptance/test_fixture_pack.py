@@ -79,7 +79,7 @@ assert not loaded, loaded
 from world_schema import row_errors
 
 action = json.loads(sys.argv[3])
-row = next(row for row in rows if row["id"] == "hollow_shadeling")
+row = next(row for row in rows if row["id"] == "hollow_shade")
 row["actives"] = [action]
 assert row_errors("creatures", row) == []
 facts = dict(loot_ids=loot_ids, regions_allowed=region_ids)
@@ -260,11 +260,11 @@ async def test_fixture_combat_refuses_unregistered_rejection(reset_db_pool: str)
     try:
         await fight.prepare((3,), companion=None, location="fixture_cave")
         count = await fight.pool.fetchval("SELECT count(*) FROM combat_instances")
-        async with corrupt_row(reset_db_pool, "creatures", "hollow_shadeling", "/actives", [shipped_rejection()]):
+        async with corrupt_row(reset_db_pool, "creatures", "hollow_shade", "/actives", [shipped_rejection()]):
             refusal = await fight.command(
                 "enter_mode", {"mode": "combat", "encounter_id": "fixture_bell_encounter"}, error=True
             )
-        assert "hollow_shadeling" in refusal and "unknown kind 'rejection'" in refusal
+        assert "hollow_shade" in refusal and "unknown kind 'rejection'" in refusal
         assert fight.sd.combat_state is None and not fight.sd.in_combat
         assert await fight.pool.fetchval("SELECT count(*) FROM combat_instances") == count
         assert all(

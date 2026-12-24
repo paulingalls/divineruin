@@ -17,7 +17,7 @@ from activate_tools import activate
 from check_tools import check
 from unbound_autonomy import load_unbound
 
-GIFT = "veythar_lorekeepers_insight"
+GIFT = "veythar_sages_insight"
 
 
 @pytest.fixture

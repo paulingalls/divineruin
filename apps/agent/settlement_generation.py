@@ -12,7 +12,7 @@ no LLM, no DB:
     (disposition shift, price multiplier, inventory richness).
 
 Reads the catalogs via settlement_templates.get_settlement_tier / get_settlement_personality
-and role_archetypes.create_npc_from_archetype / DISPOSITIONS. keldaran_hold has no tier row
+and role_archetypes.create_npc_from_archetype / DISPOSITIONS. brannock_hold has no tier row
 (it is City-scale per the spec); generate normalizes it to city here, while
 get_settlement_tier itself keeps its fail-loud contract for unknown sizes.
 """
@@ -24,9 +24,9 @@ from typing import TypedDict
 from role_archetypes import DISPOSITIONS, create_npc_from_archetype, get_role_archetype, shift_disposition
 from settlement_templates import get_settlement_name_pool, get_settlement_personality, get_settlement_tier
 
-# keldaran_hold is City-scale (spec lists Keldaran holds as City examples). Normalize to
+# brannock_hold is City-scale (spec lists Brannock holds as City examples). Normalize to
 # city role_counts at the generation layer; get_settlement_tier stays fail-loud elsewhere.
-_TIER_ALIASES = {"keldaran_hold": "city"}
+_TIER_ALIASES = {"brannock_hold": "city"}
 
 
 def _effective_ranges(tier: str, personality: str) -> dict[str, dict[str, int]]:
@@ -52,7 +52,7 @@ def _effective_ranges(tier: str, personality: str) -> dict[str, dict[str, int]]:
 def generate_settlement_npcs(tier: str, personality: str, *, rng: random.Random | None = None) -> dict[str, int]:
     """Return a concrete {role_id: count} population for one settlement.
 
-    Normalizes keldaran_hold->city, folds the personality's frequency modifiers into each
+    Normalizes brannock_hold->city, folds the personality's frequency modifiers into each
     tier range (see _effective_ranges), then samples each range inclusively. `rng` defaults
     to a fresh random.Random() (settlements vary in prod); tests inject a seeded Random for
     determinism. Raises ValueError for an unknown tier or personality.
@@ -146,7 +146,7 @@ def instantiate_npc_from_template(role: str, tier: str, personality: str, overri
 
     `tier` carries no per-NPC stat modifier in the M6.2 data model — settlement tier only
     drives role COUNTS (generate_settlement_npcs) — so it is used here solely to fail loud
-    (with keldaran_hold->city normalization) on a bogus tier, anchoring the NPC to a real
+    (with brannock_hold->city normalization) on a bogus tier, anchoring the NPC to a real
     settlement size. Raises ValueError for an unknown role, tier, or personality.
     """
     overrides = overrides or {}

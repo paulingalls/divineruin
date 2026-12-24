@@ -49,7 +49,7 @@ async def test_party_discovery_to_combat(reset_db_pool):
     try:
         await h.prepare((1, 1), companion=None)
         low = await listed(h)
-        assert "shadeling_cluster" in low and "dustwing_swarm" not in low
+        assert "shade_cluster" in low and "dustwing_swarm" not in low
         await set_level(h.pool, h.players[1], 5)
         entries = await listed(h)
         assert "hollowed_scout" not in entries
@@ -85,7 +85,7 @@ async def test_authored_inventory_and_bindings(reset_db_pool):
                 bound = {
                     "hollow_patrol_greyvale",
                     "ruins_gnasher_pair",
-                    "fragment_shadeling",
+                    "fragment_shade",
                     "hollow_still",
                     "hollow_architect",
                     "hollow_choir",
@@ -107,28 +107,28 @@ async def test_authored_inventory_and_bindings(reset_db_pool):
                     assert (template["id"] in entries) == (template["id"] in unbound)
                 h.sd.location_id = "greyvale_wilderness_north"
                 await set_level(conn, h.players[0], 20)
-                assert "shadeling_cluster" in await listed(h)
-                quest = {"stages": [{"completion_conditions": {"encounter": "shadeling_cluster"}}]}
+                assert "shade_cluster" in await listed(h)
+                quest = {"stages": [{"completion_conditions": {"encounter": "shade_cluster"}}]}
                 await put(conn, "quests", "surface_binding", quest)
-                assert "shadeling_cluster" not in await listed(h)
+                assert "shade_cluster" not in await listed(h)
                 await conn.execute("DELETE FROM quests WHERE id='surface_binding'")
                 for text, excluded in [
-                    ('hollow_wisp encounter_id="shadeling_cluster_extra"', False),
-                    ('encounter_id="shadeling_cluster"', True),
-                    ('encounter_id=\\"shadeling_cluster\\"', True),
+                    ('hollow_wisp encounter_id="shade_cluster_extra"', False),
+                    ('encounter_id="shade_cluster"', True),
+                    ('encounter_id=\\"shade_cluster\\"', True),
                 ]:
                     await put(conn, "scenes", "surface_binding", {"beats": [{"hint": text}]})
                     entries = await listed(h)
-                    assert "hollow_wisp" in entries and ("shadeling_cluster" not in entries) == excluded
+                    assert "hollow_wisp" in entries and ("shade_cluster" not in entries) == excluded
                 await conn.execute("DELETE FROM scenes WHERE id='surface_binding'")
                 mixed = dict(templates[0], id="surface_mixed", recommended_party_level=1)
-                mixed["enemies"] = [{"creature_id": "hollow_shadeling"}, {"creature_id": "bandit"}]
+                mixed["enemies"] = [{"creature_id": "hollow_shade"}, {"creature_id": "bandit"}]
                 await put(conn, "encounter_templates", mixed["id"], mixed)
                 assert "surface_mixed" in await listed(h)
                 for field, values in [("terrains", ["city"]), ("regions", ["ashmark"])]:
                     await put(conn, "creatures", "bandit", {**creatures["bandit"], field: values})
                     entries = await listed(h)
-                    assert "shadeling_cluster" in entries and "surface_mixed" not in entries
+                    assert "shade_cluster" in entries and "surface_mixed" not in entries
                     await put(conn, "creatures", "bandit", creatures["bandit"])
                 mixed["enemies"] = [{"creature_id": "no_such_species"}]
                 await put(conn, "encounter_templates", mixed["id"], mixed)

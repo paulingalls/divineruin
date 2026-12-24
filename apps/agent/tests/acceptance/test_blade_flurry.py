@@ -22,7 +22,7 @@ import db_queries
 from combat_support import _resolve_attack_packet
 
 FLURRY = "rogue_blade_flurry"
-KELDARAN = "rogue_blade_flurry_keldaran"
+BRANNOCK = "rogue_blade_flurry_brannock"
 WEAPON = {
     "id": "shortsword_basic",
     "name": "Shortsword",
@@ -134,12 +134,12 @@ async def test_three_hits_at_minus_two_each_add_sneak_attack(rogue: GnasherHarne
     assert participant(await rogue.reload(), actor_id).sneak_attack_round == round_number
 
 
-@pytest.mark.parametrize(("action", "cost"), [(FLURRY, (4, 0)), (KELDARAN, (3, 1))])
+@pytest.mark.parametrize(("action", "cost"), [(FLURRY, (4, 0)), (BRANNOCK, (3, 1))])
 async def test_target_falls_on_first_swing(rogue: GnasherHarness, action: str, cost: tuple[int, int]) -> None:
     target_id = await bandit(rogue, hp=1)
     actor_id = rogue.players[0]
-    if action == KELDARAN:
-        await activate_variant(rogue, FLURRY, KELDARAN)
+    if action == BRANNOCK:
+        await activate_variant(rogue, FLURRY, BRANNOCK)
     before = await db_queries.get_player(actor_id)
     assert before is not None
     await declare(rogue, action, [target_id])
@@ -153,6 +153,6 @@ async def test_target_falls_on_first_swing(rogue: GnasherHarness, action: str, c
     after = await db_queries.get_player(actor_id)
     assert after is not None
     assert tuple(before[pool]["current"] - after[pool]["current"] for pool in ("stamina", "focus")) == cost
-    if action == KELDARAN:
-        assert result["variant_id"] == KELDARAN
-        assert result["cultural_attribution"] == "Keldaran Holds technique"
+    if action == BRANNOCK:
+        assert result["variant_id"] == BRANNOCK
+        assert result["cultural_attribution"] == "Brannock Holds technique"

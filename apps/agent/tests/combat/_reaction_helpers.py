@@ -73,7 +73,7 @@ def _guarded_ally_state(*, enemy_ids=("goblin_scout_1",), target_id="player_2"):
             ),
             CombatParticipant(
                 id="player_2",
-                name="Bram",
+                name="Hugo",
                 type="player",
                 initiative=18,
                 hp_current=20,

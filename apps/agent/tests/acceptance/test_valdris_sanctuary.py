@@ -57,7 +57,7 @@ async def test_only_shipped_sanctuaries_are_tagged(dev_db_pool: asyncpg.Pool) ->
         locations = await db_content_queries.get_all_locations(conn=dev_db_pool)
         assert {
             "thornwall_old_growth_grove",
-            "keldaran_southern_pass",
+            "brannock_southern_pass",
             "sunward_tidal_shore",
         } <= locations.keys()
         assert {key for key, row in locations.items() if "sanctuary" in row["tags"]} == {TEMPLE, GUILD}

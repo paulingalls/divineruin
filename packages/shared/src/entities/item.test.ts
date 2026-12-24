@@ -113,7 +113,7 @@ describe("Item interface — M5.0 widening", () => {
       tier: 1,
       type: "quest_item",
       rarity: "rare",
-      tags: ["aelindran", "quest"],
+      tags: ["alindra", "quest"],
       weight: 0.5,
       effects: [],
       value_base: 0,

@@ -134,11 +134,11 @@
     "region": "greyvale",
     "region_type": "dungeon",
     "terrain": "underground",
-    "tags": ["dungeon", "ancient", "aelindran", "mystery"],
+    "tags": ["dungeon", "ancient", "alindra", "mystery"],
     "description": "The stairs descend into stone that predates everything above it. The air changes \u2014 cool, still, tasting of dust and something faintly metallic. Your footsteps echo in a way that suggests a large space ahead. Light from above fades quickly. Then you hear it \u2014 a low, almost subliminal hum, as if the stone itself is vibrating at a frequency just below hearing.",
     "atmosphere": "ancient, hushed, subtly wrong",
     "key_features": [
-      "Aelindran script carved into the archway \u2014 partially defaced but legible to a scholar",
+      "Alindra script carved into the archway \u2014 partially defaced but legible to a scholar",
       "old sconces that once held arcane lights, now dark",
       "a research station with scattered papers and broken glass, more recent than the ruins themselves",
       "loose rubble at the foot of the stairs scrapes under your boots"
@@ -155,7 +155,7 @@
         "id": "ruins_journal_fragment",
         "discover_skill": "investigation",
         "dc": 15,
-        "description": "a journal page wedged beneath a fallen shelf \u2014 handwriting in academic Aelindran, referencing 'resonance thinning' and a 'controlled aperture'"
+        "description": "a journal page wedged beneath a fallen shelf \u2014 handwriting in Alindra Formal, referencing 'resonance thinning' and a 'controlled aperture'"
       },
       {
         "id": "veythar_seal_mark",
@@ -342,7 +342,7 @@
     "region_type": "city",
     "terrain": "city",
     "tags": ["harbor", "commerce", "rough", "cosmopolitan"],
-    "description": "Salt spray and tar. Ropes creak against wooden hulls. The dockside quarter is where the Accord's real business happens \u2014 cargo manifests, contraband, and rumors from every port on the Sunward Coast. Warehouses line the waterfront, and between them, scholars' workshops where the Aelindran diaspora study recovered artifacts.",
+    "description": "Salt spray and tar. Ropes creak against wooden hulls. The dockside quarter is where the Accord's real business happens \u2014 cargo manifests, contraband, and rumors from every port on the Sunward Coast. Warehouses line the waterfront, and between them, scholars' workshops where the Alindra diaspora study recovered artifacts.",
     "atmosphere": "rough, industrious, cosmopolitan",
     "key_features": [
       "the main wharf where merchant vessels dock",
@@ -413,7 +413,7 @@
     "region": "greyvale",
     "region_type": "wilderness",
     "terrain": "grassland",
-    "tags": ["ruins", "outdoor", "ancient", "aelindran"],
+    "tags": ["ruins", "outdoor", "ancient", "alindra"],
     "description": "Broken stone walls rise from the hillside like teeth from a jaw. Whatever stood here once was large \u2014 the footprint covers the entire hilltop. Most of it has been reclaimed by scrub and wildflowers. But the stairs going down are clear of growth, as if the earth itself refuses to cover them.",
     "atmosphere": "melancholy, wind-swept, ancient presence",
     "key_features": [
@@ -449,11 +449,11 @@
     "region": "greyvale",
     "region_type": "dungeon",
     "terrain": "underground",
-    "tags": ["dungeon", "ancient", "aelindran", "dangerous", "sealed"],
-    "description": "The hum opens into a chord beyond the sealed door. Close air smells of warm stone. Dense Aelindran notation covers the circular chamber, and the central pedestal is worn into a palm-sized hollow.",
+    "tags": ["dungeon", "ancient", "alindra", "dangerous", "sealed"],
+    "description": "The hum opens into a chord beyond the sealed door. Close air smells of warm stone. Dense Alindra notation covers the circular chamber, and the central pedestal is worn into a palm-sized hollow.",
     "atmosphere": "charged, alien, watching",
     "key_features": [
-      "walls covered floor to ceiling in Aelindran academic notation",
+      "walls covered floor to ceiling in Alindra Formal notation",
       "a central pedestal worn into a warm, palm-sized hollow",
       "scorch marks on the floor in a precise geometric pattern"
     ],
@@ -527,7 +527,7 @@
         "destination": "accord_market_square"
       },
       "west": {
-        "destination": "keldaran_southern_pass"
+        "destination": "brannock_southern_pass"
       }
     },
     "ambient_sounds": "rural_town_uneasy",
@@ -622,8 +622,8 @@
     "region": "sunward_coast",
     "region_type": "city",
     "terrain": "city",
-    "tags": ["residential", "private", "academic", "aelindran"],
-    "description": "Parchment and books compete for every inch of space. The smell of old paper and salt air mixes where a window faces the harbor. Diagrams cover the walls \u2014 Aelindran notation, star charts, something that might be a map of places that don't exist anymore. A half-eaten meal sits forgotten on a stack of journals.",
+    "tags": ["residential", "private", "academic", "alindra"],
+    "description": "Parchment and books compete for every inch of space. The smell of old paper and salt air mixes where a window faces the harbor. Diagrams cover the walls \u2014 Alindra notation, star charts, something that might be a map of places that don't exist anymore. A half-eaten meal sits forgotten on a stack of journals.",
     "atmosphere": "cluttered, ink-stained, obsessive",
     "exits": {
       "out": {
@@ -738,7 +738,7 @@
     ],
     "exits": {
       "east": {
-        "destination": "keldaran_southern_pass"
+        "destination": "brannock_southern_pass"
       }
     },
     "conditions": {
@@ -768,13 +768,13 @@
     }
   },
   {
-    "id": "keldaran_southern_pass",
+    "id": "brannock_southern_pass",
     "corruption_level": 0,
-    "map_position": {"label": "Southern Pass", "x": 325, "y": 650, "region": "Keldaran"},
-    "name": "Keldaran Southern Pass",
+    "map_position": {"label": "Southern Pass", "x": 325, "y": 650, "region": "Brannock"},
+    "name": "Brannock Southern Pass",
     "tier": 1,
-    "district": "keldaran_south",
-    "region": "keldaran_mountains",
+    "district": "brannock_south",
+    "region": "brannock_mountains",
     "region_type": "wilderness",
     "terrain": "mountain",
     "tags": [
@@ -942,7 +942,7 @@
         "id": "marsh_sunken_marks",
         "discover_skill": "arcana",
         "dc": 15,
-        "description": "carvings on the sunken steps, felt more than seen beneath the silt \u2014 an old Aelindran library mark, and cut above it the sigil of Syrath's watchers, claiming the place as kept",
+        "description": "carvings on the sunken steps, felt more than seen beneath the silt \u2014 an old Alindra library mark, and cut above it the sigil of Syrath's watchers, claiming the place as kept",
         "attaches_to": "steps"
       },
       {

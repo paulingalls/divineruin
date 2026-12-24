@@ -29,6 +29,24 @@ from recipes import get_recipe, list_recipes
 from world_schema import ContentSchemaError
 
 
+def _hint_names(count: int) -> list[dict[str, str | bool]]:
+    return [
+        *({"name": f"Name {i}", "say": f"name {i}", "hint": True} for i in range(count)),
+        {"name": "Unhinted", "say": "unhinted", "hint": False},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_agent_preflight_admits_sixty_hints(
+    reset_db_pool: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("AGENT_ENV", raising=False)
+    async with corrupt_row(reset_db_pool, "prompt_world", "prompt_world", "/names", _hint_names(60)):
+        with prompt_world.cleared_prompt_world():
+            await production_preflight("agent")
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "table, row_id, patch, pointer, diagnostic",
@@ -106,9 +124,9 @@ from world_schema import ContentSchemaError
         (
             "prompt_world",
             "prompt_world",
-            [{"name": f"Name {i}", "say": f"name {i}", "hint": True} for i in range(51)],
+            _hint_names(61),
             "/names",
-            "/names: Too many items match the given schema (expected at most 50)",
+            "/names: Too many items match the given schema (expected at most 60)",
         ),
         *[
             (
@@ -119,7 +137,7 @@ from world_schema import ContentSchemaError
                 f"/names/0/{field}: ",
             )
             for name, ipa, field in (
-                ("St. Bram", {}, "name"),
+                ("St. Hugo", {}, "name"),
                 ("Neri—Vos", {}, "name"),
                 ('Neri"Vos', {}, "name"),
                 ("Neri[Vos", {}, "name"),

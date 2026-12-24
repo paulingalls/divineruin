@@ -128,7 +128,7 @@ class TestBundleLocationGate:
         "location",
         [
             {"id": "city_without_lab", "settlement_tier": "city", "tags": ["forge"]},
-            {"id": "tagless_hold", "settlement_tier": "keldaran_hold", "tags": []},
+            {"id": "tagless_hold", "settlement_tier": "brannock_hold", "tags": []},
         ],
     )
     async def test_settlement_tier_does_not_host_missing_tags(self, location):

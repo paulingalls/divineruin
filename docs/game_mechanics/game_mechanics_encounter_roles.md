@@ -14,7 +14,7 @@ Five encounter roles exist. Every creature in every encounter is assigned exactl
 
 ### Minion
 
-**Design intent:** Expendable creatures that create threat through numbers, not individual power. Minions exist so the DM can throw cinematic swarms at the player without each creature requiring full tactical resolution or flooding the economy with loot. A fight against eight Shadelings pouring through a Veil breach should feel overwhelming and desperate — but the player shouldn't walk away with eight creatures' worth of materials.
+**Design intent:** Expendable creatures that create threat through numbers, not individual power. Minions exist so the DM can throw cinematic swarms at the player without each creature requiring full tactical resolution or flooding the economy with loot. A fight against eight Shades pouring through a Veil breach should feel overwhelming and desperate — but the player shouldn't walk away with eight creatures' worth of materials.
 
 **Narrative identity:** The weakest of their kind. Green recruits, juveniles, stragglers, the desperate and underfed. The DM conveys this through description, never by using the word "minion."
 
@@ -105,7 +105,7 @@ When promoting a Standard creature to Elite, enhance its existing active abiliti
 Every Boss gets one signature ability that its Standard form does not have. This ability should:
 
 1. **Change the tactical calculus of the fight.** The player must account for it. A Boss without a signature is just a sponge with more HP.
-2. **Be telegraphed.** The DM narrates a tell before the signature fires ("The captain raises her blade and shouts something in Keldaran—"). The player gets a chance to react (use a reaction, reposition, interrupt with a declaration enhancer).
+2. **Be telegraphed.** The DM narrates a tell before the signature fires ("The captain raises her blade and shouts something in Brannock—"). The player gets a chance to react (use a reaction, reposition, interrupt with a declaration enhancer).
 3. **Fire once per encounter by default.** Some signatures may recharge (recharge 5-6 on d6 at start of Boss's phase), but once-per-encounter is the safe default.
 4. **Be derivable from the creature's identity.** A bandit captain rallies troops. A dire bear alpha triggers a territorial rage. A Hollow Knight channels corruption. The signature should feel *inevitable* — "of course it does that."
 
@@ -152,7 +152,7 @@ Not every creature carries money. Currency drops are determined by creature cate
 |---|---|---|---|
 | **Beasts** | No | — | Animals don't carry coin |
 | **Humanoids** | Always | Tier × 1d6 sp | Pocket money, loot from prior victims |
-| **Hollow — Drift** | No | — | Shadelings dissolve, leaving nothing monetary |
+| **Hollow — Drift** | No | — | Shades dissolve, leaving nothing monetary |
 | **Hollow — Rend+** | 15% chance | Tier × 2d6 sp | Absorbed from victims. Found in residue |
 | **Hollow — Named** | Set per creature | See bestiary | Unique, often non-monetary (research value) |
 | **Constructs** | No | — | Machines don't carry coin |

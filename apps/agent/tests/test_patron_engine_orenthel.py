@@ -258,12 +258,12 @@ async def test_ineligible_targets_refuse_without_writes(world, case, combat, rea
             await call("activate", id=SURGE, target_id=ally, condition="poisoned")
 
 
-@pytest.mark.parametrize("ability", ["veythar_lorekeepers_library", "kismet_fates_thread"])
+@pytest.mark.parametrize("ability", ["veythar_sages_library", "kismet_fates_thread"])
 async def test_condition_selector_is_exclusive_to_surge(world, ability):
     async with surge_setup(world, stored=[afflicted("poisoned")]) as call:
         await configure(world, ability.split("_", 1)[0], "mage")
         await assert_refused(world, call, "selector is only for Restoration Surge", id=ability, condition="poisoned")
-        if ability == "veythar_lorekeepers_library":
+        if ability == "veythar_sages_library":
             await call("activate", id=ability)
 
 

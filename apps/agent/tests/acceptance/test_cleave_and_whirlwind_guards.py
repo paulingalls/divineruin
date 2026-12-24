@@ -22,7 +22,7 @@ import db_mutations
 import db_queries
 from combat_phase import advance_combat_phase
 
-KELDARAN = "warrior_cleaving_blow_keldaran"
+BRANNOCK = "warrior_cleaving_blow_brannock"
 
 
 @pytest.mark.parametrize(
@@ -116,9 +116,9 @@ async def test_resolution_preflight_refuses_before_an_earlier_ally_writes(
 
     action = ability
     if guard in ("focus", "inactive"):
-        action = KELDARAN
+        action = BRANNOCK
     if guard == "focus":
-        await activate_variant(warrior, CLEAVE, KELDARAN)
+        await activate_variant(warrior, CLEAVE, BRANNOCK)
         await ability_persistence.update_player_resources(actor, focus=0, conn=warrior.pool)
     if guard == "stamina":
         await ability_persistence.update_player_resources(actor, stamina=3, conn=warrior.pool)
@@ -168,17 +168,17 @@ async def test_resolution_preflight_refuses_before_an_earlier_ally_writes(
 async def test_single_target_active_variant_spends_its_own_cost(warrior: GnasherHarness) -> None:
     first, *_ = await battlefield(warrior, CLEAVE, (5,))
     actor = warrior.players[0]
-    await activate_variant(warrior, CLEAVE, KELDARAN)
-    assert (await discovered(warrior, CLEAVE))["active_variant_id"] == KELDARAN
+    await activate_variant(warrior, CLEAVE, BRANNOCK)
+    assert (await discovered(warrior, CLEAVE))["active_variant_id"] == BRANNOCK
     before = await db_queries.get_player(actor)
     assert before is not None
-    await declare(warrior, KELDARAN, [first])
+    await declare(warrior, BRANNOCK, [first])
     with (
         patch("check_resolution.dice_roll", side_effect=[_d20(15), _d20(18)]) as d20,
         patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)) as damage,
     ):
         result = receipt(await warrior.drain(), actor)
-    assert result["variant_id"] == KELDARAN
+    assert result["variant_id"] == BRANNOCK
     assert [(s["target_id"], s["roll"], s["damage"]) for s in result["attacks"]] == [(first, 15, 5)]
     assert d20.call_count == 2 and damage.call_count == 1
     after = await db_queries.get_player(actor)

@@ -214,7 +214,7 @@
     ],
     "optional_materials": [
       {
-        "material_id": "keldaran_steel",
+        "material_id": "brannock_steel",
         "quantity": 1,
         "tier_minimum": 2,
         "substitutable": false
@@ -345,7 +345,7 @@
     "tier": "expert",
     "materials": [
       {
-        "material_id": "keldaran_steel",
+        "material_id": "brannock_steel",
         "quantity": 3,
         "tier_minimum": 2,
         "substitutable": false
@@ -489,7 +489,7 @@
     "tier": "expert",
     "materials": [
       {
-        "material_id": "keldaran_steel",
+        "material_id": "brannock_steel",
         "quantity": 1,
         "tier_minimum": 2,
         "substitutable": false

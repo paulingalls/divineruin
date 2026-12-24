@@ -86,7 +86,7 @@
         "requirements": {
           "crafting_skill": "Master"
         },
-        "description": "Crafts a Tier 3 item (cities / Keldaran holds only)."
+        "description": "Crafts a Tier 3 item (cities / Brannock holds only)."
       }
     ],
     "inventory_pool": "fixture_smith_stock",

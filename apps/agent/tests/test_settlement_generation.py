@@ -51,8 +51,8 @@ class TestGenerate:
         b = generate_settlement_npcs("city", "prosperous", rng=random.Random(7))
         assert a == b
 
-    def test_keldaran_hold_maps_to_city(self):
-        assert _effective_ranges("keldaran_hold", "frontier") == _effective_ranges("city", "frontier")
+    def test_brannock_hold_maps_to_city(self):
+        assert _effective_ranges("brannock_hold", "frontier") == _effective_ranges("city", "frontier")
 
     def test_unknown_tier_and_personality_fail_loud(self):
         with pytest.raises(ValueError):
@@ -185,8 +185,8 @@ class TestInstantiate:
         assert prosperous["inventory_richness"] == 1.2
         assert struggling["inventory_richness"] == 0.8
 
-    def test_keldaran_hold_tier_validates(self):
-        instantiate_npc_from_template("fixture_watchkeeper", "keldaran_hold", "frontier")
+    def test_brannock_hold_tier_validates(self):
+        instantiate_npc_from_template("fixture_watchkeeper", "brannock_hold", "frontier")
         with pytest.raises(ValueError):
             instantiate_npc_from_template("fixture_watchkeeper", "metropolis", "frontier")
 

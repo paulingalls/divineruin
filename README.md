@@ -8,7 +8,7 @@ Think World of Warcraft meets D&D meets Audible — a massively multiplayer worl
 
 ### The World at a Glance
 
-The game is set in **Aethos**, a fantasy world tended by ten gods — each governing a domain of mortal life, from war to knowledge to healing. Thirty years ago, something shattered the Veil, the barrier between Aethos and whatever lies beyond. Through the breach pours the **Hollow** — creatures that aren't monsters in any familiar sense. They don't speak, don't negotiate, don't make sense. They simply consume. The gods disagree on what the Hollow are and how to fight them. The great city of Aelindra has already fallen; what remains is a wound in reality called the Voidmaw. The surviving civilizations have rallied, but the Hollow is spreading — and buried in the history of this catastrophe is a secret that could shatter the world's faith entirely: **one of the gods is responsible.**
+The game is set in **Aethos**, a fantasy world tended by ten gods — each governing a domain of mortal life, from war to knowledge to healing. Thirty years ago, something shattered the Veil, the barrier between Aethos and whatever lies beyond. Through the breach pours the **Hollow** — creatures that aren't monsters in any familiar sense. They don't speak, don't negotiate, don't make sense. They simply consume. The gods disagree on what the Hollow are and how to fight them. The great city of Alindra has already fallen; what remains is a wound in reality called the Voidmaw. The surviving civilizations have rallied, but the Hollow is spreading — and buried in the history of this catastrophe is a secret that could shatter the world's faith entirely: **one of the gods is responsible.**
 
 Players enter this world, choose a patron deity, and begin unraveling the mystery across seasons of play — while fighting the Hollow, navigating faction politics, and building a life in a world that's running out of time.
 
@@ -80,9 +80,9 @@ Each god governs specific game mechanics, giving the world's rules narrative gro
 
 | God | Domain | Governs |
 |---|---|---|
-| **Veythar, the Lorekeeper** | Knowledge | Magic systems, lore discovery |
+| **Veythar, the Sage** | Knowledge | Magic systems, lore discovery |
 | **Kaelen, the Ironhand** | War | Combat systems, martial classes |
-| **Kindra, the Hearthkeeper** | Civilization | Crafting, trade, guilds, property |
+| **Kindra, the Builder** | Civilization | Crafting, trade, guilds, property |
 | **Syrath, the Veilwatcher** | Shadows | Stealth, espionage, hidden quests |
 | **Orenthel, the Dawnbringer** | Healing | Healing systems, sanctuary |
 | + 5 more | | |

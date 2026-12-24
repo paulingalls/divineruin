@@ -25,7 +25,7 @@ from rules_engine import XP_FOR_LEVEL, attribute_modifier, calculate_max_pools
 pytestmark = pytest.mark.pack_acceptance
 
 CASES = [
-    ("shadeling_cluster", 1, {"Corrosive Touch"}),
+    ("shade_cluster", 1, {"Corrosive Touch"}),
     ("ruins_gnasher_pair", 2, {"Claw", "Dissolution Maw"}),
     ("hollow_gnasher_pack", 10, {"Lunge", "Claw", "Dissolution Maw"}),
     ("dustwing_swarm", 3, {"Distortion Flutter"}),

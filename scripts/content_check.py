@@ -473,7 +473,8 @@ def check_tree(pack_dir: Path) -> tuple[Snapshot, list[str], list[str]]:
         load_errors.append(f"{pack_dir / 'content'}: no usable pack files")
     errors, notices = validate_rows(rows)
     if not load_errors and not errors:
-        check_names(rows, errors, notices)
+        missing_evidence = errors if pack_dir.resolve() == ROOT / "games" / "divineruin" else notices
+        check_names(rows, errors, missing_evidence)
     return rows, [*load_errors, *errors], notices
 
 

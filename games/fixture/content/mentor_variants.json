@@ -39,7 +39,7 @@
     "cultural_attribution": "Spindle Isle drill"
   },
   {
-    "id": "rogue_blade_flurry_keldaran",
+    "id": "rogue_blade_flurry_brannock",
     "ability_id": "rogue_blade_flurry",
     "mentor_id": "fixture_mentor",
     "cost": {
@@ -47,12 +47,12 @@
       "focus": 1,
       "scaling": null
     },
-    "effect": "3 quick attacks at -2 each. Each can trigger Sneak Attack if conditions are met. Keldaran discipline trades raw power for flawless control, never overcommitting.",
+    "effect": "3 quick attacks at -2 each. Each can trigger Sneak Attack if conditions are met. Brannock discipline trades raw power for flawless control, never overcommitting.",
     "narration_cue": "Blade Flurry, Hold-forged — economical and exact, the weak seam found and split.",
-    "cultural_attribution": "Keldaran Holds technique"
+    "cultural_attribution": "Brannock Holds technique"
   },
   {
-    "id": "rogue_crippling_strike_keldaran",
+    "id": "rogue_crippling_strike_brannock",
     "ability_id": "rogue_crippling_strike",
     "mentor_id": "fixture_mentor",
     "cost": {
@@ -60,9 +60,9 @@
       "focus": 1,
       "scaling": null
     },
-    "effect": "On hit, target's speed is halved until the end of their next turn. Keldaran discipline trades raw power for flawless control, never overcommitting.",
-    "narration_cue": "A Keldaran crippling strike: no motion wasted, struck like a hammer that knows the grain.",
-    "cultural_attribution": "Keldaran Holds technique"
+    "effect": "On hit, target's speed is halved until the end of their next turn. Brannock discipline trades raw power for flawless control, never overcommitting.",
+    "narration_cue": "A Brannock crippling strike: no motion wasted, struck like a hammer that knows the grain.",
+    "cultural_attribution": "Brannock Holds technique"
   },
   {
     "id": "rogue_exploit_weakness_dravik",
@@ -78,7 +78,7 @@
     "cultural_attribution": "Dravik Clans technique"
   },
   {
-    "id": "rogue_shadow_step_keldaran",
+    "id": "rogue_shadow_step_brannock",
     "ability_id": "rogue_shadow_step",
     "mentor_id": "fixture_mentor",
     "cost": {
@@ -86,9 +86,9 @@
       "focus": 1,
       "scaling": null
     },
-    "effect": "Move up to your speed using normal movement rules. End within 5 feet of a wall segment or standing structure, or inside smoke. You provoke no opportunity attacks and finish concealed. Keldaran discipline trades raw power for flawless control, never overcommitting.",
+    "effect": "Move up to your speed using normal movement rules. End within 5 feet of a wall segment or standing structure, or inside smoke. You provoke no opportunity attacks and finish concealed. Brannock discipline trades raw power for flawless control, never overcommitting.",
     "narration_cue": "The Holds teach shadow step as craft: pressure, timing, armor undone by technique.",
-    "cultural_attribution": "Keldaran Holds technique"
+    "cultural_attribution": "Brannock Holds technique"
   },
   {
     "id": "rogue_vanish_tidecaller",
@@ -104,7 +104,7 @@
     "cultural_attribution": "Tidecallers technique"
   },
   {
-    "id": "warrior_cleaving_blow_keldaran",
+    "id": "warrior_cleaving_blow_brannock",
     "ability_id": "warrior_cleaving_blow",
     "mentor_id": "fixture_mentor",
     "cost": {
@@ -112,9 +112,9 @@
       "focus": 1,
       "scaling": null
     },
-    "effect": "Sweep at up to two foes within main-hand melee reach. Roll two d20s once. Each foe uses the higher die with advantage, the lower with disadvantage, or the first otherwise. Roll damage for each hit. Keldaran discipline trades raw power for flawless control, never overcommitting.",
+    "effect": "Sweep at up to two foes within main-hand melee reach. Roll two d20s once. Each foe uses the higher die with advantage, the lower with disadvantage, or the first otherwise. Roll damage for each hit. Brannock discipline trades raw power for flawless control, never overcommitting.",
     "narration_cue": "Cleaving Blow, Hold-forged — economical and exact, the weak seam found and split.",
-    "cultural_attribution": "Keldaran Holds technique"
+    "cultural_attribution": "Brannock Holds technique"
   },
   {
     "id": "warrior_precision_strike_tidecaller",
@@ -143,7 +143,7 @@
     "cultural_attribution": "Dravik Clans technique"
   },
   {
-    "id": "rogue_quick_fingers_keldaran",
+    "id": "rogue_quick_fingers_brannock",
     "ability_id": "rogue_quick_fingers",
     "mentor_id": "fixture_mentor",
     "cost": {
@@ -153,10 +153,10 @@
     },
     "effect": "Before swinging a melee weapon, roll Sleight of Hand against 10 plus the standing foe's Wisdom modifier to steal, plant, or swap a carried item. Costs 1 Stamina and 1 Focus.",
     "narration_cue": "Quick Fingers measured to the breath — stone-patient, then precise as a chisel.",
-    "cultural_attribution": "Keldaran Holds technique"
+    "cultural_attribution": "Brannock Holds technique"
   },
   {
-    "id": "warrior_unstoppable_charge_keldaran",
+    "id": "warrior_unstoppable_charge_brannock",
     "ability_id": "warrior_unstoppable_charge",
     "mentor_id": "fixture_mentor",
     "cost": {
@@ -164,9 +164,9 @@
       "focus": 1,
       "scaling": null
     },
-    "effect": "Double-speed move in a straight line + attack. Target STR save or knocked prone. Keldaran discipline trades raw power for flawless control, never overcommitting.",
+    "effect": "Double-speed move in a straight line + attack. Target STR save or knocked prone. Brannock discipline trades raw power for flawless control, never overcommitting.",
     "narration_cue": "The Holds teach unstoppable charge as craft: pressure, timing, armor undone by technique.",
-    "cultural_attribution": "Keldaran Holds technique"
+    "cultural_attribution": "Brannock Holds technique"
   },
   {
     "id": "warrior_unstoppable_charge_thornwarden",
@@ -195,7 +195,7 @@
     "cultural_attribution": "Dravik Clans technique"
   },
   {
-    "id": "bard_silver_tongue_keldaran",
+    "id": "bard_silver_tongue_brannock",
     "ability_id": "bard_silver_tongue",
     "mentor_id": "fixture_mentor",
     "cost": {
@@ -203,9 +203,9 @@
       "focus": 1,
       "scaling": null
     },
-    "effect": "Outside combat: advantage on your next Persuasion or Deception check. Reusable. The social bard. Keldaran discipline trades raw power for flawless control, never overcommitting.",
+    "effect": "Outside combat: advantage on your next Persuasion or Deception check. Reusable. The social bard. Brannock discipline trades raw power for flawless control, never overcommitting.",
     "narration_cue": "Silver Tongue, Hold-forged — every word measured, the persuasion struck like a hammer that knows the grain.",
-    "cultural_attribution": "Keldaran Holds technique"
+    "cultural_attribution": "Brannock Holds technique"
   },
   {
     "id": "bard_song_of_rest_tidecaller",

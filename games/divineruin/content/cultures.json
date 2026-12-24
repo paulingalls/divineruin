@@ -27,7 +27,7 @@
     "starting_location": "accord_market_square"
   },
   {
-    "id": "keldaran_holds",
+    "id": "brannock_holds",
     "races": ["human", "korath"],
     "categories": ["arcane", "martial"],
     "deities": ["kindra", "kaelen"],
@@ -63,7 +63,7 @@
     "starting_location": "accord_market_square"
   },
   {
-    "id": "aelindran_diaspora",
+    "id": "alindra_diaspora",
     "races": ["elari", "human"],
     "categories": ["arcane"],
     "deities": ["veythar"],

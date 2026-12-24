@@ -124,13 +124,13 @@
     "id": "default_names",
     "kind": "name_pool",
     "names": [
-      "Alden", "Bera", "Corin", "Dessa", "Edrin", "Fara", "Galen", "Hesta",
-      "Iven", "Jora", "Bram", "Lysa", "Osric", "Nera", "Orin", "Pella",
-      "Quill", "Ressa", "Soren", "Talia", "Ulric", "Veya", "Wren", "Yara"
+      "Alden", "Martha", "Corin", "Dessa", "Edrin", "Clara", "Walter", "Agnes",
+      "Edwin", "Rosa", "Hugo", "Lisa", "Oscar", "Nora", "Oliver", "Pella",
+      "Quill", "Ressa", "Simon", "Stella", "Victor", "Felix", "Lucas", "Yara"
     ],
     "surnames": [
-      "Ashby", "Brookes", "Carrow", "Dunmore", "Garrow", "Holloway", "Larkin", "Mere",
-      "Nyle", "Ostry", "Pike", "Quarry", "Redd", "Thatch", "Vance", "Wick"
+      "Ashby", "Brooks", "Fletcher", "Dunmore", "Mason", "Holloway", "Larkin", "Cooper",
+      "Turner", "Harper", "Pike", "Parker", "Baker", "Thatch", "Vance", "Wick"
     ]
   }
 ]

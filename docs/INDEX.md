@@ -26,7 +26,7 @@ Additional topics: Cosmology: The Veil, the Wellspring, the Sundering, the Hollo
 | About This Document | 3-18 | Purpose of the lore bible, related documents, implementation note |
 | The Core Mystery | 19-24 | A god broke the world trying to save it |
 | The Cosmology of Aethos | 25-299 | The Veil, Wellspring, Sundering, and Hollow |
-| Veythar, the Lorekeeper | 300-548 | The guilty god: Resonance Lattice, Attenuation Spheres, Invocation |
+| Veythar, the Sage | 300-548 | The guilty god: Resonance Lattice, Attenuation Spheres, Invocation |
 | The Layers of the Mystery | 549-565 | The mystery's reveal layers, from the breach to Veythar's guilt, and player reactions |
 | The Deep Future — The Wellspring Question | 566-581 | Endgame choice: reach for the Wellspring or seal the Veil |
 | The Pantheon of Aethos | 582-804 | Full profiles: domains, personalities, game governance |
@@ -353,8 +353,8 @@ Narrative fiction piece. Demonstrates Hollow creature taxonomy in action and the
 
 | Section | Lines | What's There |
 |---|---|---|
-| Day One | 7-74 | Kael Thornridge's squad holds Greyhaven: shadelings → gnashers → hollowed knight → riftbreaker |
-| Day Seven | 75-130 | The shadelings came first. |
+| Day One | 7-74 | Kael Thornridge's squad holds Greyhaven: shades → gnashers → hollowed knight → riftbreaker |
+| Day Seven | 75-130 | The shades came first. |
 | Day Fifteen | 131-166 | The gnashers arrived on Day Twelve. |
 | Day Twenty-Three | 167-200 | The market-square deadfall trap destroys eight gnashers at a cost |
 | Day Thirty-One | 201-234 | Jorin died on Day Twenty-Eight. |
@@ -553,7 +553,7 @@ Creature stat blocks, Hollow and natural creatures, materials, encounters.
 | Section | Lines | What's There |
 |---|---|---|
 | Creature Stat Block Schema | 9-145 | Universal template: attributes, attacks, passives, hollow fields, loot_table_id amendment |
-| Hollow Creatures | 146-641 | 9 Hollow entities (Shadeling through The Architect), special mechanics |
+| Hollow Creatures | 146-641 | 9 Hollow entities (Shade through The Architect), special mechanics |
 | Natural Creatures | 642-1217 | 19 creatures across 6 regions plus multi-region, Tier 1-3 |
 | Material Catalog Summary | 1218-1264 | Material values and crafting uses for all creature drops |
 | Encounter Building Guidelines | 1265-1456 | Tier-based scaling, solo player math, companion effectiveness |
@@ -735,9 +735,9 @@ NPC schemas, role archetypes, mentors, settlements, companions.
 | Architecture | 11-22 | Each divine patron provides four mechanical layers. Any archetype can follow any god, but certain combinations have enhanced effects (Layer 4). |
 | Divine Favor Tiers | 23-39 | Favor thresholds and mechanical effects |
 | Oath mechanics | 40-116 | Engine-defined oath breach, justice contexts, session suppression and shared patron rules |
-| Veythar, the Lorekeeper | 117-150 | Knowledge and arcane arts; Lorekeeper's Insight, Arcane Amplification, favor tiers, archetype resonance |
+| Veythar, the Sage | 117-150 | Knowledge and arcane arts; Sage's Insight, Arcane Amplification, favor tiers, archetype resonance |
 | Kaelen, the Ironhand | 151-178 | War and valor; Iron Resolve, Martial Focus, favor tiers, archetype resonance |
-| Kindra, the Hearthkeeper | 179-206 | Civilization and crafting; Hearthkeeper's Bond, Shared Burden, favor tiers, archetype resonance |
+| Kindra, the Builder | 179-206 | Civilization and crafting; Builder's Bond, Shared Burden, favor tiers, archetype resonance |
 | Thyra, the Wildmother | 207-243 | Nature and seasons; Nature's Pulse, Veil Grounding, favor tiers, archetype resonance |
 | Syrath, the Veilwatcher | 244-272 | Shadows and secrets; Shadow Veil, Hidden Casting, favor tiers, archetype resonance |
 | Orenthel, the Dawnbringer | 273-300 | Light and healing; Dawn's Resilience, Purifying Light, favor tiers, archetype resonance |

@@ -301,7 +301,7 @@
 
 119. **Seasonal economic events are authored content with calendar triggers, not procedural.** Reason: seasonal events should feel cultural and intentional — Lantern Festival is a real festival that real NPCs celebrate, not a random discount event. Procedural generation would make seasons feel artificial. Authored content gives each season a distinct character that players can learn, anticipate, and engage with. The cost is that seasonal content must be authored and rotated, but this is a content-team responsibility, not engineering complexity.
 
-120. **The player must never see the inflation control system directly.** Reason: economic dashboards, "inflation indicators," or any UI that exposes the macro-economic state would break the worldbuilding. The player should experience economic shifts as Mortaen's tribute demands, Aelindra's blessings, the approach of Forge Day, the deepening of the Long Dark — narrative phenomena, not statistical readouts. This is voice-first design extended to the economy: the world responds, the DM narrates, the player feels.
+120. **The player must never see the inflation control system directly.** Reason: economic dashboards, "inflation indicators," or any UI that exposes the macro-economic state would break the worldbuilding. The player should experience economic shifts as Mortaen's tribute demands, Alindra's blessings, the approach of Forge Day, the deepening of the Long Dark — narrative phenomena, not statistical readouts. This is voice-first design extended to the economy: the world responds, the DM narrates, the player feels.
 
 121. **Wealth variance from player choice is not a bug.** Reason: hoarders, spenders, and crafters will naturally land at different wealth levels. The curve targets are *typical experience targets*, not constraints. The economy should produce different experiences for different play styles — that's a feature. Inflation controls target *aggregate* drift, not individual deviation. A player choosing to hoard wealth shouldn't be penalized; they just have nothing exciting to spend it on until endgame sinks unlock.
 
@@ -334,7 +334,7 @@
     | `ancient_forest` | deep Thornwall, sacred groves | 0.1 | yes | yes |
     | `forest` | Thornwall woodland | 0.2 | yes | yes |
     | `grassland` | Dravik Steppe, plains | 0.2 | yes | yes |
-    | `mountain` | Keldaran Holds | 0.2 | yes | yes |
+    | `mountain` | Brannock Holds | 0.2 | yes | yes |
     | `coast` | Sunward Coast shoreline | 0.2 | yes | no |
     | `wetland` | Sunward Wetlands, marsh | 0.2 | yes | no |
     | `underground` | Umbral Deep, caves | 0.2 | yes | yes |

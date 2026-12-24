@@ -14,7 +14,7 @@ Behind him, the town was already dying. Empty windows stared like hollow eyes. D
 
 "Sergeant." Corporal Mira Ashfeld approached, her boots crunching on scattered grain from the overturned market stalls. "Perimeter's secure. North wall's been reinforced as much as we can manage. Still won't hold worth a damn if they bring a riftbreaker."
 
-"They won't," Kael said, with more confidence than he felt. "Scouts say it's just drift and rend expressions. Shadelings and maybe a gnasher or two."
+"They won't," Kael said, with more confidence than he felt. "Scouts say it's just drift and rend expressions. Shades and maybe a gnasher or two."
 
 Mira gave him a look. She'd been at the Ashmark for three years before this posting. She knew the difference between intelligence reports and reality. "Scouts also said we'd have two weeks before the corruption reached this far south."
 
@@ -40,7 +40,7 @@ Forty days. Kael allowed himself a grim smile. They'd be lucky to last four.
 
 Twenty minutes later, seven soldiers stood in the shadow of Greyhaven's watchtower — a squat, stone structure at the town's northern edge, built two centuries ago to watch for bandits and the occasional border skirmish. It had never been designed to hold against the Hollow. Nothing had.
 
-Kael looked at the faces in front of him. Young, mostly. Mira was the oldest at thirty-two, a career soldier with scars that mapped out a decade of front-line service. Thorne was barely twenty, a Dravik recruit with the kind of earnest determination that usually got you killed in the first month. Lira and Garrett were twins from the Sunward Coast, volunteer militia who'd joined up after their village was consumed. Daven was a Keldaran miner turned soldier, built like a wall and twice as stubborn. Jorin was the quiet one — a former scout with eyes that never stopped moving.
+Kael looked at the faces in front of him. Young, mostly. Mira was the oldest at thirty-two, a career soldier with scars that mapped out a decade of front-line service. Thorne was barely twenty, a Dravik recruit with the kind of earnest determination that usually got you killed in the first month. Lira and Garrett were twins from the Sunward Coast, volunteer militia who'd joined up after their village was consumed. Daven was a Brannock miner turned soldier, built like a wall and twice as stubborn. Jorin was the quiet one — a former scout with eyes that never stopped moving.
 
 "You know the mission," Kael said. "We hold this position, we make noise, we draw attention. We keep the Hollow focused here instead of chasing the evacuation convoy. Every day we hold is another day those people get farther south."
 
@@ -74,11 +74,11 @@ Kael felt something settle in his chest — not hope, exactly, but something clo
 
 ## Day Seven
 
-The shadelings came first.
+The shades came first.
 
 Kael watched from the watchtower's upper platform as the corruption crept through Greyhaven's northern district. The grass died first — green to grey to black in the span of hours. Then the wood began to rot, walls sagging, roofs collapsing inward. The stone held longer, but even stone couldn't resist forever. Where the corruption touched, reality softened, weakened, gave way.
 
-And through the rot came the shadelings.
+And through the rot came the shades.
 
 Dozens of them. Maybe hundreds. It was hard to count something that moved like smoke and had no fixed shape. They drifted through the empty streets, low to the ground, leaving trails of withered grass and blackened stone.
 
@@ -86,7 +86,7 @@ Dozens of them. Maybe hundreds. It was hard to count something that moved like s
 
 The tower was stocked with crossbows, arrows, a few precious vials of blessed oil that Orenthel's priests had provided. Conventional weapons worked on drift-tier expressions, as long as you hit them hard enough to disperse the corruption holding them together. The trick was not wasting ammunition on targets too far away to guarantee a kill.
 
-The shadelings reached the market square. Fifty yards out.
+The shades reached the market square. Fifty yards out.
 
 "Archers ready," Kael said.
 
@@ -94,25 +94,25 @@ Mira, Lira, and Garrett nocked arrows. Thorne gripped his crossbow so tightly hi
 
 Forty yards.
 
-The shadelings moved with no apparent strategy, no coordination. Just drift, as the soldiers called them. Floating, dissolving, reforming. The ambient sounds of the town — wind, distant birds, the creak of wood — began to fade. That was always the first sign. The world going quiet.
+The shades moved with no apparent strategy, no coordination. Just drift, as the soldiers called them. Floating, dissolving, reforming. The ambient sounds of the town — wind, distant birds, the creak of wood — began to fade. That was always the first sign. The world going quiet.
 
 Thirty yards.
 
 "Fire."
 
-The first volley cut through the shadeling cluster. Blessed arrows struck true, and where they hit, the corruption dispersed — bursts of black mist dissolving into nothing. Three down. Four. Five.
+The first volley cut through the shade cluster. Blessed arrows struck true, and where they hit, the corruption dispersed — bursts of black mist dissolving into nothing. Three down. Four. Five.
 
 The rest kept coming.
 
 "Again!"
 
-Another volley. More mist. More dispersal. But the shadelings were already at the tower's base, pressing against the stone, and where they touched, the rock began to darken, to crack, to crumble.
+Another volley. More mist. More dispersal. But the shades were already at the tower's base, pressing against the stone, and where they touched, the rock began to darken, to crack, to crumble.
 
 "Oil!" Kael shouted.
 
-Daven hurled a vial over the edge. It shattered against stone, blessed flame roaring to life. Shadelings caught in the blaze shrieked — not a sound, exactly, but a sensation, a pressure against the skull — and dispersed.
+Daven hurled a vial over the edge. It shattered against stone, blessed flame roaring to life. Shades caught in the blaze shrieked — not a sound, exactly, but a sensation, a pressure against the skull — and dispersed.
 
-The fire burned for twenty seconds. When it guttered out, the shadelings were gone.
+The fire burned for twenty seconds. When it guttered out, the shades were gone.
 
 Silence. Real silence this time, not the Hollow's unnatural quiet. Just the wind and the crackle of dying embers.
 
@@ -132,7 +132,7 @@ Kael tried not to think about the math.
 
 The gnashers arrived on Day Twelve.
 
-They were worse than the shadelings. Faster, more aggressive, and disturbingly purposeful in the way they moved. Humanoid shapes with too-long limbs and joints that bent wrong. Faces that weren't faces — just openings, tears in their surface that radiated localized dissolution fields.
+They were worse than the shades. Faster, more aggressive, and disturbingly purposeful in the way they moved. Humanoid shapes with too-long limbs and joints that bent wrong. Faces that weren't faces — just openings, tears in their surface that radiated localized dissolution fields.
 
 Jorin spotted the first one at dawn. "Contact. North wall. Single gnasher."
 
@@ -202,7 +202,7 @@ By dawn, they'd used the last of the blessed oil.
 
 Jorin died on Day Twenty-Eight.
 
-He'd been running a perimeter check when a dustwing swarm descended. The swarm itself wasn't dangerous — dustwings didn't corrode flesh like shadelings — but they were drawn to life energy, and where they gathered, worse things followed.
+He'd been running a perimeter check when a dustwing swarm descended. The swarm itself wasn't dangerous — dustwings didn't corrode flesh like shades — but they were drawn to life energy, and where they gathered, worse things followed.
 
 Jorin tried to retreat. He almost made it.
 
@@ -244,15 +244,15 @@ Kael's stomach turned. Tennin had been a good soldier. Competent, reliable. He'd
 
 He hadn't made it.
 
-The hollowed knight moved with eerie precision, circling the tower, testing defenses. Behind it came gnashers, shadelings, a seething mass of Hollow expressions moving in coordination.
+The hollowed knight moved with eerie precision, circling the tower, testing defenses. Behind it came gnashers, shades, a seething mass of Hollow expressions moving in coordination.
 
 "It's commanding them," Garrett said, horror in his voice. "It's using tactics."
 
-It was. The hollowed knight directed the assault with disturbing intelligence — sending gnashers to probe the tower's weak points, holding shadelings in reserve, positioning itself where arrows couldn't reach.
+It was. The hollowed knight directed the assault with disturbing intelligence — sending gnashers to probe the tower's weak points, holding shades in reserve, positioning itself where arrows couldn't reach.
 
 The defenders fought like they'd been fighting for thirty-seven days: with desperation, skill, and the kind of grim determination that came from having nothing left to lose.
 
-Daven took a gnasher's blow to the shoulder and kept fighting, one arm hanging useless. Garrett ran out of arrows and switched to melee, dropping into the courtyard to engage the shadelings directly. Lira fought beside him, a short sword in each hand, moving with the practiced efficiency of someone who'd been killing Hollow expressions for three years.
+Daven took a gnasher's blow to the shoulder and kept fighting, one arm hanging useless. Garrett ran out of arrows and switched to melee, dropping into the courtyard to engage the shades directly. Lira fought beside him, a short sword in each hand, moving with the practiced efficiency of someone who'd been killing Hollow expressions for three years.
 
 Thorne, from his position on the upper platform, put a crossbow bolt through the hollowed knight's throat.
 

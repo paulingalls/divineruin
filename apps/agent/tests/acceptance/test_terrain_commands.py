@@ -214,7 +214,7 @@ async def test_combat_terrain_commands(
     commands = [
         (
             "enter_mode",
-            {"mode": "combat", "encounter_id": "shadeling_cluster", "encounter_description": "Mountain fight."},
+            {"mode": "combat", "encounter_id": "shade_cluster", "encounter_description": "Mountain fight."},
         )
     ]
     if terrain == "mountain":
@@ -226,7 +226,7 @@ async def test_combat_terrain_commands(
                 "targets": [pid],
                 "argument_type": "",
             },
-            *[{"reshape": [], "kind": "defend", "actor_id": actor} for actor in (guest, "shadeling_1", "shadeling_2")],
+            *[{"reshape": [], "kind": "defend", "actor_id": actor} for actor in (guest, "shade_1", "shade_2")],
         ]
         for _ in range(3):
             commands += [
@@ -256,7 +256,7 @@ async def test_combat_terrain_commands(
         saved = await db_mutations.load_combat_state(state.combat_id, conn=pool)
         assert saved is not None and saved is not state and saved.terrain == "mountain"
         if step == 1:
-            assert {p.id for p in state.participants} == {pid, guest, "shadeling_1", "shadeling_2"}
+            assert {p.id for p in state.participants} == {pid, guest, "shade_1", "shade_2"}
             await pool.execute(
                 "UPDATE locations SET data = jsonb_set(data, '{terrain}', $2::jsonb) WHERE id = $1",
                 location_id,
