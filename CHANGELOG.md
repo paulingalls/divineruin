@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.131.5
+
+If the Dungeon Master's goodbye stalls when a session reaches its time or idle limit, the game drops the goodbye and saves your recap.
+
+Release steps: none.
+
 ## 0.131.4
 
 Async pytest timeouts now report pending task names and the coroutine frames where they were waiting before pytest reports the timeout.
