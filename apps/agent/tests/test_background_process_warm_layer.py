@@ -16,17 +16,17 @@ def _mock_db_for_warm_layer(quests=None, location=None, npcs=None, training=None
     """Mock the DB calls used by _rebuild_warm_layer."""
     with (
         patch("db_quest_queries.get_player_quest_decisions", new_callable=AsyncMock, return_value={}),
-        patch("background_process.db_queries.get_player", new_callable=AsyncMock, return_value=None),
-        patch("background_process.db_activity_queries.get_player_activities", new_callable=AsyncMock, return_value=[]),
+        patch("db_queries.get_player", new_callable=AsyncMock, return_value=None),
+        patch("db_activity_queries.get_player_activities", new_callable=AsyncMock, return_value=[]),
         patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock, return_value=quests or []),
-        patch("background_process.db_content_queries.get_location", new_callable=AsyncMock, return_value=location),
+        patch("db_content_queries.get_location", new_callable=AsyncMock, return_value=location),
         patch(
-            "background_process.db_queries.get_npc_presence",
+            "db_queries.get_npc_presence",
             new_callable=AsyncMock,
             return_value=NPCPresence([], npcs or [], {}),
         ),
         patch(
-            "background_process.db_training.get_player_active_training_activities",
+            "db_training.get_player_active_training_activities",
             new_callable=AsyncMock,
             return_value=training or [],
         ),
@@ -55,11 +55,11 @@ class TestWarmLayerRebuild:
             _mock_db_for_warm_layer(location={"name": "Tavern"}),
             patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock, return_value=[]) as quests,
             patch(
-                "background_process.db_training.get_player_active_training_activities",
+                "db_training.get_player_active_training_activities",
                 new_callable=AsyncMock,
                 return_value=[],
             ) as training,
-            patch("background_process.build_warm_layer", new_callable=AsyncMock, return_value="p2 warm") as build,
+            patch("warm_prompts.build_warm_layer", new_callable=AsyncMock, return_value="p2 warm") as build,
         ):
             await bp.primary_changed()
         quests.assert_awaited_once_with("p2")
@@ -72,9 +72,51 @@ class TestWarmLayerRebuild:
     @pytest.mark.asyncio
     async def test_handoff_reports_failed_warm_rebuild(self):
         bp = BackgroundProcess(MagicMock(), SessionData(player_id="p2", location_id="tavern"))
-        with patch.object(bp, "_rebuild_warm_layer", new_callable=AsyncMock, return_value=False):
-            with pytest.raises(RuntimeError, match="warm layer"):
-                await bp.primary_changed()
+        with (
+            _mock_db_for_warm_layer(),
+            patch("db_content_queries.get_location", side_effect=OSError("DB down")),
+            pytest.raises(RuntimeError, match="Primary hand-off could not rebuild the warm layer"),
+        ):
+            await bp.primary_changed()
+
+    @pytest.mark.parametrize("crossing", ["build", "apply"])
+    @pytest.mark.asyncio
+    async def test_handoff_during_rebuild_does_not_publish_old_host_quests(self, crossing):
+        sd = SessionData(player_id="host", location_id="tavern")
+        sd.party.members.append(SessionData(player_id="p2", location_id="tavern").party.primary)
+        agent = MagicMock(static_prompt=lambda _: "STATIC", update_instructions=AsyncMock())
+        bp = BackgroundProcess(MagicMock(current_agent=agent), sd)
+        quest = {
+            "quest_id": "host-quest",
+            "quest_name": "The gate",
+            "type": "main",
+            "updated_at": None,
+            "stages": [{"id": 0, "objective": "Open the gate"}],
+        }
+
+        async def render(*args, **kwargs):
+            if crossing == "build":
+                sd.handoff_primary("host")
+            return "old host warm"
+
+        async def apply(_instructions):
+            if crossing == "apply":
+                sd.handoff_primary("host")
+
+        agent.update_instructions.side_effect = apply
+        with (
+            _mock_db_for_warm_layer(quests=[quest]),
+            patch("warm_prompts.build_warm_layer", side_effect=render),
+        ):
+            rebuilt = await bp._rebuild_warm_layer()
+        assert sd.primary_player_id == "p2"
+        if crossing == "build":
+            agent.update_instructions.assert_not_awaited()
+        else:
+            agent.update_instructions.assert_awaited_once()
+        assert bp._quest_cache == []
+        assert not bp._guidance.has_objectives
+        assert not rebuilt
 
     @pytest.mark.asyncio
     async def test_rebuild_warm_layer_updates_agent_instructions(self):
@@ -99,7 +141,7 @@ class TestWarmLayerRebuild:
         mock_npcs = [{"id": "npc1", "name": "Barkeep"}]
 
         with _mock_db_for_warm_layer(location=mock_location, npcs=mock_npcs):
-            with patch("background_process.build_warm_layer", new_callable=AsyncMock) as mock_build:
+            with patch("warm_prompts.build_warm_layer", new_callable=AsyncMock) as mock_build:
                 with patch("background_process.build_full_prompt") as mock_full:
                     mock_build.return_value = "warm layer content"
                     mock_full.return_value = "full prompt"
@@ -132,31 +174,6 @@ class TestWarmLayerRebuild:
                     assert mock_sd.cached_npc_names == ["Barkeep"]
 
     @pytest.mark.asyncio
-    async def test_rebuild_warm_layer_skips_if_unchanged(self):
-        mock_agent = MagicMock()
-        mock_session = MagicMock()
-        mock_session.current_agent = mock_agent
-        mock_sd = MagicMock()
-        mock_sd.location_id = "tavern"
-        mock_sd.player_id = "p1"
-        mock_sd.combat_state = None
-
-        bp = BackgroundProcess(mock_session, mock_sd)
-        bp._last_warm_layer = "same content"
-        # Same TARGET too: the dedupe is (warm, agent), so a fresh process with no target yet
-        # would apply even an unchanged layer.
-        bp._last_target = mock_agent
-
-        with _mock_db_for_warm_layer(location={"name": "Tavern"}):
-            with patch("background_process.build_warm_layer", new_callable=AsyncMock) as mock_build:
-                with patch("background_process.build_full_prompt") as mock_full:
-                    mock_build.return_value = "same content"
-
-                    await bp._rebuild_warm_layer()
-
-                    mock_full.assert_not_called()
-
-    @pytest.mark.asyncio
     async def test_unchanged_warm_layer_still_reaches_a_new_agent(self):
         """A handoff must not append duplicate warm instructions to the cached prefix."""
         mock_sd = MagicMock()
@@ -175,7 +192,7 @@ class TestWarmLayerRebuild:
         bp = BackgroundProcess(mock_session, mock_sd)
 
         with _mock_db_for_warm_layer(location={"name": "Tavern"}):
-            with patch("background_process.build_warm_layer", new_callable=AsyncMock) as mock_build:
+            with patch("warm_prompts.build_warm_layer", new_callable=AsyncMock) as mock_build:
                 mock_build.return_value = "unchanged warm layer"
                 await bp._rebuild_warm_layer()
                 mock_session.current_agent = second
@@ -183,27 +200,6 @@ class TestWarmLayerRebuild:
 
         second.update_instructions.assert_awaited_once()
         assert "unchanged warm layer" in second.update_instructions.await_args[0][0]
-
-    @pytest.mark.asyncio
-    async def test_rebuild_warm_layer_handles_exception(self):
-        mock_session = MagicMock()
-        mock_sd = MagicMock()
-        mock_sd.location_id = "tavern"
-        mock_sd.player_id = "p1"
-        mock_sd.combat_state = None
-
-        bp = BackgroundProcess(mock_session, mock_sd)
-        bp._last_warm_layer = "old content"
-
-        with _mock_db_for_warm_layer():
-            with patch(
-                "background_process.db_content_queries.get_location",
-                new_callable=AsyncMock,
-                side_effect=OSError("DB down"),
-            ):
-                await bp._rebuild_warm_layer()
-
-                assert bp._last_warm_layer == "old content"
 
     @pytest.mark.asyncio
     async def test_static_layer_rerenders_when_the_bound_companion_changes(self):
@@ -216,7 +212,7 @@ class TestWarmLayerRebuild:
         bp = BackgroundProcess(mock_session, sd)
 
         with _mock_db_for_warm_layer(location={"name": "Tavern"}):
-            with patch("background_process.build_warm_layer", new_callable=AsyncMock) as mock_build:
+            with patch("warm_prompts.build_warm_layer", new_callable=AsyncMock) as mock_build:
                 with patch("background_process.build_full_prompt", side_effect=lambda static, warm: static):
                     mock_build.return_value = "warm one"
                     await bp._rebuild_warm_layer()

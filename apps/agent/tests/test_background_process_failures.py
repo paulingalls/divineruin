@@ -50,17 +50,17 @@ def _background_data():
     with ExitStack() as stack:
 
         def add(path, **kwargs):
-            return stack.enter_context(patch(f"background_process.{path}", new_callable=AsyncMock, **kwargs))
+            return stack.enter_context(patch(path, new_callable=AsyncMock, **kwargs))
 
         add("db_queries.get_player", return_value=None)
         add("db_activity_queries.get_player_activities", return_value=[])
         add("db_quest_queries.get_player_quest_decisions", return_value={})
-        mocks.scene_contexts = add("scenes.warm_contexts", return_value={})
+        mocks.scene_contexts = add("scene_encounter_registry.warm_contexts", return_value={})
         mocks.quests = add("db_quest_queries.get_active_player_quests", return_value=[])
         mocks.location = add("db_content_queries.get_location", return_value={"name": "Guild Hall"})
         mocks.npcs = add("db_queries.get_npc_presence", return_value=NPCPresence([], [], {}))
         mocks.training = add("db_training.get_player_active_training_activities", return_value=[])
-        mocks.build = add("build_warm_layer", side_effect=build)
+        mocks.build = add("warm_prompts.build_warm_layer", side_effect=build)
         yield mocks
 
 
@@ -71,10 +71,7 @@ def _publish_rebuild(sd):
 @contextmanager
 def _delivery_data(process):
     process._rebuild_warm_layer = AsyncMock()
-    with (
-        patch("background_process.db_content_queries.get_scene", new_callable=AsyncMock, return_value=None),
-        patch("bg_whisper_delivery.db_queries.get_player", new=AsyncMock(return_value={"name": "Player"})),
-    ):
+    with patch("db_queries.get_player", new=AsyncMock(return_value={"name": "Player"})):
         yield
 
 
@@ -333,6 +330,7 @@ async def test_apply_warm_failure_ends_loop_and_logs(caplog):
             assert str(exception) == "apply broke"
             _assert_failure_record(caplog, exception)
             assert agent.update_instructions.await_count == 2
+            assert "warm-2" in agent.update_instructions.await_args.args[0]
         finally:
             await _finish(process)
 
@@ -394,9 +392,14 @@ async def test_tolerated_fetch_failure_logs_and_next_rebuild_succeeds(caplog, fa
         process.start()
         try:
             await _wait(initial_applied)
+            initial_prompt = agent.update_instructions.await_args.args[0]
+            assert "warm-1" in initial_prompt
             _publish_rebuild(sd)
             await _wait(waiting_for_next_event)
             assert agent.update_instructions.await_count == 1
+            replay = MagicMock(static_prompt=lambda _: "STATIC", update_instructions=AsyncMock())
+            await process.apply_cached_warm(replay)
+            replay.update_instructions.assert_awaited_once_with(initial_prompt)
             _publish_rebuild(sd)
             await _wait(rebuilt)
             assert process._task is not None and not process._task.done()

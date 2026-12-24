@@ -204,18 +204,6 @@ async def warm_npc_presence(
     return presence, await describe_absences(presence, instant)
 
 
-def warm_present_npcs(presence: NPCPresence, player: dict | None, session: "SessionData") -> list[dict]:
-    from sanitize import sanitize_for_prompt
-
-    session.cached_npc_names = [
-        sanitize_for_prompt(n.get("name", n.get("id", "?")), max_len=100) for n in presence.present
-    ]
-    # Keep private reinvitation facts out of the shared speaker names.
-    if player is not None and not session.in_combat:
-        return project_refused_companion(presence.present, player, session.location_id)
-    return presence.present
-
-
 def project_refused_companion(npcs: list[dict], player: dict, location_id: str) -> list[dict]:
     refusal = get_companion_refusal(player)
     if refusal is None:

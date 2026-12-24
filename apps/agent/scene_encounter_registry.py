@@ -249,17 +249,6 @@ async def warm_contexts(player_id: str, queries: ModuleType) -> dict[str, SceneW
     }
 
 
-async def load_warm_scenes(
-    quests: list[dict], contexts: Mapping[str, SceneWarmContext], *, content: ModuleType
-) -> dict[str, dict]:
-    scene_ids = dict.fromkeys(sid for context in contexts.values() for sid in context.scene_ids)
-    for quest in quests:
-        for entry in quest.get("scene_graph", []):
-            if scene_id := entry.get("scene_id"):
-                scene_ids.setdefault(scene_id)
-    return await content.get_scenes_batch(list(scene_ids)) if scene_ids else {}
-
-
 def hint_scene(scene_cache: dict[str, dict], contexts: Mapping[str, SceneWarmContext], location_id: str) -> dict | None:
     for key, context in contexts.items():
         registration = installed().get(key)
