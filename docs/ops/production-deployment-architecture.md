@@ -59,7 +59,7 @@ The agent validates voice/session dependencies eagerly; production agent and wor
 
 - Copy `deploy/env.production.example` to a private operator file, restrict it with `chmod 600`, and fill the active assignments. Leave optional/defaulted declarations commented unless intentionally overriding them.
 - Provision the managed Postgres, Valkey and LiveKit services. Verify the Resend sender domain for `RESEND_FROM_EMAIL` (default `auth@divineruin.com`); provide a real `RESEND_API_KEY`.
-- Set shell inputs and deploy: `DEPLOY_ENV_FILE=/absolute/private/production.env DEPLOY_HTTP_PORT=3001 COMPOSE_PROJECT_NAME=divineruin bash scripts/deploy-up.sh`. These three inputs control the deploy script/Compose interpolation; putting them inside the operator env file has no effect. The port is loopback-bound. Expose it through the deployment's HTTPS proxy. The script stamps the migrate, server and agent images once with `git describe --tags --always --dirty` and passes the invoking `$(id -un)@$(hostname -s)` to migrate.
+- Set shell inputs and deploy: `DEPLOY_ENV_FILE=/absolute/private/production.env MEDIA_PUBLISH_ENV_FILE=/absolute/private/media-publish.env DEPLOY_HTTP_PORT=3001 COMPOSE_PROJECT_NAME=divineruin bash scripts/deploy-up.sh`. These four inputs control the deploy script/Compose interpolation. See [asset storage](#asset-storage) for the publisher file; putting them inside the operator env file has no effect. The port is loopback-bound. Expose it through the deployment's HTTPS proxy. The script stamps the migrate, server and agent images once with `git describe --tags --always --dirty` and passes the invoking `$(id -un)@$(hostname -s)` to migrate.
 - Confirm server health and agent/worker startup. Check that world passes preflight, acquires the lock and logs `loop_running` with `gathering_respawn`. See the [world tick runbook](world-tick.md). Build the mobile client with the public HTTPS `EXPO_PUBLIC_API_URL`.
 - After migration, allow each friend with `bun --env-file=/absolute/private/production.env run allow 'Friend@Example.com'`; remove access to subsequent sign-ins with `bun --env-file=/absolute/private/production.env run allow --remove 'Friend@Example.com'`. The private operator file's `DATABASE_URL` selects production. Keep that file private.
 - On the deployed stack, perform the first real sign-in: request a code, receive the actual Resend email, and successfully verify the code. Record the deployment date and result in the operator's deployment record. Local smoke uses placeholder keys and seeded verification codes; it does not send email or certify provider delivery.
@@ -67,11 +67,11 @@ The agent validates voice/session dependencies eagerly; production agent and wor
 ## Migrations & seed on deploy
 
 - **Schema:** `bun run scripts/migrate.ts` runs against the managed Postgres `DATABASE_URL` as a deploy step (before the new container takes traffic).
-- **Build:** `RELEASE_VERSION=<version> uv run --project scripts python scripts/content_release.py build --out <file>` checks the selected pack and writes its version, hash and catalogs. The migrate image builds `/app/content-release.json` with its image version.
+- **Build:** `RELEASE_VERSION=<version> uv run --project scripts python scripts/content_release.py build --out <file>` checks the selected pack and writes its version, hash, catalogs and remote media bytes. The migrate image builds `/app/content-release.json` with its image version.
 - **Preview and apply.** Use the already deployed migrate image with the private environment file for the target world.
 
   ```sh
-  export DEPLOY_ENV_FILE=/absolute/private/production.env COMPOSE_PROJECT_NAME=divineruin
+  export DEPLOY_ENV_FILE=/absolute/private/production.env MEDIA_PUBLISH_ENV_FILE=/absolute/private/media-publish.env COMPOSE_PROJECT_NAME=divineruin
   bash scripts/content-apply.sh --plan /absolute/private/candidate.json
   bash scripts/content-apply.sh /absolute/private/candidate.json
   ```
