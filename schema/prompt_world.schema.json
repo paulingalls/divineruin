@@ -57,6 +57,10 @@
           "hint": {
             "type": "boolean"
           },
+          "heard_for": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}(?![\\s\\S])"
+          },
           "heard": {
             "type": "array",
             "minItems": 2,

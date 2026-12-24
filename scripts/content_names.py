@@ -1,5 +1,7 @@
 """Check the pronunciation list against the words players hear."""
 
+import hashlib
+import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
@@ -27,9 +29,17 @@ def needs_scores(pack_dir: Path) -> bool:
     return pack_dir.resolve() == ROOT / "games" / "divineruin"
 
 
-def passed(row: dict) -> bool:
-    hits, clips = row.get("heard", (0, 0))
+def score_fingerprint(row: dict) -> str:
+    inputs = (row["name"], row.get("ipa"), row["hint"])
+    return hashlib.sha256(json.dumps(inputs, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()[:16]
+
+
+def passes_clip_threshold(hits: int, clips: int) -> bool:
     return clips >= MIN_CLIPS and 0 <= hits <= clips and hits / clips >= PASS_RATE
+
+
+def passed(row: dict) -> bool:
+    return passes_clip_threshold(*row.get("heard", (0, 0))) and row.get("heard_for") == score_fingerprint(row)
 
 
 def tokens(text: str) -> list[str]:
@@ -97,5 +107,7 @@ def check_names(snapshot: dict[str, Any], errors: list[str], missing_evidence: l
         location = f"{filename}: /names/{index}/heard: {entry['name']!r}"
         if "heard" not in entry:
             missing_evidence.append(f"{location} has no recognition evidence")
-        elif not passed(entry):
+        elif not passes_clip_threshold(*entry["heard"]):
             errors.append(f"{location} fails the recognition pass rule: {entry['heard']}")
+        elif not passed(entry):
+            missing_evidence.append(f"{location} recognition evidence is stale")

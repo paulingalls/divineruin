@@ -21,7 +21,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "a8aff8a0686fcb40"
     },
     {
       "name": "Kaelen",
@@ -31,7 +32,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "c4a89e0814d3ae6e"
     },
     {
       "name": "Kindra",
@@ -41,7 +43,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "67ff1c8edc289bb0"
     },
     {
       "name": "Syrath",
@@ -51,7 +54,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "b2db413d271a7069"
     },
     {
       "name": "Mortaen",
@@ -61,7 +65,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "d5d12519dd1577e7"
     },
     {
       "name": "Thyra",
@@ -71,7 +76,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "c3b097292bcda026"
     },
     {
       "name": "Valdris",
@@ -81,7 +87,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "369c56960560a3dd"
     },
     {
       "name": "Nythera",
@@ -91,7 +98,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "e6cde6d83155e826"
     },
     {
       "name": "Orenthel",
@@ -101,7 +109,8 @@
       "heard": [
         11,
         12
-      ]
+      ],
+      "heard_for": "2fec901f0ac29fda"
     },
     {
       "name": "Kismet",
@@ -111,7 +120,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "df24a84624aec1a2"
     },
     {
       "name": "Ironhand",
@@ -120,7 +130,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "6a825c81a430ad38"
     },
     {
       "name": "Veilwatcher",
@@ -129,7 +140,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "5ce6d66b0d21db2d"
     },
     {
       "name": "Wildmother",
@@ -138,7 +150,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "ba1d5b8cc618fa84"
     },
     {
       "name": "Scalebearer",
@@ -147,7 +160,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "0de9cd85526e8368"
     },
     {
       "name": "Tidecaller",
@@ -156,7 +170,8 @@
       "heard": [
         11,
         12
-      ]
+      ],
+      "heard_for": "c14f34222333321d"
     },
     {
       "name": "Dawnbringer",
@@ -165,7 +180,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "bcfd73a6381328d8"
     },
     {
       "name": "Fatespinner",
@@ -174,7 +190,8 @@
       "heard": [
         10,
         12
-      ]
+      ],
+      "heard_for": "3fce217057574869"
     },
     {
       "name": "Draethar",
@@ -184,7 +201,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "64f9135fef56b01b"
     },
     {
       "name": "Elari",
@@ -194,7 +212,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "b503be8083bd4c6e"
     },
     {
       "name": "Korath",
@@ -204,7 +223,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "dc5767bb69668e5d"
     },
     {
       "name": "Thessyn",
@@ -214,7 +234,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "eef1867ec653f682"
     },
     {
       "name": "Fennick",
@@ -223,7 +244,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "664cc331e39a4917"
     },
     {
       "name": "Dravik",
@@ -233,7 +255,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "aae01d264e2ebe94"
     },
     {
       "name": "Thornwarden",
@@ -242,7 +265,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "b776c4d77e7a747d"
     },
     {
       "name": "Dawnsworn",
@@ -251,7 +275,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "64f8f38276ba2dfe"
     },
     {
       "name": "Thornwatch",
@@ -260,7 +285,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "b71082d8f59e0f79"
     },
     {
       "name": "Aethos",
@@ -270,7 +296,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "9db9b1dc4df8db90"
     },
     {
       "name": "Greyvale",
@@ -280,7 +307,8 @@
       "heard": [
         11,
         12
-      ]
+      ],
+      "heard_for": "b2816bd925d58ac6"
     },
     {
       "name": "Thornwall",
@@ -289,7 +317,8 @@
       "heard": [
         10,
         12
-      ]
+      ],
+      "heard_for": "a5da66e70360c60e"
     },
     {
       "name": "Ashmark",
@@ -298,7 +327,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "dc70985bd500137e"
     },
     {
       "name": "Millhaven",
@@ -307,7 +337,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "ffdb5d0f0ac09720"
     },
     {
       "name": "Greyhaven",
@@ -316,7 +347,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "10f2c2e7e5651b8c"
     },
     {
       "name": "Ironpeak",
@@ -325,7 +357,8 @@
       "heard": [
         10,
         12
-      ]
+      ],
+      "heard_for": "e81e73c6f23f2ef0"
     },
     {
       "name": "Kael",
@@ -335,7 +368,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "f810430ec297c947"
     },
     {
       "name": "Lira",
@@ -345,7 +379,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "ef1ec81f07b1ff8b"
     },
     {
       "name": "Tam",
@@ -354,7 +389,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "8d29e8039efb5d9d"
     },
     {
       "name": "Sable",
@@ -363,7 +399,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "45f2c701776dcd1e"
     },
     {
       "name": "Torin",
@@ -373,7 +410,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "ce1b0e1dd3834fef"
     },
     {
       "name": "Yanna",
@@ -383,7 +421,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "fb40179d7c2fbcf6"
     },
     {
       "name": "Emris",
@@ -393,7 +432,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "0be8eccac7236318"
     },
     {
       "name": "Maren",
@@ -403,7 +443,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "67cda207621f8250"
     },
     {
       "name": "Neris",
@@ -413,7 +454,8 @@
       "heard": [
         11,
         12
-      ]
+      ],
+      "heard_for": "de220814ced5cc5c"
     },
     {
       "name": "Grimjaw",
@@ -422,7 +464,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "59f163891400c6d3"
     },
     {
       "name": "Bryn",
@@ -432,7 +475,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "d5277ed3cd304a2d"
     },
     {
       "name": "Selene",
@@ -442,7 +486,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "3b113e7ac143bac5"
     },
     {
       "name": "Aldric",
@@ -452,7 +497,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "b010672103406fe4"
     },
     {
       "name": "Nyx",
@@ -462,7 +508,8 @@
       "heard": [
         10,
         12
-      ]
+      ],
+      "heard_for": "67ecfab011bbff94"
     },
     {
       "name": "Theron",
@@ -472,7 +519,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "047eafa4884d0310"
     },
     {
       "name": "Dara",
@@ -482,7 +530,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "13a9ca4492a5c03d"
     },
     {
       "name": "Hessa",
@@ -492,7 +541,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "bb5d0ccdc78068dd"
     },
     {
       "name": "Doran",
@@ -502,7 +552,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "15c94f5e16b6d787"
     },
     {
       "name": "Senna",
@@ -512,7 +563,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "ce09fe6488830fbb"
     },
     {
       "name": "Marek",
@@ -522,7 +574,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "f8f500ed4763e11d"
     },
     {
       "name": "Nella",
@@ -532,7 +585,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "4dc46a4711b39f55"
     },
     {
       "name": "Ressa",
@@ -542,7 +596,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "cc5413080cb615e2"
     },
     {
       "name": "Corrow",
@@ -552,7 +607,8 @@
       "heard": [
         10,
         12
-      ]
+      ],
+      "heard_for": "6fb61578de971c69"
     },
     {
       "name": "Corvell",
@@ -562,7 +618,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "49a842e60ea1aaeb"
     },
     {
       "name": "Voss",
@@ -572,7 +629,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "d71c89a77dd7cd70"
     },
     {
       "name": "Stormhand",
@@ -581,7 +639,8 @@
       "heard": [
         10,
         12
-      ]
+      ],
+      "heard_for": "24d5bdcca5a3a51a"
     },
     {
       "name": "Ironvein",
@@ -590,7 +649,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "3b60929f8320d9ec"
     },
     {
       "name": "Rootwarden",
@@ -599,7 +659,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "3b03e1a47c3c4ca3"
     },
     {
       "name": "Dustwing",
@@ -608,7 +669,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "8ee34762a354fae4"
     },
     {
       "name": "Gnasher",
@@ -617,7 +679,8 @@
       "heard": [
         11,
         12
-      ]
+      ],
+      "heard_for": "2d7db5c75e04e7fa"
     },
     {
       "name": "Riftbreaker",
@@ -626,7 +689,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "15ca959ddddb6732"
     },
     {
       "name": "Voidmaw",
@@ -635,7 +699,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "fdd64bf278e7b323"
     },
     {
       "name": "Razorwing",
@@ -644,7 +709,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "e034af89de255ce7"
     },
     {
       "name": "Barkwalker",
@@ -653,7 +719,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "fe8b0b36c3cab517"
     },
     {
       "name": "Drake",
@@ -662,7 +729,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "1ddffb5e3f9269d1"
     },
     {
       "name": "Deepstone",
@@ -671,7 +739,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "68bc1e102e29d5a8"
     },
     {
       "name": "Stillheart",
@@ -680,7 +749,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "710c8d10c7a39856"
     },
     {
       "name": "Drakefang",
@@ -689,7 +759,8 @@
       "heard": [
         11,
         12
-      ]
+      ],
+      "heard_for": "4ec7c4910408d06d"
     },
     {
       "name": "Warblade",
@@ -698,7 +769,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "1ea8c6187367a842"
     },
     {
       "name": "Sageroot",
@@ -707,7 +779,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "7745aedd4333e8c1"
     },
     {
       "name": "Voidfall",
@@ -716,7 +789,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "20f4cc4778b4aad6"
     },
     {
       "name": "Beastmaster",
@@ -725,7 +799,8 @@
       "heard": [
         10,
         12
-      ]
+      ],
+      "heard_for": "580f98023a428963"
     },
     {
       "name": "Artificer",
@@ -735,7 +810,8 @@
       "heard": [
         10,
         12
-      ]
+      ],
+      "heard_for": "82f6f925f7cbab09"
     },
     {
       "name": "Alden",
@@ -744,7 +820,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "cc43e9a479b99792"
     },
     {
       "name": "Ashby",
@@ -753,7 +830,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "724cb392785d3d3a"
     },
     {
       "name": "Dunmore",
@@ -762,7 +840,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "70e604b484c71d89"
     },
     {
       "name": "Edrin",
@@ -772,7 +851,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "7d62cbd5ae6e9957"
     },
     {
       "name": "Holloway",
@@ -781,7 +861,8 @@
       "heard": [
         10,
         12
-      ]
+      ],
+      "heard_for": "8d3937f951f0dc99"
     },
     {
       "name": "Larkin",
@@ -790,7 +871,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "e3ecfeeac87be24a"
     },
     {
       "name": "Pella",
@@ -800,7 +882,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "1e18c1f653403c97"
     },
     {
       "name": "Yara",
@@ -810,7 +893,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "3a22487031208d1a"
     },
     {
       "name": "Corin",
@@ -820,7 +904,8 @@
       "heard": [
         10,
         12
-      ]
+      ],
+      "heard_for": "b78cd82f7fc73246"
     },
     {
       "name": "Dessa",
@@ -830,7 +915,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "57ae6a0a8cde546a"
     },
     {
       "name": "Quill",
@@ -839,7 +925,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "bd122ebbd0e18b1a"
     },
     {
       "name": "Pike",
@@ -848,7 +935,8 @@
       "heard": [
         11,
         12
-      ]
+      ],
+      "heard_for": "d0c64cc4863d45a9"
     },
     {
       "name": "Thatch",
@@ -857,7 +945,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "1c1aedc77c11efa3"
     },
     {
       "name": "Vance",
@@ -866,7 +955,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "cf1f62adbb3b2661"
     },
     {
       "name": "Wick",
@@ -875,7 +965,8 @@
       "heard": [
         11,
         12
-      ]
+      ],
+      "heard_for": "93eb590c8e485ce6"
     },
     {
       "name": "Thornwardens",
@@ -884,7 +975,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "c0471fe3fbd3723d"
     },
     {
       "name": "Tidecallers",
@@ -893,7 +985,8 @@
       "heard": [
         11,
         12
-      ]
+      ],
+      "heard_for": "6d6ccf6065167e8b"
     },
     {
       "name": "Martha",
@@ -902,7 +995,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "0979c91539bc10a9"
     },
     {
       "name": "Clara",
@@ -911,7 +1005,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "a9fce62f2a7dac30"
     },
     {
       "name": "Walter",
@@ -920,7 +1015,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "44ff053eaa44fbf5"
     },
     {
       "name": "Agnes",
@@ -929,7 +1025,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "1cb56419d503cd3d"
     },
     {
       "name": "Edwin",
@@ -938,7 +1035,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "8daf54aba972e5e9"
     },
     {
       "name": "Nora",
@@ -947,7 +1045,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "7be82f82fd4b016c"
     },
     {
       "name": "Oscar",
@@ -956,7 +1055,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "638c30ef548f5620"
     },
     {
       "name": "Simon",
@@ -965,7 +1065,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "b699204a222c12bc"
     },
     {
       "name": "Rosa",
@@ -974,7 +1075,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "a7b6738243d4863c"
     },
     {
       "name": "Hugo",
@@ -983,7 +1085,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "d8fcccd275512e5f"
     },
     {
       "name": "Felix",
@@ -992,7 +1095,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "fa06625df0c9eace"
     },
     {
       "name": "Lucas",
@@ -1001,7 +1105,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "6868aaece3283464"
     },
     {
       "name": "Victor",
@@ -1010,7 +1115,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "4a2f9e662affe044"
     },
     {
       "name": "Stella",
@@ -1019,7 +1125,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "9bdd97baf0a37faa"
     },
     {
       "name": "Lisa",
@@ -1028,7 +1135,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "88c23245962cd6f2"
     },
     {
       "name": "Oliver",
@@ -1037,7 +1145,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "5c0543fa599c18db"
     },
     {
       "name": "Brooks",
@@ -1046,7 +1155,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "60f065de7abe9f7d"
     },
     {
       "name": "Fletcher",
@@ -1055,7 +1165,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "4c8e27123870f983"
     },
     {
       "name": "Mason",
@@ -1064,7 +1175,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "6ff4e818512a5aa1"
     },
     {
       "name": "Cooper",
@@ -1073,7 +1185,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "cc516e2b734df339"
     },
     {
       "name": "Turner",
@@ -1082,7 +1195,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "5bc0a412b38975ea"
     },
     {
       "name": "Harper",
@@ -1091,7 +1205,8 @@
       "heard": [
         11,
         12
-      ]
+      ],
+      "heard_for": "83937b58a1f18fa3"
     },
     {
       "name": "Parker",
@@ -1100,7 +1215,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "4eec15b6909192e4"
     },
     {
       "name": "Baker",
@@ -1109,7 +1225,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "1b65361c241c1dc9"
     },
     {
       "name": "Brannock",
@@ -1118,7 +1235,8 @@
       "heard": [
         11,
         12
-      ]
+      ],
+      "heard_for": "b683f9825d490a8b"
     },
     {
       "name": "Saltborn",
@@ -1127,7 +1245,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "af845a7f28eb9a61"
     },
     {
       "name": "Alindra",
@@ -1137,7 +1256,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "3f06963c6b6d9b5f"
     },
     {
       "name": "Shade",
@@ -1146,7 +1266,8 @@
       "heard": [
         11,
         12
-      ]
+      ],
+      "heard_for": "7e69ea6878cd4939"
     },
     {
       "name": "Sage",
@@ -1155,7 +1276,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "277b4965191a149d"
     },
     {
       "name": "Builder",
@@ -1164,7 +1286,8 @@
       "heard": [
         6,
         6
-      ]
+      ],
+      "heard_for": "85ae7b46633366e9"
     }
   ],
   "plain_words": [

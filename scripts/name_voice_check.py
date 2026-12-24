@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import NotRequired, TypedDict
 
 import aiohttp
-from content_names import needs_scores, passed, tokens
+from content_names import needs_scores, passed, score_fingerprint, tokens
 from game_pack import ROOT, game_pack_dir, pack_file
 
 sys.path.insert(0, str(ROOT / "apps" / "agent"))
@@ -124,18 +124,19 @@ async def run_batch(
         asyncio.TaskGroup() as checks,
     ):
         for row in rows:
-            checks.create_task(check_name(slots, session, row["name"], voices, pronounce, hints, cache))
+            checks.create_task(check_name(slots, session, row, voices, pronounce, hints, cache))
 
 
 async def check_name(
     slots: asyncio.Semaphore,
     session: aiohttp.ClientSession,
-    name: str,
+    row: NameRow,
     voices: list[str],
     pronounce: Callable[[str], str],
     hints: list[str],
     cache: Path,
 ) -> None:
+    name = row["name"]
     async with slots:
         hits = total = 0
         for group in (voices[:INITIAL_VOICES], voices[INITIAL_VOICES:]):
@@ -149,8 +150,8 @@ async def check_name(
                     print(f"{name} miss in {clip} (heard {transcript!r})", flush=True)
             if hits == total:
                 break
-        evidence = {"name": name, "heard": [hits, total]}
-        status = "passes" if passed(evidence) else "needs another try"
+        evidence = {"name": name, "heard": [hits, total], "heard_for": score_fingerprint(dict(row))}
+        status = "passes" if passed(dict(row) | evidence) else "needs another try"
         print(f"{name} {status}\n{json.dumps(evidence, ensure_ascii=False)}", flush=True)
 
 

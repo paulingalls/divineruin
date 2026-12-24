@@ -565,7 +565,7 @@ For an approved paid check, have `ffmpeg` on PATH and the Inworld and Deepgram k
 ALLOW_PAID_TESTS=1 uv run --env-file .env --project apps/agent python scripts/name_voice_check.py --paid --names "<name>"
 ```
 
-Listen to the WAVs in the temporary folder the command prints. Paste the passing `heard` pair into the matching row. The content check refuses a shipped name without passing evidence. If a name fails, revise the name or its pronunciation or hint, then retest. The checker sends each padded clip to Deepgram in a single prerecorded request. The game uses live streaming recognition.
+Listen to the WAVs in the temporary folder the command prints. Paste the passing `heard` pair and its `heard_for` fingerprint into the matching row. The content check refuses a shipped name without current passing evidence. Retest after changing a name, its IPA or its hint flag. The checker sends each padded clip to Deepgram in a single prerecorded request. The game uses live streaming recognition.
 
 ### Writing Location Descriptions
 
