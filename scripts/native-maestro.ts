@@ -21,7 +21,7 @@ import { withCharacterFixture } from "../apps/mobile/scripts/iron-resolve-fixtur
 import { createInventoryProxy } from "../apps/mobile/scripts/verify-http-inventory";
 import { runPreparedLiveMaterial } from "../apps/mobile/scripts/verify-live-material-inventory";
 import { runMediaDownloadJourney } from "../apps/mobile/scripts/verify-media-download";
-import { exportAndVerifyMedia } from "../apps/mobile/scripts/verify-exported-soundscapes";
+import { exportAndVerifyMedia } from "../apps/mobile/scripts/verify-exported-media";
 
 // Only this journey needs a BlackHole 2ch device, so it is its own Proof task.
 const microphoneFlow = "native-transport.yaml";
