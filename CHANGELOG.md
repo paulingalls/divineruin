@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.131.4
+
+Async pytest timeouts now report pending task names and the coroutine frames where they were waiting before pytest reports the timeout.
+
+Release steps: none.
+
 ## 0.131.3
 
 Live game events reuse an index built during agent startup. This reduces time spent checking events on the voice session's event loop.
