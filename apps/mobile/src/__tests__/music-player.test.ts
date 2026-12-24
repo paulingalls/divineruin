@@ -217,9 +217,11 @@ test("a track authored as a one-shot returns to the previous track", async () =>
   await bind();
   transitionToMusic("exploration");
   await settleMedia();
+  transitionToMusic("wonder");
+  await settleMedia();
   transitionToMusic("sorrow");
   await settleMedia();
-  const cue = mockPlayers[1];
+  const cue = mockPlayers[2];
   expect(cue.loop).toBe(false);
   cue.finish();
   cue.buffer();
@@ -363,6 +365,69 @@ test("a ready combat source crossfades from the old channel's current gain", asy
   jest.advanceTimersByTime(33);
   expect(old.volume).toBeCloseTo(before * 0.9);
   expect(mockPlayers[1].source).toBe(track("combat_standard").url);
+});
+
+test("combat fades both tracks of an unfinished crossfade from their current gains", async () => {
+  jest.useFakeTimers();
+  _setDurationsForTesting({ crossfadeMs: 330, fadeOutMs: 330 });
+  startMusicEngine();
+  transitionToMusic("exploration");
+  await settleMedia();
+  jest.advanceTimersByTime(33);
+  transitionToMusic("tension");
+  await settleMedia();
+  jest.advanceTimersByTime(99);
+  sessionStore.getState().setCombat(true);
+  jest.advanceTimersByTime(33);
+  expect(mockPlayers[0].volume).toBeCloseTo(0.3 * 0.7 * 0.9);
+  expect(mockPlayers[1].volume).toBeCloseTo(0.3 * 0.3 * 0.9);
+});
+
+test("a one-shot asked for again before its replacement arrives still returns", async () => {
+  jest.useFakeTimers();
+  transitionToMusic("exploration");
+  await settleMedia();
+  transitionToMusic("wonder");
+  await settleMedia();
+  mockPlayers[1].start();
+  transitionToMusic("tension");
+  transitionToMusic("wonder");
+  await settleMedia();
+  mockPlayers.at(-1)!.start();
+  jest.advanceTimersByTime(1000);
+  await settleMedia();
+  expect(mockPlayers.at(-1)?.source).toBe(track("tension").url);
+});
+
+test("a track asked for again while it fades out plays on", async () => {
+  jest.useFakeTimers();
+  _setDurationsForTesting({ fadeOutMs: 330 });
+  transitionToMusic("exploration");
+  await settleMedia();
+  jest.advanceTimersByTime(33);
+  transitionToMusic("silence");
+  jest.advanceTimersByTime(99);
+  transitionToMusic("exploration");
+  await settleMedia();
+  jest.advanceTimersByTime(330);
+  expect(mockPlayers.at(-1)).toMatchObject({ source: track("exploration").url, removed: false });
+  expect(mockPlayers.at(-1)?.volume).toBeCloseTo(0.3);
+});
+
+test("a one-shot that starts late does not displace the loop asked for after it", async () => {
+  jest.useFakeTimers();
+  transitionToMusic("exploration");
+  await settleMedia();
+  transitionToMusic("wonder");
+  await settleMedia();
+  const pending = Promise.withResolvers<void>();
+  await bind(tracks, pending.promise);
+  transitionToMusic("tension");
+  mockPlayers[1].start();
+  jest.advanceTimersByTime(1000);
+  pending.resolve();
+  await settleMedia();
+  expect(mockPlayers.at(-1)?.source).toBe(track("tension").url);
 });
 
 test("a missing combat track retires exploration and leaves combat hits audible", async () => {

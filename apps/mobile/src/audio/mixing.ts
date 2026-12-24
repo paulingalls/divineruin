@@ -244,32 +244,28 @@ export class LoopMixer {
     this.release(pending);
   }
 
-  private finishFade(): void {
-    this.fade?.step(1);
-    this.fade = null;
-    this.updateVolume();
-  }
-
   fadeOut(duration: number, onComplete: () => void): void {
     this.cancelPendingStart();
-    if (this.state === "crossfading" || this.state === "fadingOut") this.finishFade();
-    const channel = this.current;
-    if (!channel) {
+    const channels = this.channels();
+    if (!channels.length) {
       onComplete();
       return;
     }
 
-    this.retireEffects(channel);
+    for (const channel of channels) this.retireEffects(channel);
     this.state = "fadingOut";
-    const start = channel.envelope;
+    const starts = channels.map(({ envelope }) => envelope);
     this.fade = {
       elapsed: 0,
       duration,
       step: (progress) => {
-        channel.envelope = start * (1 - progress);
+        channels.forEach((channel, index) => {
+          channel.envelope = starts[index] * (1 - progress);
+        });
         if (progress === 1) {
-          this.release(channel);
+          for (const channel of channels) this.release(channel);
           this.current = null;
+          this.outgoing = [];
           this.state = "idle";
           onComplete();
         }

@@ -78,8 +78,7 @@ function requestTrack(state: MusicState): void {
     mixing?: MixingSettings;
     release?: () => void;
   }) => {
-    if (track.loop) earlierRequests = [];
-    if (track.asset === playingAsset && mixer.state !== "fadingOut") {
+    if (track.loop && track.asset === playingAsset && mixer.state !== "fadingOut") {
       track.release?.();
       return;
     }
@@ -100,7 +99,7 @@ function requestTrack(state: MusicState): void {
             ? undefined
             : (elapsedMs) => {
                 if (waitForStart) markPlaying();
-                if (track.loop || intent !== state || playingAsset !== track.asset) return;
+                if (track.loop || intent !== state) return;
                 oneShotTimer = setTimeout(
                   () => {
                     oneShotTimer = null;
