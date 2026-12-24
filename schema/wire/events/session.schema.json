@@ -32,6 +32,12 @@
         "patron_revision": {
           "$ref": "../patron_snapshot.schema.json#/properties/patron_revision"
         },
+        "media_prefetch": { "$ref": "world.schema.json#/$defs/mediaPrefetch" },
+        "release_id": { "$ref": "world.schema.json#/$defs/contentReleaseId" },
+        "soundscape_beds": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
         "location": {
           "anyOf": [
             {

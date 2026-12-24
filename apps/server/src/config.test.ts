@@ -14,6 +14,7 @@ const required = [
   "GEMINI_API_KEY",
   "RESEND_API_KEY",
   "MEDIA_DIR",
+  "MEDIA_BASE_URL",
 ];
 const complete: Record<string, string> = Object.fromEntries(
   required.map((name) => [name, `private-${name}`]),
@@ -22,6 +23,7 @@ Object.assign(complete, {
   DATABASE_URL: "postgres://127.0.0.1:1/missing",
   REDIS_URL: "redis://127.0.0.1:1",
   MEDIA_DIR: "/nonexistent-production-config-smoke",
+  MEDIA_BASE_URL: "https://media.example.invalid/releases",
 });
 
 async function refused(values: Record<string, string>, missing: string[], mock = false) {
@@ -46,7 +48,7 @@ async function refused(values: Record<string, string>, missing: string[], mock =
       expect(output).toMatch(/mock.*(?:refused|forbidden|not allowed)/i);
     }
     expect(output).not.toMatch(/listening|server running/i);
-    for (const value of Object.values(values).filter((v) => v.startsWith("private-"))) {
+    for (const value of Object.values(values).filter((v) => v.includes("private-"))) {
       expect(output).not.toContain(value);
     }
   } finally {
@@ -83,4 +85,21 @@ test("production aggregates empty/whitespace values and explicit mock refusal", 
       );
     }
   }
+});
+
+test("production refuses a whitespace-only media prefix", async () => {
+  await refused({ ...complete, MEDIA_BASE_URL: " \t" }, [
+    "Missing required variables: MEDIA_BASE_URL",
+  ]);
+});
+
+test.each([
+  "private-invalid-url",
+  "file:///private-media",
+  "https://private-user@example.invalid/releases",
+  "https://:private-password@example.invalid/releases",
+  "https://example.invalid/releases?token=private-token",
+  "https://example.invalid/releases#private-fragment",
+])("production refuses an invalid media prefix (%s)", async (MEDIA_BASE_URL) => {
+  await refused({ ...complete, MEDIA_BASE_URL }, ["MEDIA_BASE_URL must be an HTTP(S) base URL"]);
 });

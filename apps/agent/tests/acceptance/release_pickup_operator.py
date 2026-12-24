@@ -12,9 +12,11 @@ from uuid import uuid4
 
 import asyncpg
 import pytest
+from acceptance._livekit import checkout_livekit_settings
 from acceptance._postgres_fixtures import migrated_database, provider_database
 from acceptance._seed_snapshot import release_history
 from content_release import build, write  # type: ignore[import-not-found]
+from deploy_smoke_bucket import SmokeBucket, smoke_bucket  # type: ignore[import-not-found]
 from pack_files import pack_file
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -97,14 +99,25 @@ def operator(pickup_database: str, tmp_path_factory: pytest.TempPathFactory) -> 
     asyncio.run(remove_seed_players(pickup_database))
     tmp = tmp_path_factory.mktemp("pickup-operator")
     project = f"dr-pickup-{uuid4().hex[:12]}"
+    storage_env = dict(os.environ)
+    if os.environ.get("PROOF_AGENT_PROVIDER") != "acceptance":
+        storage_env.update(checkout_livekit_settings())
+    with smoke_bucket(tmp, storage_env) as bucket:
+        yield from _operator_with_bucket(pickup_database, tmp, project, bucket)
+
+
+def _operator_with_bucket(dsn: str, tmp: Path, project: str, bucket: SmokeBucket) -> Iterator[Operator]:
     runtime = tmp / "runtime.env"
-    runtime.write_text(
-        f"DATABASE_URL={container_url(pickup_database)}\nREDIS_URL={container_url(os.environ['REDIS_URL'])}\n"
-        f"CONTENT_CACHE_PREFIX={project}:\n"
-    )
-    runtime.chmod(0o600)
+    settings = {
+        "DATABASE_URL": container_url(dsn),
+        "REDIS_URL": container_url(os.environ["REDIS_URL"]),
+        "CONTENT_CACHE_PREFIX": f"{project}:",
+    }
     env = {**os.environ, "DEPLOY_ENV_FILE": str(runtime), "RELEASE_VERSION": VERSION, "COMPOSE_PROJECT_NAME": project}
-    harness = Operator(project, env, tmp, pickup_database)
+    bucket.install(env, settings)
+    runtime.write_text("".join(f"{key}={value}\n" for key, value in settings.items()))
+    runtime.chmod(0o600)
+    harness = Operator(project, env, tmp, dsn)
     subprocess.run([*harness.compose, "build", "migrate"], cwd=ROOT, env=env, check=True, timeout=600)
     try:
         real_docker = shutil.which("docker")

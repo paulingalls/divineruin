@@ -93,7 +93,6 @@ def arrival_mocks(log, *, exit=True, requires=None, navigation="established_road
         get_active_player_quests=AsyncMock(return_value=[]),
         get_player=AsyncMock(return_value={"player_id": "player_1", "conditions": []}),
         get_players_for_update=AsyncMock(return_value={"player_1": {"player_id": "player_1", "conditions": []}}),
-        get_player_flag=AsyncMock(return_value=False),
     )
     return MagicMock(db=db, conn=conn, content=content, mutations=mutations, travel=travel, queries=queries)
 
@@ -197,10 +196,10 @@ async def test_move_refusals_publish_no_action_cue():
             with pytest.raises(ToolError, match="No exit"):
                 await move(ctx, m)
         else:
-            blocked = await move(ctx, m)
+            with patch("db_exit_queries.load_exit_facts", AsyncMock(return_value={})):
+                blocked = await move(ctx, m)
             assert isinstance(blocked, str)
             assert json.loads(blocked)["blocked"] is True
-            m.queries.get_player_flag.assert_awaited()
         m.mutations.update_player_location.assert_not_awaited()
         assert cues(ctx) == []
 

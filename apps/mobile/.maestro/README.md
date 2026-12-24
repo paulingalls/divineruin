@@ -1,14 +1,16 @@
 # Maestro acceptance flows
 
-The scheduled Proof `super` set runs all ten iOS journeys in one task after
-the other tasks and their providers finish. To run just the native task from
-the repository root:
+The scheduled Proof `super` set runs every iOS journey after the other tasks
+and their providers finish. `native-microphone` runs `native-transport.yaml`,
+the only journey that needs a BlackHole 2ch device. `native-maestro` runs the
+rest on any prepared Mac. To run them from the repository root:
 
 ```sh
 bunx proof run --fresh --tasks native-maestro
+bunx proof run --fresh --tasks native-microphone
 ```
 
-Proof provisions checkout-owned Postgres, Valkey and LiveKit. The task builds
+Proof provisions checkout-owned Postgres, Valkey and LiveKit. Each task builds
 and installs one dev client on a fresh boot of the clone's
 `divineruin-native-<clone id>` simulator. All journeys use the same Metro and API processes. The task stops
 them and removes its temporary sign-in enrollment on exit. Each journey's
@@ -19,7 +21,7 @@ The Mac needs Xcode with an available general iOS runtime, Docker, Maestro on
 `PATH` or at `~/.maestro/bin/maestro`, and FFmpeg with AudioToolbox output.
 Launchd needs a logged-in GUI session and the clone's owned simulator must
 already exist. The manual `verify:native-build` command can provision it from
-the target clone. Install BlackHole 2ch and grant the
+the target clone. For `native-microphone`, install BlackHole 2ch and grant the
 Simulator microphone access. Native transport plays one current-run marker
 directly into BlackHole. The task temporarily selects BlackHole as the owned
 simulator's input, verifies the route, and restores it on exit. The Mac's
@@ -42,6 +44,7 @@ failing flow fails the task.
 | `http-inventory-refresh.yaml` | Authenticated inventory shows clean and tainted material and pauses polling in the background. |
 | `http-inventory-resume.yaml` | The same app and fixture refresh on return and reject a stale held response. |
 | `live-material-inventory.yaml` | The inventory panel displays material state captured from a live agent event. |
+| `media-download.yaml` | Release soundscapes play from verified device files after a restart, and a newly published loop plays on the same client. |
 
 ## Manual smoke checks
 

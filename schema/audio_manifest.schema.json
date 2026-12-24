@@ -1,12 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["id", "kind", "generation", "asset", "sha256", "size_bytes", "duration_ms"],
+  "required": ["id", "delivery", "kind", "generation", "asset", "sha256", "size_bytes", "duration_ms"],
   "properties": {
+    "delivery": { "$ref": "media_file.schema.json#/$defs/delivery" },
     "id": {
       "type": "string",
       "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
     },
+    "bed": { "type": "string", "minLength": 1 },
     "kind": {
       "enum": ["soundscape", "music", "sfx", "texture"]
     },
@@ -190,6 +192,17 @@
   },
   "additionalProperties": false,
   "allOf": [
+    {
+      "if": {
+        "required": ["delivery", "kind"],
+        "properties": {
+          "delivery": { "const": "remote" },
+          "kind": { "const": "soundscape" }
+        }
+      },
+      "then": { "required": ["bed"] },
+      "else": { "properties": { "bed": { "not": {} } } }
+    },
     {
       "if": {
         "properties": {

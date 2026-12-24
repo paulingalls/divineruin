@@ -20,9 +20,12 @@ import {
 import { withCharacterFixture } from "../apps/mobile/scripts/iron-resolve-fixture";
 import { createInventoryProxy } from "../apps/mobile/scripts/verify-http-inventory";
 import { runPreparedLiveMaterial } from "../apps/mobile/scripts/verify-live-material-inventory";
+import { runMediaDownloadJourney } from "../apps/mobile/scripts/verify-media-download";
+import { exportAndVerifyMedia } from "../apps/mobile/scripts/verify-exported-media";
 
-const flows = [
-  "native-transport.yaml",
+// Only this journey needs a BlackHole 2ch device, so it is its own Proof task.
+const microphoneFlow = "native-transport.yaml";
+const simulatorFlows = [
   "launch.yaml",
   "auth-form.yaml",
   "session-gestures.yaml",
@@ -32,9 +35,13 @@ const flows = [
   "http-inventory-refresh.yaml",
   "http-inventory-resume.yaml",
   "live-material-inventory.yaml",
+  "media-download.yaml",
 ] as const;
 
-type Flow = (typeof flows)[number];
+type Flow = typeof microphoneFlow | (typeof simulatorFlows)[number];
+
+const microphone = Bun.argv.includes("--microphone");
+const flows: readonly Flow[] = microphone ? [microphoneFlow] : simulatorFlows;
 
 async function resolveMaestro() {
   const fallback = join(homedir(), ".maestro/bin/maestro");
@@ -125,7 +132,12 @@ async function runJourneys(
   if (!launchUrl || !udid || !databaseUrl)
     throw new Error("Prepared native session did not supply launch, simulator and database");
   const report = (flow: string) => join(results, `${flow}.xml`);
-  const spawnMaestro = (flow: string, output: string, variables: Record<string, string>) =>
+  const spawnMaestro = (
+    flow: string,
+    output: string,
+    variables: Record<string, string>,
+    artifact = flow,
+  ) =>
     scope.spawn(
       [
         executable,
@@ -134,7 +146,7 @@ async function runJourneys(
         "--format",
         "junit",
         "--output",
-        report(flow),
+        report(artifact),
         `--test-output-dir=${output}`,
         ...Object.entries({ APP_LAUNCH_URL: launchUrl, ...variables }).flatMap(([key, value]) => [
           "-e",
@@ -144,9 +156,13 @@ async function runJourneys(
       ],
       { cwd: root, env: environment },
     );
-  const maestro = async (flow: Flow, variables: Record<string, string> = {}) => {
-    const child = spawnMaestro(flow, join(results, flow), variables);
-    if ((await scope.wait(child.exited)) !== 0) throw new Error(`Maestro failed: ${flow}`);
+  const maestro = async (
+    flow: Flow,
+    variables: Record<string, string> = {},
+    artifact: string = flow,
+  ) => {
+    const child = spawnMaestro(flow, join(results, artifact), variables, artifact);
+    if ((await scope.wait(child.exited)) !== 0) throw new Error(`Maestro failed: ${artifact}`);
   };
   const journey = async (flow: Flow, run = () => maestro(flow)) => {
     status.set(flow, "FAIL");
@@ -165,24 +181,26 @@ async function runJourneys(
   };
   const flowDir = join(root, "apps/mobile/.maestro");
   const files = (await readdir(flowDir)).filter((name) => name.endsWith(".yaml")).sort();
-  if (JSON.stringify(files) !== JSON.stringify([...flows].sort()))
+  if (JSON.stringify(files) !== JSON.stringify([microphoneFlow, ...simulatorFlows].sort()))
     throw new Error(`Native Maestro journey list differs from ${flowDir}: ${files.join(", ")}`);
 
   const prepared = { launchUrl, spawnMaestro, results };
-  // Route before another journey can open the app audio session.
-  await journey("native-transport.yaml", () =>
-    withLoopbackInput(scope, root, udid, (deviceUID) =>
-      runScenario(
-        scope,
-        root,
-        environment,
-        udid,
-        "none",
-        loopbackTransport(deviceUID, results),
-        prepared,
+  if (microphone) {
+    await journey(microphoneFlow, () =>
+      withLoopbackInput(scope, root, udid, (deviceUID) =>
+        runScenario(
+          scope,
+          root,
+          environment,
+          udid,
+          "none",
+          loopbackTransport(deviceUID, results),
+          prepared,
+        ),
       ),
-    ),
-  );
+    );
+    return;
+  }
   await journey("launch.yaml");
   await journey("auth-form.yaml");
   await journey("session-gestures.yaml", async () => {
@@ -227,6 +245,24 @@ async function runJourneys(
       maestro("live-material-inventory.yaml", variables),
     ),
   );
+  await stopAppBeforeDevClientLaunch();
+  await journey("media-download.yaml", () =>
+    runMediaDownloadJourney(scope, root, results, environment, proxy, async (route) => {
+      const initial = "media-download-before-restart";
+      await maestro(
+        "media-download.yaml",
+        { MEDIA_ROUTE: route, MEDIA_DONE: "Restart media app" },
+        initial,
+      );
+      await requirePassingReport(scope, root, report(initial), "media-download.yaml");
+      // Let XCTest reconnect between launches of the Expo dev client.
+      await stopAppBeforeDevClientLaunch();
+      await maestro("media-download.yaml", {
+        MEDIA_ROUTE: route,
+        MEDIA_DONE: "Media journey complete",
+      });
+    }),
+  );
   if (status.size !== flows.length || [...status.values()].some((result) => result !== "PASS"))
     throw new Error("Native Maestro finished without a passing report for every flow");
 }
@@ -261,6 +297,7 @@ async function runNativeMaestro() {
         await withNativeOwnedBackend(scope, root, environment, results, async (backend) => {
           const proxy = createInventoryProxy(backend.EXPO_PUBLIC_API_URL);
           try {
+            if (!microphone) await exportAndVerifyMedia(scope, root, results, backend);
             console.log(
               `Native provider: API ${proxy.origin}, Postgres port ${new URL(provider.DATABASE_URL).port}, ` +
                 `Valkey port ${new URL(provider.REDIS_URL).port}, LiveKit ${provider.PROOF_LIVEKIT_WS}`,

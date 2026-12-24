@@ -1,6 +1,7 @@
 import { SQL } from "bun";
 
 const root = new URL("../../..", import.meta.url).pathname;
+type FixtureAuth = { token: string; account_id: string; player_id: string };
 
 // Python owns the stored HP ceiling (hp.effective_max), so the row goes through its player writer.
 function seedCharacter(databaseUrl: string, playerId: string, data: object): void {
@@ -25,7 +26,7 @@ function seedCharacter(databaseUrl: string, playerId: string, data: object): voi
 export async function withCharacterFixture(
   api: string,
   databaseUrl: string | undefined,
-  run: (route: string) => Promise<void>,
+  run: (route: string, auth: FixtureAuth) => Promise<void>,
 ): Promise<void> {
   if (!databaseUrl) throw new Error("Native temp HP fixture requires DATABASE_URL");
   const sql = new SQL(databaseUrl);
@@ -44,11 +45,7 @@ export async function withCharacterFixture(
       body: JSON.stringify({ email, code: "123456" }),
     });
     if (!response.ok) throw new Error(`Native fixture auth failed: ${response.status}`);
-    const auth = (await response.json()) as {
-      token: string;
-      account_id: string;
-      player_id: string;
-    };
+    const auth = (await response.json()) as FixtureAuth;
     seedCharacter(databaseUrl, auth.player_id, {
       name: "Kael",
       class: "warrior",
@@ -65,7 +62,7 @@ export async function withCharacterFixture(
     });
     try {
       const origin = `http://127.0.0.1:${fixture.port}`;
-      await run(`divineruin://iron-resolve-test?fixture=${encodeURIComponent(origin)}`);
+      await run(`divineruin://iron-resolve-test?fixture=${encodeURIComponent(origin)}`, auth);
     } finally {
       await fixture.stop(true);
     }

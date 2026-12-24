@@ -1,4 +1,5 @@
-import { createAudioPlayer, type AudioPlayer } from "expo-audio";
+import { createAudioPlayer, type AudioPlayer, type AudioSource } from "expo-audio";
+import { observePlayer } from "./player-observation";
 
 type State = "idle" | "playing" | "crossfading" | "fadingOut";
 
@@ -10,9 +11,12 @@ export type MixingSettings = {
 };
 
 type Track = {
-  asset: number;
+  asset: AudioSource;
   loop: boolean;
   mixing?: MixingSettings;
+  release?: () => void;
+  onStart?: (elapsedMs: number) => void;
+  waitForStart?: boolean;
 };
 
 type Channel = {
@@ -23,6 +27,8 @@ type Channel = {
   speechDuck: number;
   gap: boolean;
   stopEffects?: () => void;
+  stopStartListener?: () => void;
+  release?: () => void;
 };
 
 type Ramp = {
@@ -86,7 +92,8 @@ function advance(ramp: Ramp): boolean {
 
 export class LoopMixer {
   private current: Channel | null = null;
-  private outgoing: Channel | null = null;
+  private pending: Channel | null = null;
+  private outgoing: Channel[] = [];
   private fade: Ramp | null = null;
   private duck: Ramp | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -100,7 +107,7 @@ export class LoopMixer {
   ) {}
 
   private channels(): Channel[] {
-    return [this.current, this.outgoing].filter((channel) => channel !== null);
+    return this.current ? [this.current, ...this.outgoing] : this.outgoing;
   }
 
   updateVolume(): void {
@@ -126,27 +133,32 @@ export class LoopMixer {
     }, TICK_MS);
   }
 
-  private release(channel: Channel | null): void {
-    if (!channel) return;
+  private release(channel: Channel): void {
     channel.player.volume = 0;
     try {
       channel.player.remove();
     } catch {
       // The native player may already have been released.
+    } finally {
+      channel.release?.();
     }
   }
 
   private retireEffects(channel: Channel): void {
+    channel.stopStartListener?.();
+    channel.stopStartListener = undefined;
     channel.stopEffects?.();
     channel.stopEffects = undefined;
   }
 
-  play({ asset, loop, mixing }: Track, fadeInMs: number, crossfadeMs: number): void {
-    if (this.state === "crossfading" || this.state === "fadingOut") this.finishFade();
-
-    const old = this.current;
-    if (old) this.retireEffects(old);
+  play(
+    { asset, loop, mixing, release, onStart, waitForStart }: Track,
+    fadeInMs: number,
+    crossfadeMs: number,
+  ): void {
+    this.cancelPendingStart();
     const player = createAudioPlayer(asset);
+    const stopObservation = observePlayer(player, asset);
     if (mixing?.drift) {
       // iOS copies the current item's pitch algorithm when it queues the loop.
       player.shouldCorrectPitch = false;
@@ -154,65 +166,106 @@ export class LoopMixer {
     }
     player.loop = loop;
     player.volume = 0;
-    player.play();
 
     const speechDuck = mixing?.duck ?? this.defaultDuck;
     const incoming: Channel = {
       player,
       envelope: 0,
-      duck: this.speaking ? speechDuck : 1,
+      duck: 1,
       level: mixing?.level ?? 1,
       speechDuck,
       gap: false,
-    };
-    this.current = incoming;
-    this.outgoing = old;
-    if (mixing?.dropout || mixing?.drift) {
-      incoming.stopEffects = startEffects(incoming, mixing, () => this.updateVolume(), this.onGap);
-    }
-    this.state = old ? "crossfading" : "playing";
-    const start = old?.envelope ?? 0;
-    this.fade = {
-      elapsed: 0,
-      duration: old ? crossfadeMs : fadeInMs,
-      step: (progress) => {
-        incoming.envelope = progress;
-        if (old) old.envelope = start * (1 - progress);
-        if (progress === 1) {
-          this.release(old);
-          this.outgoing = null;
-          this.state = "playing";
-        }
+      release: () => {
+        stopObservation?.();
+        release?.();
       },
     };
-    this.startClock();
+    const activate = () => {
+      this.pending = null;
+      if (this.current) this.retireEffects(this.current);
+      const outgoing = this.channels();
+      incoming.duck = this.speaking ? speechDuck : 1;
+      this.current = incoming;
+      this.outgoing = outgoing;
+      if (mixing?.dropout || mixing?.drift) {
+        incoming.stopEffects = startEffects(
+          incoming,
+          mixing,
+          () => this.updateVolume(),
+          this.onGap,
+        );
+      }
+      this.state = outgoing.length ? "crossfading" : "playing";
+      const starts = outgoing.map(({ envelope }) => envelope);
+      this.fade = {
+        elapsed: 0,
+        duration: outgoing.length ? crossfadeMs : fadeInMs,
+        step: (progress) => {
+          incoming.envelope = progress;
+          outgoing.forEach((channel, index) => {
+            channel.envelope = starts[index] * (1 - progress);
+          });
+          if (progress === 1) {
+            for (const channel of outgoing) this.release(channel);
+            this.outgoing = [];
+            this.state = "playing";
+          }
+        },
+      };
+      this.startClock();
+    };
+
+    if (waitForStart) this.pending = incoming;
+    else activate();
+    if (onStart || waitForStart) {
+      const subscription = player.addListener("playbackStatusUpdate", (status) => {
+        if (
+          !incoming.stopStartListener ||
+          !status.playing ||
+          status.isBuffering ||
+          (waitForStart && status.timeControlStatus !== "playing")
+        )
+          return;
+        incoming.stopStartListener();
+        incoming.stopStartListener = undefined;
+        if (waitForStart) activate();
+        onStart?.(status.currentTime * 1000);
+      });
+      incoming.stopStartListener = () => subscription.remove();
+    }
+    player.play();
   }
 
-  private finishFade(): void {
-    this.fade?.step(1);
-    this.fade = null;
-    this.updateVolume();
+  cancelPendingStart(): void {
+    const pending = this.pending;
+    if (!pending) return;
+    this.pending = null;
+    this.retireEffects(pending);
+    this.release(pending);
   }
 
   fadeOut(duration: number, onComplete: () => void): void {
-    if (this.state === "crossfading" || this.state === "fadingOut") this.finishFade();
-    const channel = this.current;
-    if (!channel) {
+    this.cancelPendingStart();
+    const channels = this.channels();
+    if (!channels.length) {
       onComplete();
       return;
     }
 
-    this.retireEffects(channel);
+    for (const channel of channels) this.retireEffects(channel);
     this.state = "fadingOut";
-    const start = channel.envelope;
+    const starts = channels.map(({ envelope }) => envelope);
     this.fade = {
       elapsed: 0,
       duration,
       step: (progress) => {
-        channel.envelope = start * (1 - progress);
+        channels.forEach((channel, index) => {
+          channel.envelope = starts[index] * (1 - progress);
+        });
         if (progress === 1) {
-          this.release(channel);
+          for (const channel of channels) this.release(channel);
           this.current = null;
+          this.outgoing = [];
           this.state = "idle";
           onComplete();
         }
@@ -242,15 +295,15 @@ export class LoopMixer {
   }
 
   reset(): void {
+    this.cancelPendingStart();
     this.stopClock();
     this.fade = null;
     this.duck = null;
     this.speaking = false;
     if (this.current) this.retireEffects(this.current);
-    this.release(this.current);
-    this.release(this.outgoing);
+    for (const channel of this.channels()) this.release(channel);
     this.current = null;
-    this.outgoing = null;
+    this.outgoing = [];
     this.state = "idle";
   }
 }

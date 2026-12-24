@@ -162,6 +162,7 @@ Feature: Engine driven Greyvale arrivals
       | tainted    | allowed |
       | neither    | blocked |
       | seal       | allowed |
+      | guest_seal | allowed |
       | guest      | allowed |
       | guest_zero | blocked |
       | guest_disconnected | blocked |

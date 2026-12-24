@@ -2,16 +2,21 @@
 
 import asyncio
 import json
+import os
+import sys
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, redirect_stdout
 from types import SimpleNamespace
 from typing import cast
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 from _paid_tests import install_paid_call_guard
+from acceptance._seed_snapshot import seed_local_release
 from acceptance.seeds import seed_player
 from aethos_clock_fixture import fixed_clock
 from catalog_fixtures import install_session_catalogs, install_test_catalogs
+from creation_stage_fixture import enter_creation
 from livekit.agents import RunContext
 from pack_files import town_location
 from quest_fixtures import stored_quest_progress
@@ -21,6 +26,7 @@ import db
 import db_mutations
 import event_types as E
 from choir_capstone_probe import choir_session_init
+from creation_tools import finalize_character
 from db_mutations_divine import update_divine_favor
 from db_mutations_inventory import credit_player_gold
 from db_session_queries import get_session_init_payload
@@ -28,7 +34,7 @@ from event_bus import EventBus
 from game_events import publish_game_event
 from native_transport_probe import session_init_hydration
 from onboarding_tools import FINAL_BEAT, advance_onboarding_beat
-from session_data import SessionData
+from session_data import CreationState, SessionData
 
 
 @asynccontextmanager
@@ -93,12 +99,15 @@ async def main() -> None:
     install_test_catalogs()
     try:
         with fixed_clock():
-            await capture_session_packets()
+            packets = await capture_session_packets()
+            await db.close_all()
+            packets.update(await capture_pinned_creation())
+            print(json.dumps(packets))
     finally:
         await db.close_all()
 
 
-async def capture_session_packets() -> None:
+async def capture_session_packets() -> dict[str, str]:
     async with seeded_session_inits() as payloads:
         caster = payloads["caster"]["character"]
         packets = {
@@ -106,7 +115,36 @@ async def capture_session_packets() -> None:
             "native": session_init_hydration("native-replay"),
             "choir": await choir_session_init(caster["player_id"]),
         }
-        print(json.dumps({case: await capture(payload) for case, payload in packets.items()}))
+        return {case: await capture(payload) for case, payload in packets.items()}
+
+
+async def capture_pinned_creation() -> dict[str, str]:
+    from production_preflight import load_catalogs
+
+    with redirect_stdout(sys.stderr):
+        await seed_local_release(os.environ["DATABASE_URL"])
+    assert await db.pin_content_release() is not None
+    await load_catalogs("agent")
+    room = make_mock_room()
+    session = SessionData(
+        player_id=f"wire-creation-{uuid4()}",
+        location_id="",
+        room=room,
+        creation_state=CreationState(class_choice="warrior", name="Rowan"),
+    )
+    await enter_creation(session)
+    with patch("creation_tools.generate_player_portrait", new=AsyncMock()):
+        await finalize_character._func(cast(RunContext, SimpleNamespace(userdata=session)))
+        await asyncio.sleep(0)
+
+    captures = {}
+    for call in room.local_participant.publish_data.await_args_list:
+        raw = call.args[0].decode()
+        kind = json.loads(raw)["type"]
+        if kind in (E.SET_MUSIC_STATE, E.SESSION_INIT):
+            captures[kind] = raw
+    assert list(captures) == [E.SET_MUSIC_STATE, E.SESSION_INIT]
+    return {"creation_cue": captures[E.SET_MUSIC_STATE], "creation_init": captures[E.SESSION_INIT]}
 
 
 if __name__ == "__main__":

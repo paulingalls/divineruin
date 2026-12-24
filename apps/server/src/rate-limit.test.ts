@@ -41,6 +41,7 @@ test("production refuses the development rate-limit bypass", async () => {
       ...env,
       NODE_ENV: "production",
       RATE_LIMIT_BYPASS: "1",
+      MEDIA_BASE_URL: "https://media.example.invalid/releases",
       EMAIL_TRANSPORT: undefined,
       BUN_TEST: undefined,
     },

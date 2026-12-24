@@ -122,7 +122,7 @@ class TestMovePlayer:
             )
 
     @pytest.mark.asyncio
-    @patch("movement_tools._check_exit_requirement", new_callable=AsyncMock, return_value=False)
+    @patch("db_exit_queries.load_exit_facts", new_callable=AsyncMock, return_value={})
     async def test_blocked_exit(self, mock_check):
         mock_db, mock_content, mock_queries, mock_mutations, _ = self._mocks(locations=[SAMPLE_LOCATION])
         ctx = _make_context()

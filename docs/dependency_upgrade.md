@@ -83,6 +83,7 @@ Candidate is the version selected in the committed graph. Registry columns show 
 | apps/mobile | dependencies | expo-dev-client | `58.0.22` | 58.0.22 / 58.0.22 | 58.0.22 | 58.0.22 | Current |
 | apps/mobile | dependencies | expo-device | `58.0.5` | 58.0.5 / 58.0.5 | 58.0.5 | 58.0.5 | Current |
 | apps/mobile | dependencies | expo-disable-pods-indexing | `github:paulingalls/expo-disable-pods-indexing` | github:paulingalls/expo-disable-pods-indexing#fdd8959 / github:paulingalls/expo-disable-pods-indexing#fdd8959 | — | — | Git source pinned by the manifest and lock |
+| apps/mobile | dependencies | expo-file-system | `58.0.15` | 58.0.15 / 58.0.15 | 58.0.15 | 58.0.15 | Current |
 | apps/mobile | dependencies | expo-font | `58.0.12` | 58.0.12 / 58.0.12 | 58.0.12 | 58.0.12 | Current |
 | apps/mobile | dependencies | expo-glass-effect | `58.0.6` | 58.0.6 / 58.0.6 | 58.0.6 | 58.0.6 | Current |
 | apps/mobile | dependencies | expo-haptics | `58.0.8` | 58.0.8 / 58.0.8 | 58.0.8 | 58.0.8 | Current |

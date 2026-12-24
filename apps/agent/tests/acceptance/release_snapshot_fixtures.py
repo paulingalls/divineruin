@@ -1,15 +1,22 @@
 """Apply checked scratch releases for snapshot acceptance."""
 
+import asyncio
+import base64
+import hashlib
 import json
+import os
 from collections.abc import AsyncIterator
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from acceptance._seed_snapshot import production_mode, release_history, seed_content
+from acceptance._server import mint_server_jwt
 from pack_files import scratch_pack
 
 import db
+
+ROOT = Path(__file__).resolve().parents[4]
 
 
 @pytest.fixture
@@ -39,3 +46,53 @@ def replace_row(content: Path, catalog: str, row_id: str, **fields: object) -> d
     row.update(fields)
     path.write_text(json.dumps(rows))
     return row
+
+
+def replace_fixture_loop(content: Path) -> tuple[bytes, bytes]:
+    rows = json.loads((content / "audio_manifest.json").read_text())
+    row = next(row for row in rows if row["id"] == "dungeon_ancient_hum")
+    alternate = next(row for row in rows if row["id"] == "harbor_quiet")
+    target = content.parent / row["asset"]
+    original = target.read_bytes()
+    changed = (content.parent / alternate["asset"]).read_bytes()
+    assert original != changed
+    target.write_bytes(changed)
+    replace_row(
+        content,
+        "audio_manifest",
+        row["id"],
+        sha256=hashlib.sha256(changed).hexdigest(),
+        size_bytes=len(changed),
+        duration_ms=alternate["duration_ms"],
+    )
+    return original, changed
+
+
+async def playback_bytes(server: dict[str, str], packet: dict) -> bytes | None:
+    player = packet["character"]["player_id"]
+    child = await asyncio.create_subprocess_exec(
+        "bun",
+        "--no-env-file",
+        "--preload",
+        "./test-preload.ts",
+        "src/__tests__/replay-release-media.ts",
+        cwd=ROOT / "apps/mobile",
+        env={
+            **os.environ,
+            "EXPO_PUBLIC_API_URL": server["base_url"],
+            "RELEASE_REPLAY_PLAYER": player,
+            "RELEASE_REPLAY_TOKEN": mint_server_jwt(player),
+        },
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    stdout, stderr = await asyncio.wait_for(child.communicate(json.dumps(packet).encode()), 15)
+    assert child.returncode == 0, stderr.decode()
+    for line in stdout.splitlines():
+        if line.startswith(b"media-bytes:"):
+            return base64.b64decode(line.removeprefix(b"media-bytes:"))
+    diagnostic = f"Release {packet['release_id']} lookup refused (HTTP 404)"
+    if diagnostic.encode() in stderr:
+        return None
+    raise AssertionError(f"Mobile replay produced no remote source: {stdout.decode()}\n{stderr.decode()}")

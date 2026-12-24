@@ -75,7 +75,10 @@ const runtime = Object.fromEntries(
           ? posix.join(posix.dirname(relative[1]!), relative[2]!)
           : null;
       const bundled =
-        asset && /^apps\/mobile\/assets\/(sounds\/.+\.mp3|images\/locations\/.+\.png)$/.test(asset);
+        asset &&
+        /^(apps\/mobile\/assets|games\/(divineruin|fixture)\/media)\/(sounds\/.+\.mp3|images\/locations\/.+\.png)$/.test(
+          asset,
+        );
       if (!bundled || !asset || texts.has(asset) || unresolvedMedia.has(asset)) {
         throw new Error(`${entry}: ${found.reason}`);
       }

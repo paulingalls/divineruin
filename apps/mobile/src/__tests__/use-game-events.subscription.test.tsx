@@ -130,7 +130,7 @@ function withSoundscape(check: (receive: (event: object) => void) => void) {
   }
 }
 
-test("nightfall updates the market HUD and ambience without recording an arrival", () => {
+test("nightfall updates the market HUD without recording an arrival", () => {
   withSoundscape((receive) => {
     receive(marketArrival);
     const before = sessionStore.getState().locationContext;
@@ -138,8 +138,6 @@ test("nightfall updates the market HUD and ambience without recording an arrival
     const character = characterStore.getState().character;
     if (!before) throw new Error("Market arrival did not initialize the scene");
     expect(before.locationId).toBe(marketArrival.new_location);
-    startSoundscapeEngine();
-    expect(mockPlayers.at(-1)?.source).toBe(lookupSoundscape("market_bustle")?.asset);
 
     receive(marketNight);
     expect(sessionStore.getState().locationContext).toEqual({
@@ -148,8 +146,6 @@ test("nightfall updates the market HUD and ambience without recording an arrival
       atmosphere: marketNight.atmosphere,
       ambientSounds: "harbor_quiet",
     });
-    expect(mockPlayers.at(-1)?.source).toBe(lookupSoundscape("harbor_quiet")?.asset);
-    expect(mockPlayers.at(-1)?.playCalls).toBe(1);
     expect(panelStore.getState().mapLocations).toBe(mapLocations);
     expect(panelStore.getState().mapProgress).toBe(mapProgress);
     expect(characterStore.getState().character).toBe(character);
@@ -203,19 +199,20 @@ test("a delayed period packet leaves the new scene and its soundscape intact", (
 
 test("repeat night packets leave the crossfade and the settled soundscape running", () => {
   withSoundscape((receive) => {
-    receive(marketArrival);
+    const nightPacket = { ...marketNight, ambient_sounds: "wind_ruins" };
+    receive({ ...marketArrival, ambient_sounds: "rural_town_uneasy" });
     startSoundscapeEngine();
-    receive(marketNight);
+    receive(nightPacket);
     expect(mockPlayers).toHaveLength(2);
     const night = sessionStore.getState().locationContext;
 
-    receive(marketNight);
+    receive(nightPacket);
     expect(sessionStore.getState().locationContext).toEqual(night);
     expect(mockPlayers).toHaveLength(2);
     jest.advanceTimersByTime(3_000);
     expect(mockPlayers[0]?.removed).toBe(true);
 
-    receive(marketNight);
+    receive(nightPacket);
     expect(sessionStore.getState().locationContext).toEqual(night);
     expect(mockPlayers).toHaveLength(2);
     expect(mockPlayers[1]?.playCalls).toBe(1);

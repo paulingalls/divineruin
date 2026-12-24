@@ -28,8 +28,10 @@
       "inputs": ["**"],
       "keyed": [
         "games/divineruin/content/{audio_manifest,location_art}.json",
+        "games/divineruin/media/**",
         "apps/mobile/assets/sounds/**",
-        "apps/mobile/assets/images/locations/**"
+        "scripts/{deploy_smoke,deploy_smoke_agent,deploy_smoke_migrate,deploy_smoke_bucket,deploy_smoke_publication,deploy_smoke_images,deploy_smoke_server}.py",
+        "scripts/{content_release,content_rollback,content_check,content_audio,media_rows,seed_content}.py"
       ],
       "needs": ["deploy-smoke-checkout"],
       "links": ["node_modules"],
@@ -163,7 +165,7 @@
       "apps/mobile/bunfig.toml",
       "apps/mobile/test-preload.ts",
       "apps/mobile/src/generated/media.ts",
-      "{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}",
+      "{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**,games/divineruin/media/**}",
       "apps/agent/uv.lock",
       "apps/agent/pyproject.toml",
       "apps/agent/.python-version",
@@ -193,7 +195,9 @@
       "scripts/.python-version"
     ],
     "seeded-data": [
+      "games/divineruin/media/**",
       "scripts/content_release.py",
+      "scripts/seed_catalogs.py",
       "scripts/content_check.py",
       "scripts/content_names.py",
       "scripts/game_pack.py",
@@ -340,6 +344,7 @@
       "apps/agent/gathering_state_fields.py"
     ],
     "stack-shared": [
+      "games/{divineruin,fixture}/media/**",
       "scripts/content_check.py",
       "scripts/content_names.py",
       "scripts/content_world_rows.py",
@@ -420,6 +425,7 @@
       "scripts/proof-families.json",
       "games/fixture/**",
       "games/divineruin/content/*.json",
+      "games/divineruin/media/**",
       "schema/**/*.json",
       "e2e/fixtures/*.py",
       "e2e/fixtures/*.ts",
@@ -431,6 +437,8 @@
       "packages/shared/src/wire/generated/*.js",
       "scripts/worktree-common.sh",
       "scripts/content-apply.sh",
+      { "imports-of": "scripts/publish-media.ts" },
+      "scripts/migrate.ts",
       "scripts/ensure-db.ts",
       "scripts/proof_runtime_inputs.py",
       "scripts/migrations/*.sql",
@@ -498,7 +506,7 @@
     "e2e": 1
   },
   "unkeyed": [
-    "{games/divineruin/content/{audio_manifest,location_art}.json,apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}",
+    "{games/divineruin/content/{audio_manifest,location_art}.json,apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**,games/{divineruin,fixture}/media/**}",
     "packages/shared/**/*.{ts,tsx,json}"
   ]
 }

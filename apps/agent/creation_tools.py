@@ -16,6 +16,7 @@ from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
 
 import character_spells
+import db
 import db_mutations
 import db_mutations_companion
 import db_session_queries
@@ -129,7 +130,9 @@ async def push_cards_to_client(category: str, room, event_bus=None) -> None:
 
 async def push_creation_music(music_state: str, room, event_bus) -> None:
     """Emit the creation mood as a deterministic SET_MUSIC_STATE Resolve (no LLM tool)."""
-    await publish_game_event(room, E.SET_MUSIC_STATE, {"music_state": music_state}, event_bus=event_bus)
+    await publish_game_event(
+        room, E.SET_MUSIC_STATE, {"music_state": music_state, **db.pinned_media_release()}, event_bus=event_bus
+    )
 
 
 CardCategory = Literal["race", "class", "deity"]
@@ -310,7 +313,9 @@ async def finalize_character(context: RunContext) -> str | tuple:
 
     # Publish session_init so client gets character data
     try:
-        payload = await db_session_queries.get_session_init_payload(sd.player_id)
+        payload = await db_session_queries.get_session_init_payload(
+            sd.player_id, present_member_ids=sd.present_member_ids
+        )
         await publish_game_event(sd.room, E.SESSION_INIT, payload, sd.event_bus, destination_identities=[sd.player_id])
     except Exception:
         steps_succeeded = False

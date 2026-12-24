@@ -60,6 +60,7 @@ def scratch_pack(tmp_path: Path, monkeypatch, *, copy: bool = True) -> Path:
     content = pack_file("")
     if copy:
         shutil.copytree(source, content)
+        shutil.copytree(source.parent / "media", content.parent / "media")
     else:
         content.mkdir(parents=True)
     return content

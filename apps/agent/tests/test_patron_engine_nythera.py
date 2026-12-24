@@ -190,8 +190,19 @@ async def gateway_scenario(world):
     destination = gift["destinations"][0]["id"]
     instants = iter((dial_instant(21, day=103),))
     morning = dial_instant(10, day=104)
-    with patch.object(aethos_clock, "now", side_effect=lambda: next(instants, morning)):
-        result = await call(world, agent, id=gift["id"], target_id=destination)
+    if await db.latest_content_release() is None:
+        from acceptance._seed_snapshot import seed_local_release
+
+        await seed_local_release(os.environ["DATABASE_URL"])
+    handle = await db.open_content_handle()
+    assert handle.release_id is not None
+    db.use_content_handle(handle)
+    try:
+        with patch.object(aethos_clock, "now", side_effect=lambda: next(instants, morning)):
+            result = await call(world, agent, id=gift["id"], target_id=destination)
+    finally:
+        db.use_content_handle(None)
+        await handle.close()
     location = await db_content_queries.get_location(MILL)
     assert location is not None
     assert result["location"]["id"] == MILL
@@ -234,6 +245,7 @@ async def gateway_scenario(world):
     assert arrival["connections"] == db.extract_exit_connections(location["exits"])
     assert arrival["ambient_sounds"] == location["ambient_sounds_night"]
     assert arrival["time_of_day"] == "night"
+    assert arrival["media_prefetch"][:3] == ["rural_town_uneasy", "village_night", MILL]
     assert [event["caster_id"] for event in events if event["type"] == E.RESONANCE_CHANGED] == [follower]
     (patron,) = [event for event in events if event["type"] == E.PATRON_ABILITIES_UPDATED]
     assert patron["player_id"] == follower

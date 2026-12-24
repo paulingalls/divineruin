@@ -9,7 +9,9 @@ import { sessionStore } from "@/stores/session-store";
 import { transcriptStore } from "@/stores/transcript-store";
 import { expect, jest, spyOn, test } from "bun:test";
 import { _getMusicState, _resetForTesting } from "@/audio/music-player";
-import { lookupMusic } from "@/audio/music-registry";
+import * as files from "@/media/media-cache";
+import { bindMediaRelease } from "@/media/media-catalog";
+import { serveMedia, settleMedia } from "./soundscape-test-media";
 import { releaseAllPlayers } from "@/audio/sfx-player";
 import { mockPlayers } from "./audio-player.mock";
 import {
@@ -24,6 +26,7 @@ import {
 const world = runPython("wire_world_event_packets") as {
   playerId: string;
   packets: string[];
+  prefetch: { playerId: string; raw: string; release_id: string };
   location: {
     name: string;
     atmosphere: string;
@@ -53,18 +56,29 @@ const [musicRefusal, periodRefusal, nightfallRefusal] = checkPacketClosure(
   [invalidMusic, invalidPeriod, invalidNightfall],
 );
 
-test("the schema refuses unknown music before replacing an active track", () => {
+test("the schema refuses unknown music before replacing an active track", async () => {
+  const sha256 = "a".repeat(64);
+  const url = `https://wire.test/${sha256}.mp3`;
+  const fetchCatalog = serveMedia([
+    { id: "exploration", kind: "music", url, sha256, loop: true, duration_ms: 1000 },
+  ]);
   jest.useFakeTimers();
   try {
     startReplay(world.playerId);
+    bindMediaRelease("902");
     replay(music.raw);
+    await settleMedia();
     expect(_getMusicState()).toBe("exploration");
-    expect(mockPlayers.at(-1)?.source).toBe(lookupMusic("exploration")?.asset);
+    const player = mockPlayers.at(-1);
+    expect(player?.source).toBe(url);
     expectReceiptRefusal(
       "set_music_state",
       JSON.stringify(invalidMusic),
       "wire/events/world.schema.json#/$defs/setMusicState: /music_state: must be equal to one of the allowed values",
     );
+    await settleMedia();
+    expect(mockPlayers.at(-1)).toBe(player);
+    expect(player?.removed).toBe(false);
     expect(musicRefusal.error).toMatch(
       /^wire\/events\/world\.schema\.json#\/\$defs\/setMusicState: \/music_state:/,
     );
@@ -74,6 +88,8 @@ test("the schema refuses unknown music before replacing an active track", () => 
     });
   } finally {
     _resetForTesting();
+    bindMediaRelease();
+    fetchCatalog.mockRestore();
     releaseAllPlayers();
     jest.useRealTimers();
   }
@@ -433,3 +449,37 @@ for (const { definition, path, value, message } of edits) {
     }
   });
 }
+
+test("a validated Python arrival offers noncurrent art to the file cache", async () => {
+  const { playerId, raw, release_id } = world.prefetch;
+  const sha256 = "b".repeat(64);
+  const art = {
+    id: "fixture_quay",
+    kind: "location_art",
+    sha256,
+    url: `https://wire.test/${sha256}.png`,
+  };
+  const fetchCatalog = serveMedia([art]);
+  const replace = spyOn(files, "replaceMediaPrefetch");
+  jest.useFakeTimers();
+  try {
+    startReplay(playerId);
+    bindMediaRelease(release_id);
+    replay(raw);
+    await settleMedia();
+    expect(replace).toHaveBeenLastCalledWith([art]);
+    expect(sessionStore.getState().locationContext?.locationId).toBe("fixture_path");
+    const count = replace.mock.calls.length;
+    expectReceiptRefusal(
+      "location_changed",
+      JSON.stringify({ ...JSON.parse(raw), media_prefetch: [17] }),
+      "wire/events/world.schema.json#/$defs/locationChanged: /media_prefetch/0: must be string",
+    );
+    expect(replace).toHaveBeenCalledTimes(count);
+  } finally {
+    bindMediaRelease();
+    replace.mockRestore();
+    fetchCatalog.mockRestore();
+    jest.useRealTimers();
+  }
+});

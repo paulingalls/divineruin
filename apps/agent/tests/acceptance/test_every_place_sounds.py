@@ -55,7 +55,7 @@ async def test_every_arrival_names_its_authored_bed(reset_db_pool: str) -> None:
                     or packet["ambient_sounds"] != sound
                     or entry.get("kind") != "soundscape"
                     or not asset
-                    or not (ROOT / asset).is_file()
+                    or not (pack_file("").parent / asset if entry["delivery"] == "remote" else ROOT / asset).is_file()
                 ):
                     failures.append(f"{destination} at {period}: {field}={sound!r}, event={packet['ambient_sounds']!r}")
     finally:
@@ -93,7 +93,8 @@ assert levelled_soundscapes, "the shipped pack must include levelled soundscapes
 @pytest.mark.parametrize("identity", levelled_soundscapes)
 def test_delivered_loop(identity: str) -> None:
     row = audio_manifest()[identity]
-    path = ROOT / row["asset"]
+    base = pack_file("").parent if row["delivery"] == "remote" else ROOT
+    path = base / row["asset"]
     assert path.is_file()
     probe = subprocess.run(
         [

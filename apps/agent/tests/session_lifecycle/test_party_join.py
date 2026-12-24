@@ -246,7 +246,7 @@ async def test_join_delivers_own_snapshot_after_entry_and_decay(isolated_join_sn
     order = []
     payload = {"character": {"player_id": "player_2"}}
 
-    async def snapshot(pid):
+    async def snapshot(pid: str, *, present_member_ids: tuple[str, ...]) -> dict:
         order.append(("snapshot", pid))
         return payload
 

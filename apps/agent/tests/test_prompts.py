@@ -116,13 +116,13 @@ class TestBuildWarmLayerExits:
         assert "south" in result
         assert "accord_market_square" in result
 
-    @patch("db_quest_queries.get_player_flag", new_callable=AsyncMock)
+    @patch("db_exit_queries.load_exit_facts", new_callable=AsyncMock, return_value={})
     @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
     @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_blocked_exit_uses_blocked_hint_when_present(
-        self, mock_loc, mock_npcs, mock_disp, mock_quests, mock_flag
+        self, mock_loc, mock_npcs, mock_disp, mock_quests, _facts
     ):
         location_with_hint = {
             **SAMPLE_LOCATION,
@@ -137,7 +137,6 @@ class TestBuildWarmLayerExits:
         mock_loc.return_value = location_with_hint
         mock_npcs.return_value = []
         mock_quests.return_value = []
-        mock_flag.return_value = False
         result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
         assert "east (locked: a sealed bronze door bars the way)" in result
         assert "temple_key" not in result

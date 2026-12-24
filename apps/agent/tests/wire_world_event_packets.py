@@ -2,6 +2,9 @@
 
 import asyncio
 import json
+import os
+import sys
+from contextlib import redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -18,7 +21,10 @@ async def capture_world() -> dict[str, Any]:
     install_session_catalogs()
     install_test_catalogs()
     with fixed_clock():
-        return await capture_at_clock()
+        pinned = await capture_pinned_arrival()
+        unpinned = await capture_at_clock()
+        unpinned["prefetch"] = pinned
+        return unpinned
 
 
 async def capture_at_clock() -> dict[str, Any]:
@@ -157,6 +163,33 @@ async def capture_at_clock() -> dict[str, Any]:
             "disposition": disposition,
             "savedDisposition": saved_disposition,
         }
+    finally:
+        await walk.close()
+        await db.close_all()
+
+
+async def capture_pinned_arrival() -> dict[str, Any]:
+    from acceptance._seed_snapshot import seed_local_release
+    from acceptance.gnasher_harness import GnasherHarness
+
+    import db
+    import event_types as E
+    from fate_tool_boundary import wrap_tool
+    from movement_tools import move_player
+    from production_preflight import load_catalogs
+
+    with redirect_stdout(sys.stderr):
+        await seed_local_release(os.environ["DATABASE_URL"])
+    assert await db.pin_content_release() is not None
+    await load_catalogs("agent")
+    walk = GnasherHarness()
+    try:
+        await walk.prepare(companion=None, location="fixture_quay", tools=[wrap_tool(move_player)])
+        await walk.command("move_player", {"destination_id": "fixture_path"})
+        assert walk.sd.room is not None
+        packets = reliable_game_packets(walk.sd.room, walk.sd.primary_player_id)
+        (arrival,) = [raw for raw in packets if json.loads(raw)["type"] == E.LOCATION_CHANGED]
+        return {**db.pinned_media_release(), "playerId": walk.sd.primary_player_id, "raw": arrival}
     finally:
         await walk.close()
         await db.close_all()

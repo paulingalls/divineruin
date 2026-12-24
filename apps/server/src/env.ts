@@ -1,3 +1,10 @@
+import { parseMediaBaseUrl } from "./media-url.ts";
+
+export function mediaBaseUrl(): URL | undefined {
+  const value = Bun.env.MEDIA_BASE_URL?.trim();
+  return value ? parseMediaBaseUrl(value) : undefined;
+}
+
 export function requireEnv(name: string): string {
   const value = Bun.env[name];
   if (!value) {

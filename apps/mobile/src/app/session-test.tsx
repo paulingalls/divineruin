@@ -22,6 +22,7 @@ import { OverlayManager } from "@/components/hud/overlay-manager";
 import { PanelShell } from "@/components/hud/panel-shell";
 import { TranscriptView } from "@/components/transcript-view";
 import { CorruptionOverlay } from "@/components/corruption-overlay";
+import { LocationArtBackground } from "@/components/location-art-background";
 import { AtmosphericBackground } from "@/components/atmospheric-background";
 import { handleGameEvent, handleGameEventMessage } from "@/audio/game-event-handler";
 import { authStore } from "@/stores/auth-store";
@@ -118,6 +119,7 @@ export default function SessionTestScreen() {
 
   return (
     <View style={styles.container}>
+      <LocationArtBackground />
       <AtmosphericBackground />
       <CorruptionOverlay />
       <SafeAreaView style={styles.safeArea}>

@@ -5,11 +5,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import ability_participant_registry
+import db_exit_queries
 import db_quest_queries
 import db_relationship_queries
 import scene_encounter_registry
 from combat_resolution import hp_threshold_status
 from companion_relationship import effective_tier_rank, tier_name
+from exit_policy import exit_allowed
 from guidance_ladder import QuestObjective, current_stage, rank_objectives, stage_target_location
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 from sanitize import sanitize_for_prompt
@@ -325,22 +327,13 @@ async def build_warm_layer(
         # (exit.requires) render under check, not go, until their requirement is MET — then they
         # promote to go; key_features are check targets. Hidden elements are never listed — they
         # surface via discovery (the hot layer).
-        #
-        # Match movement's present-party gate; other warm facts still belong to the host.
-        from movement_tools import _check_exit_requirement
-
         exits = narr.get("exits", {})
+        roster = party_member_ids if party_member_ids is not None else (player_id,)
+        facts = await db_exit_queries.load_exit_facts(roster) if any(e.get("requires") for e in exits.values()) else {}
         go_exits: list[str] = []
         locked_exits: list[tuple[str, dict]] = []
         for direction, exit_entry in exits.items():
-            requires = exit_entry.get("requires")
-            allowed = not requires
-            if requires:
-                for member_id in party_member_ids if party_member_ids is not None else (player_id,):
-                    if await _check_exit_requirement(requires, member_id):
-                        allowed = True
-                        break
-            if not allowed:
+            if not exit_allowed(exit_entry.get("requires"), facts):
                 locked_exits.append((direction, exit_entry))
             else:
                 go_exits.append(f"{direction} → {exit_entry.get('destination', 'unknown')}")

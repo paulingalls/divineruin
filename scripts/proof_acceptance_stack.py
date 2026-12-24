@@ -66,6 +66,21 @@ def require_declared_seed_inputs(modules):
         raise RuntimeError(f"seed imports undeclared in proof.yaml inputs.seeded-data: {missing}")
 
 
+async def apply_template_release(dsn: str) -> None:
+    from acceptance._postgres_fixtures import _apply_migrations
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import seed_content
+
+    connection = await asyncpg.connect(dsn)
+    try:
+        await _apply_migrations(connection)
+    finally:
+        await connection.close()
+    with patch.dict(os.environ, {"DATABASE_URL": dsn, "SEED_PRODUCTION": "0", "CONTENT_RELEASE": ""}):
+        await seed_content.main()
+
+
 def main(action):
     from _db_lifecycle import ensure_db_up, resolve_database_url, stop_if_started
     from _pack_storage import (
@@ -175,8 +190,12 @@ def main(action):
                 for pack in packs:
                     template = acceptance_template(pack)
                     await conn.execute(f'CREATE DATABASE "{template}"')
+                    dsn = admin.rsplit("/", 1)[0] + f"/{template}"
                     with patch.dict(os.environ, {"GAME_PACK_DIR": str(ROOT / pack)}):
-                        await _apply_migrations_and_seed(admin.rsplit("/", 1)[0] + f"/{template}")
+                        if action in ("e2e-start", "native-start"):
+                            await apply_template_release(dsn)
+                        else:
+                            await _apply_migrations_and_seed(dsn)
             finally:
                 await conn.close()
             if action == "native-start":
@@ -256,6 +275,8 @@ def main(action):
         exports(
             {
                 **e2e,
+                "WT_CLONE_ID": settings["WT_CLONE_ID"],
+                "WT_CHECKOUT_ID": settings["WT_CHECKOUT_ID"],
                 "PROOF_AGENT_PROVIDER": "acceptance",
                 "PROOF_ACCEPTANCE_ADMIN": admin,
                 "PROOF_ACCEPTANCE_TEMPLATE": acceptance_template(SHIPPED),

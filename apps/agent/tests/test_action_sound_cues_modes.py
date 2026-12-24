@@ -206,7 +206,7 @@ async def run_creation(ctx, failure=None):
         if failure == "companion":
             raise RuntimeError("companion failed")
 
-    async def payload(player_id: str):
+    async def payload(player_id: str, *, present_member_ids: tuple[str, ...]):
         log.append("payload")
         if failure == "payload":
             raise RuntimeError("payload failed")

@@ -3,6 +3,11 @@ export type SessionInit = HttpsSchemasDivineruinInvalidWireInventorySnapshotSche
   character: Character;
   abilities: Abilities;
   patron_revision: number;
+  media_prefetch?: MediaPrefetch;
+  release_id?: string;
+  soundscape_beds?: {
+    [k: string]: string;
+  };
   location: LocationSchema | null;
   quests: Quest[];
   map_progress: MapProgress[];
@@ -68,6 +73,7 @@ export type Abilities = {
   state: "ready" | "spent" | "locked";
   [k: string]: unknown;
 }[];
+export type MediaPrefetch = string[];
 /**
  * @minItems 1
  */

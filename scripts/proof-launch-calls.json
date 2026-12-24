@@ -203,7 +203,8 @@
       "roots": [],
       "reason": "External ffprobe/ffmpeg executable; no launched repository code.",
       "bindings": [
-        "path = ROOT / row['asset']",
+        "base = pack_file('').parent if row['delivery'] == 'remote' else ROOT",
+        "path = base / row['asset']",
         "row = audio_manifest()[identity]"
       ]
     },
@@ -212,7 +213,8 @@
       "roots": [],
       "reason": "External ffprobe/ffmpeg executable; no launched repository code.",
       "bindings": [
-        "path = ROOT / row['asset']",
+        "base = pack_file('').parent if row['delivery'] == 'remote' else ROOT",
+        "path = base / row['asset']",
         "row = audio_manifest()[identity]"
       ]
     }
@@ -237,6 +239,7 @@
         "_GENERATOR_PATH = _REPO_ROOT / 'scripts' / 'audio' / 'generate_spell_sfx_stableaudio.py'",
         "_REPO_ROOT = _APPS_DIR.parents[0]",
         "keys = [row['id'] for row in rows]",
+        "manifest = json.loads(pack_file('audio_manifest.json').read_text())",
         "manifest = pack_file('audio_manifest.json')",
         "row = rows[0]",
         "rows = json.loads(manifest.read_text())",
@@ -345,6 +348,14 @@
       "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
     }
   ],
+  "apps/agent/tests/acceptance/release_snapshot_fixtures.py": [
+    {
+      "call": "asyncio.create_subprocess_exec('bun', '--no-env-file', '--preload', './test-preload.ts', 'src/__tests__/replay-release-media.ts', cwd=ROOT / 'apps/mobile', env={**os.environ, 'EXPO_PUBLIC_API_URL': server['base_url'], 'RELEASE_REPLAY_PLAYER': player, 'RELEASE_REPLAY_TOKEN': mint_server_jwt(player)}, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)",
+      "roots": ["apps/mobile/src/__tests__/replay-release-media.ts", "apps/mobile/test-preload.ts"],
+      "reason": "Replays a Python session packet in a fresh mobile reader and reads the selected bytes from the real authenticated release lookup.",
+      "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
+    }
+  ],
   "apps/agent/tests/acceptance/release_session_peer.py": [
     {
       "call": "asyncio.create_subprocess_exec(sys.executable, str(Path(__file__).resolve()), json.dumps(server), str(folder), json.dumps({'location': location, 'preserve': preserve, 'player_id': player_id}), env={**os.environ, 'AGENT_ENV': 'development'}, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=stderr)",
@@ -375,7 +386,7 @@
         "ROOT = Path(__file__).resolve().parents[4]",
         "VERSION = 'pickup-acceptance'",
         "env = {**os.environ, 'DEPLOY_ENV_FILE': str(runtime), 'RELEASE_VERSION': VERSION, 'COMPOSE_PROJECT_NAME': project}",
-        "harness = Operator(project, env, tmp, pickup_database)",
+        "harness = Operator(project, env, tmp, dsn)",
         "project = f'dr-pickup-{uuid4().hex[:12]}'",
         "runtime = tmp / 'runtime.env'",
         "tmp = tmp_path_factory.mktemp('pickup-operator')"
@@ -389,7 +400,7 @@
         "ROOT = Path(__file__).resolve().parents[4]",
         "VERSION = 'pickup-acceptance'",
         "env = {**os.environ, 'DEPLOY_ENV_FILE': str(runtime), 'RELEASE_VERSION': VERSION, 'COMPOSE_PROJECT_NAME': project}",
-        "harness = Operator(project, env, tmp, pickup_database)",
+        "harness = Operator(project, env, tmp, dsn)",
         "project = f'dr-pickup-{uuid4().hex[:12]}'",
         "runtime = tmp / 'runtime.env'",
         "tmp = tmp_path_factory.mktemp('pickup-operator')"
@@ -439,11 +450,93 @@
       "roots": [],
       "reason": "External ffprobe executable; no launched repository code.",
       "bindings": [
-        "asset = row['asset']",
-        "path = Path(asset)",
+        "data = files.remote(catalog, row)",
+        "data = target.read_bytes()",
+        "directory, path = asset_location(root, pack, catalog, row)",
+        "files.payloads[object_key(catalog, row)] = data",
+        "path = Path(row['asset'])",
         "path = pack_file(f'{catalog}.json')",
+        "root = pack",
+        "root = root.resolve()",
         "rows = json.loads(path.read_text())",
+        "seen[target] = identity",
+        "target = asset_path(ROOT, game_pack_dir(), catalog, row)",
+        "target = asset_path(root, files.pack, catalog, row)",
+        "target = path.resolve()",
         "updates[path] = rows"
+      ]
+    }
+  ],
+  "scripts/content_release.py": [
+    {
+      "call": "subprocess.run(['bun', '--no-env-file', str(ROOT / 'scripts/publish-media.ts')], input=json.dumps(objects), text=True, check=False)",
+      "roots": ["scripts/publish-media.ts"],
+      "reason": "Publish the validated release objects with the installed Bun publisher.",
+      "bindings": []
+    },
+    {
+      "call": "subprocess.run(['bun', '--no-env-file', 'run', 'scripts/migrate.ts'], check=False)",
+      "roots": ["scripts/migrate.ts"],
+      "reason": "Run database migrations after media verification on deploy.",
+      "bindings": []
+    }
+  ],
+  "scripts/deploy_smoke_bucket.py": [
+    {
+      "call": "subprocess.run(['docker', 'run', '-d', '--rm', '--name', name, '-p', f'127.0.0.1:{port}:9000', '--label', f\"com.divineruin.clone={env['WT_CLONE_ID']}\", '--label', f\"com.divineruin.checkout={env['WT_CHECKOUT_ID']}\", '--label', 'divineruin.acceptance=1', '-e', 'RUSTFS_ACCESS_KEY', '-e', 'RUSTFS_SECRET_KEY', IMAGE], env=settings, check=True, capture_output=True, timeout=120)",
+      "roots": [],
+      "reason": "Own a disposable checkout-labeled S3 service for publication checks.",
+      "bindings": [
+        "IMAGE = 'rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c'",
+        "bucket = SmokeBucket(tmp, port)",
+        "bucket = self.private['MEDIA_S3_BUCKET']",
+        "env['MEDIA_PUBLISH_ENV_FILE'] = str(self.env_file)",
+        "name = bucket.private['MEDIA_S3_BUCKET']",
+        "name = f'release-{uuid4().hex}'",
+        "port = sock.getsockname()[1]",
+        "self.container_url = self.url.replace('127.0.0.1', 'host.docker.internal')",
+        "self.endpoint = f'http://127.0.0.1:{port}'",
+        "self.env_file = tmp / 'publish.env'",
+        "self.private = {'MEDIA_S3_BUCKET': name, 'MEDIA_S3_ENDPOINT': self.endpoint.replace('127.0.0.1', 'host.docker.internal'), 'MEDIA_S3_REGION': 'us-east-1', 'MEDIA_S3_ACCESS_KEY_ID': uuid4().hex, 'MEDIA_S3_SECRET_ACCESS_KEY': uuid4().hex}",
+        "self.url = f'{self.endpoint}/{name}/'"
+      ]
+    },
+    {
+      "call": "subprocess.run(command, input=data, capture_output=True, timeout=25)",
+      "roots": [],
+      "reason": "Exercise the real disposable S3 server with its administrator credentials.",
+      "bindings": [
+        "access, secret = (self.private['MEDIA_S3_ACCESS_KEY_ID'], self.private['MEDIA_S3_SECRET_ACCESS_KEY'])",
+        "bucket = SmokeBucket(tmp, port)",
+        "bucket = self.private['MEDIA_S3_BUCKET']",
+        "command += ['--data-binary', '@-']",
+        "command += ['-H', header]",
+        "command = ['curl', '--silent', '--show-error', '--fail-with-body', '--max-time', '20', '--retry', str(retries), '--aws-sigv4', 'aws:amz:us-east-1:s3', '--user', f'{access}:{secret}', '-X', method, self.url + suffix]",
+        "name = bucket.private['MEDIA_S3_BUCKET']",
+        "name = f'release-{uuid4().hex}'",
+        "port = sock.getsockname()[1]",
+        "self.container_url = self.url.replace('127.0.0.1', 'host.docker.internal')",
+        "self.endpoint = f'http://127.0.0.1:{port}'",
+        "self.env_file = tmp / 'publish.env'",
+        "self.private = {'MEDIA_S3_BUCKET': name, 'MEDIA_S3_ENDPOINT': self.endpoint.replace('127.0.0.1', 'host.docker.internal'), 'MEDIA_S3_REGION': 'us-east-1', 'MEDIA_S3_ACCESS_KEY_ID': uuid4().hex, 'MEDIA_S3_SECRET_ACCESS_KEY': uuid4().hex}",
+        "self.url = f'{self.endpoint}/{name}/'"
+      ]
+    },
+    {
+      "call": "subprocess.run(['docker', 'stop', '-t', '1', name], check=True, capture_output=True, timeout=20)",
+      "roots": [],
+      "reason": "Own a disposable checkout-labeled S3 service for publication checks.",
+      "bindings": [
+        "bucket = SmokeBucket(tmp, port)",
+        "bucket = self.private['MEDIA_S3_BUCKET']",
+        "name = bucket.private['MEDIA_S3_BUCKET']",
+        "name = f'release-{uuid4().hex}'",
+        "port = sock.getsockname()[1]",
+        "self.container_url = self.url.replace('127.0.0.1', 'host.docker.internal')",
+        "self.endpoint = f'http://127.0.0.1:{port}'",
+        "self.env_file = tmp / 'publish.env'",
+        "self.private = {'MEDIA_S3_BUCKET': name, 'MEDIA_S3_ENDPOINT': self.endpoint.replace('127.0.0.1', 'host.docker.internal'), 'MEDIA_S3_REGION': 'us-east-1', 'MEDIA_S3_ACCESS_KEY_ID': uuid4().hex, 'MEDIA_S3_SECRET_ACCESS_KEY': uuid4().hex}",
+        "self.url = f'{self.endpoint}/{name}/'"
       ]
     }
   ]

@@ -1,5 +1,7 @@
 import { LoopMixer } from "./mixing";
-import { lookupSoundscape } from "./soundscape-registry";
+import { lookupTexture, type TextureConfig } from "./soundscape-registry";
+import { bindMediaRelease, mediaRelease, type MediaRow } from "@/media/media-catalog";
+import { requestMediaSource } from "@/media/media-source";
 import { getEffectiveVolume, addVolumeListener } from "./volume";
 import {
   startTextures,
@@ -18,28 +20,85 @@ let timings = { ...DEFAULT_TIMINGS };
 
 const mixer = new LoopMixer(() => getEffectiveVolume("ambience"), 0.4, setTextureGap);
 let currentTag = "";
+let binding: ReturnType<typeof mediaRelease>;
+let cancelSource: (() => void) | undefined;
+let playingAsset: number | string | undefined;
 let removeVolumeListener: (() => void) | null = null;
 let storeUnsubscribe: (() => void) | null = null;
 
-export function transitionToSoundscape(tag: string): void {
-  if (tag === currentTag && mixer.state === "playing") return;
+function textureConfigs(row: MediaRow): TextureConfig[] {
+  return (row.textures ?? []).flatMap((texture) => {
+    const asset = lookupTexture(texture.texture_id);
+    if (asset === null) {
+      console.warn(`[media] Unknown texture ${texture.texture_id} in ${row.id}`);
+      return [];
+    }
+    return [
+      {
+        asset,
+        minInterval: texture.min_interval,
+        maxInterval: texture.max_interval,
+        volumeScale: texture.volume_scale,
+      },
+    ];
+  });
+}
 
-  const entry = tag ? lookupSoundscape(tag) : null;
-  if (!entry) {
+export function transitionToSoundscape(tag: string): void {
+  const nextBinding = mediaRelease();
+  if (tag === currentTag && binding === nextBinding && cancelSource) return;
+  cancelSource?.();
+  cancelSource = undefined;
+  currentTag = tag;
+  binding = nextBinding;
+
+  if (!tag) {
     fadeOutSoundscape(timings.crossfadeMs);
     return;
   }
 
-  mixer.play({ ...entry, loop: true }, timings.crossfadeMs, timings.crossfadeMs);
-  currentTag = tag;
-  startTextures(tag);
+  const playBed = () => {
+    const bed = source.immediate;
+    if (bed && playingAsset !== bed.asset) {
+      mixer.play({ ...bed, loop: true }, Math.min(500, timings.crossfadeMs), timings.crossfadeMs);
+      playingAsset = bed.asset;
+      startTextures(bed.textures);
+    } else if (!bed) {
+      stopTextures();
+      mixer.fadeOut(timings.crossfadeMs, () => {});
+      playingAsset = undefined;
+    }
+  };
+  const source = requestMediaSource(
+    "soundscape",
+    tag,
+    (media) => {
+      if (!media) {
+        playBed();
+        return;
+      }
+      mixer.play(
+        { asset: media.uri, loop: true, mixing: media.row.mixing, release: media.release },
+        Math.min(500, timings.crossfadeMs),
+        timings.crossfadeMs,
+      );
+      playingAsset = media.uri;
+      startTextures(textureConfigs(media.row));
+    },
+    undefined,
+    playBed,
+  );
+  cancelSource = source.release;
+  if (!source.pending || !nextBinding?.rows) playBed();
 }
 
 export function fadeOutSoundscape(durationMs: number = timings.fadeOutMs): void {
+  cancelSource?.();
+  cancelSource = undefined;
+  currentTag = "";
+  playingAsset = undefined;
   stopTextures();
-  mixer.fadeOut(durationMs, () => {
-    currentTag = "";
-  });
+  mixer.fadeOut(durationMs, () => {});
 }
 
 export function setDucking(ducked: boolean): void {
@@ -61,7 +120,7 @@ export function startSoundscapeEngine(): void {
 
   storeUnsubscribe = sessionStore.subscribe((s) => {
     const newAmbient = s.locationContext?.ambientSounds ?? "";
-    if (newAmbient !== prevAmbient) {
+    if (newAmbient !== prevAmbient || binding !== mediaRelease()) {
       prevAmbient = newAmbient;
       transitionToSoundscape(newAmbient);
     }
@@ -111,6 +170,11 @@ export function _setDurationsForTesting(overrides: Partial<typeof DEFAULT_TIMING
 /** For testing — resets all state without fade. */
 export function _resetForTesting(): void {
   timings = { ...DEFAULT_TIMINGS };
+  cancelSource?.();
+  cancelSource = undefined;
+  playingAsset = undefined;
+  bindMediaRelease();
+  binding = undefined;
   stopTextures();
   mixer.reset();
   resumeTextures();

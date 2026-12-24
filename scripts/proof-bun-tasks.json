@@ -64,7 +64,7 @@
     ]
   },
   "bun-server": {
-    "run": "bun scripts/bun-pack-test.ts bun --env-file=../../.env test --cwd apps/server --path-ignore-patterns='**/{db,rate-limit.integration,rate-limit-failure,rate-limit-atomicity,signin-allowlist.integration,purification.integration,inventory-taint.integration,locations-load.integration,session-rooms.integration,session-recap.integration,invite-store}.test.ts'",
+    "run": "bun scripts/bun-pack-test.ts bun --env-file=../../.env test --cwd apps/server --path-ignore-patterns='**/{db,rate-limit.integration,rate-limit-failure,rate-limit-atomicity,signin-allowlist.integration,purification.integration,inventory-taint.integration,locations-load.integration,session-rooms.integration,session-recap.integration,media-catalog.integration,invite-store}.test.ts'",
     "sets": ["commit", "land", "bun", "bun-server"],
     "links": ["node_modules", ".env"],
     "inputs": [
@@ -296,7 +296,7 @@
     "sets": ["commit", "land", "bun"],
     "links": ["node_modules", ".env"],
     "keyed": [
-      "{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}",
+      "{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**,games/{divineruin,fixture}/media/**}",
       "games/divineruin/content/{audio_manifest,location_art}.json"
     ],
     "inputs": [
@@ -311,7 +311,7 @@
       "apps/mobile/src/generated/media.ts",
       "scripts/generate-media-registry.ts",
       "games/fixture/content/audio_manifest.json",
-      "{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}",
+      "{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**,games/{divineruin,fixture}/media/**}",
       {
         "imports-of": "apps/mobile/src/audio/manifest-registry.test.ts"
       },
@@ -398,6 +398,9 @@
       },
       {
         "imports-of": "apps/mobile/src/__tests__/location-art-background.test.tsx"
+      },
+      {
+        "imports-of": "apps/mobile/src/__tests__/settings-audio-preview.test.tsx"
       },
       {
         "imports-of": "apps/mobile/src/__tests__/media-playback.test.ts"
@@ -642,7 +645,6 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts bun test --cwd apps/mobile src/__tests__/wire-vocabulary.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
-    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire",
       {
@@ -660,7 +662,6 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun test --cwd apps/mobile src/__tests__/wire-combat-events.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
-    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-db",
       {
@@ -678,7 +679,6 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun test --cwd apps/mobile src/__tests__/wire-reward-events.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
-    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-db",
       {
@@ -700,7 +700,6 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun test --cwd apps/mobile src/__tests__/wire-world-events.integration.test.ts src/__tests__/wire-place-sounds.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
-    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-db",
       {
@@ -730,7 +729,6 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts bun test --cwd apps/mobile src/__tests__/wire-game-event.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
-    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-schemas",
       "packages/shared/fixtures/event_wire.json",
@@ -749,7 +747,6 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts bun test --cwd apps/mobile src/__tests__/wire-player-hints.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
-    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-schemas",
       {
@@ -766,7 +763,6 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 bun test --cwd apps/mobile src/__tests__/wire-patron.integration.test.tsx",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
-    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-db",
       {
@@ -787,7 +783,6 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 bun test --cwd apps/mobile src/__tests__/wire-hp.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
-    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-db",
       {
@@ -808,7 +803,6 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 bun test --cwd apps/mobile src/__tests__/wire-inventory.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
-    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-db",
       {
@@ -833,9 +827,10 @@
     "run": "uv sync --project apps/agent --frozen && ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 bun test --cwd apps/mobile src/__tests__/wire-session-init.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
-    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
+    "keyed": ["games/fixture/media/**"],
     "inputs": [
       "$mobile-wire-db",
+      { "imports-of": "scripts/seed_catalogs.ts" },
       {
         "imports-of": "apps/agent/tests/wire_event_refusals.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
@@ -857,7 +852,6 @@
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun test --cwd apps/mobile src/__tests__/wire-session-summary.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
-    "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
     "inputs": [
       "$mobile-wire-db",
       {
@@ -962,6 +956,31 @@
     ],
     "needs": ["bun-stack"]
   },
+  "server-media-catalog": {
+    "run": "uv sync --project scripts --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun --env-file=../../.env test --cwd apps/server src/media-catalog.integration.test.ts",
+    "sets": ["land", "bun", "bun-server"],
+    "links": ["node_modules", ".env", "scripts/.venv"],
+    "inputs": [
+      "$bun-config",
+      "apps/server/package.json",
+      "apps/server/tsconfig.json",
+      "apps/server/bunfig.toml",
+      { "imports-of": "apps/server/src/media-catalog.integration.test.ts" },
+      { "imports-of": "apps/server/src/index.ts" },
+      "$seeded-data",
+      "$stack",
+      "scripts/proof-db-clone.ts",
+      { "imports-of": "scripts/seed_catalogs.ts" },
+      "games/divineruin/media/sounds/music/wonder.mp3",
+      "apps/mobile/assets/images/locations/loading_abstract.png"
+    ],
+    "keyed": [
+      "games/divineruin/media/sounds/music/wonder.mp3",
+      "apps/mobile/assets/images/locations/loading_abstract.png",
+      "games/fixture/media/**"
+    ],
+    "needs": ["bun-stack"]
+  },
   "server-rate-limit": {
     "run": "bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun --env-file=../../.env test --cwd apps/server src/rate-limit.integration.test.ts src/rate-limit-failure.test.ts src/rate-limit-atomicity.test.ts",
     "sets": ["commit", "land", "bun", "bun-server"],
@@ -1001,6 +1020,31 @@
       "$bun-config",
       "$stack",
       "$seeded-data",
+      { "imports-of": "scripts/seed_catalogs.ts" },
+      "apps/mobile/**",
+      "apps/mobile/.maestro/*.yaml",
+      "apps/agent/**",
+      "apps/server/**",
+      "packages/**",
+      "assets/**",
+      { "imports-of": "scripts/native-maestro.ts" },
+      "games/divineruin/media/**",
+      "scripts/maestro-acceptance.ts"
+    ]
+  },
+  "native-microphone": {
+    "run": "REQUIRE_EMULATOR=1 REQUIRE_BACKEND=1 exec bun --no-env-file scripts/native-maestro.ts --microphone",
+    "sets": ["super"],
+    "lane": "solo",
+    "needs": ["native-stack"],
+    "links": ["node_modules"],
+    "artifacts": ["test-results/native-maestro/**"],
+    "inputs": [
+      "scripts/game-pack.cjs",
+      "$bun-config",
+      "$stack",
+      "$seeded-data",
+      { "imports-of": "scripts/seed_catalogs.ts" },
       "apps/mobile/**",
       "apps/mobile/.maestro/*.yaml",
       "apps/agent/**",
@@ -1018,13 +1062,13 @@
     "links": ["node_modules"],
     "inputs": [
       { "imports-of": "scripts/generate-media-registry.ts" },
-      "games/divineruin/content/{action_sounds,audio_manifest,combat_sounds,location_art}.json",
+      "games/divineruin/content/{action_sounds,audio_manifest,combat_sounds}.json",
       "apps/mobile/src/generated/media.ts",
       "apps/server/src/generated/media-ids.ts",
       ".prettierrc",
       "$bun-config"
     ],
-    "keyed": ["games/divineruin/content/{audio_manifest,location_art}.json"]
+    "keyed": ["games/divineruin/content/audio_manifest.json"]
   },
   "wire-validators-fresh": {
     "run": "bun scripts/generate-wire-validators.ts --check",

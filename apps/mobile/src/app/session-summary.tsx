@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -11,7 +11,8 @@ import { hudStore } from "@/stores/hud-store";
 import { panelStore } from "@/stores/panel-store";
 import { sessionStore } from "@/stores/session-store";
 import { transcriptStore } from "@/stores/transcript-store";
-import { resolveLocationArt } from "@/constants/location-art-registry";
+import { useLocationArt } from "@/hooks/use-location-art";
+import { bindSessionMedia } from "@/media/media-source";
 import { BrandColors, FontStyles, Spacing, Radius } from "@/constants/theme";
 
 function formatDuration(seconds: number): string {
@@ -24,6 +25,8 @@ function formatDuration(seconds: number): string {
 export default function SessionSummaryScreen() {
   const router = useRouter();
   const summary = useStore(sessionStore, (s) => s.sessionSummary);
+  const locationArt = useLocationArt(summary?.lastLocationId ?? "");
+  const [displayedArt, setDisplayedArt] = useState<string | undefined>();
 
   const dateStr = useMemo(
     () =>
@@ -48,6 +51,7 @@ export default function SessionSummaryScreen() {
   // Clear stores on unmount in case the user navigates away without tapping Return
   useEffect(() => {
     return () => {
+      bindSessionMedia();
       sessionStore.getState().reset();
       transcriptStore.getState().clear();
       hudStore.getState().reset();
@@ -59,18 +63,19 @@ export default function SessionSummaryScreen() {
     return null;
   }
 
-  const locationArt = summary.lastLocationId ? resolveLocationArt(summary.lastLocationId) : null;
-
   return (
     <View testID="session-summary-screen" style={styles.container}>
       {locationArt !== null && (
         <>
           <Image
-            source={locationArt}
+            key={locationArt.uri}
+            source={{ uri: locationArt.uri }}
+            onLoad={() => setDisplayedArt(locationArt.uri)}
+            onError={() => setDisplayedArt(undefined)}
             style={[StyleSheet.absoluteFill, styles.summaryArt]}
             contentFit="cover"
           />
-          <View style={styles.summaryDarkOverlay} />
+          {displayedArt === locationArt.uri && <View style={styles.summaryDarkOverlay} />}
         </>
       )}
       <SafeAreaView style={styles.safeArea}>

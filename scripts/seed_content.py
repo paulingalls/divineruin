@@ -23,7 +23,7 @@ from content_check import (
     load_tree,
     validate_rows,
 )
-from content_release import selected_release
+from content_release import ContentRelease, selected_release
 from content_world_rows import WORLD_CATALOGS
 from game_pack import game_pack_dir
 
@@ -278,7 +278,7 @@ async def seed_map_progress(conn: asyncpg.Connection, snapshot: Snapshot) -> Non
         print(f"  map_progress: {player_id} @ {location_id} (connections: {connections})")
 
 
-async def main() -> None:
+async def main(*, selection: tuple[ContentRelease, str] | None = None) -> None:
     mode = os.environ.get("SEED_PRODUCTION", "")
     if mode not in ("", "1", "0"):
         raise ValueError("Use SEED_PRODUCTION=1 for production or SEED_PRODUCTION=0 for fixtures. Empty is local only.")
@@ -295,7 +295,7 @@ async def main() -> None:
         )
     print(f"Target database: {target}")
     try:
-        release, operator = selected_release(production)
+        release, operator = selection or selected_release(production)
         snapshot = checked_snapshot(release.catalogs)
     except (seed_policy.InvalidContent, OSError, ValueError) as error:
         print(f"Validation FAILED: {error}")
@@ -336,6 +336,11 @@ async def main() -> None:
             except ContentSchemaError as error:
                 print(f"Validation FAILED: {error}")
                 sys.exit(1)
+            if not production:
+                await conn.executemany(
+                    "INSERT INTO public.local_release_media (key, data) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING",
+                    release.media.items(),
+                )
             await release_snapshot.record(conn, release, operator)
         if production:
             from seed_catalogs import invalidate_content_cache

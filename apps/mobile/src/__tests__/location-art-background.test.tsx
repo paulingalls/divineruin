@@ -1,8 +1,11 @@
 import { packAcceptanceFile } from "../../../../packages/shared/fixtures/pack-file";
-import { expect, mock, test } from "bun:test";
+import { expect, jest, mock, spyOn, test } from "bun:test";
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { sessionStore } from "@/stores/session-store";
+import { bindMediaRelease } from "@/media/media-catalog";
+import * as mediaCache from "@/media/media-cache";
+import { authoredMedia, serveMedia, settleMedia } from "./soundscape-test-media";
 
 packAcceptanceFile();
 
@@ -25,50 +28,131 @@ if (process.env[CHILD]) {
     globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
 
-  test("arriving crossfades pictures and an unpictured stop clears both slots", async () => {
-    function visit(locationId: string) {
-      return act(() => {
-        sessionStore.getState().setLocationContext({
-          locationId,
-          locationName: "",
-          timeOfDay: "night",
-          region: "",
-          tags: [],
-          ambientSounds: "",
-          atmosphere: "",
-        });
+  test("stationary art loads, fades across moves and ignores a departed release", async () => {
+    const rows = await authoredMedia("location_art");
+    const market = rows.find(({ id }) => id === "accord_market_square")!;
+    const docks = rows.find(({ id }) => id === "accord_dockside")!;
+    const held = Promise.withResolvers<void>();
+    jest.useFakeTimers();
+    function visit(locationId: string, timeOfDay = "morning") {
+      sessionStore.getState().setLocationContext({
+        locationId,
+        locationName: "",
+        timeOfDay,
+        region: "",
+        tags: [],
+        ambientSounds: "",
+        atmosphere: "",
       });
     }
     let tree!: ReactTestRenderer;
     await act(() => {
+      visit(market.id);
       tree = create(<LocationArtBackground />);
     });
-    const images = () =>
-      tree.root.findAllByType("img").map(({ props }) => String(props.source).split("/").at(-1));
-    const opacities = () =>
-      tree.root
-        .findAllByType("img")
-        .map(({ props }) => (props.style as readonly { opacity?: number }[]).at(-1)?.opacity);
+    type Layer = {
+      source: { uri: string };
+      style: { opacity?: number }[];
+      onLoad: () => void;
+      onError: () => void;
+    };
+    const pictures = () => tree.root.findAllByType("img").map(({ props }) => props as Layer);
+    const images = () => pictures().map(({ source }) => source.uri);
+    const opacities = () => pictures().map(({ style }) => style.at(-1)?.opacity);
+    const loadNewest = () => act(() => pictures().at(-1)!.onLoad());
     try {
-      await visit("accord_market_square");
-      expect(images()).toEqual(["accord_market_square.png"]);
-      expect(opacities()).toEqual([0.5]);
-      await visit("accord_dockside");
-      expect(images()).toEqual(["accord_market_square.png", "accord_dockside.png"]);
-      expect(opacities()).toEqual([0, 0.5]);
-      await visit("accord_training_hall");
       expect(images()).toEqual([]);
-      await visit("accord_market_square");
-      expect(images()).toEqual(["accord_market_square.png"]);
-      await act(() => {
-        sessionStore.getState().reset();
+      serveMedia(rows, held.promise);
+      await act(async () => {
+        bindMediaRelease("71");
+        await settleMedia();
       });
+      expect(images()).toEqual([]);
+      await act(async () => {
+        held.resolve();
+        await settleMedia();
+      });
+      expect(images()).toEqual([market.url]);
+      expect(opacities()).toEqual([0]);
+      await loadNewest();
+      expect(opacities()).toEqual([0.5]);
+
+      await act(async () => {
+        visit(docks.id, "night");
+        await settleMedia();
+      });
+      expect(images()).toEqual([market.url, docks.url]);
+      expect(opacities()).toEqual([0, 0]);
+      await loadNewest();
+      expect(opacities()).toEqual([0, 0.5]);
+      const tint = tree.root.findByType("div").props.style as { opacity?: number }[];
+      expect(tint.at(-1)?.opacity).toBe(0.3);
+      await act(() => {
+        jest.advanceTimersByTime(2500);
+      });
+      expect(images()).toEqual([docks.url]);
+
+      const departure = Promise.withResolvers<void>();
+      serveMedia(rows, departure.promise);
+      await act(async () => {
+        bindMediaRelease("72");
+        await settleMedia();
+      });
+      expect(opacities()).toEqual([0]);
+      await act(async () => {
+        visit("accord_training_hall");
+        departure.resolve();
+        await settleMedia();
+        jest.advanceTimersByTime(2500);
+      });
+      expect(images()).toEqual([]);
+
+      await act(async () => {
+        visit(market.id);
+        await settleMedia();
+      });
+      expect(images()).toEqual([market.url]);
+      await loadNewest();
+
+      const finish = Promise.withResolvers<void>();
+      const requestFile = spyOn(mediaCache, "requestMediaFile").mockImplementationOnce(
+        (row, ready) => {
+          let wanted = true;
+          void finish.promise.then(() => wanted && ready(row.url));
+          return () => {
+            wanted = false;
+          };
+        },
+      );
+      await act(async () => {
+        visit(docks.id);
+        await settleMedia();
+      });
+      await act(async () => {
+        visit(market.id);
+        await settleMedia();
+        jest.advanceTimersByTime(2500);
+      });
+      await loadNewest();
+      await act(async () => {
+        finish.resolve();
+        await settleMedia();
+      });
+      expect(requestFile.mock.calls[0]?.[0].id).toBe(docks.id);
+      expect(images()).toEqual([market.url]);
+      expect(opacities()).toEqual([0.5]);
+      await act(() => pictures()[0].onError());
+      expect(images()).toEqual([]);
+      await act(() => sessionStore.getState().reset());
       expect(images()).toEqual([]);
     } finally {
       await act(() => {
         tree.unmount();
+        bindMediaRelease();
         sessionStore.getState().reset();
       });
+      jest.restoreAllMocks();
+      jest.useRealTimers();
     }
   });
 } else {

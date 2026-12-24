@@ -1,3 +1,5 @@
+import { mediaBaseUrl } from "./env.ts";
+
 if (Bun.env.NODE_ENV === "production") {
   const required = {
     DATABASE_URL: Bun.env.DATABASE_URL,
@@ -15,7 +17,14 @@ if (Bun.env.NODE_ENV === "production") {
   const missing = Object.entries(required)
     .filter(([, value]) => !value?.trim())
     .map(([name]) => name);
-  const reasons = missing.length ? [`Missing required variables: ${missing.join(", ")}`] : [];
+  const reasons: string[] = [];
+  try {
+    if (!mediaBaseUrl()) missing.push("MEDIA_BASE_URL");
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    reasons.push(error.message);
+  }
+  if (missing.length) reasons.unshift(`Missing required variables: ${missing.join(", ")}`);
   if (Bun.env.EMAIL_TRANSPORT === "mock") {
     reasons.push("EMAIL_TRANSPORT=mock is refused in production");
   }
