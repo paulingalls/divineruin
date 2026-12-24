@@ -83,3 +83,37 @@ async def test_fixture_catchup_draws_seeded_idle_chatter(
         assert idle["summary"] in {lines[idle_chatter_index(player_id, hour, len(lines))] for hour in {before, after}}
     finally:
         await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
+
+
+async def test_fixture_catchup_resolves_whisper_title_from_gods(reset_db_pool: str, server: dict[str, str]) -> None:
+    pool = await db.get_pool()
+    player_id = "catchup_whisper_player"
+    await seed_player(pool, player_id=player_id, location_id="fixture_quay")
+    try:
+        await pool.execute(
+            "INSERT INTO god_whispers (id, player_id, data) VALUES ($1, $2, $3)",
+            "catchup_whisper",
+            player_id,
+            json.dumps(
+                {
+                    "deity_id": "kaelen",
+                    "status": "pending",
+                    "narration_text": "Listen.",
+                    "audio_url": "/api/audio/whisper_test.mp3",
+                }
+            ),
+        )
+        expected = await pool.fetchval("SELECT data->>'name' FROM gods WHERE god_id = 'kaelen'")
+        assert expected
+        async with httpx.AsyncClient(base_url=server["base_url"]) as client:
+            response = await client.get(
+                "/api/catchup", headers={"Authorization": "Bearer " + mint_server_jwt(player_id)}
+            )
+        assert response.status_code == 200, response.text
+        items = response.json()["items"]
+        assert [item["title"] for item in items if item["type"] == "god_whisper"] == [expected]
+        assert items[0]["type"] == "god_whisper"
+        assert items[0]["hasAudio"] is True
+    finally:
+        await pool.execute("DELETE FROM god_whispers WHERE player_id = $1", player_id)
+        await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
