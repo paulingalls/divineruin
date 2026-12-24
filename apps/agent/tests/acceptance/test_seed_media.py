@@ -19,6 +19,12 @@ PROLOGUE = (ROOT / "assets/audio/prologue.mp3").read_bytes()
         (
             "locations",
             "fixture_quay",
+            {"ambient_sounds": "water_drip"},
+            "ambient_sounds: unknown soundscape in audio manifest 'water_drip'",
+        ),
+        (
+            "locations",
+            "fixture_quay",
             {"ambient_sounds_night": None},
             "ambient_sounds_night: required ambience is missing",
         ),
