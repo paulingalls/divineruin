@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Asset } from "expo-asset";
 import { ConnectionState } from "livekit-client";
+import { LocationArtBackground } from "@/components/location-art-background";
+import { startMusicEngine, stopMusicEngine } from "@/audio/music-player";
 import { ThemedText } from "@/components/themed-text";
 import {
   LiveKitRoom,
@@ -14,7 +16,7 @@ import { handleGameEventMessage } from "@/audio/game-event-handler";
 import { observePlayersInDevelopment } from "@/audio/player-observation";
 import { startSoundscapeEngine, stopSoundscapeEngine } from "@/audio/soundscape-player";
 import { fetchPatronFixture, validateFixtureEndpoint } from "@/audio/native-transport-observation";
-import { bindMediaRelease } from "@/media/media-catalog";
+import { bindSessionMedia } from "@/media/media-source";
 import { setDevelopmentCacheLimit } from "@/media/media-cache";
 import { authStore } from "@/stores/auth-store";
 import { sessionStore } from "@/stores/session-store";
@@ -45,6 +47,8 @@ export default function MediaDownloadTest() {
   const [fixture, setFixture] = useState<Awaited<ReturnType<typeof fetchPatronFixture>> | null>(
     null,
   );
+  const pictures = useRef<string[]>([]);
+  const displayPicture = useCallback((uri: string) => pictures.current.push(uri), []);
   const [status, setStatus] = useState("Loading media fixture");
   const endpoint = params.endpoint ?? "";
   const runId = params.run_id ?? "";
@@ -90,6 +94,9 @@ export default function MediaDownloadTest() {
         signal,
         body: JSON.stringify({
           runtime,
+          generation: Number(generation),
+          inCombat: sessionStore.getState().inCombat,
+          pictures: pictures.current.splice(0),
           events: events.splice(0),
           players: [...samples.values()].map((read) => read()),
         }),
@@ -109,9 +116,11 @@ export default function MediaDownloadTest() {
         generation = nextGeneration;
         setFixture(null);
         stopSoundscapeEngine();
-        bindMediaRelease();
+        stopMusicEngine();
+        bindSessionMedia();
         sessionStore.getState().reset();
         startSoundscapeEngine();
+        startMusicEngine();
         await load();
       }
     }
@@ -122,6 +131,7 @@ export default function MediaDownloadTest() {
     }, 125);
     sessionStore.getState().reset();
     startSoundscapeEngine();
+    startMusicEngine();
     async function load() {
       const next = await fetchPatronFixture(safeEndpoint, runId, __DEV__, async (url) => {
         const response = await fetch(url, { signal });
@@ -142,8 +152,9 @@ export default function MediaDownloadTest() {
       controller.abort();
       clearInterval(timer);
       stopSoundscapeEngine();
+      stopMusicEngine();
       stopObservation();
-      bindMediaRelease();
+      bindSessionMedia();
       if (budget) setDevelopmentCacheLimit();
       sessionStore.getState().reset();
       authStore.setState(restore);
@@ -153,6 +164,7 @@ export default function MediaDownloadTest() {
   if (!__DEV__) return null;
   return (
     <View style={{ flex: 1, paddingTop: 80, backgroundColor: "#141414" }}>
+      <LocationArtBackground key={fixture?.token} onDisplay={displayPicture} />
       <ThemedText>{status}</ThemedText>
       {fixture && (
         <LiveKitRoom

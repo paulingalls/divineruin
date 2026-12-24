@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
-import { Image } from "expo-image";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { ThemedText } from "@/components/themed-text";
 import type { CatchUpCard } from "@/stores/catchup-store";
-import { resolveLocationArt } from "@/constants/location-art-registry";
 import { BrandColors, Spacing, Radius, Shadows, FontStyles } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -37,7 +35,6 @@ export function CatchUpCardView({
   const theme = useTheme();
   const [expanded, setExpanded] = useState(false);
   const dotColor = TYPE_DOT_COLORS[card.type];
-  const locationThumbnail = card.locationId ? resolveLocationArt(card.locationId) : null;
   const canPlay = card.hasAudio && card.audioUrl;
 
   if (card.type === "companion_idle") {
@@ -58,11 +55,7 @@ export function CatchUpCardView({
     >
       {/* Header row: icon/dot, title, timestamp */}
       <View style={styles.headerRow}>
-        {locationThumbnail !== null ? (
-          <Image source={locationThumbnail} style={styles.locationThumb} contentFit="cover" />
-        ) : (
-          dotColor && <View style={[styles.dot, { backgroundColor: dotColor }]} />
-        )}
+        {dotColor && <View style={[styles.dot, { backgroundColor: dotColor }]} />}
         <ThemedText variant="body" numberOfLines={1} style={styles.title}>
           {card.title}
         </ThemedText>
@@ -149,11 +142,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.two,
-  },
-  locationThumb: {
-    width: 28,
-    height: 28,
-    borderRadius: Radius.sm,
   },
   dot: {
     width: 8,

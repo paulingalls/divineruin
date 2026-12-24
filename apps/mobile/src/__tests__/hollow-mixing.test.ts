@@ -16,10 +16,14 @@ import {
   startSoundscapeEngine,
   stopSoundscapeEngine,
 } from "@/audio/soundscape-player";
-import { lookupMusic } from "@/audio/music-registry";
 import { lookupTexture } from "@/audio/soundscape-registry";
 import { DEFAULTS, setVolume } from "@/audio/volume";
-import { authoredSoundscapes, settleMedia } from "./soundscape-test-media";
+import {
+  authoredMedia,
+  authoredSoundscapes,
+  serveMedia,
+  settleMedia,
+} from "./soundscape-test-media";
 import { bindMediaRelease } from "@/media/media-catalog";
 import { sessionStore } from "@/stores/session-store";
 
@@ -28,7 +32,9 @@ packAcceptanceFile();
 const catalog = await authoredSoundscapes();
 const hollowBed = catalog.rowFor("hollow_wrongness");
 const cleanBed = catalog.rowFor("harbor_quiet");
-const hollowCue = lookupMusic("hollow_dissolution")!;
+const music = await authoredMedia("music");
+const track = (id: string) => music.find((row) => row.id === id)!;
+const hollowCue = track("hollow_dissolution");
 const { level: bedLevel = 1, duck: bedDuck = 0.4, dropout, drift: bedDrift } = hollowBed.mixing!;
 const { level: cueLevel = 1, duck: cueDuck = 0.3, drift: cueDrift } = hollowCue.mixing!;
 const { interval_ms: gapInterval, length_ms: gapLength } = dropout!;
@@ -63,7 +69,7 @@ function expectDriftRange(player: (typeof mockPlayers)[number], depth: number) {
 
 beforeEach(async () => {
   jest.useFakeTimers();
-  catalog.serve();
+  serveMedia([...catalog.rows, ...music]);
   bindMediaRelease("1", catalog.beds);
   await settleMedia();
 });
@@ -190,11 +196,13 @@ test("a drifting bed detunes above and below normal and resets before it leaves"
   expect(hollow.removeCalls).toBe(1);
 });
 
-test("corruption cues drift, duck less than normal, and expire into silence", () => {
+test("corruption cues drift, duck less than normal, and expire into silence", async () => {
   startMusicEngine();
   sessionStore.getState().setCorruptionLevel(3);
+  await settleMedia();
+  playerFor(hollowCue.url).start();
   jest.advanceTimersByTime(3100);
-  const cue = playerFor(hollowCue.asset);
+  const cue = playerFor(hollowCue.url);
   expect(cue.loop).toBe(false);
   expect(cue.volume).toBeCloseTo(DEFAULTS.music * cueLevel);
   expect(cue.pitchCorrectionAtPlay).toBe(false);
@@ -203,7 +211,7 @@ test("corruption cues drift, duck less than normal, and expire into silence", ()
   expect(cue.volume).toBeCloseTo(DEFAULTS.music * cueLevel * cueDuck);
   expectDriftRange(cue, cueDrift!.depth);
 
-  jest.advanceTimersByTime(hollowCue.durationMs + 2100 - 3100 - cueDrift!.period_ms);
+  jest.advanceTimersByTime(hollowCue.duration_ms! + 2100 - 3100 - cueDrift!.period_ms);
   expect(_getMusicState()).toBe("silence");
   expect(cue.rateAtRemoval).toBe(1);
   const writes = cue.rateWrites.length;
@@ -212,25 +220,33 @@ test("corruption cues drift, duck less than normal, and expire into silence", ()
   expect(cue.removeCalls).toBe(1);
 });
 
-test("a low-corruption cue returns to its clean track and combat can interrupt a replay", () => {
+test("a low-corruption cue returns to its clean track and combat can interrupt a replay", async () => {
   startMusicEngine();
   transitionToMusic("exploration");
+  await settleMedia();
   jest.advanceTimersByTime(3100);
   overrideMusicState("hollow_dissolution");
-  jest.advanceTimersByTime(hollowCue.durationMs + 4100);
+  await settleMedia();
+  playerFor(hollowCue.url).start();
+  jest.advanceTimersByTime(hollowCue.duration_ms!);
+  await settleMedia();
+  jest.advanceTimersByTime(4100);
   expect(_getMusicState()).toBe("exploration");
-  expect(playerFor(hollowCue.asset).rateAtRemoval).toBe(1);
-  expect(playerFor(lookupMusic("exploration")!.asset).rateWrites).toEqual([]);
+  expect(playerFor(hollowCue.url).rateAtRemoval).toBe(1);
+  expect(playerFor(track("exploration").url).rateWrites).toEqual([]);
 
   overrideMusicState("hollow_dissolution");
+  await settleMedia();
+  playerFor(hollowCue.url).start();
   jest.advanceTimersByTime(cueDrift!.period_ms / 4);
-  const cue = playerFor(hollowCue.asset);
+  const cue = playerFor(hollowCue.url);
   expect(cue.playbackRate).toBeGreaterThan(1);
   sessionStore.getState().setCombat(true);
+  await settleMedia();
   jest.advanceTimersByTime(4100);
   expect(cue.rateAtRemoval).toBe(1);
-  expect(playerFor(lookupMusic("combat_standard")!.asset).playbackRate).toBe(1);
-  jest.advanceTimersByTime(hollowCue.durationMs);
+  expect(playerFor(track("combat_standard").url).playbackRate).toBe(1);
+  jest.advanceTimersByTime(hollowCue.duration_ms!);
   expect(_getMusicState()).toBe("combat_standard");
   expect(cue.removeCalls).toBe(1);
 });
@@ -242,9 +258,11 @@ test.each(["stop", "reset"] as const)("%s cancels active drift and a pending gap
   await settleMedia();
   startMusicEngine();
   sessionStore.getState().setCorruptionLevel(3);
+  await settleMedia();
+  playerFor(hollowCue.url).start();
   jest.advanceTimersByTime(gapInterval);
   const bed = playerFor(hollowBed.url);
-  const music = playerFor(hollowCue.asset);
+  const music = playerFor(hollowCue.url);
   expect(bed.volume).toBe(0);
   expect(bed.rateWrites.some((rate) => rate !== 1)).toBe(true);
   expect(music.rateWrites.some((rate) => rate !== 1)).toBe(true);

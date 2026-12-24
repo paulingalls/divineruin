@@ -158,6 +158,7 @@ async function start(job: Job): Promise<void> {
     if (uri !== undefined) {
       jobs.delete(job.row.sha256);
       for (const ready of job.ready) ready(uri);
+      pump();
       return;
     }
   } catch (error) {
@@ -198,6 +199,7 @@ async function run(job: Job): Promise<void> {
 function pump(): void {
   for (const job of jobs.values()) {
     if (running >= MAX_TRANSFERS) return;
+    if (!job.checkedDisk && job.ready.size) return;
     if (job.checkedDisk && !job.running && !job.retry && job.ready.size) void run(job);
   }
 }

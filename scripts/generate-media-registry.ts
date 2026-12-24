@@ -2,7 +2,7 @@ import { relative, resolve, dirname } from "path";
 import { mkdir } from "fs/promises";
 import { parseArgs } from "util";
 import { format, resolveConfig } from "prettier";
-import { gamePackDir, packFile } from "./game-pack.cjs";
+import { packFile } from "./game-pack.cjs";
 
 type Alias = { id: string; asset: string };
 type Media = Alias & { delivery: "bundled" | "remote" };
@@ -23,27 +23,23 @@ const { values } = parseArgs({
   options: { root: { type: "string" }, check: { type: "boolean" } },
 });
 const root = resolve(values.root ?? import.meta.dir + "/..");
-const [manifest, art, combat, action] = await Promise.all([
+const [manifest, combat, action] = await Promise.all([
   Bun.file(packFile("audio_manifest.json")).json() as Promise<Audio[]>,
-  Bun.file(packFile("location_art.json")).json() as Promise<Media[]>,
   Bun.file(packFile("combat_sounds.json")).json() as Promise<Alias[]>,
   Bun.file(packFile("action_sounds.json")).json() as Promise<Alias[]>,
 ]);
-const sounds = manifest.filter((row) => row.kind === "sfx");
-const textures = manifest.filter((row) => row.kind === "texture");
+const bundled = manifest.filter(({ delivery }) => delivery === "bundled");
+const sounds = bundled.filter((row) => row.kind === "sfx");
+const textures = bundled.filter((row) => row.kind === "texture");
 const beds = manifest.filter((row) => row.kind === "soundscape");
 const bundledBeds = beds.filter(({ delivery }) => delivery === "bundled");
 const remoteBeds = beds.filter(({ delivery }) => delivery === "remote");
-const music = manifest.filter((row) => row.kind === "music");
+const music = bundled.filter((row) => row.kind === "music");
 
 const mobile = resolve(root, "apps/mobile/src/generated/media.ts");
 const server = resolve(root, "apps/server/src/generated/media-ids.ts");
-const assetPath = (row: Media) =>
-  resolve(row.delivery === "remote" ? gamePackDir() : root, row.asset);
-const mobileRows = manifest.filter(
-  (row) => row.kind !== "soundscape" || row.delivery === "bundled",
-);
-const paths = [...new Set([...mobileRows, ...art].map(assetPath))].sort();
+const assetPath = (row: Media) => resolve(root, row.asset);
+const paths = [...new Set(bundled.map(assetPath))].sort();
 const names = new Map(paths.map((path, index) => [path, `asset${index}`]));
 const literal = JSON.stringify;
 const renderMixing = (mixing?: unknown) => (mixing ? `, mixing: ${literal(mixing)}` : "");
@@ -74,7 +70,6 @@ const mobileCode = [
     (row) =>
       `{ asset: ${source(row)}, loop: ${row.loop}, durationMs: ${row.duration_ms}${renderMixing(row.mixing)} }`,
   ),
-  entries("LOCATION_ART", art, (row) => source(row)!),
   `export const COMBAT_ALIASES = ${literal(combat.map(({ id, asset }) => ({ id, asset })))};`,
   `export const ACTION_ALIASES = ${literal(action.map(({ id, asset }) => ({ id, asset })))};`,
 ].join("\n\n");

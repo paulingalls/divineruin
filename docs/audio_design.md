@@ -196,7 +196,7 @@ The Hollow is Divine Ruin's signature audio design challenge and its most import
 
 **Stage 4 — Violation.** The mixing rules break. Sounds at wrong priority levels. Ambient textures that override voice briefly. Music that distorts. A sound that seems to come from inside the player's head rather than the game world. The companion says "Did you hear that?" — and the player isn't sure if the companion is scripted to say that or if the companion *actually heard something.*
 
-The bundled `audio_manifest.json` can give any soundscape or music row a `mixing`
+The release’s `audio_manifest.json` can give any soundscape or music row a `mixing`
 block. `level` scales its bus gain, above 0 through 1. `duck` scales that level
 during speech, from 0 through 1. Omitted values use full level and the bus's
 usual speech duck. The checker caps explicit `level × duck` at 0.60 per track at

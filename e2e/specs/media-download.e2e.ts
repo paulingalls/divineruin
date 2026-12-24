@@ -2,7 +2,7 @@ import { API_ORIGIN } from "../ports.js";
 import { expect, test } from "../fixtures/session.js";
 import wire from "../../packages/shared/fixtures/event_wire.json" with { type: "json" };
 
-test("the authored bed plays while the release list is pending, then the browser plays the listed URL", async ({
+test("the browser plays the bundled bed and loads music and pictures from the pinned release", async ({
   sessionPage,
   request,
   testUser,
@@ -17,7 +17,15 @@ test("the authored bed plays while the release list is pending, then the browser
   const market = catalog.media.find((row) => row.id === "market_bustle");
   if (!market?.bed) throw new Error("The release has no market soundscape with a bed");
 
-  const { page, injectSessionInit } = sessionPage;
+  const media = (id: string) => {
+    const row = catalog.media.find((row) => row.id === id);
+    if (!row) throw new Error(`Pinned release is missing ${id}`);
+    return row.url;
+  };
+  const music = media("combat_standard");
+  const picture = media("accord_market_square");
+  const departed = media("emris_study");
+  const { page, injectEvent, injectSessionInit } = sessionPage;
   const players = await page.evaluateHandle(() => {
     const audio = new Set<HTMLMediaElement>();
     const play = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "play")!.value as (
@@ -50,6 +58,37 @@ test("the authored bed plays while the release list is pending, then the browser
     await holdList;
     await route.continue();
   });
+  const musicGate = Promise.withResolvers<void>();
+  const artGate = Promise.withResolvers<void>();
+  const departedGate = Promise.withResolvers<void>();
+  for (const [url, gate] of [
+    [music, musicGate],
+    [picture, artGate],
+    [departed, departedGate],
+  ] as const) {
+    await page.route(url, async (route) => {
+      await gate.promise;
+      await route.continue().catch(() => {});
+    });
+  }
+  const requestFor = (url: string) => page.waitForRequest((req) => req.url() === url);
+  const expectUnauthenticated = async (request: ReturnType<typeof requestFor>) =>
+    expect(await (await request).headerValue("authorization")).toBeNull();
+  const shown = (uri: string) => page.locator(`img[src="${uri}"]`);
+  const visit = (previous: string, next: string) =>
+    injectEvent({
+      type: "location_changed",
+      previous_location: previous,
+      new_location: next,
+      location_name: next,
+      atmosphere: "",
+      region: "Greyvale",
+      ambient_sounds: market.id,
+      time_of_day: "morning",
+      connections: [],
+      tags: [],
+      map_locations: [],
+    });
   try {
     await page.mouse.click(2, 2);
     const fetchList = page.waitForRequest((request) =>
@@ -78,13 +117,44 @@ test("the authored bed plays while the release list is pending, then the browser
     const objectResponse = page.waitForResponse(
       (response) => response.url() === market.url && response.ok(),
     );
+    const pictureRequest = requestFor(picture);
     releaseList();
     const response = await objectResponse;
     expect(await response.request().headerValue("authorization")).toBeNull();
     await expect.poll(() => audible(market.url)).toBe(true);
     await expect.poll(() => audible(market.bed!)).toBe(false);
+    await expectUnauthenticated(pictureRequest);
+    artGate.resolve();
+    await expect
+      .poll(() => shown(picture).evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    await expect(shown(picture)).toBeVisible();
+
+    const musicRequest = requestFor(music);
+    await injectEvent({
+      type: "combat_started",
+      combat_id: "web-media",
+      encounter_id: "web-media",
+      difficulty: "easy",
+      initiative_order: [],
+    });
+    await expectUnauthenticated(musicRequest);
+    expect(await audible(music)).toBe(false);
+    musicGate.resolve();
+    await expect.poll(() => audible(music)).toBe(true);
+
+    const departedRequest = requestFor(departed);
+    await visit("accord_market_square", "emris_study");
+    await expectUnauthenticated(departedRequest);
+    await visit("emris_study", "accord_market_square");
+    departedGate.resolve();
+    await expect(shown(departed)).toHaveCount(0);
+    await expect(shown(picture)).toBeVisible();
   } finally {
     releaseList();
+    musicGate.resolve();
+    artGate.resolve();
+    departedGate.resolve();
     await players.dispose();
   }
 });

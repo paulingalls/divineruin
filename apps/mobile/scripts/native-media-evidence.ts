@@ -10,7 +10,14 @@ type Sample = {
   cue?: string;
 };
 type Marker = { id: number; uri: string; event: "create" | "dispose" };
-export type Observation = { runtime: string; events: Marker[]; players: Sample[] };
+export type Observation = {
+  runtime: string;
+  generation: number;
+  inCombat: boolean;
+  pictures: string[];
+  events: Marker[];
+  players: Sample[];
+};
 
 export async function until<T>(
   scope: OwnedProcesses,

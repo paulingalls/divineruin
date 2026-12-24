@@ -23,8 +23,6 @@ const spells = (await Bun.file(packFile("spells.json")).json()) as {
 }[];
 
 import { mockPlayers } from "./audio-player.mock";
-import { MUSIC_STATES } from "@divineruin/shared";
-import { knownMusicStates } from "@/audio/music-registry";
 
 import { DICE_STINGER_DELAY_MS, handleGameEvent } from "@/audio/game-event-handler";
 import { lookupSound } from "@/audio/sound-registry";
@@ -196,9 +194,3 @@ test.each(["nonexistent", "toString", "constructor", "__proto__"])(
     expect(mockPlayers).toHaveLength(0);
   },
 );
-
-test("bundled tracks cover exactly the playable wire states", () => {
-  expect(new Set(knownMusicStates())).toEqual(
-    new Set(MUSIC_STATES.filter((id) => id !== "silence")),
-  );
-});

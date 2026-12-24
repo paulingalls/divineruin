@@ -11,7 +11,7 @@ import type { Bus } from "@/audio/volume";
 import { getEffectiveVolume } from "@/audio/volume";
 import { playSfx } from "@/audio/sfx-player";
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
-import { lookupSoundscape } from "@/audio/soundscape-registry";
+import { requestMediaSource } from "@/media/media-source";
 import { authStore } from "@/stores/auth-store";
 import { characterStore } from "@/stores/character-store";
 import { BrandColors, FontStyles, Spacing } from "@/constants/theme";
@@ -30,7 +30,11 @@ function previewBus(bus: Bus): void {
   }
 
   if (bus === "ambience") {
-    const entry = lookupSoundscape("guild_hall_bustle");
+    const source = requestMediaSource("soundscape", "guild_hall_bustle", (media) =>
+      media?.release(),
+    );
+    source.release();
+    const entry = source.immediate;
     if (!entry) return;
     previewPlayer = createAudioPlayer(entry.asset);
     previewPlayer.volume = getEffectiveVolume("ambience");

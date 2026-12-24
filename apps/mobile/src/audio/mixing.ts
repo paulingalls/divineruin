@@ -15,6 +15,7 @@ type Track = {
   loop: boolean;
   mixing?: MixingSettings;
   release?: () => void;
+  onStart?: () => void;
 };
 
 type Channel = {
@@ -25,6 +26,7 @@ type Channel = {
   speechDuck: number;
   gap: boolean;
   stopEffects?: () => void;
+  stopStartListener?: () => void;
   release?: () => void;
 };
 
@@ -141,13 +143,17 @@ export class LoopMixer {
   }
 
   private retireEffects(channel: Channel): void {
+    channel.stopStartListener?.();
+    channel.stopStartListener = undefined;
     channel.stopEffects?.();
     channel.stopEffects = undefined;
   }
 
-  play({ asset, loop, mixing, release }: Track, fadeInMs: number, crossfadeMs: number): void {
-    if (this.state === "fadingOut") this.finishFade();
-
+  play(
+    { asset, loop, mixing, release, onStart }: Track,
+    fadeInMs: number,
+    crossfadeMs: number,
+  ): void {
     if (this.current) this.retireEffects(this.current);
     const outgoing = this.channels();
     const player = createAudioPlayer(asset);
@@ -159,7 +165,6 @@ export class LoopMixer {
     }
     player.loop = loop;
     player.volume = 0;
-    player.play();
 
     const speechDuck = mixing?.duck ?? this.defaultDuck;
     const incoming: Channel = {
@@ -196,6 +201,16 @@ export class LoopMixer {
         }
       },
     };
+    if (onStart) {
+      const subscription = player.addListener("playbackStatusUpdate", ({ playing }) => {
+        if (!playing || !incoming.stopStartListener) return;
+        incoming.stopStartListener();
+        incoming.stopStartListener = undefined;
+        onStart();
+      });
+      incoming.stopStartListener = () => subscription.remove();
+    }
+    player.play();
     this.startClock();
   }
 

@@ -65,14 +65,14 @@ async def run(player: str, run_id: str, ready: Path) -> None:
             elif step == "night":
                 with fixed_clock(21):
                     await clock.maybe_publish([])
-            elif step == "combat":
+            elif step in ("combat", "combat-hard"):
                 await publish_game_event(
                     room,
                     E.COMBAT_STARTED,
                     {
                         "combat_id": "media-probe",
                         "encounter_id": "media-probe",
-                        "difficulty": "easy",
+                        "difficulty": "hard" if step == "combat-hard" else "easy",
                         "initiative_order": [],
                     },
                     session.event_bus,
@@ -91,7 +91,7 @@ async def run(player: str, run_id: str, ready: Path) -> None:
                     build_narrative_dice_roll_payload(DiceResult(notation="1d20", rolls=[11], dropped=[], total=11)),
                     session.event_bus,
                 )
-                for cue in ("quest_sting", "weapon_hit"):
+                for cue in ("notification", "weapon_hit"):
                     await publish_game_event(room, E.PLAY_SOUND, {"sound_name": cue}, session.event_bus)
             else:
                 await apply_arrival(session, step, await db_content_queries.get_location(step), period="morning")

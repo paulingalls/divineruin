@@ -400,6 +400,9 @@
         "imports-of": "apps/mobile/src/__tests__/location-art-background.test.tsx"
       },
       {
+        "imports-of": "apps/mobile/src/__tests__/settings-audio-preview.test.tsx"
+      },
+      {
         "imports-of": "apps/mobile/src/__tests__/media-playback.test.ts"
       },
       {
@@ -1056,7 +1059,8 @@
       "apps/server/**",
       "packages/**",
       "assets/**",
-      "scripts/native-maestro.ts",
+      { "imports-of": "scripts/native-maestro.ts" },
+      "games/divineruin/media/**",
       "scripts/maestro-acceptance.ts"
     ]
   },
@@ -1090,17 +1094,13 @@
     "links": ["node_modules"],
     "inputs": [
       { "imports-of": "scripts/generate-media-registry.ts" },
-      "games/divineruin/content/{action_sounds,audio_manifest,combat_sounds,location_art}.json",
+      "games/divineruin/content/{action_sounds,audio_manifest,combat_sounds}.json",
       "apps/mobile/src/generated/media.ts",
-      "games/divineruin/media/**",
       "apps/server/src/generated/media-ids.ts",
       ".prettierrc",
       "$bun-config"
     ],
-    "keyed": [
-      "games/divineruin/content/{audio_manifest,location_art}.json",
-      "games/divineruin/media/**"
-    ]
+    "keyed": ["games/divineruin/content/audio_manifest.json"]
   },
   "wire-validators-fresh": {
     "run": "bun scripts/generate-wire-validators.ts --check",

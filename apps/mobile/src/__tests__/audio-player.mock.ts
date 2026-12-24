@@ -1,5 +1,7 @@
 import { mock } from "bun:test";
 
+type Status = { didJustFinish: boolean; playing: boolean };
+
 type MockPlayer = {
   source: number | string;
   volume: number;
@@ -14,19 +16,17 @@ type MockPlayer = {
   rateWrites: number[];
   setPlaybackRate: (rate: number) => void;
   finish: () => void;
+  start: () => void;
   play: () => void;
   pause: () => void;
   remove: () => void;
-  addListener: (
-    event: string,
-    listener: (status: { didJustFinish: boolean }) => void,
-  ) => { remove: () => void };
+  addListener: (event: string, listener: (status: Status) => void) => { remove: () => void };
 };
 
 export const mockPlayers: MockPlayer[] = [];
 void mock.module("expo-audio", () => ({
   createAudioPlayer: (source: number | string) => {
-    const listeners = new Set<(status: { didJustFinish: boolean }) => void>();
+    const listeners = new Set<(status: Status) => void>();
     const player: MockPlayer = {
       source,
       volume: 0,
@@ -43,7 +43,10 @@ void mock.module("expo-audio", () => ({
         this.rateWrites.push(rate);
       },
       finish() {
-        for (const listener of listeners) listener({ didJustFinish: true });
+        for (const listener of listeners) listener({ didJustFinish: true, playing: false });
+      },
+      start() {
+        for (const listener of listeners) listener({ didJustFinish: false, playing: true });
       },
       play() {
         this.playCalls += 1;
