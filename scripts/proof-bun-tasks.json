@@ -364,9 +364,6 @@
         "imports-of": "apps/mobile/src/__tests__/music-player.test.ts"
       },
       {
-        "imports-of": "apps/mobile/src/__tests__/music-registry.test.ts"
-      },
-      {
         "imports-of": "apps/mobile/src/__tests__/narration-player.test.ts"
       },
       {

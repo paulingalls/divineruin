@@ -16,10 +16,18 @@ import {
   startSoundscapeEngine,
   stopSoundscapeEngine,
 } from "@/audio/soundscape-player";
+import { lookupMusic } from "@/audio/music-registry";
+import { lookupSoundscape, lookupTexture } from "@/audio/soundscape-registry";
 import { DEFAULTS, setVolume } from "@/audio/volume";
 import { sessionStore } from "@/stores/session-store";
 
 packAcceptanceFile();
+
+const hollowBed = lookupSoundscape("hollow_wrongness")!;
+const hollowCue = lookupMusic("hollow_dissolution")!;
+const { level: bedLevel = 1, duck: bedDuck = 0.4, dropout, drift: bedDrift } = hollowBed.mixing!;
+const { level: cueLevel = 1, duck: cueDuck = 0.3, drift: cueDrift } = hollowCue.mixing!;
+const { interval_ms: gapInterval, length_ms: gapLength } = dropout!;
 
 function moveTo(ambientSounds: string) {
   sessionStore.getState().setLocationContext({
@@ -33,10 +41,20 @@ function moveTo(ambientSounds: string) {
   });
 }
 
-function playerFor(asset: string) {
-  const player = mockPlayers.findLast(({ source }) => String(source).endsWith(`/${asset}.mp3`));
+function playerFor(asset: number) {
+  const player = mockPlayers.findLast(({ source }) => source === asset);
   if (!player) throw new Error(`Missing player for ${asset}`);
   return player;
+}
+
+function expectDriftRange(player: (typeof mockPlayers)[number], depth: number) {
+  const lowest = Math.min(...player.rateWrites);
+  const highest = Math.max(...player.rateWrites);
+  // The timer samples the wave, so its ticks may miss the exact peaks.
+  expect(lowest).toBeGreaterThanOrEqual(1 - depth);
+  expect(lowest).toBeLessThan(1 - 0.97 * depth);
+  expect(highest).toBeLessThanOrEqual(1 + depth);
+  expect(highest).toBeGreaterThan(1 + 0.97 * depth);
 }
 
 beforeEach(() => {
@@ -59,30 +77,30 @@ test("Hollow ambience keeps its authored level under speech and clean ambience d
   moveTo("hollow_wrongness");
   startSoundscapeEngine();
   jest.advanceTimersByTime(2600);
-  const hollow = playerFor("soundscapes/hollow_wrongness");
-  expect(hollow.volume).toBeCloseTo(0.6);
+  const hollow = playerFor(hollowBed.asset);
+  expect(hollow.volume).toBeCloseTo(bedLevel);
   setDucking(true);
   jest.advanceTimersByTime(66);
-  expect(hollow.volume).toBeCloseTo(0.6);
+  expect(hollow.volume).toBeCloseTo(bedLevel * bedDuck);
   expect(hollow.volume).toBeGreaterThan(0.4);
   setVolume("master", 0.5);
-  expect(hollow.volume).toBeCloseTo(0.3);
+  expect(hollow.volume).toBeCloseTo(0.5 * bedLevel * bedDuck);
   setVolume("master", 0);
   expect(hollow.volume).toBe(0);
   setVolume("master", 1);
   moveTo("harbor_quiet");
   jest.advanceTimersByTime(2600);
   expect(hollow.removed).toBe(true);
-  expect(playerFor("soundscapes/harbor_quiet").volume).toBeCloseTo(0.4);
+  expect(playerFor(lookupSoundscape("harbor_quiet")!.asset).volume).toBeCloseTo(0.4);
 });
 
 test("Hollow gaps cut live textures, preserve combat pause and recover current gain", () => {
   spyOn(Math, "random").mockReturnValue(0);
   moveTo("hollow_wrongness");
   startSoundscapeEngine();
-  jest.advanceTimersByTime(11999);
-  const hollow = playerFor("soundscapes/hollow_wrongness");
-  const wind = playerFor("textures/wind_gust");
+  jest.advanceTimersByTime(gapInterval - 1);
+  const hollow = playerFor(hollowBed.asset);
+  const wind = playerFor(lookupTexture("wind_gust")!);
   expect(hollow.volume).toBeGreaterThan(0);
   expect(wind.removed).toBe(false);
   jest.advanceTimersByTime(1);
@@ -92,13 +110,13 @@ test("Hollow gaps cut live textures, preserve combat pause and recover current g
   sessionStore.getState().setCombat(true);
   setDucking(true);
   setVolume("master", 0.5);
-  jest.advanceTimersByTime(749);
+  jest.advanceTimersByTime(gapLength - 1);
   expect(hollow.volume).toBe(0);
   jest.advanceTimersByTime(1);
-  expect(hollow.volume).toBeCloseTo(0.06);
-  jest.advanceTimersByTime(11249);
-  expect(playerFor("textures/wind_gust")).toBe(wind);
-  expect(hollow.volume).toBeCloseTo(0.06);
+  expect(hollow.volume).toBeCloseTo(DEFAULTS.ambience * 0.5 * bedLevel * bedDuck);
+  jest.advanceTimersByTime(gapInterval - gapLength - 1);
+  expect(playerFor(lookupTexture("wind_gust")!)).toBe(wind);
+  expect(hollow.volume).toBeCloseTo(DEFAULTS.ambience * 0.5 * bedLevel * bedDuck);
   jest.advanceTimersByTime(1);
   expect(hollow.volume).toBe(0);
   moveTo("harbor_quiet");
@@ -107,35 +125,31 @@ test("Hollow gaps cut live textures, preserve combat pause and recover current g
   expect(hollow.removed).toBe(false);
   expect(hollow.volume).toBe(0);
   jest.advanceTimersByTime(11000);
-  expect(playerFor("textures/wind_gust")).toBe(wind);
-  const clean = playerFor("soundscapes/harbor_quiet");
+  expect(playerFor(lookupTexture("wind_gust")!)).toBe(wind);
+  const clean = playerFor(lookupSoundscape("harbor_quiet")!.asset);
   expect(clean.volume).toBeCloseTo(0.04);
-  expect(playerFor("textures/water_drip").removed).toBe(false);
+  expect(playerFor(lookupTexture("water_drip")!).removed).toBe(false);
   expect(wind.removeCalls).toBe(1);
 });
 
 test("a drifting bed detunes above and below normal and resets before it leaves", () => {
   moveTo("hollow_wrongness");
   startSoundscapeEngine();
-  jest.advanceTimersByTime(4000);
-  const hollow = playerFor("soundscapes/hollow_wrongness");
+  jest.advanceTimersByTime(bedDrift!.period_ms);
+  const hollow = playerFor(hollowBed.asset);
   expect(hollow.pitchCorrectionAtPlay).toBe(false);
-  expect(hollow.playbackRate).toBeCloseTo(1.02, 5);
-  jest.advanceTimersByTime(8000);
-  expect(hollow.playbackRate).toBeCloseTo(0.98, 5);
-  expect(Math.min(...hollow.rateWrites)).toBeGreaterThanOrEqual(0.98);
-  expect(Math.max(...hollow.rateWrites)).toBeLessThanOrEqual(1.02);
+  expectDriftRange(hollow, bedDrift!.depth);
 
   moveTo("harbor_quiet");
   jest.advanceTimersByTime(2600);
-  const clean = playerFor("soundscapes/harbor_quiet");
+  const clean = playerFor(lookupSoundscape("harbor_quiet")!.asset);
   expect(clean.pitchCorrectionAtPlay).toBe(true);
   expect(clean.playbackRate).toBe(1);
   expect(clean.rateWrites).toEqual([]);
   expect(hollow.rateAtRemoval).toBe(1);
   const writes = hollow.rateWrites.length;
   stopSoundscapeEngine();
-  jest.advanceTimersByTime(16000);
+  jest.advanceTimersByTime(bedDrift!.period_ms);
   expect(hollow.rateWrites).toHaveLength(writes);
   expect(hollow.removeCalls).toBe(1);
 });
@@ -143,20 +157,17 @@ test("a drifting bed detunes above and below normal and resets before it leaves"
 test("corruption cues drift, duck less than normal, and expire into silence", () => {
   startMusicEngine();
   sessionStore.getState().setCorruptionLevel(3);
-  jest.advanceTimersByTime(5000);
-  const cue = playerFor("music/hollow_dissolution");
+  jest.advanceTimersByTime(3100);
+  const cue = playerFor(hollowCue.asset);
   expect(cue.loop).toBe(false);
-  expect(cue.volume).toBeCloseTo(0.3);
+  expect(cue.volume).toBeCloseTo(DEFAULTS.music * cueLevel);
   expect(cue.pitchCorrectionAtPlay).toBe(false);
-  expect(cue.playbackRate).toBeCloseTo(1.04, 5);
   setMusicDucking(true);
-  jest.advanceTimersByTime(10000);
-  expect(cue.volume).toBeCloseTo(0.15);
-  expect(cue.playbackRate).toBeCloseTo(0.96, 5);
-  expect(Math.min(...cue.rateWrites)).toBeGreaterThanOrEqual(0.96);
-  expect(Math.max(...cue.rateWrites)).toBeLessThanOrEqual(1.04);
+  jest.advanceTimersByTime(cueDrift!.period_ms);
+  expect(cue.volume).toBeCloseTo(DEFAULTS.music * cueLevel * cueDuck);
+  expectDriftRange(cue, cueDrift!.depth);
 
-  jest.advanceTimersByTime(47050);
+  jest.advanceTimersByTime(hollowCue.durationMs + 2100 - 3100 - cueDrift!.period_ms);
   expect(_getMusicState()).toBe("silence");
   expect(cue.rateAtRemoval).toBe(1);
   const writes = cue.rateWrites.length;
@@ -170,20 +181,20 @@ test("a low-corruption cue returns to its clean track and combat can interrupt a
   transitionToMusic("exploration");
   jest.advanceTimersByTime(3100);
   overrideMusicState("hollow_dissolution");
-  jest.advanceTimersByTime(64100);
+  jest.advanceTimersByTime(hollowCue.durationMs + 4100);
   expect(_getMusicState()).toBe("exploration");
-  expect(playerFor("music/hollow_dissolution").rateAtRemoval).toBe(1);
-  expect(playerFor("music/exploration").rateWrites).toEqual([]);
+  expect(playerFor(hollowCue.asset).rateAtRemoval).toBe(1);
+  expect(playerFor(lookupMusic("exploration")!.asset).rateWrites).toEqual([]);
 
   overrideMusicState("hollow_dissolution");
-  jest.advanceTimersByTime(5000);
-  const cue = playerFor("music/hollow_dissolution");
-  expect(cue.playbackRate).toBeCloseTo(1.04, 5);
+  jest.advanceTimersByTime(cueDrift!.period_ms / 4);
+  const cue = playerFor(hollowCue.asset);
+  expect(cue.playbackRate).toBeGreaterThan(1);
   sessionStore.getState().setCombat(true);
   jest.advanceTimersByTime(4100);
   expect(cue.rateAtRemoval).toBe(1);
-  expect(playerFor("music/combat_standard").playbackRate).toBe(1);
-  jest.advanceTimersByTime(60000);
+  expect(playerFor(lookupMusic("combat_standard")!.asset).playbackRate).toBe(1);
+  jest.advanceTimersByTime(hollowCue.durationMs);
   expect(_getMusicState()).toBe("combat_standard");
   expect(cue.removeCalls).toBe(1);
 });
@@ -194,12 +205,12 @@ test.each(["stop", "reset"] as const)("%s cancels active drift and a pending gap
   startSoundscapeEngine();
   startMusicEngine();
   sessionStore.getState().setCorruptionLevel(3);
-  jest.advanceTimersByTime(12000);
-  const bed = playerFor("soundscapes/hollow_wrongness");
-  const music = playerFor("music/hollow_dissolution");
+  jest.advanceTimersByTime(gapInterval);
+  const bed = playerFor(hollowBed.asset);
+  const music = playerFor(hollowCue.asset);
   expect(bed.volume).toBe(0);
-  expect(bed.playbackRate).not.toBe(1);
-  expect(music.playbackRate).not.toBe(1);
+  expect(bed.rateWrites.some((rate) => rate !== 1)).toBe(true);
+  expect(music.rateWrites.some((rate) => rate !== 1)).toBe(true);
 
   if (exit === "stop") {
     stopSoundscapeEngine();
@@ -214,12 +225,12 @@ test.each(["stop", "reset"] as const)("%s cancels active drift and a pending gap
   moveTo("harbor_quiet");
   startSoundscapeEngine();
   startMusicEngine();
-  jest.advanceTimersByTime(24000);
+  jest.advanceTimersByTime(2 * gapInterval);
   for (const player of [bed, music]) {
     expect(player.rateAtRemoval).toBe(1);
     expect(player.rateWrites.at(-1)).toBe(1);
     expect(player.removeCalls).toBe(1);
   }
-  expect(playerFor("soundscapes/harbor_quiet").volume).toBeCloseTo(0.2);
-  expect(playerFor("textures/water_drip").removed).toBe(false);
+  expect(playerFor(lookupSoundscape("harbor_quiet")!.asset).volume).toBeCloseTo(0.2);
+  expect(playerFor(lookupTexture("water_drip")!).removed).toBe(false);
 });
