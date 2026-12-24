@@ -33,7 +33,7 @@ The player is offered descriptions — not stat blocks — that convey the feel 
 - The warmth radiating from dense, powerful hands (Draethar)
 - Long, fine fingers that tingle with awareness of something beyond the visible (Elari)
 - Broad hands, skin with a faint mineral sheen, solid as the stone beneath you (Korath)
-- Quick, nimble hands, every nerve alive to the air currents around them (Vaelti)
+- Quick, nimble hands, every nerve alive to the air currents around them (Fennick)
 - Hands that feel... adaptable, as though they could become anything given time (Thessyn)
 - Steady, capable hands — unremarkable except for the determination behind them (Human)
 
@@ -43,7 +43,7 @@ The DM elaborates on whatever interests the player. The choice is confirmed thro
 
 > *"Where do you call home? What sounds do you hear when you think of the place you grew up?"*
 
-The DM paints each culture through its audio identity — the market bustle of the Sunward Accord, the wind and hoofbeats of the Drathian Steppe, the layered forest sounds of the Thornveld. The player chooses a cultural background that determines their starting region, initial worldview, and NPC connections.
+The DM paints each culture through its audio identity — the market bustle of the Sunward Accord, the wind and hoofbeats of the Dravik Steppe, the layered forest sounds of the Thornwall. The player chooses a cultural background that determines their starting region, initial worldview, and NPC connections.
 
 Culture selection also establishes **starting relationships**: family, mentors, childhood friends — NPCs who will recur throughout the player's journey and give the early game emotional grounding.
 
@@ -90,7 +90,7 @@ The front-line combatant. Excels at direct engagement, weapon mastery, and break
 
 **Guardian**
 The protector. Excels at defending allies, controlling space, and absorbing punishment. In voice combat, the Guardian is reactive — using the interrupt mechanic to shield others, calling out threats, directing the party's positioning.
-- *Natural god synergy:* Valdris (defender of justice), Aelora (protector of community)
+- *Natural god synergy:* Valdris (defender of justice), Kindra (protector of community)
 - *Unexpected but viable:* Orenthel (shield of hope), Kaelen (tactical defender)
 
 **Skirmisher**
@@ -102,18 +102,18 @@ The mobile fighter. Excels at flanking, quick strikes, and exploiting openings. 
 
 **Mage**
 The classic spellcaster. Commands the ambient arcane energy of Aethos. In voice, casting is verbal — speaking incantations, describing intent, shaping magic through words. The most "voice-native" class.
-- *Natural god synergy:* Veythar (arcane mastery), Zhael (fate-touched magic)
+- *Natural god synergy:* Veythar (arcane mastery), Kismet (fate-touched magic)
 - *Unexpected but viable:* Thyra (elemental magic), Nythera (unknown energies)
 
 **Artificer**
 The maker of magical things. Crafts enchanted items, deploys constructs, and solves problems through invention. Bridges combat and the async crafting loop — an Artificer's between-session work directly produces session gear.
-- *Natural god synergy:* Aelora (craft and innovation), Veythar (arcane engineering)
+- *Natural god synergy:* Kindra (craft and innovation), Veythar (arcane engineering)
 - *Unexpected but viable:* Kaelen (weapon-forging), Korath cultural affinity
 
 **Seeker**
 The arcane investigator. Uses magic to perceive, analyze, and uncover. The detective class — excels at finding hidden things, understanding magical phenomena, and piecing together clues. Central to the mystery questline.
 - *Natural god synergy:* Veythar (pursuit of knowledge), Syrath (uncovering secrets)
-- *Unexpected but viable:* Nythera (exploring the unknown), Zhael (reading the pattern)
+- *Unexpected but viable:* Nythera (exploring the unknown), Kismet (reading the pattern)
 
 #### Primal Archetypes
 
@@ -122,7 +122,7 @@ Channels the power of the natural world. Shapes terrain, commands weather, commu
 - *Natural god synergy:* Thyra (the wild mother's power)
 - *Unexpected but viable:* Mortaen (cycle of decay and renewal), Orenthel (growth and renewal)
 
-**Beastcaller**
+**Beastmaster**
 Bonds with creatures of Aethos. Commands animal companions, communicates with wildlife, draws on bestial instincts. The companion adds a second voice to the party — the AI plays your bonded creature.
 - *Natural god synergy:* Thyra (kinship with nature), Nythera (wild creatures of unknown places)
 - *Unexpected but viable:* Kaelen (war beasts), Syrath (shadow creatures)
@@ -130,7 +130,7 @@ Bonds with creatures of Aethos. Commands animal companions, communicates with wi
 **Warden**
 The primal guardian of places. Draws power from a specific location or region — a forest, a mountain, a stretch of coast. The Warden's strength is tied to the land, making them powerful in their home region and motivated to protect it.
 - *Natural god synergy:* Thyra (steward of the wild), Valdris (guardian of sacred places)
-- *Unexpected but viable:* Aelora (protector of settled lands), Mortaen (warden of burial grounds)
+- *Unexpected but viable:* Kindra (protector of settled lands), Mortaen (warden of burial grounds)
 
 #### Divine Archetypes
 
@@ -144,16 +144,16 @@ The sworn champion. Combines martial prowess with divine mandate. Bound by an oa
 - *Unexpected but viable:* Syrath (oath of shadows — covert divine agent), Thyra (oath of the wild)
 
 **Oracle**
-Touched by Zhael's domain regardless of formal patronage. Receives visions, reads patterns, speaks prophecy. The Oracle is a narrative wildcard — the DM can channel plot-relevant information through them, making them central to the mystery questline. Mechanically unpredictable — their abilities involve fate manipulation and probability shifting.
-- *Primary god synergy:* Zhael (the Fatespinner's chosen)
-- *Secondary patronage:* An Oracle can serve Zhael's domain while also following another god — a dual allegiance that creates unique roleplay tension.
+Touched by Kismet's domain regardless of formal patronage. Receives visions, reads patterns, speaks prophecy. The Oracle is a narrative wildcard — the DM can channel plot-relevant information through them, making them central to the mystery questline. Mechanically unpredictable — their abilities involve fate manipulation and probability shifting.
+- *Primary god synergy:* Kismet (the Fatespinner's chosen)
+- *Secondary patronage:* An Oracle can serve Kismet's domain while also following another god — a dual allegiance that creates unique roleplay tension.
 
 #### Shadow Archetypes
 
 **Rogue**
 The classic skill specialist. Stealth, locks, traps, precision strikes. In voice, the Rogue excels at the quiet moments — scouting ahead, disabling traps before the party arrives, striking from surprise.
 - *Natural god synergy:* Syrath (master of shadows), Nythera (scout and explorer)
-- *Unexpected but viable:* Aelora (merchant-thief), Veythar (knowledge thief)
+- *Unexpected but viable:* Kindra (merchant-thief), Veythar (knowledge thief)
 
 **Spy**
 The social infiltrator. Disguise, deception, intelligence gathering. In a voice game, the Spy is remarkable — using their actual voice to deceive NPCs, talk their way past guards, and extract information through conversation. The PvP espionage layer's signature class.
@@ -162,25 +162,25 @@ The social infiltrator. Disguise, deception, intelligence gathering. In a voice 
 
 **Whisper**
 The shadow-magic hybrid. Uses subtle, undetectable magic — not fireballs but influence, misdirection, and manipulation. Spells that make guards look the other way, that plant suggestions, that erase memories. Ethically complex and narratively rich.
-- *Natural god synergy:* Syrath (shadow magic), Zhael (fate manipulation)
+- *Natural god synergy:* Syrath (shadow magic), Kismet (fate manipulation)
 - *Unexpected but viable:* Veythar (mind and memory magic), Mortaen (fear and death's touch)
 
 #### Support Archetypes
 
 **Bard**
 The performer. In a voice-driven game, the Bard is the most natural class imaginable — you literally perform. Sing to inspire allies, tell stories to demoralize enemies, play music to heal or protect. Bard abilities could involve actual vocal performance by the player, with the AI DM and sound system responding to it.
-- *Natural god synergy:* Aelora (the stories of civilization), Orenthel (songs of hope)
-- *Unexpected but viable:* Kaelen (war songs), Zhael (songs of fate), any god (bards serve all stories)
+- *Natural god synergy:* Kindra (the stories of civilization), Orenthel (songs of hope)
+- *Unexpected but viable:* Kaelen (war songs), Kismet (songs of fate), any god (bards serve all stories)
 
 **Diplomat**
 The negotiator. Solves encounters through conversation, persuasion, and social leverage. In voice, the Diplomat is extraordinary — talking enemies into surrendering, brokering alliances mid-session, defusing conflicts through pure roleplay. May never swing a sword and still be the most valuable party member.
-- *Natural god synergy:* Aelora (community builder), Valdris (arbiter of disputes)
+- *Natural god synergy:* Kindra (community builder), Valdris (arbiter of disputes)
 - *Unexpected but viable:* Syrath (manipulation), Orenthel (compassionate mediation)
 
 **Marshal**
 The tactical commander. Leads through orders, not personal combat. In voice, the Marshal is extraordinary — literally shouting commands that the rules engine translates into mechanical advantages for allies. "Kael, the one on the left — NOW!" grants an ally advantage on their attack. The Marshal's declarations enhance *everyone else's* declarations, making the entire party more effective through coordination.
 - *Natural god synergy:* Kaelen (military excellence, command), Valdris (righteous leadership, disciplined formations)
-- *Unexpected but viable:* Aelora (organizational leadership, community protection), Orenthel (inspiring hope in the ranks)
+- *Unexpected but viable:* Kindra (organizational leadership, community protection), Orenthel (inspiring hope in the ranks)
 
 ---
 
@@ -190,7 +190,7 @@ The tactical commander. Leads through orders, not personal combat. In voice, the
 |---|---|---|
 | **Martial** | Warrior, Guardian, Skirmisher | Direct combat, protection, mobility |
 | **Arcane** | Mage, Artificer, Seeker | Spellcasting, crafting, investigation |
-| **Primal** | Druid, Beastcaller, Warden | Nature magic, companions, territorial power |
+| **Primal** | Druid, Beastmaster, Warden | Nature magic, companions, territorial power |
 | **Divine** | Cleric, Paladin, Oracle | Healing, oaths, prophecy/fate |
 | **Shadow** | Rogue, Spy, Whisper | Stealth, infiltration, subtle magic |
 | **Support** | Bard, Diplomat, Marshal | Performance, social problem-solving, tactical command |
@@ -786,12 +786,12 @@ An Aelindran academic who studies residual Veil energy. She was part of a resear
 
 **Tam — The Reckless Heart**
 
-A young Vaelti scout who left the northern frontier because they couldn't stand watching the Ashmark creep south one more mile. They're impulsive, emotionally transparent, and ferociously loyal to anyone they decide is worth their loyalty — which happens fast, sometimes too fast. They laugh too loudly in taverns, pick fights with people who disrespect refugees, and cry openly when sad. They're exhausting and endearing in equal measure. They came to the Accord of Tides looking for someone — anyone — with a plan that wasn't "hold the line and hope."
+A young Fennick scout who left the northern frontier because they couldn't stand watching the Ashmark creep south one more mile. They're impulsive, emotionally transparent, and ferociously loyal to anyone they decide is worth their loyalty — which happens fast, sometimes too fast. They laugh too loudly in taverns, pick fights with people who disrespect refugees, and cry openly when sad. They're exhausting and endearing in equal measure. They came to the Accord of Tides looking for someone — anyone — with a plan that wasn't "hold the line and hope."
 
 *Meeting (Sunward Accord):* Tam is in trouble. The player encounters them in the market or dockside quarter, mid-argument with someone bigger than them — defending a refugee, or calling out a merchant for price-gouging, or just being Tam in a way that's about to get them hit. The situation is about to escalate. The player can intervene, defuse, or just watch (in which case Tam handles it messily and approaches the player afterward with a split lip and a grin). Tam decides immediately that the player is someone worth following. When the disruption happens, Tam doesn't ask to come along — they announce they're coming, and the player would have to actively refuse them.
 
 *Why they're there:* They need direction. They have courage but no mission. The player gives them both.
-*What they offer:* Scouting, tracking, sharp senses (Vaelti), fearlessness, and an emotional openness that draws out other characters.
+*What they offer:* Scouting, tracking, sharp senses (Fennick), fearlessness, and an emotional openness that draws out other characters.
 *Their secret:* They didn't just leave the frontier. They ran. Someone they loved went into the Ashmark on a mission and never came back, and Tam couldn't bring themselves to follow. The recklessness is penance for the one time they were a coward.
 *Matched with:* Clerics, Artificers, Druids, Oracles — players whose classes are cautious, methodical, or whose playstyle benefits from someone who forces action.
 
@@ -977,7 +977,7 @@ Short, self-contained voice encounters for players who want more than a check-in
 **How they work:** The player selects a mini-quest from the async hub. A lightweight voice session starts — not a full LiveKit room, but a short pre-orchestrated encounter using the same DM voice. The player speaks a few decisions, hears narrated outcomes, and resolves the quest in 5-10 minutes.
 
 **Types:**
-- **Patron god tasks:** Veythar asks you to examine an artifact and report your findings. Kaelen challenges you to a brief combat trial. Aelora asks you to mediate a merchant dispute. These build divine favor and deepen the patron relationship.
+- **Patron god tasks:** Veythar asks you to examine an artifact and report your findings. Kaelen challenges you to a brief combat trial. Kindra asks you to mediate a merchant dispute. These build divine favor and deepen the patron relationship.
 - **NPC favors:** An NPC you've befriended asks for help with something personal. Brief, emotional, and relationship-deepening. The innkeeper needs help moving crates before a storm. The scholar wants your opinion on a translation. The guard captain needs someone to deliver a message to a family member.
 - **Intel gathering:** A quick investigation. Talk to 2-3 NPCs, piece together information, report back. Results feed into the main questline or unlock new options for the next sync session.
 - **Companion moments:** A brief scene with your companion that deepens the relationship. Not task-oriented — just two people talking. The companion shares something personal, asks about the player's plans, or reacts to recent events. These are rare and valuable — they only appear when the companion's emotional arc calls for it.
@@ -1410,7 +1410,7 @@ Race → Class → Divine Patronage → Starting Placement → Name & Backstory
 
 New players should not choose a starting culture from a list of unfamiliar names. Instead:
 
-**Default: The story places you.** Your race, class, and divine patronage imply a natural starting culture. The system selects the most narratively coherent option and the DM narrates you into it. An Elari Seeker who chose Veythar → Aelindran Diaspora. A Draethar Warrior who chose Kaelen → Drathian Clans. It feels like destiny, not a menu.
+**Default: The story places you.** Your race, class, and divine patronage imply a natural starting culture. The system selects the most narratively coherent option and the DM narrates you into it. An Elari Seeker who chose Veythar → Aelindran Diaspora. A Draethar Warrior who chose Kaelen → Dravik Clans. It feels like destiny, not a menu.
 
 **For ambiguous combinations:** The DM offers a light narrative choice between 2–3 options that make sense:
 
@@ -1429,8 +1429,8 @@ All starting placements must be in regions safe enough for new players. Dangerou
 | Culture | Region | Safety | Notes |
 |---|---|---|---|
 | **Sunward Accord** | Sunward Coast / Accord of Tides | Safe | Default fallback for any combination. Most common start. |
-| **Drathian Clans** | Drathian Steppe (settled areas) | Safe-Mid | Clan camps and garrison towns are safe. Danger is at the Ashmark edge. |
-| **Thornwardens** | Thornveld (southern communities) | Safe-Mid | Established communities near southern edges. Deep forest comes later. |
+| **Dravik Clans** | Dravik Steppe (settled areas) | Safe-Mid | Clan camps and garrison towns are safe. Danger is at the Ashmark edge. |
+| **Thornwardens** | Thornwall (southern communities) | Safe-Mid | Established communities near southern edges. Deep forest comes later. |
 | **Keldaran Holds** | Keldara Mountains (established holds) | Safe-Mid | Mining towns and holds are safe. The deep places are not. |
 | **Dawnsworn** | Dawnspire Highlands | Safe | Inherently safe — healing and pilgrimage region. |
 | **Tidecallers** | Shattered Isles (port towns) | Safe-Mid | Individual islands and ports are fine. Open sea danger comes later. |
@@ -1466,11 +1466,11 @@ An NPC — mentor, family member, companion, or authority figure — gives you a
 **Sunward Accord**
 You're in the market at the Accord of Tides. Vendors calling, music playing, harbor sounds. You run an errand — learn navigation by finding your way through the market. Meet your companion. The world is warm and safe. Then a rider arrives from the north — wounded, horse lathered. The market falls silent. The Ashmark has expanded. A town that was safe last week is gone. The rider collapses. The market doesn't go back to normal. Your mentor tells you something that sets you on your path.
 
-**Drathian Clans**
+**Dravik Clans**
 You're riding with your clan on the steppe. Wind, hoofbeats, easy banter. Your clan chief gives you a routine patrol task. You ride out, learn navigation and your first skill check. Then you find a Hollow incursion — a small breach, a few creatures that shouldn't be this far south. The land is wrong around them. Your first combat encounter: brief, terrifying. You report back. The clan chief's face tells you everything — this has never happened this far from the front.
 
 **Thornwardens**
-You're in the canopy, helping your community with a seasonal task. The forest sounds layered and alive. Your mentor teaches you to listen to the forest. Then the forest *reacts* — trees groaning, birds scattering, a silence spreading from the north. Something is pushing against the Thornveld's edge. The forest is resisting, but it's afraid. Your mentor has never seen this before.
+You're in the canopy, helping your community with a seasonal task. The forest sounds layered and alive. Your mentor teaches you to listen to the forest. Then the forest *reacts* — trees groaning, birds scattering, a silence spreading from the north. Something is pushing against the Thornwall's edge. The forest is resisting, but it's afraid. Your mentor has never seen this before.
 
 **Keldaran Holds**
 You're in the mines or a forge, learning your craft. The sounds of industry, echoing stone. A routine day. Then a tremor — not an earthquake, something else. The Korath feel it first: something wrong in the deep stone. An expedition returns from the Umbral Deep with news — a tunnel that's been stable for centuries has... changed. The stone is wrong. Something is seeping up from below.

@@ -541,7 +541,7 @@
       }
     },
     {
-      "name": "spec_hollowmoth",
+      "name": "spec_dustwing",
       "spec_derived": "game_mechanics_bestiary.md:189",
       "completed": [
         "attack.audio",
@@ -552,8 +552,8 @@
       ],
       "block": {
         "terrains": ["ancient_forest", "forest", "grassland", "mountain", "coast", "wetland", "underground", "farmland", "village", "city"],
-        "id": "hollow_hollowmoth",
-        "name": "Hollowmoth",
+        "id": "hollow_dustwing",
+        "name": "Dustwing",
         "category": "hollow",
         "tier": 1,
         "description": "Airborne drift expressions. Patches of visual and auditory distortion that flutter in erratic patterns.",
@@ -589,21 +589,21 @@
         "passives": [
           {
             "name": "Swarm Signal",
-            "description": "Where hollowmoths gather, stronger Hollow follows within 1d4 hours. DM receives a staging cue to prepare the next encounter.",
+            "description": "Where dustwings gather, stronger Hollow follows within 1d4 hours. DM receives a staging cue to prepare the next encounter.",
             "narration_cue": "",
             "recharge": null,
             "audio": null
           },
           {
             "name": "High-Frequency Whine",
-            "description": "All creatures within 30 ft: -1 to Concentration checks. Stacks with multiple moths (max -3).",
+            "description": "All creatures within 30 ft: -1 to Concentration checks. Stacks with multiple dustwings (max -3).",
             "narration_cue": "",
             "recharge": null,
             "audio": null
           },
           {
             "name": "Drawn to Life",
-            "description": "Hollowmoths cluster around the creature with the highest current HP in range.",
+            "description": "Dustwings cluster around the creature with the highest current HP in range.",
             "narration_cue": "",
             "recharge": null,
             "audio": null
@@ -642,14 +642,14 @@
         "narration": {
           "first_sighting": "A high whine catches in your ears. Patches of air flutter at the edge of vision a fraction too slowly.",
           "attack_cue": "A papery rustle passes through you. Colors smear and edges blur, then snap back.",
-          "wounded_cue": "A sharp squeal cuts the air, and the moth flutters on as if untouched.",
-          "death_cue": "A tiny snap sounds as the moth blinks out. One less wrongness hangs in the air.",
+          "wounded_cue": "A sharp squeal cuts the air, and the patch of air flutters on.",
+          "death_cue": "A tiny snap sounds as the distortion blinks out. One less wrongness hangs in the air.",
           "ambient_cue": "A soft papery flutter and a whine just below hearing tighten your jaw."
         },
         "audio": {
           "ambient": "papery flutter loop + HLW high-frequency whine",
-          "attack": "moth attack",
-          "hit": "moth hit",
+          "attack": "dustwing attack",
+          "hit": "dustwing hit",
           "death": "brief pop/silence",
           "special": {}
         },

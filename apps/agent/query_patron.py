@@ -14,8 +14,8 @@ import unbound_tools
 import veythar_wellspring
 from _gods_content import load_gods
 from ability_activation_registry import project_patron_abilities
-from aelora_hearthfire import GIFT as HEARTHFIRE
 from combat_terrain import resolve_terrain
+from kindra_hearthfire import GIFT as HEARTHFIRE
 from patron_ability_tools import project_abilities
 from patron_combat_edges import COMMUNITY_SHIELD, SCALES_VERDICT, VEILSTEP, VEILSTEP_RANGE_FT, WILDMOTHERS_WRATH
 from patron_favor import get_patron_tier
@@ -27,9 +27,9 @@ from patron_synergy_combat import LAWFUL_COMMAND_NAME, VALDRIS_LAWFUL_COMMAND
 from patron_zero_hp import DAWNS_EMBRACE, DEATH_WARD
 from session_data import SessionData
 from terrain import is_natural
-from thyra_thornwall import GIFT as THORNWALL
+from thyra_bramble_wall import GIFT as BRAMBLE_WALL
 
-CRAFT_BLESSING = "aelora_craft_blessing"
+CRAFT_BLESSING = "kindra_craft_blessing"
 
 
 async def query_patron(
@@ -92,7 +92,7 @@ async def query_patron(
                 )
         elif ability["id"] == CRAFT_BLESSING:
             ability["activation_hint"] = (
-                "Begin a craft normally. Aelora's blessing applies automatically at the start, shortening the "
+                "Begin a craft normally. Kindra's blessing applies automatically at the start, shortening the "
                 "duration to 75% of normal. A Success has a 25% chance to gain a property from the Exceptional table."
             )
         elif ability["id"] == DEATH_WARD:
@@ -129,9 +129,9 @@ async def query_patron(
                 "Full movement is retained. A queued move is removed and can be redeclared at the next declaration beat. "
                 "Omit destination without fight geometry and narrate the step."
             )
-        elif ability["id"] == THORNWALL:
+        elif ability["id"] == BRAMBLE_WALL:
             ability["activation_hint"] = (
-                f'Use activate(id="{THORNWALL}", destination={{start:{{x,y,z}},end:{{x,y,z}}}}) in combat. '
+                f'Use activate(id="{BRAMBLE_WALL}", destination={{start:{{x,y,z}},end:{{x,y,z}}}}) in combat. '
                 "Use feet. The wall can be up to 30 feet long, with its nearest point within 30 feet, clear of creatures."
             )
         elif ability["id"] == WILDMOTHERS_WRATH:

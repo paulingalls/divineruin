@@ -396,7 +396,7 @@ Every time gold leaves the player economy, the rules engine logs:
   "sink_type": "consumable_used",
   "item_id": "minor_healing_potion",
   "amount_sp": 25,
-  "context": "combat_with_mawling_pack",
+  "context": "combat_with_gnasher_pack",
   "timestamp": 1736896000
 }
 ```

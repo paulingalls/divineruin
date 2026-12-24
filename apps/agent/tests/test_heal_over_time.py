@@ -3,7 +3,7 @@
 import pytest
 from _spell_heal_fixtures import REGENERATE, HealWalk, heal_die, receipt
 from heal_over_time_fixtures import (
-    assert_mawling_regeneration,
+    assert_gnasher_regeneration,
     cast_in_combat,
     declare_defend,
     effects,
@@ -227,5 +227,5 @@ async def test_only_savable_fallers_regenerate(healer, kind):
 
 
 @pytest.mark.parametrize("hp,damage,expected", [(1, 4, 1), (1, 50, 0)])
-async def test_regeneration_follows_mawling_damage(healer, hp, damage, expected):
-    await assert_mawling_regeneration(healer, hp, damage, expected, held=False)
+async def test_regeneration_follows_gnasher_damage(healer, hp, damage, expected):
+    await assert_gnasher_regeneration(healer, hp, damage, expected, held=False)

@@ -27,7 +27,7 @@ def setup(patron="kaelen"):
         ("kaelen", "player", 5, 4, True),
         ("kaelen", "player", 10, 5, False),
         ("kaelen", "player", 4, 4, False),
-        ("aelora", "player", 10, 4, False),
+        ("kindra", "player", 10, 4, False),
         ("none", "player", 10, 4, False),
         ("kaelen", "companion", 10, 4, False),
         ("kaelen", "enemy", 10, 4, False),

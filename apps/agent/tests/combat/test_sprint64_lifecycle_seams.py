@@ -14,9 +14,9 @@ def test_dead_authored_hollow_aura_is_absent_after_persisted_reload():
     encounter = next(
         row
         for row in json.loads((pack_file("encounter_templates.json")).read_text())
-        if row["id"] == "ruins_mawling_pair"
+        if row["id"] == "ruins_gnasher_pair"
     )
-    source, other = hollow("mawling_1"), hollow("mawling_2")
+    source, other = hollow("gnasher_1"), hollow("gnasher_2")
     state.participants = [state.participants[0], source, other]
     state.initiative_order = [actor.id for actor in state.participants]
     state.spatial = build_spatial(

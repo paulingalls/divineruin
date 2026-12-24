@@ -52,7 +52,7 @@ UNOWNED = {
     "RESONANCE_CHANGED": "Separate resonance_events publisher.",
     "VEIL_WARD_CHANGED": "Separate veil_ward_events scope packet.",
     "HOLLOW_ECHO_RESULT": "Separate hollow_echo_events band packet.",
-    "VAELTI_ECHO_WARNING": "Internal background warning signal.",
+    "FENNICK_ECHO_WARNING": "Internal background warning signal.",
     "HOLLOW_CORRUPTION_CHANGED": "World corruption notification.",
     "WORLD_EVENT": "World notification contract.",
     "HIDDEN_REVEALED": "Separate game_events.publish_hidden_revealed publisher.",

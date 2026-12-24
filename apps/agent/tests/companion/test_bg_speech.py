@@ -265,14 +265,14 @@ class TestProactiveSpeechDoesNotInterruptAFight:
         assert "The Rider" in session.generate_reply.call_args.kwargs["instructions"]
 
     @pytest.mark.asyncio
-    async def test_the_vaelti_advance_warning_still_speaks_mid_fight(self):
-        """The one producer whose whole purpose is to reach the player DURING a fight: a Vaelti
+    async def test_the_fennick_advance_warning_still_speaks_mid_fight(self):
+        """The one producer whose whole purpose is to reach the player DURING a fight: a Fennick
         senses a Hollow Echo one round before it lands (game_mechanics_magic.md:246-252), so a
         blanket gate would delete the mechanic rather than protect it."""
         sd = _make_session_data()
         _in_combat(sd)
         bg, _, session = _make_bg(session_data=sd)
-        bg._handle_events([GameEvent(event_type=E.VAELTI_ECHO_WARNING, payload={})])
+        bg._handle_events([GameEvent(event_type=E.FENNICK_ECHO_WARNING, payload={})])
 
         await bg._deliver_speech()
 

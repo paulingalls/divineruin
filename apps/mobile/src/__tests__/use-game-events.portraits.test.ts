@@ -53,7 +53,7 @@ test("a faceless NPC clears the previous NPC portrait", () => {
     emotion: null,
     timestamp: 1,
     speaker: "npc",
-    character: "DRATHIAN_HESSA",
+    character: "DRAVIK_HESSA",
     text: "Hold the line.",
   });
 

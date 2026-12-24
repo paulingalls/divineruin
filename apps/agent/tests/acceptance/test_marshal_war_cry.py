@@ -9,7 +9,7 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import fresh_session
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import enter, weapon_attack
 from acceptance.test_self_buff_electives import defend, discovered, equip, receipt, stamina
 from acceptance.test_war_cry import bandits, frightened, point
@@ -27,8 +27,8 @@ RALLY = "war_cry_rally"
 
 
 @pytest.fixture
-async def fight(reset_db_pool: str) -> AsyncIterator[MawlingHarness]:
-    walk = MawlingHarness()
+async def fight(reset_db_pool: str) -> AsyncIterator[GnasherHarness]:
+    walk = GnasherHarness()
     try:
         await walk.prepare((4, 8))
         marshal, ally = walk.players
@@ -66,7 +66,7 @@ def kael(state: CombatState) -> CombatParticipant:
 
 
 async def declare(
-    walk: MawlingHarness, *actions: dict, cry: bool = True, error: bool = False, targets: tuple[str, ...] = ()
+    walk: GnasherHarness, *actions: dict, cry: bool = True, error: bool = False, targets: tuple[str, ...] = ()
 ) -> dict | str:
     state = await walk.reload()
     by_actor = {action["actor_id"]: action for action in actions}
@@ -95,7 +95,7 @@ def save_spy() -> AbstractContextManager[MagicMock]:
     return patch("check_resolution_save.roll_participant_save", wraps=check_resolution_save.roll_participant_save)
 
 
-async def test_nearby_foes_save_and_fear_expires_without_a_tick(fight: MawlingHarness) -> None:
+async def test_nearby_foes_save_and_fear_expires_without_a_tick(fight: GnasherHarness) -> None:
     marshal = fight.players[0]
     state = await fight.reload()
     first, second, far, deaf = bandits(state)
@@ -139,7 +139,7 @@ async def test_nearby_foes_save_and_fear_expires_without_a_tick(fight: MawlingHa
     assert not frightened(finished, CRY)
 
 
-async def test_party_attack_bonus_lasts_for_the_round(fight: MawlingHarness) -> None:
+async def test_party_attack_bonus_lasts_for_the_round(fight: GnasherHarness) -> None:
     marshal, ally = fight.players
     state = await fight.reload()
     target = bandits(state)[2].id
@@ -166,7 +166,7 @@ async def test_party_attack_bonus_lasts_for_the_round(fight: MawlingHarness) -> 
 
 
 @pytest.mark.parametrize("falls_before_cry", [False, True])
-async def test_no_nearby_enemy_still_rallies_the_party(fight: MawlingHarness, falls_before_cry: bool) -> None:
+async def test_no_nearby_enemy_still_rallies_the_party(fight: GnasherHarness, falls_before_cry: bool) -> None:
     marshal, ally = fight.players
     state = await fight.reload()
     first, second, far, deaf = bandits(state)

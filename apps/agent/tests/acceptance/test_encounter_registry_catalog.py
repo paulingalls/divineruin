@@ -14,7 +14,7 @@ import asyncpg
 import pytest
 from acceptance._encounter_registry_helpers import replace_family
 from acceptance._wild_shape_harness import ABILITY, DISMISS, FORM, declare, enter, player_declaration, prepare, updates
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import fight as fight
 from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
 from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
@@ -47,7 +47,7 @@ pytestmark = pytest.mark.pack_acceptance
     ],
 )
 async def test_combat_query_reads_registered_facts(reset_db_pool, monkeypatch, key: str, location: str) -> None:
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     try:
         await harness.prepare((20,), companion=None, location=location)
         scene = await harness.command("enter_location", {"location_id": location})
@@ -285,7 +285,7 @@ async def test_roleless_registration_leaves_wild_shape_settlement_intact(
         f"    return AbilityRegistration(key={role_key!r})\n",
     )
     monkeypatch.syspath_prepend(str(tmp_path))
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     connection = await asyncpg.connect(reset_db_pool)
     try:
         original = await connection.fetchval("SELECT data FROM ability_modules WHERE id = 'ability_modules'")

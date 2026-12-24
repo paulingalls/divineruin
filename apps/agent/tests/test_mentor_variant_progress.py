@@ -10,11 +10,11 @@ import mentor_variant_progress as mvp
 class TestSeedProgress:
     async def test_inserts_at_zero_idempotent(self):
         conn = AsyncMock()
-        await mvp.seed_progress("p1", "warrior_cleaving_blow_drathian", 3, conn=conn)
+        await mvp.seed_progress("p1", "warrior_cleaving_blow_dravik", 3, conn=conn)
         sql, *params = conn.execute.call_args.args
         assert "INSERT INTO mentor_variant_learning_progress" in sql
         assert "ON CONFLICT (player_id, variant_id) DO NOTHING" in sql
-        assert params == ["p1", "warrior_cleaving_blow_drathian", 3]
+        assert params == ["p1", "warrior_cleaving_blow_dravik", 3]
 
 
 class TestAdvanceLearningCycle:
@@ -24,14 +24,14 @@ class TestAdvanceLearningCycle:
             return_value={"cycles_completed": 1, "cycles_required": 3, "midpoint_decision_id": None}
         )
         result = await mvp.advance_learning_cycle(
-            "p1", "warrior_cleaving_blow_drathian", 3, activity_id="train_a", conn=conn
+            "p1", "warrior_cleaving_blow_dravik", 3, activity_id="train_a", conn=conn
         )
         sql, *params = conn.fetchrow.call_args.args
         assert "INSERT INTO mentor_variant_learning_progress" in sql
         assert "ON CONFLICT (player_id, variant_id) DO UPDATE" in sql
         assert "last_activity_id IS NOT DISTINCT FROM" in sql
         assert "last_activity_id = $5" in sql
-        assert params == ["p1", "warrior_cleaving_blow_drathian", 3, None, "train_a"]
+        assert params == ["p1", "warrior_cleaving_blow_dravik", 3, None, "train_a"]
         assert result == {
             "cycles_completed": 1,
             "cycles_required": 3,
@@ -45,7 +45,7 @@ class TestAdvanceLearningCycle:
             return_value={"cycles_completed": 3, "cycles_required": 3, "midpoint_decision_id": "speed"}
         )
         result = await mvp.advance_learning_cycle(
-            "p1", "warrior_cleaving_blow_drathian", 3, activity_id="train_c", midpoint_decision_id="speed", conn=conn
+            "p1", "warrior_cleaving_blow_dravik", 3, activity_id="train_c", midpoint_decision_id="speed", conn=conn
         )
         assert result["completed"] is True
         assert result["midpoint_decision_id"] == "speed"
@@ -61,11 +61,11 @@ class TestAdvanceLearningCycle:
 class TestRecordUnlocked:
     async def test_inserts_unlocked_idempotent(self):
         conn = AsyncMock()
-        await mvp.record_unlocked("p1", "warrior_cleaving_blow_drathian", midpoint_decision_id="speed", conn=conn)
+        await mvp.record_unlocked("p1", "warrior_cleaving_blow_dravik", midpoint_decision_id="speed", conn=conn)
         sql, *params = conn.execute.call_args.args
         assert "INSERT INTO character_mentor_variants" in sql
         assert "ON CONFLICT (player_id, variant_id) DO NOTHING" in sql
-        assert params == ["p1", "warrior_cleaving_blow_drathian", "mentor_training", "speed"]
+        assert params == ["p1", "warrior_cleaving_blow_dravik", "mentor_training", "speed"]
 
 
 class TestProgressHelpers:
@@ -74,10 +74,10 @@ class TestProgressHelpers:
         conn.fetchrow = AsyncMock(
             return_value={"cycles_completed": 2, "cycles_required": 3, "midpoint_decision_id": None}
         )
-        row = await mvp.get_learning_progress("p1", "warrior_cleaving_blow_drathian", conn=conn)
+        row = await mvp.get_learning_progress("p1", "warrior_cleaving_blow_dravik", conn=conn)
         sql, *params = conn.fetchrow.call_args.args
         assert "FROM mentor_variant_learning_progress WHERE player_id = $1 AND variant_id = $2" in sql
-        assert params == ["p1", "warrior_cleaving_blow_drathian"]
+        assert params == ["p1", "warrior_cleaving_blow_dravik"]
         assert row == {"cycles_completed": 2, "cycles_required": 3, "midpoint_decision_id": None}
 
     async def test_get_learning_progress_none_when_absent(self):
@@ -87,25 +87,25 @@ class TestProgressHelpers:
 
     async def test_delete_learning_progress(self):
         conn = AsyncMock()
-        await mvp.delete_learning_progress("p1", "warrior_cleaving_blow_drathian", conn=conn)
+        await mvp.delete_learning_progress("p1", "warrior_cleaving_blow_dravik", conn=conn)
         sql, *params = conn.execute.call_args.args
         assert "DELETE FROM mentor_variant_learning_progress WHERE player_id = $1 AND variant_id = $2" in sql
-        assert params == ["p1", "warrior_cleaving_blow_drathian"]
+        assert params == ["p1", "warrior_cleaving_blow_dravik"]
 
     async def test_is_unlocked_true_when_row_exists(self):
         conn = AsyncMock()
         conn.fetchval = AsyncMock(return_value=True)
-        result = await mvp.is_unlocked("p1", "warrior_cleaving_blow_drathian", conn=conn)
+        result = await mvp.is_unlocked("p1", "warrior_cleaving_blow_dravik", conn=conn)
         sql, *params = conn.fetchval.call_args.args
         assert "SELECT EXISTS" in sql
         assert "FROM character_mentor_variants WHERE player_id = $1 AND variant_id = $2" in sql
-        assert params == ["p1", "warrior_cleaving_blow_drathian"]
+        assert params == ["p1", "warrior_cleaving_blow_dravik"]
         assert result is True
 
     async def test_is_unlocked_false_when_absent(self):
         conn = AsyncMock()
         conn.fetchval = AsyncMock(return_value=False)
-        result = await mvp.is_unlocked("p1", "warrior_cleaving_blow_drathian", conn=conn)
+        result = await mvp.is_unlocked("p1", "warrior_cleaving_blow_dravik", conn=conn)
         assert result is False
 
 
@@ -115,7 +115,7 @@ class TestGetUnlocked:
         conn.fetch = AsyncMock(
             return_value=[
                 {
-                    "variant_id": "warrior_cleaving_blow_drathian",
+                    "variant_id": "warrior_cleaving_blow_dravik",
                     "acquisition_track": "mentor_training",
                     "midpoint_decision_id": "speed",
                 },
@@ -127,7 +127,7 @@ class TestGetUnlocked:
         assert params == ["p1"]
         assert rows == [
             {
-                "variant_id": "warrior_cleaving_blow_drathian",
+                "variant_id": "warrior_cleaving_blow_dravik",
                 "acquisition_track": "mentor_training",
                 "midpoint_decision_id": "speed",
             }

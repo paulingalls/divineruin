@@ -9,13 +9,13 @@ import {
 import type { MentorVariant } from "@divineruin/shared";
 
 const ROW = {
-  id: "warrior_cleaving_blow_drathian",
+  id: "warrior_cleaving_blow_dravik",
   ability_id: "warrior_cleaving_blow",
   mentor_id: "guildmaster_torin",
   cost: { stamina: 3, focus: 0, scaling: null },
   effect: "Hits up to 2 adjacent enemies; +1 damage each.",
-  narration_cue: "A wide Drathian arc — brutal and fast.",
-  cultural_attribution: "Drathian Clans technique",
+  narration_cue: "A wide Dravik arc — brutal and fast.",
+  cultural_attribution: "Dravik Clans technique",
 };
 
 function variant(id: string, abilityId = "warrior_cleaving_blow"): Promise<MentorVariant> {
@@ -54,32 +54,28 @@ describe("mentor_variants accessors", () => {
 
   test("getMentorVariant round-trips and is fail-loud on unknown", async () => {
     setMentorVariants(
-      new Map([
-        ["warrior_cleaving_blow_drathian", await variant("warrior_cleaving_blow_drathian")],
-      ]),
+      new Map([["warrior_cleaving_blow_dravik", await variant("warrior_cleaving_blow_dravik")]]),
     );
-    expect(getMentorVariant("warrior_cleaving_blow_drathian").mentor_id).toBe("guildmaster_torin");
+    expect(getMentorVariant("warrior_cleaving_blow_dravik").mentor_id).toBe("guildmaster_torin");
     expect(() => getMentorVariant("no_such_variant")).toThrow(/no_such_variant/);
   });
 
   test("getVariant resolves the (ability, variant) pair and fails loud on mismatch", async () => {
     setMentorVariants(
-      new Map([
-        ["warrior_cleaving_blow_drathian", await variant("warrior_cleaving_blow_drathian")],
-      ]),
+      new Map([["warrior_cleaving_blow_dravik", await variant("warrior_cleaving_blow_dravik")]]),
     );
     expect(
-      getVariant("warrior_cleaving_blow", "warrior_cleaving_blow_drathian").cultural_attribution,
-    ).toBe("Drathian Clans technique");
-    expect(() => getVariant("guardian_taunt", "warrior_cleaving_blow_drathian")).toThrow(
-      /warrior_cleaving_blow_drathian/,
+      getVariant("warrior_cleaving_blow", "warrior_cleaving_blow_dravik").cultural_attribution,
+    ).toBe("Dravik Clans technique");
+    expect(() => getVariant("guardian_taunt", "warrior_cleaving_blow_dravik")).toThrow(
+      /warrior_cleaving_blow_dravik/,
     );
   });
 
   test("getVariantsForAbility groups by ability and returns [] for unknown", async () => {
     setMentorVariants(
       new Map([
-        ["warrior_cleaving_blow_drathian", await variant("warrior_cleaving_blow_drathian")],
+        ["warrior_cleaving_blow_dravik", await variant("warrior_cleaving_blow_dravik")],
         ["warrior_cleaving_blow_keldaran", await variant("warrior_cleaving_blow_keldaran")],
         [
           "guardian_taunt_thornwarden",
@@ -91,7 +87,7 @@ describe("mentor_variants accessors", () => {
       getVariantsForAbility("warrior_cleaving_blow")
         .map((v) => v.id)
         .sort(),
-    ).toEqual(["warrior_cleaving_blow_drathian", "warrior_cleaving_blow_keldaran"]);
+    ).toEqual(["warrior_cleaving_blow_dravik", "warrior_cleaving_blow_keldaran"]);
     expect(getVariantsForAbility("unknown_ability")).toEqual([]);
   });
 });

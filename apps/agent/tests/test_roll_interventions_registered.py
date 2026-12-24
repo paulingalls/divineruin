@@ -5,10 +5,10 @@ from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
+from _kismet_fate_fixtures import attack, defend, fate_party, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, defend, fate_party, game_tools
 from acceptance._capstone_helpers import _build_state, _enemy
 from livekit.agents.llm import ToolError
 from pack_files import pack_file

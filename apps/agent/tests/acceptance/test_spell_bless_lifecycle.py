@@ -7,8 +7,8 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
-from _zhael_fate_fixtures import game_tools
-from _zhael_unravel_fixtures import unravel as unravel
+from _kismet_fate_fixtures import game_tools
+from _kismet_unravel_fixtures import unravel as unravel
 from acceptance._spell_hostile_condition_helpers import add_player, attack, cast_spell, defend, play, reload, set_foe
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
 from acceptance.seeds import seed_player_with_pools
@@ -19,7 +19,7 @@ from combat.test_spell_damage_lands import spell_fight as spell_fight
 from pack_files import town_location
 from sample_fixtures import make_context, make_mock_room
 from session_summary_fixture import recap
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant
 from weapon_fixtures import DAGGER
 

@@ -75,11 +75,11 @@ const DEITY_DISPLAY_NAMES: Record<string, string> = {
   veythar: "Veythar, the Unbound",
   mortaen: "Mortaen, the Still",
   thyra: "Thyra, the Thornmother",
-  aelora: "Aelora, the Hearthkeeper",
+  kindra: "Kindra, the Hearthkeeper",
   valdris: "Valdris, the Unyielding",
   nythera: "Nythera, the Drifting Star",
   orenthel: "Orenthel, the Dawnbearer",
-  zhael: "Zhael, the Weaver",
+  kismet: "Kismet, the Weaver",
 };
 
 // Sort priority: god_whisper/pending_decision (0), resolved (1), in_progress (2), world_news (3), companion_idle (4)

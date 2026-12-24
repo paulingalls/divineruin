@@ -5,10 +5,10 @@ from typing import cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from _kismet_unravel_fixtures import patch_player
+from _kismet_unravel_fixtures import unravel as unravel
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_unravel_fixtures import patch_player
-from _zhael_unravel_fixtures import unravel as unravel
 from acceptance.test_still_anchors import strike
 from combat.test_synergy_crit_edges import fight
 from livekit.agents.llm import ToolError
@@ -104,7 +104,7 @@ async def test_prepared_reaction_consumes_echo(unravel, rolls):
     await character_spells.record_learned(player_id, shield, "discovery", is_prepared=True, conn=fight.pool)
     await fight.start()
     state = fight.session.combat_state
-    enemy = state.get_participant("mawling_1")
+    enemy = state.get_participant("gnasher_1")
     enemy.initiative = 40
     state.initiative_order.remove(enemy.id)
     state.initiative_order.insert(0, enemy.id)

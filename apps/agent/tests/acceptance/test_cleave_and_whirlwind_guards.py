@@ -6,7 +6,7 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_cleave_and_whirlwind import CLEAVE, WHIRLWIND, battlefield
 from acceptance.test_cleave_and_whirlwind import warrior as warrior
 from acceptance.test_martial_core_kit import declare, weapon_attack
@@ -29,7 +29,7 @@ KELDARAN = "warrior_cleaving_blow_keldaran"
     "invalid",
     ["none", "duplicate", "unknown", "ally", "structure", "fallen", "dead", "zero", "cap", "explicit", "explicit_list"],
 )
-async def test_invalid_selection_refuses_without_writes(warrior: MawlingHarness, invalid: str) -> None:
+async def test_invalid_selection_refuses_without_writes(warrior: GnasherHarness, invalid: str) -> None:
     ability = WHIRLWIND if invalid.startswith("explicit") else CLEAVE
     first, second, third, _ = await battlefield(warrior, ability, (2, 3, 4))
     state = await warrior.reload()
@@ -64,7 +64,7 @@ async def test_invalid_selection_refuses_without_writes(warrior: MawlingHarness,
     assert await warrior.snapshot() == before
 
 
-async def test_mixed_cleave_targets_refuse(warrior: MawlingHarness) -> None:
+async def test_mixed_cleave_targets_refuse(warrior: GnasherHarness) -> None:
     first, second, *_ = await battlefield(warrior, CLEAVE, (2, 3))
     state = await warrior.reload()
     with pytest.raises(ValueError, match="distinct standing foes"):
@@ -93,7 +93,7 @@ async def test_mixed_cleave_targets_refuse(warrior: MawlingHarness) -> None:
     ],
 )
 async def test_resolution_preflight_refuses_before_an_earlier_ally_writes(
-    warrior: MawlingHarness, guard: str, message: str
+    warrior: GnasherHarness, guard: str, message: str
 ) -> None:
     actor, ally = warrior.players
     ability = WHIRLWIND if guard in ("empty", "charm") else CLEAVE
@@ -165,7 +165,7 @@ async def test_resolution_preflight_refuses_before_an_earlier_ally_writes(
     assert await warrior.snapshot() == ({**before, "beat": "declaration", "pending_declarations": {}}, player_rows)
 
 
-async def test_single_target_active_variant_spends_its_own_cost(warrior: MawlingHarness) -> None:
+async def test_single_target_active_variant_spends_its_own_cost(warrior: GnasherHarness) -> None:
     first, *_ = await battlefield(warrior, CLEAVE, (5,))
     actor = warrior.players[0]
     await activate_variant(warrior, CLEAVE, KELDARAN)
@@ -189,7 +189,7 @@ async def test_single_target_active_variant_spends_its_own_cost(warrior: Mawling
 
 @pytest.mark.parametrize("warrior", [(10, 10)], indirect=True)
 @pytest.mark.parametrize("ability", [CLEAVE, WHIRLWIND])
-async def test_empty_start_spends_nothing_after_ally_drops_only_foe(warrior: MawlingHarness, ability: str) -> None:
+async def test_empty_start_spends_nothing_after_ally_drops_only_foe(warrior: GnasherHarness, ability: str) -> None:
     first, *_ = await battlefield(warrior, ability, (2,))
     actor, ally = warrior.players
     state = await warrior.reload()
@@ -229,7 +229,7 @@ async def test_empty_start_spends_nothing_after_ally_drops_only_foe(warrior: Maw
 
 
 @pytest.mark.parametrize("warrior", [(10, 10)], indirect=True)
-async def test_first_real_swing_after_a_skip_reveals_a_concealed_warrior(warrior: MawlingHarness) -> None:
+async def test_first_real_swing_after_a_skip_reveals_a_concealed_warrior(warrior: GnasherHarness) -> None:
     first, second, *_ = await battlefield(warrior, CLEAVE, (2, 3))
     actor, ally = warrior.players
     state = await warrior.reload()

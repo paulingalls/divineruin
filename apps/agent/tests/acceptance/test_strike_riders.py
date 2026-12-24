@@ -13,7 +13,7 @@ from acceptance._strike_riders_fixtures import rogue as rogue
 from acceptance._strike_riders_fixtures import study as study
 from acceptance.combat_harness_helpers import favor, fresh_session, pos
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import bandit_attack, discovered, receipt, stamina
@@ -24,7 +24,7 @@ import conditions
 from session_data import CombatState
 
 
-async def restart(walk: MawlingHarness) -> CombatState:
+async def restart(walk: GnasherHarness) -> CombatState:
     members = list(walk.sd.party.members)
     state = await walk.reload()
     await fresh_session(walk, state)
@@ -32,7 +32,7 @@ async def restart(walk: MawlingHarness) -> CombatState:
     return state
 
 
-def marker(walk: MawlingHarness, actor: str, kind: str) -> dict | None:
+def marker(walk: GnasherHarness, actor: str, kind: str) -> dict | None:
     state = walk.sd.combat_state
     assert state is not None
     return next((c for c in participant(state, actor).conditions if c["type"] == kind), None)
@@ -48,7 +48,7 @@ def rolls(face: int):
 
 
 @pytest.mark.parametrize("hit", [True, False])
-async def test_crippling_approach_reloads_and_expires(rogue: MawlingHarness, hit: bool) -> None:
+async def test_crippling_approach_reloads_and_expires(rogue: GnasherHarness, hit: bool) -> None:
     actor, ally = rogue.players
     foe, _ = await enter_ambush(rogue, ally_x=-75)
     row = await discovered(rogue, CRIPPLING)
@@ -82,7 +82,7 @@ async def test_crippling_approach_reloads_and_expires(rogue: MawlingHarness, hit
     assert await stamina(actor) == before - 3
 
 
-async def slow(rogue: MawlingHarness, actor: str) -> None:
+async def slow(rogue: GnasherHarness, actor: str) -> None:
     state = await rogue.reload()
     player = participant(state, actor)
     player.conditions = conditions.apply_condition(player.conditions, "crippled", source=CRIPPLING, duration=1)
@@ -96,11 +96,11 @@ async def slow(rogue: MawlingHarness, actor: str) -> None:
         False,
     ],
 )
-async def test_persisted_slow_limits_player_move(rogue: MawlingHarness, leaves_reach: bool) -> None:
+async def test_persisted_slow_limits_player_move(rogue: GnasherHarness, leaves_reach: bool) -> None:
     await persisted_slow_limits_player_move(rogue, leaves_reach)
 
 
-async def persisted_slow_limits_player_move(rogue: MawlingHarness, leaves_reach: bool) -> None:
+async def persisted_slow_limits_player_move(rogue: GnasherHarness, leaves_reach: bool) -> None:
     actor = rogue.players[0]
     foe, _ = await enter_ambush(rogue)
     direction = -1 if leaves_reach else 1
@@ -139,7 +139,7 @@ async def persisted_slow_limits_player_move(rogue: MawlingHarness, leaves_reach:
     assert receipt(await resolve_allies(rogue), actor)["movement_spent_ft"] == 30
 
 
-async def test_slowed_dash_approach(rogue: MawlingHarness) -> None:
+async def test_slowed_dash_approach(rogue: GnasherHarness) -> None:
     actor = rogue.players[0]
     foe, _ = await enter_ambush(rogue)
     state = await rogue.reload()
@@ -153,7 +153,7 @@ async def test_slowed_dash_approach(rogue: MawlingHarness) -> None:
 
 
 @pytest.mark.parametrize("face", [17, 20])
-async def test_study_reloads_and_maximizes_next_round_sneak(rogue: MawlingHarness, face: int) -> None:
+async def test_study_reloads_and_maximizes_next_round_sneak(rogue: GnasherHarness, face: int) -> None:
     actor = rogue.players[0]
     foe, _ = await enter_ambush(rogue)
     row = await discovered(rogue, STUDY)
@@ -183,7 +183,7 @@ async def test_study_reloads_and_maximizes_next_round_sneak(rogue: MawlingHarnes
     assert marker(rogue, actor, "studied_weakness") is None
 
 
-async def test_other_target_preserves_study_until_expiry(rogue: MawlingHarness) -> None:
+async def test_other_target_preserves_study_until_expiry(rogue: GnasherHarness) -> None:
     actor = rogue.players[0]
     foe, other = await enter_ambush(rogue)
     await declare(rogue, study(actor, foe))

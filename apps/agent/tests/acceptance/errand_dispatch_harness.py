@@ -3,7 +3,7 @@
 from typing import Any
 
 import httpx
-from _zhael_fate_fixtures import game_tools
+from _kismet_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt
 from sample_fixtures import make_context
 

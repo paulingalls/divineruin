@@ -3,18 +3,18 @@
 from unittest.mock import patch
 
 import pytest
+from _kismet_marshal_rally_fixtures import ability, save_action
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_marshal_rally_fixtures import ability, save_action
 from acceptance._capstone_helpers import _damage_die
 from acceptance.test_inventory_taint import seed_stack
 from acceptance.test_valdris_oath_breach import dev_db_pool as dev_db_pool
 from acceptance.test_valdris_oath_breach import registered, swear
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
-from test_aelora_gift import _live_party
 from test_encounter_facts_damage import GOBLIN, OTHER, dice, fight, goblin_strike
-from test_zhael_fate_sprint_saves import _keep, _reloaded, _reroll
+from test_kindra_gift import _live_party
+from test_kismet_fate_sprint_saves import _keep, _reloaded, _reroll
 from voice_condition_fixtures import participant
 
 import db_mutations
@@ -70,7 +70,7 @@ async def test_automatic_save_uses_its_effect_owner(world, resolution) -> None:
                 strike = ability(GOBLIN, strike["action"], f.hero)
                 faces = (8,)
         elif resolution in {"critical", "corrosion"}:
-            creature = "hollow_knight" if resolution == "critical" else "hollow_mawling"
+            creature = "hollow_knight" if resolution == "critical" else "hollow_gnasher"
             spec = await load_creature_enemy(creature, encounter_id=f.combat_id, enemy_id=GOBLIN, role="standard")
             nested = "critical_save" if resolution == "critical" else "durability_rider"
             [action] = [a for a in spec["action_pool"] if nested in a]
@@ -143,7 +143,7 @@ async def test_held_hostile_save_freezes_origin_and_modifier(world, choice) -> N
         registered(f)
         oath = await swear(f.session)
         await f.round(goblin_strike(GOBLIN, f.hero), faces=(1,))
-        await configure(world, "zhael", "warrior", index=1, patron_gifts={"zhael_lucky": {"spent": True}})
+        await configure(world, "kismet", "warrior", index=1, patron_gifts={"kismet_lucky": {"spent": True}})
         lifecycle = _live_party(f.session, f.hero, f.ally)
         try:
             await f.declare(save_action(f, f.hero))
@@ -209,7 +209,7 @@ async def test_reloading_held_concentration_keeps_both_save_receipts(world) -> N
         await f.round(goblin_strike(GOBLIN, f.hero), faces=(1,))
         f.session.member_state(f.hero).concentration.spell_id = "divine_bless"
         await update_player_concentration(f.hero, "divine_bless")
-        await configure(world, "zhael", "warrior", index=1, patron_gifts={"zhael_lucky": {"spent": True}})
+        await configure(world, "kismet", "warrior", index=1, patron_gifts={"kismet_lucky": {"spent": True}})
         lifecycle = _live_party(f.session, f.hero, f.ally)
         try:
             await f.declare(save_action(f, f.hero))

@@ -9,7 +9,7 @@ from acceptance._wild_shape_harness import ABILITY, enter, prepare
 from acceptance.choir_harness import HOME
 from acceptance.combat_harness_helpers import declare as declare_actor
 from acceptance.combat_harness_helpers import fresh_session
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import WORKS, reopen
 from acceptance.test_architect_fight import enter as enter_architect
 from acceptance.test_encounter_participant_marks_migration import (
@@ -171,7 +171,7 @@ async def test_loader_admits_only_valid_registered_state(walk, shaped, monkeypat
 
 @pytest.mark.parametrize("scene", [architect_scene, still_scene], ids=["architect", "still"])
 async def test_migration_preserves_retained_snapshot(reset_db_pool, scene):
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     location = WORKS if scene is architect_scene else "ashmark_still"
     enter_scene = enter_architect if scene is architect_scene else enter_still
     try:

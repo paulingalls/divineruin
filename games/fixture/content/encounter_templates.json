@@ -80,19 +80,19 @@
     }
   },
   {
-    "id": "ruins_mawling_pair",
-    "name": "Mawling Ambush",
-    "description": "Light claws scrape the stone in two places. A pair of young mawlings probe forward on limbs too long for their bodies, feinting and retreating. Their little maws rasp like wet cloth tearing; the air around them tastes of iron.",
+    "id": "ruins_gnasher_pair",
+    "name": "Gnasher Ambush",
+    "description": "Light claws scrape the stone in two places. A pair of young gnashers probe forward on limbs too long for their bodies, feinting and retreating. Their little maws rasp like wet cloth tearing; the air around them tastes of iron.",
     "difficulty": "moderate",
     "enemies": [
       {
-        "id": "mawling_1",
-        "creature_id": "hollow_mawling_young",
+        "id": "gnasher_1",
+        "creature_id": "hollow_gnasher_young",
         "role": "standard"
       },
       {
-        "id": "mawling_2",
-        "creature_id": "hollow_mawling_young",
+        "id": "gnasher_2",
+        "creature_id": "hollow_gnasher_young",
         "role": "minion"
       }
     ],
@@ -109,12 +109,12 @@
         "z": 0
       },
       "actors": {
-        "mawling_1": {
+        "gnasher_1": {
           "x": 25,
           "y": -10,
           "z": 0
         },
-        "mawling_2": {
+        "gnasher_2": {
           "x": 25,
           "y": 10,
           "z": 0
@@ -122,12 +122,12 @@
       },
       "locations": {},
       "zones": {
-        "mawling_1_corruption_aura": {
-          "center_id": "mawling_1",
+        "gnasher_1_corruption_aura": {
+          "center_id": "gnasher_1",
           "radius_ft": 5
         },
-        "mawling_2_corruption_aura": {
-          "center_id": "mawling_2",
+        "gnasher_2_corruption_aura": {
+          "center_id": "gnasher_2",
           "radius_ft": 5
         }
       }
@@ -478,7 +478,7 @@
   {
     "id": "fixture_corrupted_quay",
     "name": "Hollow-Corrupted Settlement",
-    "description": "The village still stands, after a fashion. Doors hang open on dark rooms, and the things that were neighbors drift between the houses. A Hollowed Knight stands in the square where a well used to be, a mawling circling its feet while shadelings pour from the broken windows at its silent command.",
+    "description": "The village still stands, after a fashion. Doors hang open on dark rooms, and the things that were neighbors drift between the houses. A Hollowed Knight stands in the square where a well used to be, a gnasher circling its feet while shadelings pour from the broken windows at its silent command.",
     "difficulty": "hard",
     "enemies": [
       {
@@ -488,7 +488,7 @@
       },
       {
         "id": "hollow_rend_1",
-        "creature_id": "hollow_mawling",
+        "creature_id": "hollow_gnasher",
         "role": "minion"
       },
       {
@@ -556,14 +556,14 @@
     }
   },
   {
-    "id": "fixture_mawling_stream",
-    "name": "Lone Adult Mawling",
-    "description": "A stream babbles over stones. Heavy claws splash as an adult mawling feints and pulls back. Its maw rasps like wet cloth tearing, and the air tastes of iron.",
+    "id": "fixture_gnasher_stream",
+    "name": "Lone Adult Gnasher",
+    "description": "A stream babbles over stones. Heavy claws splash as an adult gnasher feints and pulls back. Its maw rasps like wet cloth tearing, and the air tastes of iron.",
     "difficulty": "moderate",
     "enemies": [
       {
-        "id": "mawling_pack_adult",
-        "creature_id": "hollow_mawling",
+        "id": "gnasher_pack_adult",
+        "creature_id": "hollow_gnasher",
         "role": "standard"
       }
     ],
@@ -580,7 +580,7 @@
         "z": 0
       },
       "actors": {
-        "mawling_pack_adult": {
+        "gnasher_pack_adult": {
           "x": 25,
           "y": -10,
           "z": 0
@@ -588,8 +588,8 @@
       },
       "locations": {},
       "zones": {
-        "mawling_pack_adult_corruption_aura": {
-          "center_id": "mawling_pack_adult",
+        "gnasher_pack_adult_corruption_aura": {
+          "center_id": "gnasher_pack_adult",
           "radius_ft": 5
         }
       },
@@ -613,14 +613,14 @@
     }
   },
   {
-    "id": "hollow_veilrender_boss",
-    "name": "The Veilrender",
+    "id": "hollow_riftbreaker_boss",
+    "name": "The Riftbreaker",
     "description": "A low hum swallows your footsteps. Stone grinds as a vast mass seals its wounds. Radiant light leaves cracks that stay open.",
     "difficulty": "hard",
     "enemies": [
       {
-        "id": "veilrender",
-        "creature_id": "hollow_veilrender",
+        "id": "riftbreaker",
+        "creature_id": "hollow_riftbreaker",
         "role": "standard"
       }
     ],
@@ -638,7 +638,7 @@
         "z": 0
       },
       "actors": {
-        "veilrender": {
+        "riftbreaker": {
           "x": 20,
           "y": 0,
           "z": 0
@@ -646,8 +646,8 @@
       },
       "locations": {},
       "zones": {
-        "veilrender_corruption_aura": {
-          "center_id": "veilrender",
+        "riftbreaker_corruption_aura": {
+          "center_id": "riftbreaker",
           "radius_ft": 60
         }
       }

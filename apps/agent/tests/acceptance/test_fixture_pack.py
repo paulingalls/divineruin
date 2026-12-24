@@ -9,7 +9,7 @@ from uuid import uuid4
 import pytest
 from acceptance.catalog_row_corruption import corrupt_row
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.pack_recognizers import session_keyterms
 from acceptance.seeds import _set_race
 from acceptance.still_action_exemplar import shipped_rejection
@@ -227,7 +227,7 @@ async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) 
     assert "lost_scout_registration" not in sys.modules
     await load_scene_encounters()
     assert scene_encounter_registry.installed() == {}
-    fight = MawlingHarness()
+    fight = GnasherHarness()
     try:
         await fight.prepare((3,), companion=None, location="fixture_cave")
         entry = await fight.command("enter_mode", {"mode": "combat", "encounter_id": "fixture_bell_encounter"})
@@ -256,7 +256,7 @@ async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) 
 
 
 async def test_fixture_combat_refuses_unregistered_rejection(reset_db_pool: str) -> None:
-    fight = MawlingHarness()
+    fight = GnasherHarness()
     try:
         await fight.prepare((3,), companion=None, location="fixture_cave")
         count = await fight.pool.fetchval("SELECT count(*) FROM combat_instances")
@@ -275,7 +275,7 @@ async def test_fixture_combat_refuses_unregistered_rejection(reset_db_pool: str)
 
 
 async def test_unregistered_inner_fire_leaves_fixture_combat_loadable(reset_db_pool: str) -> None:
-    fight = MawlingHarness()
+    fight = GnasherHarness()
     try:
         await fight.prepare((3,), companion=None, location="fixture_cave", tools=(activate,))
         await _set_race(fight.pool, fight.players[0], "draethar")
@@ -297,7 +297,7 @@ async def test_fixture_exploration_loads_no_scout_roles(reset_db_pool: str, roll
     await load_scene_encounters()
     assert scene_encounter_registry.installed() == {}
 
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare((5,), companion=None, location="fixture_quay", tools=(check, select, move_player))
         with rolls({20: [19]}):

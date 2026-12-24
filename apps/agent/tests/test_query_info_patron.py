@@ -97,7 +97,7 @@ async def test_real_patron_gift_round_trip_from_gods_content(patron_id, monkeypa
 
     assert response["favor_actions"] == patron["favor_actions"]
     expected = patron["layer_1_gift"]
-    if patron_id == "zhael":
+    if patron_id == "kismet":
         expected = {
             **expected,
             "available": True,
@@ -109,7 +109,7 @@ async def test_real_patron_gift_round_trip_from_gods_content(patron_id, monkeypa
     assert response["layer_1_gift"] == expected
     rows = response["abilities"]
     assert len(rows) == 3
-    if patron_id == "aelora":
+    if patron_id == "kindra":
         hint = rows[0]["activation_hint"]
         assert all(text in hint for text in ("automatically", "75%", "25%", "Success", "at the start"))
     if patron_id == "orenthel":
@@ -142,17 +142,17 @@ async def test_real_patron_gift_round_trip_from_gods_content(patron_id, monkeypa
             {"activation_hint"}
             if authored["id"]
             in {
-                "aelora_craft_blessing",
-                "aelora_community_shield",
-                "aelora_hearthfire",
+                "kindra_craft_blessing",
+                "kindra_community_shield",
+                "kindra_hearthfire",
                 "syrath_veilstep",
                 "mortaen_death_ward",
                 "orenthel_dawns_embrace",
                 "nythera_tidewalker",
-                "thyra_thornwall",
+                "thyra_bramble_wall",
                 "thyra_wildmothers_wrath",
                 "valdris_the_scales_verdict",
-                "zhael_unravel_fate",
+                "kismet_unravel_fate",
             }
             else set()
         )

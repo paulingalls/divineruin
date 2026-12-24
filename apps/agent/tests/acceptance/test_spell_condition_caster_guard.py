@@ -209,7 +209,7 @@ async def test_weapon_stun_refresh_discards_spell_clearing_save(spell_fight, rol
 async def test_absorbed_stun_has_no_landed_condition(spell_fight, rolls):
     ctx = spell_fight
     player = ctx.userdata.player_id
-    target = await set_foe(ctx, "hollow_veilrender", hp=50)
+    target = await set_foe(ctx, "hollow_riftbreaker", hp=50)
     target.hp_max = 100
     await combat_turn.declare_phase(ctx, [cast_spell(player, STUN), defend("foe")])
     with rolls({20: [20]}):

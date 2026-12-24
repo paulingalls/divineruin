@@ -153,7 +153,7 @@ async def test_combat_agent_refuses_item_purification(dispel):
     a, b, _ = h.players
     await h.add(b)
     selector = await h.selector(b)
-    await h.command("enter_mode", {"mode": "combat", "encounter_id": "ruins_mawling_pair"})
+    await h.command("enter_mode", {"mode": "combat", "encounter_id": "ruins_gnasher_pair"})
     assert isinstance(h.session.current_agent, CombatAgent)
     before = await h.snapshot(b)
     state = h.sd.combat_state

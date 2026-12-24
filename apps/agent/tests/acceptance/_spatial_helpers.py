@@ -37,7 +37,7 @@ async def spatial_entry(reset_db_pool, monkeypatch, mock_combat_agent_factory):
     pool = await db.get_pool()
     contexts, ids = [], []
 
-    async def create(data=None, *, members=1, companion=None, encounter="ruins_mawling_pair", enter=True):
+    async def create(data=None, *, members=1, companion=None, encounter="ruins_gnasher_pair", enter=True):
         players = []
         for _ in range(members):
             pid = f"spatial_{uuid4().hex}"

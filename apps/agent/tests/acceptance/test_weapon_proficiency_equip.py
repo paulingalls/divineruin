@@ -12,7 +12,7 @@ from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.attribute_increase_walk import IncreaseWalk
 from acceptance.combat_harness_helpers import fresh_session
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_known_spells
 from acceptance.test_equip_and_electives import call, enter_fight
 from acceptance.test_martial_core_kit import adjacent_foe, declare, weapon_attack
@@ -71,7 +71,7 @@ def test_equip_cue(harness: SimpleNamespace, archetype: str, monkeypatch: pytest
     harness.run_sync(check())
 
 
-async def declare_weapon(fight: MawlingHarness, foe: str, weapon: str) -> None:
+async def declare_weapon(fight: GnasherHarness, foe: str, weapon: str) -> None:
     actor = fight.players[0]
     state = await fight.reload()
     await fight.command(
@@ -127,7 +127,7 @@ def test_attack_refuses_weapon_without_catalog_id(harness: SimpleNamespace, prof
 
 async def assert_attack(
     walk: IncreaseWalk,
-    fight: MawlingHarness,
+    fight: GnasherHarness,
     foe: str,
     weapon: str,
     faces: tuple[int, ...],
@@ -250,7 +250,7 @@ def test_blade_flurry_rolls_each_swing_at_disadvantage(harness: SimpleNamespace)
 
 
 @pytest.fixture(params=[True, False], ids=["trained", "untrained"])
-def warrior_training(fight: MawlingHarness, request: pytest.FixtureRequest) -> Iterator[bool]:
+def warrior_training(fight: GnasherHarness, request: pytest.FixtureRequest) -> Iterator[bool]:
     if request.param:
         yield True
         return
@@ -262,7 +262,7 @@ def warrior_training(fight: MawlingHarness, request: pytest.FixtureRequest) -> I
         archetypes.set_archetypes(original)
 
 
-async def test_opportunity_rolls_with_snapshotted_weapon(fight: MawlingHarness, warrior_training: bool) -> None:
+async def test_opportunity_rolls_with_snapshotted_weapon(fight: GnasherHarness, warrior_training: bool) -> None:
     warrior = fight.players[0]
     waiting = (await advance_to_departure(fight))["next"]["waiting_on"]
     assert [(row["actor_id"], row["id"]) for row in waiting["reactions"]] == [(warrior, STRIKE)]

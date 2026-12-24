@@ -5,11 +5,11 @@ from unittest.mock import patch
 
 import asyncpg
 import pytest
+from _kismet_fate_fixtures import attack, defend
+from _kismet_fate_skills_fixtures import argument
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, defend
-from _zhael_fate_skills_fixtures import argument
 from acceptance._capstone_helpers import _d20, _enemy
 from acceptance.seeds import seed_known_spells
 from combat.test_handle_hp_zero import _hollowed

@@ -17,14 +17,14 @@ pytestmark = pytest.mark.pack_acceptance
 WALKS = {
     "veythar": walk.veythar,
     "kaelen": walk.kaelen,
-    "aelora": walk.aelora,
+    "kindra": walk.kindra,
     "syrath": walk.syrath,
     "mortaen": walk.mortaen,
     "thyra": walk.thyra,
     "valdris": walk.valdris,
     "nythera": walk.nythera,
     "orenthel": walk.orenthel,
-    "zhael": walk.zhael,
+    "kismet": walk.kismet,
     "none": walk.unbound,
 }
 

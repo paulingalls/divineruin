@@ -5,13 +5,13 @@
     "gathering_dc": 10
   },
   {
-    "id": "thornveld",
-    "name": "Thornveld",
+    "id": "thornwall",
+    "name": "Thornwall",
     "gathering_dc": 12
   },
   {
-    "id": "drathian_steppe",
-    "name": "Drathian Steppe",
+    "id": "dravik_steppe",
+    "name": "Dravik Steppe",
     "gathering_dc": 12
   },
   {

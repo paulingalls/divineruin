@@ -7,7 +7,7 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import fresh_session
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_self_buff_electives import (
     bandit_attack,
@@ -34,7 +34,7 @@ VANISH = "rogue_vanish"
 
 @pytest.fixture
 async def walk(reset_db_pool: str):
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     try:
         await harness.prepare((8, 8), companion=None, tools=(activate,))
         await harness.pool.execute(
@@ -52,14 +52,14 @@ def vanish(actor: str) -> dict:
     return {"kind": "ability", "actor_id": actor, "action": VANISH, "targets": [], "argument_type": "", "reshape": []}
 
 
-async def refuse(walk: MawlingHarness, strike: dict, target: str) -> None:
+async def refuse(walk: GnasherHarness, strike: dict, target: str) -> None:
     before = await walk.snapshot()
     error = await walk.command("declare_phase", {"declarations": [strike]}, error=True)
     assert "concealed" in error and target in error
     assert await walk.snapshot() == before
 
 
-async def test_hide_blocks_targeting_and_allows_redeclaration(walk: MawlingHarness) -> None:
+async def test_hide_blocks_targeting_and_allows_redeclaration(walk: GnasherHarness) -> None:
     rogue, ally = walk.players
     # Rogues are not longsword-proficient; a disadvantaged attack would draw an extra d20.
     await walk.pool.execute(
@@ -80,7 +80,7 @@ async def test_hide_blocks_targeting_and_allows_redeclaration(walk: MawlingHarne
         assert receipt(await walk.drain(), foe)["hit"] is False
 
 
-async def test_vanish_wastes_queued_attack_and_survives_reload(walk: MawlingHarness) -> None:
+async def test_vanish_wastes_queued_attack_and_survives_reload(walk: GnasherHarness) -> None:
     rogue, ally = walk.players
     await walk.pool.execute("""UPDATE players SET data = data || '{"class":"cleric"}' WHERE player_id = $1""", ally)
     await equip(walk, VANISH)
@@ -118,7 +118,7 @@ async def test_vanish_wastes_queued_attack_and_survives_reload(walk: MawlingHarn
     assert result["variant_id"] == variant and result["deducted"] == {"stamina": 4, "focus": 0}
 
 
-async def test_vanish_ends_with_the_encounter(walk: MawlingHarness) -> None:
+async def test_vanish_ends_with_the_encounter(walk: GnasherHarness) -> None:
     rogue, ally = walk.players
     await db_mutations.set_player_flag(ally, "concealed", True, conn=walk.pool)
     await equip(walk, VANISH)
@@ -136,7 +136,7 @@ async def test_vanish_ends_with_the_encounter(walk: MawlingHarness) -> None:
 
 
 @pytest.mark.parametrize("kind", ["combined", "multiattack"])
-async def test_vanish_cancels_only_the_targeted_strike(walk: MawlingHarness, kind: str) -> None:
+async def test_vanish_cancels_only_the_targeted_strike(walk: GnasherHarness, kind: str) -> None:
     rogue, ally = walk.players
     await equip(walk, VANISH)
     walk.encounter_id = selected_combat_world("fixture_corrupted_quay", "hollow_corrupted_settlement")

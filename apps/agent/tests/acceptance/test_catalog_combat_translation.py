@@ -170,7 +170,7 @@ async def test_captain_healing_and_prepared_hit(runtime):
 
 
 async def test_lunge_grapple_advantage_and_recharge(runtime):
-    ctx, pid, eid, _ = await runtime("hollow_mawling")
+    ctx, pid, eid, _ = await runtime("hollow_gnasher")
     await declare(ctx, pid, eid, "Lunge")
     with patch("check_resolution._roll_d20_check", wraps=__import__("check_resolution")._roll_d20_check) as consumer:
         result = await resolve(ctx)
@@ -364,7 +364,7 @@ def test_wave_cone_extension_rejects_malformed_catalog_and_encounter_actions(cha
 
     from encounter_actions import validate_encounter_actions
 
-    row = deepcopy(next(r for r in catalog() if r["id"] == "hollow_veilrender"))
+    row = deepcopy(next(r for r in catalog() if r["id"] == "hollow_riftbreaker"))
     index, action = next((i, a) for i, a in enumerate(row["attacks"]) if a["name"] == "Corruption Wave")
     assert action["shape"] == "cone" and not validate_creature_stat_block(row)
     validate_encounter_actions([{"id": "wave", "action_pool": [{**action, "properties": []}]}])

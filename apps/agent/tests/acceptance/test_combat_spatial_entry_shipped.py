@@ -60,7 +60,7 @@ async def test_actual_catalog_entry_persists_placement_and_zone_ids(spatial_entr
 def test_authored_spatial_contract_has_nonempty_floor():
     assert TEMPLATES
     assert any(row["scene_placement"]["zones"] for row in TEMPLATES)
-    template = next(row for row in TEMPLATES if row["id"] == "ruins_mawling_pair")
+    template = next(row for row in TEMPLATES if row["id"] == "ruins_gnasher_pair")
     cases = movement_area_encounters(template)
     for row in TEMPLATES:
         cases.append((True, row))

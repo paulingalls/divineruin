@@ -115,7 +115,7 @@ async def test_held_weapon_cannot_land_on_unrevealed_anchor(still):
     await search_round(still, response["still"]["search_actions"][0])
     await still.pool.execute(
         """UPDATE players SET data=jsonb_set(data,'{divine_favor}',
-           '{"patron":"zhael","level":0,"max":100,"last_whisper_level":0}'::jsonb) WHERE player_id=$1""",
+           '{"patron":"kismet","level":0,"max":100,"last_whisper_level":0}'::jsonb) WHERE player_id=$1""",
         still.players[0],
     )
     await declare(still, **strike(revealed))
@@ -222,7 +222,7 @@ async def test_still_held_search_retains_its_saved_roll(still, rolls):
 
     response, _ = await enter(still)
     search = response["still"]["search_actions"][0]
-    await set_favor(still, "zhael", 40)
+    await set_favor(still, "kismet", 40)
     await declare(still, kind="interact", action=search["action"])
     with rolls({20: [20]}):
         offer = (await still.command("resolve_phase", {}))["fate_offer"]
@@ -275,7 +275,7 @@ async def test_still_held_touch_rechecks_range_only_before_execution(still, roll
     assert pending.held_actions[0]["declaration"]["action"] == "Serenity's Touch"
     assert "execution_receipt" not in pending.held_actions[0]
     if started:
-        await set_favor(still, "zhael", 40)
+        await set_favor(still, "kismet", 40)
         with rolls({6: [3, 4], 20: [1]}):
             offer = (await still.command("resolve_phase", {}))["fate_offer"]
         assert (offer["roller_id"], offer["roll_kind"], offer["die"]) == (victim, "save", 1)

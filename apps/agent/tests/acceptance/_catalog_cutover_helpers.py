@@ -36,24 +36,24 @@ COMPANION_ROWS = json.loads(pack_file("companions.json").read_text())
 TARGETS = {
     "sunward_ship_deck": (2, "moderate", [("saltmarsh_lurker", "standard", 1)]),
     "sunward_dock_boarding": (2, "moderate", [("saltmarsh_lurker", "standard", 1)]),
-    "hollow_veilrender_boss": (14, "hard", [("hollow_veilrender", "standard", 1)]),
-    "hollow_knight_boss": (14, "hard", [("hollow_knight", "boss", 1), ("hollow_mawling", "minion", 2)]),
-    "hollow_mawling_pack": (
+    "hollow_riftbreaker_boss": (14, "hard", [("hollow_riftbreaker", "standard", 1)]),
+    "hollow_knight_boss": (14, "hard", [("hollow_knight", "boss", 1), ("hollow_gnasher", "minion", 2)]),
+    "hollow_gnasher_pack": (
         10,
         "moderate",
-        [("hollow_mawling", "standard", 1)],
+        [("hollow_gnasher", "standard", 1)],
     ),
-    "hollowmoth_swarm": (3, "moderate", [("hollow_hollowmoth", "standard", 3)]),
+    "dustwing_swarm": (3, "moderate", [("hollow_dustwing", "standard", 3)]),
     "hollow_weaver_ambush": (10, "moderate", [("hollow_weaver", "standard", 1), ("hollow_shadeling", "minion", 2)]),
     "fragment_shadeling": (1, "easy", [("hollow_shadeling", "standard", 1)]),
     "shadeling_cluster": (1, "easy", [("hollow_shadeling", "standard", 2)]),
     "hollow_wisp": (2, "moderate", [("hollow_wisp", "standard", 1)]),
     "hollow_patrol_greyvale": (1, "easy", [("hollow_shadeling", "standard", 1), ("hollow_shadeling", "minion", 1)]),
     "hollowed_scout": (4, "hard", [("hollowed_scout", "elite", 1)]),
-    "ruins_mawling_pair": (
+    "ruins_gnasher_pair": (
         2,
         "moderate",
-        [("hollow_mawling_young", "standard", 1), ("hollow_mawling_young", "minion", 1)],
+        [("hollow_gnasher_young", "standard", 1), ("hollow_gnasher_young", "minion", 1)],
     ),
     "bandit_ambush": (5, "moderate", [("bandit_captain", "elite", 1), ("bandit", "minion", 4)]),
     "ashmark_patrol": (6, "moderate", [("ashmark_sergeant", "elite", 1), ("ashmark_soldier", "standard", 2)]),
@@ -62,7 +62,7 @@ TARGETS = {
     "hollow_corrupted_settlement": (
         14,
         "hard",
-        [("hollow_knight", "standard", 1), ("hollow_mawling", "minion", 1), ("hollow_shadeling", "minion", 2)],
+        [("hollow_knight", "standard", 1), ("hollow_gnasher", "minion", 1), ("hollow_shadeling", "minion", 2)],
     ),
 }
 ROLE_PINS = {
@@ -96,10 +96,10 @@ async def started(reset_db_pool, monkeypatch):
     async def start(encounter_id, level=None, companion=None, player_class="warrior"):
         pid = f"cutover_{uuid4().hex}"
         await seed_player(pool, player_id=pid, class_="warrior", location_id=LOCATION)
-        if encounter_id == "adult_mawling_pair":
-            from adult_mawling_fixture import adult_template
+        if encounter_id == "adult_gnasher_pair":
+            from adult_gnasher_fixture import adult_template
 
-            encounter_id = f"adult_mawling_{uuid4().hex}"
+            encounter_id = f"adult_gnasher_{uuid4().hex}"
             await pool.execute(
                 "INSERT INTO encounter_templates(id,data) VALUES($1,$2::jsonb)",
                 encounter_id,
@@ -253,7 +253,7 @@ async def assert_catalog_effects(started):
 
     for encounter, enemy_id, name, condition, face in [
         ("ashmark_patrol", "ashmark_soldier_1", "Shield Bash", "prone", 1),
-        ("adult_mawling_pair", "mawling_1", "Lunge", "grappled", 13),
+        ("adult_gnasher_pair", "gnasher_1", "Lunge", "grappled", 13),
     ]:
         ctx, roster = await started(encounter)
         pid = ctx.userdata.player_id
@@ -331,9 +331,9 @@ async def assert_catalog_effects(started):
     import db_queries
     from ability_tools import _request_ability_activation_impl
 
-    ctx, roster = await started("adult_mawling_pair", player_class="rogue")
+    ctx, roster = await started("adult_gnasher_pair", player_class="rogue")
     pid = ctx.userdata.player_id
-    assert "Lunge" in next(p for p in roster["participants"] if p["id"] == "mawling_1")["actions"]
+    assert "Lunge" in next(p for p in roster["participants"] if p["id"] == "gnasher_1")["actions"]
     before = await db_queries.get_player(pid)
     assert before is not None
     from rules_engine import calculate_max_pools
@@ -351,7 +351,7 @@ async def assert_catalog_effects(started):
     before = await db_queries.get_player(pid)
     assert before is not None
     hp_before = ctx.userdata.combat_state.get_participant(pid).hp_current
-    await combat_turn._declare_phase_impl(ctx, {"mawling_1": {"type": "attack", "action": "Lunge", "target_id": pid}})
+    await combat_turn._declare_phase_impl(ctx, {"gnasher_1": {"type": "attack", "action": "Lunge", "target_id": pid}})
     with patch("check_resolution.dice_roll", return_value=_d20(13)), reference_damage():
         for _ in range(16):
             raw = await combat_turn._resolve_phase_impl(ctx)
@@ -381,10 +381,10 @@ async def assert_catalog_grapple_release(started):
     import combat_turn
     import conditions
 
-    ctx, roster = await started("adult_mawling_pair", companion=PARTY_COMPANION)
+    ctx, roster = await started("adult_gnasher_pair", companion=PARTY_COMPANION)
     pid = ctx.userdata.player_id
     declarations = {pid: {"type": "defend"}, PARTY_COMPANION: {"type": "defend"}}
-    for source, target in [("mawling_1", pid), ("mawling_2", PARTY_COMPANION)]:
+    for source, target in [("gnasher_1", pid), ("gnasher_2", PARTY_COMPANION)]:
         state = ctx.userdata.combat_state
         state.spatial["positions"][source] = dict(state.spatial["positions"][target])
         produced = next(p for p in roster["participants"] if p["id"] == source)
@@ -394,19 +394,19 @@ async def assert_catalog_grapple_release(started):
     with patch("check_resolution.dice_roll", return_value=_d20(20)), reference_damage():
         await _resolve_round(ctx)
     state = ctx.userdata.combat_state
-    for source, target in [("mawling_1", pid), ("mawling_2", PARTY_COMPANION)]:
+    for source, target in [("gnasher_1", pid), ("gnasher_2", PARTY_COMPANION)]:
         condition = next(c for c in state.get_participant(target).conditions if c["type"] == "grappled")
         assert condition["source"] == source
         assert next(a for a in state.get_participant(source).action_pool if a["name"] == "Lunge")["escape_dc"] == 13
-    state.get_participant("mawling_1").hp_current = 1
+    state.get_participant("gnasher_1").hp_current = 1
     actor = state.get_participant(pid)
     await combat_turn._declare_phase_impl(
         ctx,
         {
-            pid: {"type": "attack", "action": actor.action_pool[0]["name"], "target_id": "mawling_1"},
+            pid: {"type": "attack", "action": actor.action_pool[0]["name"], "target_id": "gnasher_1"},
             PARTY_COMPANION: {"type": "defend"},
-            "mawling_1": {"type": "defend"},
-            "mawling_2": {"type": "defend"},
+            "gnasher_1": {"type": "defend"},
+            "gnasher_2": {"type": "defend"},
         },
     )
     with patch("check_resolution.dice_roll", return_value=_d20(20)), reference_damage():
@@ -419,7 +419,7 @@ async def assert_catalog_grapple_release(started):
     player, ally = saved.get_participant(pid), saved.get_participant(PARTY_COMPANION)
     assert player is not None and ally is not None
     assert not conditions.has_condition(player.conditions, "grappled")
-    assert next(c for c in ally.conditions if c["type"] == "grappled")["source"] == "mawling_2"
+    assert next(c for c in ally.conditions if c["type"] == "grappled")["source"] == "gnasher_2"
 
 
 def assert_strength(template, catalog):

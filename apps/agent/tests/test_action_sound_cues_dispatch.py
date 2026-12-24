@@ -330,8 +330,8 @@ async def test_mentor_variant_starts_training_without_instant_cue():
     )
 
     with patch.object(recipe_tools.mentor_variant_tools, "_learn_variant_impl", real_variant):
-        raw = await _learn_impl(ctx, "variant", "warrior_cleaving_blow_drathian")
-    assert json.loads(raw)["training_started"] == "warrior_cleaving_blow_drathian"
+        raw = await _learn_impl(ctx, "variant", "warrior_cleaving_blow_dravik")
+    assert json.loads(raw)["training_started"] == "warrior_cleaving_blow_dravik"
     progress.seed_progress.assert_awaited_once()
     training.create_training_activity.assert_awaited_once()
     assert cues(ctx) == []

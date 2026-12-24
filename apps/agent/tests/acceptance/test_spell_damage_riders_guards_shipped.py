@@ -131,7 +131,7 @@ async def test_judgment_rider_triggers_legendary_resistance_below_damage_thresho
 @pytest.mark.parametrize("spell_id,condition,face", [RIDERS[0], RIDERS[1]])
 async def test_fate_holds_the_rider_until_damage_is_committed(archers, spell_id, condition, face, rolls):
     spell = await teach(archers, spell_id)
-    await set_favor(archers, "zhael", 40)
+    await set_favor(archers, "kismet", 40)
     caster = archers.players[0]
     state = await archers.reload()
     owner = state.family_records["architect"]["owner_id"]

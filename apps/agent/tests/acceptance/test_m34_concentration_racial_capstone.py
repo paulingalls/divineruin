@@ -42,7 +42,7 @@ async def test_racial_table_loads_every_race_from_db(reset_db_pool: str) -> None
     assert get("human", "decay_bonus") == 1
     assert get("korath", "primal_reduction") == 1
     assert get("thessyn", "flickering_threshold_bonus") == 1
-    assert get("vaelti", "echo_save_advantage") is True
+    assert get("fennick", "echo_save_advantage") is True
     assert get("draethar", "inner_fire_resonance_reduction") == 3
     assert get("draethar", "inner_fire_self_damage") == "1d6"
     assert get("elari", "veil_sense") is True

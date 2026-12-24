@@ -135,12 +135,12 @@ async def extend_seeded_offer(
     ("culture", "race", "class_id", "deity", "affinities"),
     [
         ("sunward_accord", "draethar", "warrior", "none", {}),
-        ("drathian_clans", "human", "warrior", "veythar", {}),
+        ("dravik_clans", "human", "warrior", "veythar", {}),
         ("dawnsworn", "draethar", "druid", "orenthel", {}),
         ("aelindran_diaspora", "elari", "warrior", "veythar", {}),
         ("thornwardens", "elari", "warrior", "thyra", {}),
         ("keldaran_holds", "korath", "warrior", "veythar", {}),
-        ("marsh_kindred", "vaelti", "warrior", "syrath", {}),
+        ("marsh_kindred", "fennick", "warrior", "syrath", {}),
         ("tidecallers", "thessyn", "warrior", "nythera", {}),
         ("dawnsworn", "human", "warrior", "none", {"weight": 50}),
     ],
@@ -176,6 +176,7 @@ async def test_creation_starts_at_the_culture_row(
             receipt = json.loads(finalized.output)
             saved = await db_queries.get_player(run.player_id)
             assert saved is not None
+            assert saved["race"] == race
             assert (saved["culture"], saved["location_id"]) == (culture, start)
             assert receipt["character"]["culture"] == culture.replace("_", " ").title()
             assert receipt["character"]["location"] == run.session.userdata.location_id == start
@@ -314,10 +315,10 @@ async def test_seeded_pack_controls_creation_offers_and_defaults(
                     "offers": {
                         "race": ["korath", "thessyn"],
                         "class": ["paladin", "mage"],
-                        "deity": ["zhael", "valdris"],
+                        "deity": ["kismet", "valdris"],
                     },
                     "default_race": "korath",
-                    "default_patrons": {"paladin": "zhael", "mage": "valdris"},
+                    "default_patrons": {"paladin": "kismet", "mage": "valdris"},
                 }
             )
         )
@@ -334,14 +335,14 @@ async def test_seeded_pack_controls_creation_offers_and_defaults(
                 for category, expected in (
                     ("class", ["paladin", "mage"]),
                     ("race", ["korath", "thessyn"]),
-                    ("deity", ["zhael", "valdris"]),
+                    ("deity", ["kismet", "valdris"]),
                 ):
                     receipt = await run.command("push_creation_cards", {"category": category})
                     assert [row["id"] for row in receipt["options"]] == expected
                     assert [card["id"] for card in run.packets(E.CREATION_CARDS)[-1]["cards"]] == expected
                     if category == "class":
                         description = receipt["options"][0]["description"]
-                        assert "Valdris" in description and "Zhael" in description and "ask" in description
+                        assert "Valdris" in description and "Kismet" in description and "ask" in description
 
                 for category, value, valid in (
                     ("race", "human", "korath, thessyn"),
@@ -361,13 +362,13 @@ async def test_seeded_pack_controls_creation_offers_and_defaults(
                         for event, _ in run.events[events:]
                         if event["type"] in (E.CREATION_CARD_SELECTED, E.CREATION_CARDS)
                     ]
-                await finish_scratch_creation(run, "paladin", "zhael", "Zhael", ["divine"])
+                await finish_scratch_creation(run, "paladin", "kismet", "Kismet", ["divine"])
                 await until(lambda: run.instructed("deliver Beat 1: the Arrival"))
                 await until(lambda: run.session.current_speech is None)
                 snapshots = len(run.packets(E.SESSION_INIT))
                 await run.reconnect()
                 await until(lambda: len(run.packets(E.SESSION_INIT)) > snapshots)
-                assert_scratch_snapshot(run, "paladin", "zhael")
+                assert_scratch_snapshot(run, "paladin", "kismet")
                 assert run.packets(E.SESSION_INIT)[-1]["character"]["admitted_spell_sources"] == ["divine"]
 
             async with episode(livekit_server, tmp_path) as run:

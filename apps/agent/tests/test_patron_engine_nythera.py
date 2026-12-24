@@ -353,6 +353,6 @@ SCENARIOS = {
     "nythera_uncharted_handling": (
         "patron_gifts:skill_gift",
         uncharted_handling_adds_minor_bonus,
-        [("druid", 1), ("beastcaller", 1), ("bard", 0)],
+        [("druid", 1), ("beastmaster", 1), ("bard", 0)],
     ),
 }

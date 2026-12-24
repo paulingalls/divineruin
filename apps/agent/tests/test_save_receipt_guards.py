@@ -1,8 +1,8 @@
 """Receipt presence across real Shield, concentration and condition-clearing saves."""
 
 import pytest
+from _kismet_marshal_rally_fixtures import ability, bonus, pending
 from _unbound_path_fixtures import world as world
-from _zhael_marshal_rally_fixtures import ability, bonus, pending
 from acceptance._promised_hour_fixtures import promised_fight, select_oath, wrap
 from acceptance.seeds import seed_known_spells
 from acceptance.test_valdris_oath_breach import registered, swear
@@ -47,7 +47,7 @@ async def test_shield_receipt_with_or_without_promised_hour(world, timed: bool) 
                     "round_number": 3,
                     "oath_timed": {
                         "oath_id": oath["oath_id"],
-                        "synergy_clause_id": "zhael_promised_hour",
+                        "synergy_clause_id": "kismet_promised_hour",
                         "name": "Promised Hour",
                         "combat_id": f.combat_id,
                         "round_number": 3,

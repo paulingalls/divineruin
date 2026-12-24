@@ -62,7 +62,7 @@
           "y": 10,
           "z": 0
         },
-        "excluded_actor_ids": ["mawling_1"]
+        "excluded_actor_ids": ["gnasher_1"]
       }
     }
   },
@@ -482,7 +482,7 @@
           "y": 10,
           "z": 0
         },
-        "excluded_actor_ids": [["mawling_1"]]
+        "excluded_actor_ids": [["gnasher_1"]]
       }
     },
     "unknown excluded actor": {
@@ -516,7 +516,7 @@
           "y": 10,
           "z": 0
         },
-        "excluded_actor_ids": ["mawling_1", "mawling_1"]
+        "excluded_actor_ids": ["gnasher_1", "gnasher_1"]
       }
     },
     "substituted coordinate": {

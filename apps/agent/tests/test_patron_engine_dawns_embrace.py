@@ -4,11 +4,11 @@ from types import SimpleNamespace
 
 from _dawns_embrace_fixtures import EMBRACE, SPENT, aim, damage_ally, embrace_fight
 from _death_ward_fixtures import watch_spend
+from _kismet_fate_fixtures import game_tools
 from _mortaen_threshold_fixtures import FOE, active, attack_event, events, rolls
 from _unbound_path_fixtures import row
-from _zhael_fate_fixtures import game_tools
 from sample_fixtures import make_context
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 from test_patron_engine_death_ward import WARD, hit, resolve_until, saved_target
 
 import db_mutations
@@ -41,7 +41,7 @@ async def caught(world, target_id, receipt, hp, donor_index=1):
 
 
 async def registered_damage_catches_ally(world, inner):
-    async with embrace_fight(world, patron="mortaen" if inner else "aelora") as call:
+    async with embrace_fight(world, patron="mortaen" if inner else "kindra") as call:
         if inner:
             ward = await damage_ally(world, call)
             assert (
@@ -118,9 +118,9 @@ async def recharges(world):
         await aim(world, call, companion_id, world.ids[0])
         with rolls(*[15] * 12):
             packets = await resolve_until(
-                call, lambda r: r["packets"] if any(p["actor_id"] == "mawling_2" for p in r["packets"]) else None
+                call, lambda r: r["packets"] if any(p["actor_id"] == "gnasher_2" for p in r["packets"]) else None
             )
-        first, second = [p for p in packets if p["actor_id"] in (FOE, "mawling_2") and "damage" in p]
+        first, second = [p for p in packets if p["actor_id"] in (FOE, "gnasher_2") and "damage" in p]
         assert first["gift_triggered"] == "Dawn's Embrace"
         assert second["target_fallen"] and "gift_triggered" not in second
         assert (await row(world))["patron_gifts"] == SPENT
@@ -135,7 +135,7 @@ async def recharges(world):
         await hydrate_patron_ability_session(session, world.ids[1], conn=world.pool)
         assert (await row(world))["patron_gifts"] == {EMBRACE: {"spent": False}}
         call = game_tools(session, enter_mode, end_combat, declare_phase, resolve_phase, activate)
-        await call("enter_mode", mode="combat", encounter_id="ruins_mawling_pair")
+        await call("enter_mode", mode="combat", encounter_id="ruins_gnasher_pair")
         await caught(fresh, world.ids[0], await damage_ally(fresh, call), 10)
     finally:
         if session.combat_state is not None:

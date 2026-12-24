@@ -294,7 +294,7 @@ async def dispatch_due_errand(
     destination: str | None = None,
 ) -> str:
     """Dispatch through the registered voice tool before advancing its timer."""
-    from _zhael_fate_fixtures import game_tools
+    from _kismet_fate_fixtures import game_tools
     from sample_fixtures import make_context
 
     from companion_profiles import load_companion_profiles

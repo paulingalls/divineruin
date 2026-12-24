@@ -9,7 +9,7 @@ from uuid import uuid4
 
 import pytest
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_creature_catalog import seed_content
 from catalog_fixtures import install_session_catalogs, install_test_catalogs
 from db_reset import reset_db_globals
@@ -77,7 +77,7 @@ def author_wards(pack: Path) -> None:
     god_path.write_text(json.dumps(gods))
 
 
-async def select_class(walk: MawlingHarness, archetype: str, level: int) -> None:
+async def select_class(walk: GnasherHarness, archetype: str, level: int) -> None:
     await walk.pool.execute(
         "UPDATE players SET data = data || $2::jsonb WHERE player_id = $1",
         walk.players[0],
@@ -85,7 +85,7 @@ async def select_class(walk: MawlingHarness, archetype: str, level: int) -> None
     )
 
 
-def ward_events(walk: MawlingHarness) -> list[dict]:
+def ward_events(walk: GnasherHarness) -> list[dict]:
     return [packet for packet in published_payloads(walk.sd.room) if packet["type"] == E.VEIL_WARD_CHANGED]
 
 
@@ -98,7 +98,7 @@ async def test_seeded_archetypes_raise_wards_with_authored_costs_and_clocks(
         config.setenv("DATABASE_URL", fresh_migrated_db)
         config.setenv("CONTENT_CACHE_PREFIX", f"ward-pack:{uuid4()}:")
         await reset_db_globals()
-        walk = MawlingHarness()
+        walk = GnasherHarness()
         try:
             await seed_content.main()
             await load_catalogs("agent")
@@ -113,7 +113,7 @@ async def test_seeded_archetypes_raise_wards_with_authored_costs_and_clocks(
             install_test_catalogs()
 
 
-async def check_encounter_ward(walk: MawlingHarness, rolls: Rolls) -> None:
+async def check_encounter_ward(walk: GnasherHarness, rolls: Rolls) -> None:
     player_id = walk.players[0]
     await select_class(walk, ROUNDS_SOURCE, 5)
     before = await db_queries.get_player(player_id)
@@ -152,7 +152,7 @@ async def check_encounter_ward(walk: MawlingHarness, rolls: Rolls) -> None:
     assert walk.sd.combat_state is None
 
 
-async def check_location_ward(walk: MawlingHarness) -> None:
+async def check_location_ward(walk: GnasherHarness) -> None:
     player_id = walk.players[0]
     city_scope = WardScope.location(walk.sd.location_id)
     for archetype, level, message in (

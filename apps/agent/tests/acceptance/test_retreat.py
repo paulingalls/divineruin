@@ -8,7 +8,7 @@ from acceptance._enemy_opportunity_helpers import attack, declare, resolve_allie
 from acceptance._enemy_opportunity_helpers import fight as fight
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_opportunity_strike import participant, reconnect, stamina
 from pack_files import party_companion
 
@@ -35,7 +35,7 @@ def receipt(packets: list[dict], actor: str) -> dict:
 
 
 @pytest.mark.parametrize("fight,drop", [(SINGLE, None), (CLERIC, False), (CLERIC, True)], indirect=["fight"])
-async def test_withdrawal_provokes_once_and_finishes_from_reach_edge(fight: MawlingHarness, drop: bool | None) -> None:
+async def test_withdrawal_provokes_once_and_finishes_from_reach_edge(fight: GnasherHarness, drop: bool | None) -> None:
     mover = fight.players[0]
     state = await fight.reload()
     starting_hp = 3 if drop else 100
@@ -104,7 +104,7 @@ async def test_withdrawal_provokes_once_and_finishes_from_reach_edge(fight: Mawl
     ],
     indirect=["fight"],
 )
-async def test_withdrawal_direction(fight: MawlingHarness, origin: dict, expected: dict) -> None:
+async def test_withdrawal_direction(fight: GnasherHarness, origin: dict, expected: dict) -> None:
     mover = fight.players[0]
     require_spatial(await fight.reload())["positions"][mover] = origin
     await fight.persist()
@@ -122,7 +122,7 @@ async def test_withdrawal_direction(fight: MawlingHarness, origin: dict, expecte
     [{**SINGLE, "placements": {**SINGLE["placements"], **{key: pos(20) for key in ("fallen", "dead", "down")}}}],
     indirect=True,
 )
-async def test_only_standing_foes_set_direction(fight: MawlingHarness) -> None:
+async def test_only_standing_foes_set_direction(fight: GnasherHarness) -> None:
     mover, ally = fight.players
     state = await fight.reload()
     require_spatial(state)["positions"][ally] = pos(30, 5)
@@ -139,7 +139,7 @@ async def test_only_standing_foes_set_direction(fight: MawlingHarness) -> None:
 
 @pytest.mark.parametrize("fight", [ROGUE], indirect=True)
 @pytest.mark.parametrize("speed", [30, 0])
-async def test_disengage_retreat_charges_only_for_movement(fight: MawlingHarness, speed: int) -> None:
+async def test_disengage_retreat_charges_only_for_movement(fight: GnasherHarness, speed: int) -> None:
     mover = fight.players[0]
     require_spatial(await fight.reload())["speeds"][mover] = speed
     await fight.persist()
@@ -174,7 +174,7 @@ async def test_disengage_retreat_charges_only_for_movement(fight: MawlingHarness
     indirect=["fight"],
 )
 async def test_retreat_refusal_leaves_state_untouched(
-    fight: MawlingHarness, rider: str, condition: str | None, reason: str
+    fight: GnasherHarness, rider: str, condition: str | None, reason: str
 ) -> None:
     mover = fight.players[0]
     if condition:
@@ -188,7 +188,7 @@ async def test_retreat_refusal_leaves_state_untouched(
 
 @pytest.mark.parametrize("fight", [SINGLE], indirect=True)
 @pytest.mark.parametrize("wall_x", [4, 12, None])
-async def test_retreat_stops_for_walls_and_terrain(fight: MawlingHarness, wall_x: int | None) -> None:
+async def test_retreat_stops_for_walls_and_terrain(fight: GnasherHarness, wall_x: int | None) -> None:
     mover = fight.players[0]
     state = await fight.reload()
     if wall_x is not None:
@@ -219,7 +219,7 @@ async def test_retreat_stops_for_walls_and_terrain(fight: MawlingHarness, wall_x
 
 
 @pytest.mark.parametrize("fight", [SINGLE], indirect=True)
-async def test_retreat_after_the_last_foe_falls(fight: MawlingHarness) -> None:
+async def test_retreat_after_the_last_foe_falls(fight: GnasherHarness) -> None:
     first, mover = fight.players
     state = await fight.reload()
     participant(state, first).initiative = 30
@@ -237,7 +237,7 @@ async def test_retreat_after_the_last_foe_falls(fight: MawlingHarness) -> None:
 
 
 @pytest.mark.parametrize("fight", [{**SINGLE, "companion": PARTY_COMPANION}], indirect=True)
-async def test_companion_retreat(fight: MawlingHarness) -> None:
+async def test_companion_retreat(fight: GnasherHarness) -> None:
     companion = PARTY_COMPANION
     state = await fight.reload()
     origin = require_spatial(state)["positions"][companion]
@@ -252,7 +252,7 @@ async def test_companion_retreat(fight: MawlingHarness) -> None:
     )
 
 
-async def test_enemy_retreat_leaves_enemy_position_unchanged(fight: MawlingHarness) -> None:
+async def test_enemy_retreat_leaves_enemy_position_unchanged(fight: GnasherHarness) -> None:
     await declare(fight, retreat("bandit"))
     result = receipt(await fight.drain(), "bandit")
     assert not result["resolved"]

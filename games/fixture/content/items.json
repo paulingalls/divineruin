@@ -1295,8 +1295,8 @@
     "durability_tier": "standard"
   },
   {
-    "id": "drathian_ceremonial_blade",
-    "name": "Drathian Ceremonial Blade",
+    "id": "dravik_ceremonial_blade",
+    "name": "Dravik Ceremonial Blade",
     "tier": 3,
     "type": "weapon",
     "rarity": "rare",
@@ -2331,13 +2331,13 @@
     "durability_tier": "standard"
   },
   {
-    "id": "thornveld_guardian_shield",
-    "name": "Thornveld Guardian Shield",
+    "id": "thornwall_guardian_shield",
+    "name": "Thornwall Guardian Shield",
     "tier": 3,
     "type": "shield",
     "subtype": "shield",
     "rarity": "rare",
-    "description": "A shield carved from living Thornveld ironwood that still creaks and settles as if growing. Bark-warm to the touch.",
+    "description": "A shield carved from living Thornwall ironwood that still creaks and settles as if growing. Bark-warm to the touch.",
     "tags": [
       "magic",
       "rare",

@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_slippery_restrain import strike
 from livekit.agents.llm import FunctionCallOutput, FunctionTool
@@ -21,7 +21,7 @@ INTERCEPT = "guardian_intercept"
 BANDIT = "bandit"
 SWORD = "Short Sword"
 SHIELD = "guardian_retaliating_shield"
-SHIELD_ITEM = "thornveld_guardian_shield"
+SHIELD_ITEM = "thornwall_guardian_shield"
 ARMOR = "chain_mail"
 SPELL = "arcane_fly"
 
@@ -29,8 +29,8 @@ SPELL = "arcane_fly"
 @asynccontextmanager
 async def intercept_fight(
     scenario: str, rolls, *, immediate: bool = False, wall: tuple[str, str, str] | None = None
-) -> AsyncIterator[MawlingHarness]:
-    harness = MawlingHarness()
+) -> AsyncIterator[GnasherHarness]:
+    harness = GnasherHarness()
     try:
         await harness.prepare((3, 6, 3), companion=None)
         guardian, ally, other = harness.players
@@ -147,7 +147,7 @@ async def intercept_fight(
         await harness.close()
 
 
-async def pools(fight: MawlingHarness) -> list[tuple[int, int]]:
+async def pools(fight: GnasherHarness) -> list[tuple[int, int]]:
     state = await fight.reload()
     pools = []
     for actor in fight.players:
@@ -159,7 +159,7 @@ async def pools(fight: MawlingHarness) -> list[tuple[int, int]]:
     return pools
 
 
-async def opening(fight: MawlingHarness) -> dict:
+async def opening(fight: GnasherHarness) -> dict:
     for _ in range(4):
         result = await fight.command("resolve_phase", {})
         if window := result["next"]["waiting_on"]:
@@ -168,7 +168,7 @@ async def opening(fight: MawlingHarness) -> dict:
     raise AssertionError("the held hit never opened a reaction window")
 
 
-async def tool_receipt(fight: MawlingHarness, actor: str, name: str, arguments: dict) -> FunctionCallOutput:
+async def tool_receipt(fight: GnasherHarness, actor: str, name: str, arguments: dict) -> FunctionCallOutput:
     fight.model.commands.append((name, arguments))
     with fight.sd._bind_authenticated_actor(actor, 1, lambda *_: None):
         await fight.session.run(user_input="Execute the next command.")
@@ -177,7 +177,7 @@ async def tool_receipt(fight: MawlingHarness, actor: str, name: str, arguments: 
     return receipt
 
 
-async def activate(fight: MawlingHarness, actor: str) -> FunctionCallOutput:
+async def activate(fight: GnasherHarness, actor: str) -> FunctionCallOutput:
     return await tool_receipt(fight, actor, "activate", {"id": INTERCEPT})
 
 

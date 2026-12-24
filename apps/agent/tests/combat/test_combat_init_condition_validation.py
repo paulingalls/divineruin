@@ -123,7 +123,7 @@ class TestValidateEnemyResistanceTags:
     """Unknown resistance tags otherwise silently bypass the argument DC modifier."""
 
     def test_known_tags_do_not_raise(self):
-        enemies = [{"id": "mawling_1", "resistance_tags": ["pragmatic", "suspicious"]}]
+        enemies = [{"id": "gnasher_1", "resistance_tags": ["pragmatic", "suspicious"]}]
         validate_enemy_resistance_tags(enemies)  # no raise
 
     def test_missing_field_does_not_raise(self):
@@ -131,12 +131,12 @@ class TestValidateEnemyResistanceTags:
         validate_enemy_resistance_tags([{"id": "goblin", "action_pool": []}])  # no raise
 
     def test_unknown_tag_raises(self):
-        enemies = [{"id": "mawling_1", "resistance_tags": ["pragmatic", "grumpy"]}]
+        enemies = [{"id": "gnasher_1", "resistance_tags": ["pragmatic", "grumpy"]}]
         with pytest.raises(ValueError, match="grumpy"):
             validate_enemy_resistance_tags(enemies)
 
     def test_non_list_tags_raises(self):
-        enemies = [{"id": "mawling_1", "resistance_tags": "pragmatic"}]
+        enemies = [{"id": "gnasher_1", "resistance_tags": "pragmatic"}]
         with pytest.raises(ValueError, match="resistance_tags"):
             validate_enemy_resistance_tags(enemies)
 

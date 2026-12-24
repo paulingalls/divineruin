@@ -31,7 +31,7 @@ async def test_unbound_refuses_all_patron_abilities(dev_db_pool):
                 raise AssertionError(f"{token}: {error}") from error
             expected = (
                 "offer_id"
-                if token in ("zhael_fates_thread", "zhael_lucky")
+                if token in ("kismet_fates_thread", "kismet_lucky")
                 else "Unbound"
                 if token in tiers or token == "valdris_weight_of_truth"
                 else "requires an active Veythar gift"

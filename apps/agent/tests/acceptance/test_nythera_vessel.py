@@ -8,17 +8,17 @@ from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
+from _kismet_fate_fixtures import attack, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, game_tools
 from acceptance._enemy_opportunity_helpers import move
 from acceptance.test_orenthel_guardian_ward import dev_db_pool as dev_db_pool
 from acceptance.test_orenthel_guardian_ward import persist, place
 from livekit.agents.llm import ToolError
 from pack_files import pack_file
 from sample_fixtures import CONTENT_ROOT, FIXED_NOW
-from test_aelora_gift import _live_party
 from test_encounter_facts_damage import Fight, dice
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant
 from weapon_fixtures import LONGSWORD, SHORTBOW
 
@@ -33,7 +33,7 @@ pytestmark = pytest.mark.pack_acceptance
 COAST = "sunward_tidal_shore"
 DECK, BOARDING, ASHORE = "sunward_ship_deck", "sunward_dock_boarding", "shadeling_cluster"
 DECK_CLAUSE, GUARD_CLAUSE = "nythera_deck_footing", "nythera_gangway_guard"
-FATE = "zhael_fates_thread"
+FATE = "kismet_fates_thread"
 BASE_AC = 14
 PROFILES = json.loads((CONTENT_ROOT / "packages/shared/fixtures/god_profiles.json").read_text())
 TEMPLATES = {row["id"]: row for row in json.loads((pack_file("encounter_templates.json")).read_text())}
@@ -105,7 +105,7 @@ async def entered(
 
 
 async def enable_fate(world: SimpleNamespace) -> None:
-    await configure(world, "zhael", "warrior", index=1, level=2, patron_gifts={"zhael_lucky": {"spent": True}})
+    await configure(world, "kismet", "warrior", index=1, level=2, patron_gifts={"kismet_lucky": {"spent": True}})
 
 
 async def keep_fate(f: Fight, offer: dict, roller: str, total: int) -> dict:

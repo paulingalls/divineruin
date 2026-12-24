@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from acceptance._capstone_helpers import _d20, _damage_die, _dice_events
 from acceptance.defensive_reactions_harness import declare_attacks, defense_fight, player_row
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_bark_skin import keep_original
 from acceptance.test_guardian_intercept import tool_receipt
 
@@ -22,7 +22,7 @@ async def ambush(
     ally_archetype: str = "guardian",
     extra_archetypes: tuple[str, ...] = (),
     followup: bool = False,
-) -> AsyncIterator[MawlingHarness]:
+) -> AsyncIterator[GnasherHarness]:
     async with defense_fight(
         "bard" if ability == BARD else "whisper",
         fate=fate,
@@ -55,7 +55,7 @@ def attack_damage(*totals: int):
     return patch("check_resolution_attack.dice_roll", side_effect=[_damage_die(total) for total in totals])
 
 
-async def open_stage(fight: MawlingHarness, stage: str) -> dict:
+async def open_stage(fight: GnasherHarness, stage: str) -> dict:
     for _ in range(6):
         result = await fight.command("resolve_phase", {})
         if offer := result.get("fate_offer"):
@@ -66,15 +66,15 @@ async def open_stage(fight: MawlingHarness, stage: str) -> dict:
     raise AssertionError(f"No {stage} reaction window")
 
 
-async def focus(fight: MawlingHarness) -> int:
+async def focus(fight: GnasherHarness) -> int:
     return (await player_row(fight.players[0]))["focus"]["current"]
 
 
-async def activate(fight: MawlingHarness, ability: str):
+async def activate(fight: GnasherHarness, ability: str):
     return await tool_receipt(fight, fight.players[0], "activate", {"id": ability})
 
 
-async def spend(fight: MawlingHarness, ability: str) -> int:
+async def spend(fight: GnasherHarness, ability: str) -> int:
     before = await focus(fight)
     receipt = await activate(fight, ability)
     assert not receipt.is_error, receipt.output
@@ -82,5 +82,5 @@ async def spend(fight: MawlingHarness, ability: str) -> int:
     return before - 2
 
 
-def attacks(fight: MawlingHarness) -> list[dict]:
+def attacks(fight: GnasherHarness) -> list[dict]:
     return [event for event in _dice_events(fight.sd.room) if event.get("roll_type") == "attack"]

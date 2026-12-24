@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from acceptance.combat_harness_helpers import fresh_session, pos, strike
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_bark_skin import keep_original
 from acceptance.test_guardian_intercept import BANDIT, SWORD, tool_receipt
 from acceptance.test_opportunity_strike import participant
@@ -40,8 +40,8 @@ async def defense_fight(
     gear: str | None = None,
     encounter: str | None = None,
     library: tuple[tuple[int, str], ...] = (),
-) -> AsyncIterator[MawlingHarness]:
-    fight = MawlingHarness()
+) -> AsyncIterator[GnasherHarness]:
+    fight = GnasherHarness()
     try:
         archetypes = (archetype, ally_archetype, *extra_archetypes)
         await fight.prepare(
@@ -122,7 +122,7 @@ async def defense_fight(
             await fight.pool.execute(
                 "UPDATE players SET data=jsonb_set(data,'{divine_favor}',$2::jsonb) WHERE player_id=$1",
                 fight.players[0],
-                '{"patron":"zhael","level":0,"max":100,"last_whisper_level":0}',
+                '{"patron":"kismet","level":0,"max":100,"last_whisper_level":0}',
             )
             fight.sd.concentration.spell_id = SPELL
             await db_mutations_concentration.update_player_concentration(fight.players[0], SPELL, conn=fight.pool)
@@ -133,7 +133,7 @@ async def defense_fight(
 
 
 async def spend(
-    fight: MawlingHarness,
+    fight: GnasherHarness,
     ability: str,
     *,
     stage: str,
@@ -170,7 +170,7 @@ async def player_row(actor: str) -> dict:
     return row
 
 
-async def hp(fight: MawlingHarness) -> list[int]:
+async def hp(fight: GnasherHarness) -> list[int]:
     state = await fight.reload()
     health = [(await player_row(actor))["hp"]["current"] for actor in fight.players]
     assert health == [participant(state, actor).hp_current for actor in fight.players]
@@ -187,14 +187,14 @@ def reaction_packet(packets: list[dict], ability: str) -> dict:
     return packet
 
 
-async def declare_attacks(fight: MawlingHarness, target: str, *actors: str) -> None:
+async def declare_attacks(fight: GnasherHarness, target: str, *actors: str) -> None:
     await fight.command(
         "declare_phase",
         {"declarations": [{"actor_id": actor, **strike(target, action=SWORD)} for actor in actors or fight.enemies]},
     )
 
 
-async def reload_session(fight: MawlingHarness) -> None:
+async def reload_session(fight: GnasherHarness) -> None:
     await fresh_session(fight, await fight.reload())
     for actor in fight.players:
         player = await player_row(actor)

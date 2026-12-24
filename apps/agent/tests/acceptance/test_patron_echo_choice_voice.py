@@ -24,7 +24,7 @@ from participant_lifecycle import _setup_party_join
 from session_data import SessionData
 from session_startup import GameplayInputOwner, gameplay_room_options
 
-# Exercises Zhael's authored Echo choices through a later voice turn.
+# Exercises Kismet's authored Echo choices through a later voice turn.
 pytestmark = pytest.mark.pack_acceptance
 
 
@@ -42,7 +42,7 @@ class EchoDiagnostic(ChoirEncounterDiagnostic):
         await pool.execute(
             "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
             self.player_id,
-            json.dumps({"divine_favor": {"patron": "zhael", "level": 0, "max": 100, "last_whisper_level": 0}}),
+            json.dumps({"divine_favor": {"patron": "kismet", "level": 0, "max": 100, "last_whisper_level": 0}}),
         )
         self.sd = SessionData(player_id=self.player_id, location_id="accord_guild_hall")
         self.sd.resonance.current = 9

@@ -8,14 +8,14 @@ from _unbound_path_fixtures import world as world
 from acceptance.craft_blessing_walk import BASE_BOUNDS, ODD_RECIPE, SERVER_LOG, post_craft
 from acceptance.craft_blessing_walk import blessing_recipe_cache as blessing_recipe_cache
 from acceptance.craft_blessing_walk import crafting_server as crafting_server
-from test_patron_engine_aelora_craft import assert_creation, create, prepare
+from test_patron_engine_kindra_craft import assert_creation, create, prepare
 
 import db
 import db_activity_queries
 import db_queries
 from db_mutations_divine import update_divine_favor
 
-# Exercises the authored Aelora Craft Blessing tier gates.
+# Exercises the authored Kindra Craft Blessing tier gates.
 pytestmark = pytest.mark.pack_acceptance
 
 
@@ -27,8 +27,8 @@ async def dev_db_pool(reset_db_pool: str) -> asyncpg.Pool:
 @pytest.mark.parametrize(
     ("via", "patron", "corruption"),
     [
-        ("voice", "aelora", "data #- '{divine_favor,tier}'"),
-        ("rest", "aelora", "jsonb_set(data, '{divine_favor,tier}', 'null')"),
+        ("voice", "kindra", "data #- '{divine_favor,tier}'"),
+        ("rest", "kindra", "jsonb_set(data, '{divine_favor,tier}', 'null')"),
         ("rest", "veythar", "data #- '{divine_favor,tier}'"),
     ],
 )
@@ -77,7 +77,7 @@ async def test_bound_player_with_no_tier_cannot_start(
         ("rest", "veythar", None),
     ],
 )
-async def test_craft_without_aelora_keeps_recipe_bounds(
+async def test_craft_without_kindra_keeps_recipe_bounds(
     world: SimpleNamespace,
     crafting_server: dict[str, str],
     blessing_recipe_cache: None,

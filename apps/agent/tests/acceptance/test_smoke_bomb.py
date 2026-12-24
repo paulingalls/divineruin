@@ -9,7 +9,7 @@ from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance._enemy_opportunity_helpers import declare as declare_all
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_iron_stance import ability
 from acceptance.test_martial_core_kit import enter, weapon_attack
 from acceptance.test_opportunity_strike import participant
@@ -27,8 +27,8 @@ SMOKE = "rogue_smoke_bomb"
 
 
 @pytest.fixture
-async def smoke_walk(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[MawlingHarness]:
-    walk = MawlingHarness()
+async def smoke_walk(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[GnasherHarness]:
+    walk = GnasherHarness()
     try:
         encounter, location = getattr(request, "param", ("bandit_ambush", WILDS_LOCATION))
         await walk.prepare((8, 8), companion=None, location=location)
@@ -42,7 +42,7 @@ async def smoke_walk(reset_db_pool: str, request: pytest.FixtureRequest) -> Asyn
         await walk.close()
 
 
-async def test_throw_and_reload(smoke_walk: MawlingHarness) -> None:
+async def test_throw_and_reload(smoke_walk: GnasherHarness) -> None:
     walk = smoke_walk
     await enter(walk)
     rogue, ally = walk.players
@@ -79,7 +79,7 @@ async def test_throw_and_reload(smoke_walk: MawlingHarness) -> None:
     "mode,draws,face",
     [("enemy", 2, 15), ("warrior", 2, 15), ("prone", 1, 19), ("outside", 1, 19), ("unproficient", 2, 15)],
 )
-async def test_smoke_weapon_rolls(smoke_walk: MawlingHarness, mode: str, draws: int, face: int) -> None:
+async def test_smoke_weapon_rolls(smoke_walk: GnasherHarness, mode: str, draws: int, face: int) -> None:
     walk = smoke_walk
     rogue, warrior = walk.players
     if mode == "outside":

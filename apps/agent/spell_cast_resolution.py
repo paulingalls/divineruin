@@ -19,6 +19,7 @@ import db_mutations_conditions
 import db_mutations_resonance
 import db_queries
 import dice
+import fennick_echo_warning
 import hollow_echo_events
 import patron_ability_events
 import patron_cast_context
@@ -28,7 +29,6 @@ import spell_cast_core
 import spell_invisibility
 import spell_item_resolution
 import spells
-import vaelti_echo_warning
 import veythar_wellspring
 import ward_resolution
 from combat_terrain import resolve_terrain
@@ -63,7 +63,7 @@ async def _resolve_cast(
     ward_resolution_mod=ward_resolution,
     dice_mod=dice,
     echo_events_mod=hollow_echo_events,
-    vaelti_warning_mod=vaelti_echo_warning,
+    fennick_warning_mod=fennick_echo_warning,
     concentration_mutations_mod=db_mutations_concentration,
     conditions_mod=conditions,
     conditions_mutations_mod=db_mutations_conditions,
@@ -249,7 +249,7 @@ async def _resolve_cast(
         suppress_resonance_changed=suppress_resonance_changed,
         resonance_events_mod=resonance_events_mod,
         dice_mod=dice_mod,
-        vaelti_warning_mod=vaelti_warning_mod,
+        fennick_warning_mod=fennick_warning_mod,
         echo_events_mod=echo_events_mod,
         condition_produce_mod=condition_produce_mod,
         queries_mod=queries_mod,

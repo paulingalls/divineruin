@@ -30,7 +30,7 @@
       "stage_ruins_fight": [
         "A wet rasp carries across the entrance hall.",
         "I'd find the source of that rasp before we try the inner door.",
-        "Defeat the Mawlings guarding the entrance hall."
+        "Defeat the Gnashers guarding the entrance hall."
       ],
       "stage_inner_chamber_artifact": [
         "The low hum is coming from beyond the inner door.",
@@ -121,11 +121,11 @@
       {
         "id": "stage_ruins_fight",
         "name": "The Hush Beyond",
-        "objective": "Defeat the young mawlings in the ruins and reach the sealed inner door.",
+        "objective": "Defeat the young gnashers in the ruins and reach the sealed inner door.",
         "target_location_id": "greyvale_ruins_entrance",
         "completion_conditions": {
           "type": "combat_completed",
-          "encounter": "ruins_mawling_pair",
+          "encounter": "ruins_gnasher_pair",
           "outcome": "victory"
         },
         "on_complete": {

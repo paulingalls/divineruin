@@ -2,9 +2,9 @@ from contextlib import asynccontextmanager
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import defend, game_tools
 from _mortaen_threshold_fixtures import ENCOUNTER
 from _mortaen_threshold_fixtures import fight as catalog_fight
-from _zhael_fate_fixtures import defend, game_tools
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
 from voice_condition_fixtures import place_actors
@@ -16,7 +16,7 @@ from combat_state import CombatState
 from dice import DiceResult
 
 GIFT = "thyra_wildmothers_wrath"
-OTHER_GIFTS = {"thyra_thornwall": {"spent": True}}
+OTHER_GIFTS = {"thyra_bramble_wall": {"spent": True}}
 
 
 def fighter(pid, kind="enemy", hp=50, **fields):

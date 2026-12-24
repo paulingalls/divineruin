@@ -4,7 +4,7 @@ from pathlib import Path
 
 import asyncpg
 import pytest
-from _zhael_fate_fixtures import game_tools
+from _kismet_fate_fixtures import game_tools
 from acceptance._seed_snapshot import seed_content
 from acceptance.content_plan_state import plan_command, read_catalog, release, snapshot, write_catalog
 from acceptance.first_episode_harness import episode, prepare_persisted_player

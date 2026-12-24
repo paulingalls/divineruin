@@ -1111,9 +1111,9 @@
     "narration_cue": "A column of pale fire falls from nowhere onto the foe."
   },
   {
-    "id": "beastcaller_healing_touch",
+    "id": "beastmaster_healing_touch",
     "voice_class": "spell",
-    "archetype_id": "beastcaller",
+    "archetype_id": "beastmaster",
     "name": "Healing Touch",
     "ability_type": "core",
     "spell_id": "primal_healing_touch",

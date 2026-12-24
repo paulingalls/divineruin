@@ -74,7 +74,7 @@ async def cast(
             else MagicMock(resolve_scope_ward=AsyncMock(return_value={} if ward else None)),
             dice_mod=die,
             echo_events_mod=echo,
-            vaelti_warning_mod=warning,
+            fennick_warning_mod=warning,
         )
 
     packet = json.loads(await _activate_impl(ctx, spell_id, cast_spell_mod=MagicMock(_cast_spell_impl=entry)))
@@ -82,7 +82,7 @@ async def cast(
 
 
 @pytest.mark.parametrize("total", [4, 5, 8, 9])
-@pytest.mark.parametrize("patron", ["veythar", None, "zhael"])
+@pytest.mark.parametrize("patron", ["veythar", None, "kismet"])
 async def test_flickering_thresholds(patron, total):
     row = {"class": "whisper", "level": 5, "focus": {"current": 50}, "divine_favor": {"patron": patron}}
     packet, _, _, _, die, echo, _, _ = await cast(patron, total, row=row)
@@ -90,12 +90,12 @@ async def test_flickering_thresholds(patron, total):
     assert packet["resonance_modifiers"] == {"damage_dice": expected, "dc": 2 * int(total == 9)}
     assert packet["state"] == ("stable" if total == 4 else "overreach" if total == 9 else "flickering")
     assert packet["resonance_generated"] == 0
-    assert die.roll.call_count == (2 if patron == "zhael" else 1) * int(total == 9)
-    assert echo.publish_hollow_echo.await_count == int(total == 9 and patron != "zhael")
+    assert die.roll.call_count == (2 if patron == "kismet" else 1) * int(total == 9)
+    assert echo.publish_hollow_echo.await_count == int(total == 9 and patron != "kismet")
 
 
 @pytest.mark.parametrize(
-    "patron,ward,expected", [("aelora", True, (1, 0)), (None, True, (0, -1)), ("aelora", False, (1, 0))]
+    "patron,ward,expected", [("kindra", True, (1, 0)), (None, True, (0, -1)), ("kindra", False, (1, 0))]
 )
 async def test_ward_harmony(patron, ward, expected):
     packet, *_ = await cast(patron, 5, ward=ward)
@@ -105,16 +105,16 @@ async def test_ward_harmony(patron, ward, expected):
 
 @pytest.mark.parametrize("rolls,chosen", [((18, 1), "second"), ((1, 18), "first"), ((18, 18), "second")])
 @pytest.mark.parametrize(
-    "total,ward,race", [(9, False, None), (12, False, None), (15, True, None), (9, False, "vaelti")]
+    "total,ward,race", [(9, False, None), (12, False, None), (15, True, None), (9, False, "fennick")]
 )
 async def test_echo_offer_then_spoken_selection(rolls, chosen, total, ward, race):
-    packet, ctx, row, conn, die, echo, warning, _ = await cast("zhael", total, rolls=rolls, ward=ward, race=race)
+    packet, ctx, row, conn, die, echo, warning, _ = await cast("kismet", total, rolls=rolls, ward=ward, race=race)
     offer = packet["pending_choice"]
     assert offer["kind"] == "hollow_echo" and offer["resolve_with"] == "select"
     assert "hollow_echo" not in packet
     echo.publish_hollow_echo.assert_not_awaited()
     assert die.roll.call_count == 2
-    assert warning.publish_vaelti_echo_warning.call_count == int(race == "vaelti")
+    assert warning.publish_fennick_echo_warning.call_count == int(race == "fennick")
     assert [o["id"] for o in offer["options"]] == ["first", "second"]
     expected = [hollow_echo.resolve_hollow_echo(r, total, ward_bonus=4 if ward else 0) for r in rolls]
     assert [o["band"] for o in offer["options"]] == [e.band for e in expected]
@@ -131,7 +131,7 @@ async def test_echo_offer_then_spoken_selection(rolls, chosen, total, ward, race
 
 
 async def test_thessyn_trigger():
-    packet, _, _, _, die, echo, _, _ = await cast("zhael", 9, race="thessyn")
+    packet, _, _, _, die, echo, _, _ = await cast("kismet", 9, race="thessyn")
     assert "pending_choice" not in packet and "hollow_echo" not in packet
     die.roll.assert_not_called()
     echo.publish_hollow_echo.assert_not_awaited()
@@ -216,11 +216,11 @@ async def test_shared_encounter_ward_uses_each_casters_locked_patron():
     ctx.userdata.combat_state = scene(host, guest, "outside_cast")
     ctx.userdata.combat_state.veil_ward = {"source": "cleric", "dismissible": True}
     packets = []
-    for pid, patron in [(host, "aelora"), (guest, None)]:
+    for pid, patron in [(host, "kindra"), (guest, None)]:
         # Each authenticated speaker casts in the same encounter; cached patron state is irrelevant.
         local = ctx if pid == host else make_context(player_id=guest, party_member_ids=[host, guest])
         local.userdata.combat_state = ctx.userdata.combat_state
-        local.userdata.party.primary.patron_id = "aelora"
+        local.userdata.party.primary.patron_id = "kindra"
         row = {"class": "mage", "level": 5, "focus": {"current": 50}, "divine_favor": {"patron": patron}}
         packet, _, _, _, _, _, _, resources = await cast(
             patron, 4, ctx=local, row=row, ward=None, spell_id="arcane_fireball"
@@ -265,8 +265,8 @@ async def test_veythar_does_not_amplify_divine_flickering():
     assert packet["resonance_modifiers"] == {"damage_dice": 1, "dc": 0}
 
 
-async def test_aelora_overreach_retains_positive_modifiers_and_ward_echo_bonus():
-    packet, _, _, _, _, echo, _, _ = await cast("aelora", 9, ward=True, rolls=(1,))
+async def test_kindra_overreach_retains_positive_modifiers_and_ward_echo_bonus():
+    packet, _, _, _, _, echo, _, _ = await cast("kindra", 9, ward=True, rolls=(1,))
     assert packet["resonance_modifiers"] == {"damage_dice": 2, "dc": 2}
     assert packet["hollow_echo"]["band"] == "hollow_attention"
     echo.publish_hollow_echo.assert_awaited_once()

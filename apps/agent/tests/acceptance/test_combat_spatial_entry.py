@@ -71,7 +71,7 @@ async def test_entry_refuses_missing_or_malformed_speed_after_migration(spatial_
     before = await pool.fetchval("SELECT count(*) FROM combat_instances")
     with patch("combat_resolution.roll_initiative") as roll:
         with pytest.raises(ToolError, match="speed"):
-            await _enter_mode_impl(ctx, "combat", "ruins_mawling_pair", "Invalid speed")
+            await _enter_mode_impl(ctx, "combat", "ruins_gnasher_pair", "Invalid speed")
     roll.assert_not_called()
     assert ctx.userdata.combat_state is None
     assert ctx.userdata.room.local_participant.publish_data.call_count == 0
@@ -87,7 +87,7 @@ async def test_created_and_migrated_speed_limits_movement(spatial_entry, migrate
         await pool.execute(MIGRATION.read_text())
     row = await db_queries.get_player(players[0])
     assert row is not None and row["speed"] == 30
-    await _enter_mode_impl(ctx, "combat", "ruins_mawling_pair", "Move")
+    await _enter_mode_impl(ctx, "combat", "ruins_gnasher_pair", "Move")
     state = ctx.userdata.combat_state
     pid = players[0]
     before = deepcopy(state.to_dict())
@@ -126,8 +126,8 @@ async def test_created_and_migrated_speed_limits_movement(spatial_entry, migrate
     [
         ("bandit_ambush", "bandit_1", "muddy_slope", "mud", pos(30, -15, 10)),
         (
-            "fixture_mawling_stream",
-            "mawling_pack_adult",
+            "fixture_gnasher_stream",
+            "gnasher_pack_adult",
             "stream_crossing",
             "water",
             pos(15, -10),
@@ -157,13 +157,13 @@ async def test_authored_ground_doubles_enemy_movement_spend(spatial_entry, encou
 
 async def test_authored_zone_entry_and_actor_centered_membership(spatial_entry):
     pool = await db.get_pool()
-    original = await db_content_queries.get_encounter_template("ruins_mawling_pair")
+    original = await db_content_queries.get_encounter_template("ruins_gnasher_pair")
     assert original is not None
     authored = deepcopy(original)
     authored["scene_placement"]["locations"]["choir_core"] = pos(30)
     authored["scene_placement"]["zones"] = {
         "silence_sphere": {"center_id": "choir_core", "radius_ft": 5},
-        "mawling_aura": {"center_id": "mawling_1", "radius_ft": 10},
+        "gnasher_aura": {"center_id": "gnasher_1", "radius_ft": 10},
     }
     try:
         await pool.execute(
@@ -171,7 +171,7 @@ async def test_authored_zone_entry_and_actor_centered_membership(spatial_entry):
         )
         ctx, response = await spatial_entry()
         pid = ctx.userdata.player_id
-        assert set(response["spatial"]["zones"]) == {"silence_sphere", "mawling_aura"}
+        assert set(response["spatial"]["zones"]) == {"silence_sphere", "gnasher_aura"}
         assert response["spatial"]["locations"]["choir_core"] == pos(30)
         await combat_turn._declare_phase_impl(ctx, {pid: move(pid)})
         await _resolve_round(ctx)
@@ -189,22 +189,22 @@ async def test_authored_zone_entry_and_actor_centered_membership(spatial_entry):
 )
 async def test_missing_or_invalid_placement_refuses_before_roll(spatial_entry, mutation):
     pool = await db.get_pool()
-    original = await db_content_queries.get_encounter_template("ruins_mawling_pair")
+    original = await db_content_queries.get_encounter_template("ruins_gnasher_pair")
     assert original is not None
     bad = deepcopy(original)
     scene = bad["scene_placement"]
     if mutation == "missing":
         del bad["scene_placement"]
     if mutation == "coverage":
-        scene["actors"].pop("mawling_1")
+        scene["actors"].pop("gnasher_1")
     if mutation == "point":
         scene["party_start"]["x"] = True
     if mutation == "center":
         scene["zones"]["z"] = {"center_id": "unknown", "radius_ft": 1}
     if mutation == "radius":
-        scene["zones"]["z"] = {"center_id": "mawling_1", "radius_ft": -1}
+        scene["zones"]["z"] = {"center_id": "gnasher_1", "radius_ft": -1}
     if mutation == "collision":
-        scene["locations"]["mawling_1"] = pos()
+        scene["locations"]["gnasher_1"] = pos()
     if mutation in AREA_CASES["invalid"]:
         scene["movement_areas"] = AREA_CASES["invalid"][mutation]
     ctx, _ = await spatial_entry(enter=False)
@@ -262,7 +262,7 @@ async def test_failed_phase_restores_positions_and_zones(spatial_entry, failure)
 async def test_held_reload_uses_committed_positions(spatial_entry):
     ctx, _ = await spatial_entry()
     pid = ctx.userdata.player_id
-    await combat_turn._declare_phase_impl(ctx, {pid: move(pid), "mawling_1": {"type": "defend"}})
+    await combat_turn._declare_phase_impl(ctx, {pid: move(pid), "gnasher_1": {"type": "defend"}})
     raw = await combat_turn._resolve_phase_impl(ctx)
     assert isinstance(raw, str)
     first = json.loads(raw)
@@ -279,18 +279,18 @@ async def test_held_reload_uses_committed_positions(spatial_entry):
     assert isinstance(raw, str)
     resumed = json.loads(raw)
     assert resumed["spatial"] == facts(ctx.userdata.combat_state, pid)
-    assert resumed["spatial"]["distances_ft"]["mawling_1"] != 999
+    assert resumed["spatial"]["distances_ft"]["gnasher_1"] != 999
     assert json.loads(await _query_info_impl(ctx, "combat")) == {**resumed["spatial"], "oath_choice": None}
 
 
 async def test_held_movement_rechecks_committed_eligibility(spatial_entry):
     ctx, _ = await spatial_entry()
-    await combat_turn._declare_phase_impl(ctx, {"mawling_1": move("mawling_1", 25)})
+    await combat_turn._declare_phase_impl(ctx, {"gnasher_1": move("gnasher_1", 25)})
     await combat_turn._resolve_phase_impl(ctx)
     saved = await db_mutations.load_combat_state(ctx.userdata.combat_state.combat_id)
     assert saved is not None and saved.spatial is not None
     original = deepcopy(saved.spatial)
-    enemy = saved.get_participant("mawling_1")
+    enemy = saved.get_participant("gnasher_1")
     assert enemy is not None
     enemy.conditions = [{"type": "restrained", "source": "test", "duration": 2}]
     await db_mutations.save_combat_state(saved.combat_id, saved.to_dict())
@@ -305,7 +305,7 @@ async def test_held_movement_rechecks_committed_eligibility(spatial_entry):
 async def test_corrupt_pending_and_held_destination_refuses_before_roll(spatial_entry, defect):
     for held in (False, True):
         ctx, _ = await spatial_entry()
-        pid = "mawling_1" if held else ctx.userdata.player_id
+        pid = "gnasher_1" if held else ctx.userdata.player_id
         await combat_turn._declare_phase_impl(ctx, {pid: move(pid)})
         if held:
             await combat_turn._resolve_phase_impl(ctx)
@@ -379,7 +379,7 @@ async def test_entry_refuses_nonobject_or_double_encoded_data_after_migration(sp
     await pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", players[0], json.dumps(data))
     with patch("combat_resolution.roll_initiative") as roll:
         with pytest.raises(ToolError):
-            await _enter_mode_impl(ctx, "combat", "ruins_mawling_pair", "Corrupt data")
+            await _enter_mode_impl(ctx, "combat", "ruins_gnasher_pair", "Corrupt data")
     roll.assert_not_called()
     assert ctx.userdata.combat_state is None
     assert ctx.userdata.room.local_participant.publish_data.call_count == 0

@@ -3,11 +3,11 @@ from dataclasses import replace
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from _kismet_fate_fixtures import game_tools
 from _patron_engine_fixtures import configure
 from _thyra_wrath_fixtures import GIFT, OTHER_GIFTS, add_foe, checkpoint, declare, fight, fighter, refuse, rolls, saved
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import game_tools
 from acceptance._encounter_registry_helpers import replace_family
 from sample_fixtures import published_payloads
 from voice_condition_fixtures import participant
@@ -17,11 +17,11 @@ import event_types as E
 from conditions import apply_condition
 from encounter_registry import installed_families
 from exploration_agent import ExplorationAgent
+from kismet_fate import FATE
 from patron_combat_edges import JUDGMENT, WORTHY_FOE
 from patron_favor import _EXALTED_PERCENT
 from roll_interventions import FateOffer, Resumed
 from terrain import TerrainType, is_natural
-from zhael_fate import FATE
 
 # Requires the shipped thyra_wildmothers_wrath row.
 pytestmark = pytest.mark.pack_acceptance

@@ -927,7 +927,7 @@
         "name": "boarding",
         "cost": 2,
         "cost_unit": "sp",
-        "description": "Animal boarding and pack-animal hire; beast companion care (Beastcaller service point)."
+        "description": "Animal boarding and pack-animal hire; beast companion care (Beastmaster service point)."
       }
     ],
     "inventory_pool": null,

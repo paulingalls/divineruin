@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pytest
 from _prompt_render_fixtures import text_instructions
 from acceptance._enemy_opportunity_helpers import attack, declare, move
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import pos
 from aethos_clock_fixture import schedule_instant
 from quest_fixtures import stored_quest_progress
@@ -38,8 +38,8 @@ TESTIMONY = {
 @asynccontextmanager
 async def entered(
     *, location: str = "millhaven", patron: str = "valdris", archetype: str = "guardian", ally: bool = False
-) -> AsyncIterator[tuple[MawlingHarness, dict, str]]:
-    h = MawlingHarness()
+) -> AsyncIterator[tuple[GnasherHarness, dict, str]]:
+    h = GnasherHarness()
     try:
         await h.prepare((8, 8) if ally else (8,), companion=None, location=location)
         await h.pool.execute(
@@ -60,7 +60,7 @@ async def entered(
 
 
 async def strike(
-    h: MawlingHarness, bonus: int, *, enemy: str = ACCUSED, opportunity: bool = False, fate_follower: str | None = None
+    h: GnasherHarness, bonus: int, *, enemy: str = ACCUSED, opportunity: bool = False, fate_follower: str | None = None
 ) -> None:
     state = h.sd.combat_state
     assert state is not None
@@ -147,7 +147,7 @@ async def test_witness_shield_on_fate_held_attack(reset_db_pool: str, set_aethos
         await h.pool.execute(
             "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
             follower,
-            '{"divine_favor":{"patron":"zhael","level":0,"max":100}}',
+            '{"divine_favor":{"patron":"kismet","level":0,"max":100}}',
         )
         aldric = await h.command("query_info", {"kind": "npc", "target_id": "aldric_hollowed"})
         assert aldric["current_location"]["id"] == "millhaven_inn"

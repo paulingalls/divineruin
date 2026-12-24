@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pytest
 from acceptance.defensive_reactions_harness import declare_attacks, defense_fight, player_row
 from acceptance.disruption_reactions_harness import open_stage
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_guardian_intercept import tool_receipt
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
@@ -26,7 +26,7 @@ ORDINARY = "arcane_mage_hand"
 
 @pytest.mark.parametrize("spell", [SHIELD, BARK_SKIN])
 async def test_outside_combat_refuses_reaction_cast(reset_db_pool, spell):
-    fight = MawlingHarness()
+    fight = GnasherHarness()
     try:
         await fight.prepare(companion=None, tools=(activate,))
         caster = fight.players[0]

@@ -223,14 +223,14 @@ async def _packetless_turn_start(
     steps: dict,
     packet_deps: dict,
 ) -> list[dict]:
-    import combat_veilrender
+    import combat_riftbreaker
 
     if "turn_start_effects" not in steps:
-        effects = await combat_veilrender.turn_start(
+        effects = await combat_riftbreaker.turn_start(
             session,
             state,
             actor,
-            progress=progress.scope("veilrender") if progress is not None else None,
+            progress=progress.scope("riftbreaker") if progress is not None else None,
             **packet_deps,
         )
         if effects is None:

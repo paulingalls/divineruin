@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
-from acceptance.mawling_harness import PARTY_COMPANION, WILDS_LOCATION, MawlingHarness
+from acceptance.gnasher_harness import PARTY_COMPANION, WILDS_LOCATION, GnasherHarness
 from sample_fixtures import published_payloads
 from voice_condition_fixtures import spatial_record
 
@@ -37,7 +37,7 @@ def mock_combat_agent_factory() -> None:
 
 @pytest.fixture
 async def marshal(dev_db_pool):
-    harness = MawlingHarness()
+    harness = GnasherHarness()
 
     async def prepare(
         level: int,
@@ -47,7 +47,7 @@ async def marshal(dev_db_pool):
         stamina: int = 8,
         owned: tuple[str, ...] = (),
         location: str = WILDS_LOCATION,
-    ) -> MawlingHarness:
+    ) -> GnasherHarness:
         levels = (level, 2, 2, 2) if extra_ally else (level, 2, 2)
         await harness.prepare(levels, companion=None, location=location, tools=(activate,))
         pid = harness.players[0]
@@ -71,7 +71,7 @@ async def marshal(dev_db_pool):
         await harness.close()
 
 
-async def enter(harness: MawlingHarness, *, rolls=None) -> None:
+async def enter(harness: GnasherHarness, *, rolls=None) -> None:
     with rolls({20: 12}) if rolls else patch("combat_resolution.dice_roll", return_value=SimpleNamespace(total=12)):
         result = await harness.command("enter_mode", {"mode": "combat", "encounter_id": harness.encounter_id})
     harness.enemies = [p["id"] for p in result["participants"] if p["type"] == "enemy"]
@@ -83,7 +83,7 @@ async def enter(harness: MawlingHarness, *, rolls=None) -> None:
     await harness.persist()
 
 
-async def declare(harness: MawlingHarness, order: str, targets: list[str], *, error: bool = False, attack=None):
+async def declare(harness: GnasherHarness, order: str, targets: list[str], *, error: bool = False, attack=None):
     state = await harness.reload()
     actor = harness.players[0]
     payload = dict(kind="ability", actor_id=actor, action=order, targets=targets, argument_type="")
@@ -186,7 +186,7 @@ async def test_order_resolves_in_initiative_order(marshal, order, level, slots, 
             [rider] = live.order_riders[grant["recipient_id"]]
             assert rider["partner_id"] == partner and rider["source_id"] == actor
     assert live.encounter_facts["rally_pending"] == {}
-    assert "zhael_moment_to_rally" not in live.encounter_facts["once_spent"]
+    assert "kismet_moment_to_rally" not in live.encounter_facts["once_spent"]
     if order == REPOSITION:
         [(hp, conditions, origin)] = before_targets
         assert target_facts(live, targets) == [(hp, conditions, {**origin, "x": origin["x"] + 1})]
@@ -208,7 +208,7 @@ async def test_discovery_at_level_eight(marshal) -> None:
     assert all(rows[order]["combat"] is True for order, *_ in ORDERS)
 
 
-async def refuse(harness: MawlingHarness, order: str, targets: list[str], reason: str) -> None:
+async def refuse(harness: GnasherHarness, order: str, targets: list[str], reason: str) -> None:
     before = await harness.snapshot()
     assert reason in await declare(harness, order, targets, error=True), (order, targets, reason)
     assert await harness.snapshot() == before, (order, targets, reason)

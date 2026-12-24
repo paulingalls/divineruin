@@ -11,7 +11,7 @@ from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance._guardian_intercept_fixtures import opening
 from acceptance._wild_shape_harness import ABILITY, declare, enter, prepare, updates
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_known_spells
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_slippery_restrain import strike
@@ -26,8 +26,8 @@ from combat_turn import resolve_phase
 
 
 @pytest.fixture
-async def fight(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[MawlingHarness]:
-    harness = MawlingHarness()
+async def fight(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[GnasherHarness]:
+    harness = GnasherHarness()
     options = getattr(request, "param", "phase")
     route, _, scenario = options.partition(":")
     try:
@@ -41,11 +41,11 @@ async def fight(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIter
         if scenario == "spell":
             await patch_player(harness, guest, **{"class": "mage", "focus": {"current": 30, "max": 30}})
             await seed_known_spells(harness.pool, guest, ("arcane_fireball",))
-        if scenario in ("mawling", "drain"):
-            creature_id = "hollow_mawling" if scenario == "mawling" else "hollow_warden"
+        if scenario in ("gnasher", "drain"):
+            creature_id = "hollow_gnasher" if scenario == "gnasher" else "hollow_warden"
             await replace_bandit(harness, creature_id)
         if route == "phase" and scenario in ("bear", "intercept"):
-            await patch_player(harness, pid, divine_favor={"patron": "zhael", "level": 0, "max": 100})
+            await patch_player(harness, pid, divine_favor={"patron": "kismet", "level": 0, "max": 100})
         if scenario == "inner_fire":
             await patch_player(harness, pid, race="draethar")
         if scenario == "verdict":
@@ -69,7 +69,7 @@ async def fight(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIter
         state = await harness.reload()
         participant(state, "bandit_1").damage_mult = 1.0
         positions = combat_spatial.require_spatial(state)["positions"]
-        if scenario in ("mawling", "drain"):
+        if scenario in ("gnasher", "drain"):
             positions.update({pid: pos(0), "bandit_1": pos(5)})
         if scenario == "intercept":
             positions.update({pid: pos(0), guest: pos(5)})
@@ -81,11 +81,11 @@ async def fight(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIter
         await harness.close()
 
 
-async def patch_player(fight: MawlingHarness, pid: str, **fields) -> None:
+async def patch_player(fight: GnasherHarness, pid: str, **fields) -> None:
     await fight.pool.execute("UPDATE players SET data=data || $2::jsonb WHERE player_id=$1", pid, json.dumps(fields))
 
 
-async def replace_bandit(fight: MawlingHarness, creature_id: str) -> None:
+async def replace_bandit(fight: GnasherHarness, creature_id: str) -> None:
     template = json.loads(
         await fight.pool.fetchval("SELECT data FROM encounter_templates WHERE id=$1", fight.encounter_id)
     )
@@ -99,7 +99,7 @@ async def replace_bandit(fight: MawlingHarness, creature_id: str) -> None:
     )
 
 
-async def declare_round(fight: MawlingHarness, *actions: dict) -> None:
+async def declare_round(fight: GnasherHarness, *actions: dict) -> None:
     state = await fight.reload()
     actors = {action["actor_id"] for action in actions}
     await fight.command(
@@ -117,7 +117,7 @@ async def declare_round(fight: MawlingHarness, *actions: dict) -> None:
     )
 
 
-async def declare_hit(fight: MawlingHarness, action: str = "Light Crossbow") -> None:
+async def declare_hit(fight: GnasherHarness, action: str = "Light Crossbow") -> None:
     await declare_round(fight, strike("bandit_1", fight.players[0], action))
 
 
@@ -126,13 +126,13 @@ def damage_roll(monkeypatch: pytest.MonkeyPatch, amount: int, face: int = 17) ->
     monkeypatch.setattr("check_resolution_attack.dice_roll", lambda *_, **__: _damage_die(amount))
 
 
-async def land(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch, amount: int) -> dict:
+async def land(fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch, amount: int) -> dict:
     await declare_hit(fight)
     damage_roll(monkeypatch, amount)
     return next(packet for packet in await fight.drain() if packet["actor_id"] == "bandit_1")
 
 
-async def saved_pools(fight: MawlingHarness) -> tuple[int, int, int | None]:
+async def saved_pools(fight: GnasherHarness) -> tuple[int, int, int | None]:
     pid = fight.players[0]
     actor = participant(await fight.reload(), pid)
     row = await db_queries.get_player(pid)
@@ -146,13 +146,13 @@ async def saved_pools(fight: MawlingHarness) -> tuple[int, int, int | None]:
     )
 
 
-async def set_temp(fight: MawlingHarness, pid: str, amount: int) -> None:
+async def set_temp(fight: GnasherHarness, pid: str, amount: int) -> None:
     participant(await fight.reload(), pid).temp_hp = amount
     await patch_player(fight, pid, temp_hp=amount)
     await fight.persist()
 
 
-def events(fight: MawlingHarness) -> list[dict]:
+def events(fight: GnasherHarness) -> list[dict]:
     assert fight.sd.room is not None
     publish = fight.sd.room.local_participant.publish_data
     assert isinstance(publish, AsyncMock)
@@ -160,7 +160,7 @@ def events(fight: MawlingHarness) -> list[dict]:
 
 
 async def failed_landing_rolls_back_pools_and_events(
-    fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch, verb: str, expected_hp: int
+    fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch, verb: str, expected_hp: int
 ) -> None:
     pid = fight.players[0]
     actor = participant(await fight.reload(), pid)

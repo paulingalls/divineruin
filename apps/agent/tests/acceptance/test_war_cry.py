@@ -7,7 +7,7 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import fresh_session
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import enter, weapon_attack
 from acceptance.test_self_buff_electives import defend, discovered, equip, receipt, stamina
 
@@ -24,8 +24,8 @@ WALL = "war_cry_wall"
 
 
 @pytest.fixture
-async def fight(reset_db_pool: str) -> AsyncIterator[MawlingHarness]:
-    walk = MawlingHarness()
+async def fight(reset_db_pool: str) -> AsyncIterator[GnasherHarness]:
+    walk = GnasherHarness()
     try:
         await walk.prepare((8, 8), companion=None)
         walk.encounter_id = "bandit_ambush"
@@ -55,7 +55,7 @@ def bandits(state: CombatState) -> list[CombatParticipant]:
 
 
 async def declare(
-    walk: MawlingHarness, targets: list[str], *, ally_action: dict | None = None, error: bool = False
+    walk: GnasherHarness, targets: list[str], *, ally_action: dict | None = None, error: bool = False
 ) -> dict | str:
     state = await walk.reload()
     actor, ally = walk.players
@@ -92,7 +92,7 @@ def point(x: int, y: int = 0) -> Point:
 
 
 @pytest.mark.parametrize("explicit", [False, True], ids=["targetless", "ignored_target_behind_wall"])
-async def test_war_cry_resolves_each_hearing_standing_foe(fight: MawlingHarness, explicit: bool) -> None:
+async def test_war_cry_resolves_each_hearing_standing_foe(fight: GnasherHarness, explicit: bool) -> None:
     actor = fight.players[0]
     state = await fight.reload()
     first, second, third, deafened = bandits(state)
@@ -131,7 +131,7 @@ async def test_war_cry_resolves_each_hearing_standing_foe(fight: MawlingHarness,
     assert not frightened(finished, WAR_CRY)
 
 
-async def resolve_defenders(walk: MawlingHarness, saved: CombatState, actor: str, frightened_ids: list[str]) -> None:
+async def resolve_defenders(walk: GnasherHarness, saved: CombatState, actor: str, frightened_ids: list[str]) -> None:
     resolve = combat_hold._resolve_held
 
     async def observe(*args, **kwargs) -> dict:
@@ -164,7 +164,7 @@ def assert_frightened(state: CombatState, actor: str, expected: list[str]) -> No
         assert record["duration"] == 1 and record["originating_participant_id"] == actor
 
 
-async def test_war_cry_refuses_without_recipients(fight: MawlingHarness) -> None:
+async def test_war_cry_refuses_without_recipients(fight: GnasherHarness) -> None:
     actor = fight.players[0]
     before = await stamina(actor)
     state = await fight.reload()
@@ -176,7 +176,7 @@ async def test_war_cry_refuses_without_recipients(fight: MawlingHarness) -> None
     assert (await fight.reload()).to_dict() == saved.to_dict()
 
 
-async def test_war_cry_wastes_no_stamina_when_last_recipient_falls_before_its_packet(fight: MawlingHarness) -> None:
+async def test_war_cry_wastes_no_stamina_when_last_recipient_falls_before_its_packet(fight: GnasherHarness) -> None:
     actor, ally = fight.players
     state = await fight.reload()
     last_hearing, *deafened = bandits(state)

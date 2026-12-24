@@ -78,7 +78,7 @@ SPEC = {
             ("Maul", "melee", 5, 0, "2d8+5", "piercing", "Auto-hit only against grappled targets. The full-body crush"),
         ),
         "multi_region",
-        ("thornveld", "keldaran_mountains", "greyvale"),
+        ("thornwall", "keldaran_mountains", "greyvale"),
     ),
     "troll": (
         "humanoid",
@@ -92,7 +92,7 @@ SPEC = {
         ("CON",),
         (("Claw", "melee", 5, 7, "1d6+4", "slashing", None), ("Bite", "melee", 5, 7, "1d8+4", "piercing", None)),
         "multi_region",
-        ("thornveld", "keldaran_mountains", "sunward_coast"),
+        ("thornwall", "keldaran_mountains", "sunward_coast"),
     ),
     "bandit_captain": (
         "humanoid",
@@ -109,7 +109,7 @@ SPEC = {
             ("Heavy Crossbow", "ranged", 100, 6, "1d10+3", "piercing", None),
         ),
         "multi_region",
-        ("greyvale", "thornveld"),
+        ("greyvale", "thornwall"),
     ),
     "thunderbird": (
         "beast",
@@ -143,7 +143,7 @@ SPEC = {
             ),
         ),
         "multi_region",
-        ("keldaran_mountains", "drathian_steppe"),
+        ("keldaran_mountains", "dravik_steppe"),
     ),
 }
 
@@ -212,7 +212,7 @@ BEHAVIOR = {
         "Extremely territorial. Charges largest threat. Grapples and mauls. A dire bear in its rage state is one of the most dangerous natural encounters in the game.",
         "Fights to death defending territory. Outside territory: retreats below 50% HP unless cubs nearby.",
         "Solitary or mother with 1-2 cubs (cubs are non-combatants)",
-        ("Thornveld", "Keldaran mountain forests", "northern Greyvale"),
+        ("Thornwall", "Keldaran mountain forests", "northern Greyvale"),
         ("Keen Smell", "Thick Hide", "Territorial Rage"),
         (),
     ),
@@ -220,7 +220,7 @@ BEHAVIOR = {
         "Aggressive but dim. Charges in, attacks whatever is closest. Does not use tactics. Will switch targets if current target deals fire damage.",
         "Fights while regenerating. Flees if on fire.",
         "Solitary or pair",
-        ("Thornveld", "mountain passes", "marshes", "ruins"),
+        ("Thornwall", "mountain passes", "marshes", "ruins"),
         ("Regeneration", "Keen Smell", "Loathsome Limbs"),
         (),
     ),
@@ -236,7 +236,7 @@ BEHAVIOR = {
         "Apex predator of mountain and steppe skies. Dives from extreme altitude, uses Lightning Breath on groups, picks up isolated targets with talons. Intelligent enough to avoid large armed groups.",
         "Retreats to altitude if badly wounded. Returns when healed. Does not fight to the death unless defending nest.",
         "Solitary or mated pair",
-        ("Keldaran mountain peaks", "Drathian Steppe (during storms)", "high altitude everywhere"),
+        ("Keldaran mountain peaks", "Dravik Steppe (during storms)", "high altitude everywhere"),
         ("Flyby", "Lightning Absorption", "Storm Sense"),
         (),
     ),

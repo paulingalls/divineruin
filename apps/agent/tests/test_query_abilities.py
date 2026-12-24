@@ -15,7 +15,7 @@ class TestQueryAbilities:
         queries, persistence, library = _dependencies(
             player={"class": "warrior", "level": 8},
             known=[{"ability_id": "warrior_cleaving_blow", "equipped": True}],
-            active_variant="warrior_cleaving_blow_drathian",
+            active_variant="warrior_cleaving_blow_dravik",
         )
 
         payload = json.loads(await _read(mock_context, (queries, persistence, library)))
@@ -32,7 +32,7 @@ class TestQueryAbilities:
         reactions = [ability for ability in catalog if ability.ability_type == "reaction"]
         assert reactions
         assert all(rows[ability.id]["window"] == ability.window for ability in reactions)
-        assert rows["warrior_cleaving_blow"]["active_variant_id"] == "warrior_cleaving_blow_drathian"
+        assert rows["warrior_cleaving_blow"]["active_variant_id"] == "warrior_cleaving_blow_dravik"
         assert rows["warrior_cleaving_blow"]["combat"] is True
 
     @pytest.mark.asyncio

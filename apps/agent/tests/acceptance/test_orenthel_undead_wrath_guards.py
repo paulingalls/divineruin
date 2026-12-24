@@ -3,8 +3,8 @@
 from types import SimpleNamespace
 
 import pytest
+from _kismet_fate_fixtures import attack
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack
 from acceptance.test_orenthel_undead_wrath import checkpoint, set_target
 from acceptance.test_orenthel_undead_wrath import dev_db_pool as dev_db_pool
 from sample_fixtures import published_payloads

@@ -18,8 +18,8 @@ SPEC = {
             ("Talons", "melee", 5, 5, "1d6+3", "slashing", "On hit from a dive (30+ ft descent): +1d6 damage"),
             ("Wing Slash", "melee", 5, 5, "1d4+3", "slashing", "Can target two adjacent creatures"),
         ),
-        "drathian_steppe",
-        ("drathian_steppe", "keldaran_mountains"),
+        "dravik_steppe",
+        ("dravik_steppe", "keldaran_mountains"),
     ),
     "steppe_bison": (
         "beast",
@@ -42,8 +42,8 @@ SPEC = {
                 "If charged 20+ ft: target STR save DC 14 or knocked prone and Stunned 1 round",
             ),
         ),
-        "drathian_steppe",
-        ("drathian_steppe",),
+        "dravik_steppe",
+        ("dravik_steppe",),
     ),
     "rock_viper": (
         "beast",
@@ -69,7 +69,7 @@ SPEC = {
         "keldaran_mountains",
         ("keldaran_mountains",),
     ),
-    "cave_wyrm": (
+    "cave_drake": (
         "beast",
         2,
         5,
@@ -186,10 +186,10 @@ LOOT = {
         ("viper_venom", 1, 0.75, (("survival", "expert"),)),
         ("viper_skin", 1, 0.5, (("survival", "trained"),)),
     ),
-    "cave_wyrm": (
-        ("cave_wyrm_scales", "1d6", 1.0, (("survival", "trained"),)),
-        ("wyrm_acid_gland", 1, 0.5, (("survival", "expert"),)),
-        ("wyrm_teeth", "1d4", 1.0, ()),
+    "cave_drake": (
+        ("cave_drake_scales", "1d6", 1.0, (("survival", "trained"),)),
+        ("drake_acid_gland", 1, 0.5, (("survival", "expert"),)),
+        ("drake_teeth", "1d4", 1.0, ()),
         ("cave_gemstone", "1d4", 0.25, (("survival", "expert"),)),
     ),
     "war_golem": (
@@ -211,7 +211,7 @@ BEHAVIOR = {
         "Dive-attacks from height. Targets small or isolated creatures. Retreats to altitude between attacks.",
         "Flees after taking any damage (unless defending nest).",
         "Pair or flock of 4-8",
-        ("Drathian Steppe", "mountain passes", "open highlands"),
+        ("Dravik Steppe", "mountain passes", "open highlands"),
         ("Flyby", "Keen Sight"),
         (),
     ),
@@ -219,7 +219,7 @@ BEHAVIOR = {
         "Herd animal. Normally docile. Panics and stampedes when threatened. Individual bison charge only when cornered or defending calves.",
         "Stampedes away from danger. Individual fights to death only if cornered.",
         "Herd of 6-20 (only 1-2 fight; rest flee)",
-        ("Drathian Steppe", "open grasslands"),
+        ("Dravik Steppe", "open grasslands"),
         ("Stampede",),
         (),
     ),
@@ -231,8 +231,8 @@ BEHAVIOR = {
         ("Camouflage", "Tiny"),
         (),
     ),
-    "cave_wyrm": (
-        "Ambush from tunnel walls or ceiling. Uses tremorsense to detect approaching prey. Fights aggressively — cave wyrms are always hungry.",
+    "cave_drake": (
+        "Ambush from tunnel walls or ceiling. Uses tremorsense to detect approaching prey. Fights aggressively — cave drakes are always hungry.",
         "Fights to 25% HP, then attempts to burrow and escape.",
         "Solitary or mated pair",
         ("Keldaran mines", "mountain caves", "underground passages"),
@@ -280,7 +280,7 @@ ABILITIES = {
         ("Advantage on Stealth checks in rocky terrain.", "Can hide in cracks and crevices. Climbs 20 ft."),
         (),
     ),
-    "cave_wyrm": (
+    "cave_drake": (
         (
             "Detects movement through ground within 30 ft.",
             "Darkvision 60 ft.",

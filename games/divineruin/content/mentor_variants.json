@@ -1,16 +1,16 @@
 [
   {
-    "id": "warrior_cleaving_blow_drathian",
+    "id": "warrior_cleaving_blow_dravik",
     "ability_id": "warrior_cleaving_blow",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 5,
       "focus": 0,
       "scaling": null
     },
-    "effect": "Sweep at up to two foes within main-hand melee reach. Roll two d20s once. Each foe uses the higher die with advantage, the lower with disadvantage, or the first otherwise. Roll damage for each hit. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
-    "narration_cue": "Cleaving Blow, the Drathian way — all muscle and momentum, footing spent for force.",
-    "cultural_attribution": "Drathian Clans technique"
+    "effect": "Sweep at up to two foes within main-hand melee reach. Roll two d20s once. Each foe uses the higher die with advantage, the lower with disadvantage, or the first otherwise. Roll damage for each hit. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "narration_cue": "Cleaving Blow, the Dravik way — all muscle and momentum, footing spent for force.",
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "warrior_cleaving_blow_keldaran",
@@ -91,30 +91,30 @@
     "cultural_attribution": "Tidecallers technique"
   },
   {
-    "id": "warrior_reckless_assault_drathian",
+    "id": "warrior_reckless_assault_dravik",
     "ability_id": "warrior_reckless_assault",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 3,
       "focus": 0,
       "scaling": null
     },
-    "effect": "Advantage on all attacks this round, but attacks against you also have advantage. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "effect": "Advantage on all attacks this round, but attacks against you also have advantage. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
     "narration_cue": "A Steppe-born reckless assault: war-drums in the blood, the whole body thrown behind it.",
-    "cultural_attribution": "Drathian Clans technique"
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
-    "id": "warrior_taunt_drathian",
+    "id": "warrior_taunt_dravik",
     "ability_id": "warrior_taunt",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 3,
       "focus": 0,
       "scaling": null
     },
-    "effect": "Through the next round, one foe must aim new attacks at you while you are standing and it can target you. A Wisdom save negates this. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "effect": "Through the next round, one foe must aim new attacks at you while you are standing and it can target you. A Wisdom save negates this. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
     "narration_cue": "Taunt loosed with a clansman's abandon — heavier, wider, unstoppable once begun.",
-    "cultural_attribution": "Drathian Clans technique"
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "warrior_taunt_keldaran",
@@ -165,7 +165,7 @@
       "scaling": null
     },
     "effect": "All enemies in earshot: WIS save or Frightened 1 round. Thornwarden cunning sets the strike like a snare, timed to punish the unwary.",
-    "narration_cue": "The Thornveld way of war cry: yield like a branch, bind like a thorn.",
+    "narration_cue": "The Thornwall way of war cry: yield like a branch, bind like a thorn.",
     "cultural_attribution": "Thornwardens technique"
   },
   {
@@ -195,30 +195,30 @@
     "cultural_attribution": "Tidecallers technique"
   },
   {
-    "id": "warrior_whirlwind_drathian",
+    "id": "warrior_whirlwind_dravik",
     "ability_id": "warrior_whirlwind",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 6,
       "focus": 0,
       "scaling": null
     },
-    "effect": "Attack every enemy within melee range (one roll per target). Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
-    "narration_cue": "The Drathian whirlwind lands like a charging horse: raw, committed, final.",
-    "cultural_attribution": "Drathian Clans technique"
+    "effect": "Attack every enemy within melee range (one roll per target). Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "narration_cue": "The Dravik whirlwind lands like a charging horse: raw, committed, final.",
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
-    "id": "guardian_avengers_mark_drathian",
+    "id": "guardian_avengers_mark_dravik",
     "ability_id": "guardian_avengers_mark",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 5,
       "focus": 0,
       "scaling": null
     },
-    "effect": "When an ally drops to 0 HP, your next attack deals double damage. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
-    "narration_cue": "Avenger's Mark, the Drathian way — all muscle and momentum, footing spent for force.",
-    "cultural_attribution": "Drathian Clans technique"
+    "effect": "When an ally drops to 0 HP, your next attack deals double damage. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "narration_cue": "Avenger's Mark, the Dravik way — all muscle and momentum, footing spent for force.",
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "guardian_avengers_mark_keldaran",
@@ -299,30 +299,30 @@
     "cultural_attribution": "Tidecallers technique"
   },
   {
-    "id": "guardian_fortify_drathian",
+    "id": "guardian_fortify_dravik",
     "ability_id": "guardian_fortify",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 4,
       "focus": 0,
       "scaling": null
     },
-    "effect": "Grant one ally within 30 ft resistance to the next damage instance (half damage). Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "effect": "Grant one ally within 30 ft resistance to the next damage instance (half damage). Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
     "narration_cue": "A Steppe-born fortify: war-drums in the blood, the whole body thrown behind it.",
-    "cultural_attribution": "Drathian Clans technique"
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
-    "id": "guardian_inspiring_presence_drathian",
+    "id": "guardian_inspiring_presence_dravik",
     "ability_id": "guardian_inspiring_presence",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 5,
       "focus": 0,
       "scaling": null
     },
-    "effect": "All allies in earshot gain +1 to attack rolls. Lasts 3 rounds. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "effect": "All allies in earshot gain +1 to attack rolls. Lasts 3 rounds. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
     "narration_cue": "Inspiring Presence loosed with a clansman's abandon — heavier, wider, unstoppable once begun.",
-    "cultural_attribution": "Drathian Clans technique"
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "guardian_inspiring_presence_keldaran",
@@ -373,7 +373,7 @@
       "scaling": null
     },
     "effect": "Force one enemy to attack you for 1 round (WIS save negates). Thornwarden cunning sets the strike like a snare, timed to punish the unwary.",
-    "narration_cue": "The Thornveld way of taunt: yield like a branch, bind like a thorn.",
+    "narration_cue": "The Thornwall way of taunt: yield like a branch, bind like a thorn.",
     "cultural_attribution": "Thornwardens technique"
   },
   {
@@ -403,30 +403,30 @@
     "cultural_attribution": "Tidecallers technique"
   },
   {
-    "id": "guardian_unbreakable_drathian",
+    "id": "guardian_unbreakable_dravik",
     "ability_id": "guardian_unbreakable",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 6,
       "focus": 0,
       "scaling": null
     },
-    "effect": "For 2 rounds all damage to you is halved; you can't attack during this time. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
-    "narration_cue": "The Drathian unbreakable lands like a charging horse: raw, committed, final.",
-    "cultural_attribution": "Drathian Clans technique"
+    "effect": "For 2 rounds all damage to you is halved; you can't attack during this time. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "narration_cue": "The Dravik unbreakable lands like a charging horse: raw, committed, final.",
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
-    "id": "skirmisher_dual_strike_drathian",
+    "id": "skirmisher_dual_strike_dravik",
     "ability_id": "skirmisher_dual_strike",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 4,
       "focus": 0,
       "scaling": null
     },
-    "effect": "Two attacks with light weapons, same or different targets. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
-    "narration_cue": "Dual Strike, the Drathian way — all muscle and momentum, footing spent for force.",
-    "cultural_attribution": "Drathian Clans technique"
+    "effect": "Two attacks with light weapons, same or different targets. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "narration_cue": "Dual Strike, the Dravik way — all muscle and momentum, footing spent for force.",
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "skirmisher_dual_strike_keldaran",
@@ -507,30 +507,30 @@
     "cultural_attribution": "Tidecallers technique"
   },
   {
-    "id": "skirmisher_predators_pursuit_drathian",
+    "id": "skirmisher_predators_pursuit_dravik",
     "ability_id": "skirmisher_predators_pursuit",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 4,
       "focus": 0,
       "scaling": null
     },
-    "effect": "Mark an enemy: always know its position, +1d6 damage against it. Until death or combat ends. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "effect": "Mark an enemy: always know its position, +1d6 damage against it. Until death or combat ends. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
     "narration_cue": "A Steppe-born predator's pursuit: war-drums in the blood, the whole body thrown behind it.",
-    "cultural_attribution": "Drathian Clans technique"
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
-    "id": "skirmisher_spring_attack_drathian",
+    "id": "skirmisher_spring_attack_dravik",
     "ability_id": "skirmisher_spring_attack",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 5,
       "focus": 0,
       "scaling": null
     },
-    "effect": "Move, attack at any point, then move again. Total up to double speed. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "effect": "Move, attack at any point, then move again. Total up to double speed. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
     "narration_cue": "Spring Attack loosed with a clansman's abandon — heavier, wider, unstoppable once begun.",
-    "cultural_attribution": "Drathian Clans technique"
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "skirmisher_spring_attack_keldaran",
@@ -581,7 +581,7 @@
       "scaling": null
     },
     "effect": "Move through enemy spaces; each enemy passed takes a free attack at -2. Thornwarden cunning sets the strike like a snare, timed to punish the unwary.",
-    "narration_cue": "The Thornveld way of tumbling assault: yield like a branch, bind like a thorn.",
+    "narration_cue": "The Thornwall way of tumbling assault: yield like a branch, bind like a thorn.",
     "cultural_attribution": "Thornwardens technique"
   },
   {
@@ -611,30 +611,30 @@
     "cultural_attribution": "Tidecallers technique"
   },
   {
-    "id": "skirmisher_whirlwind_drathian",
+    "id": "skirmisher_whirlwind_dravik",
     "ability_id": "skirmisher_whirlwind",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 6,
       "focus": 0,
       "scaling": null
     },
-    "effect": "Attack every enemy in melee range (one roll per target). Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
-    "narration_cue": "A skirmisher's whirlwind, Drathian-heavy — a low brutal sweep that scythes through the press, footing spent for reach.",
-    "cultural_attribution": "Drathian Clans technique"
+    "effect": "Attack every enemy in melee range (one roll per target). Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "narration_cue": "A skirmisher's whirlwind, Dravik-heavy — a low brutal sweep that scythes through the press, footing spent for reach.",
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
-    "id": "rogue_blade_flurry_drathian",
+    "id": "rogue_blade_flurry_dravik",
     "ability_id": "rogue_blade_flurry",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 5,
       "focus": 0,
       "scaling": null
     },
-    "effect": "3 quick attacks at -2 each. Each can trigger Sneak Attack if conditions are met. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
-    "narration_cue": "Blade Flurry, the Drathian way — all muscle and momentum, footing spent for force.",
-    "cultural_attribution": "Drathian Clans technique"
+    "effect": "3 quick attacks at -2 each. Each can trigger Sneak Attack if conditions are met. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "narration_cue": "Blade Flurry, the Dravik way — all muscle and momentum, footing spent for force.",
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "rogue_blade_flurry_keldaran",
@@ -715,22 +715,22 @@
     "cultural_attribution": "Tidecallers technique"
   },
   {
-    "id": "rogue_exploit_weakness_drathian",
+    "id": "rogue_exploit_weakness_dravik",
     "ability_id": "rogue_exploit_weakness",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 5,
       "focus": 0,
       "scaling": null
     },
-    "effect": "Study for 1 round, then a Sneak Attack deals maximum damage (no roll). Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "effect": "Study for 1 round, then a Sneak Attack deals maximum damage (no roll). Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
     "narration_cue": "A Steppe-born exploit weakness: war-drums in the blood, the whole body thrown behind it.",
-    "cultural_attribution": "Drathian Clans technique"
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
-    "id": "rogue_quick_fingers_drathian",
+    "id": "rogue_quick_fingers_dravik",
     "ability_id": "rogue_quick_fingers",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 3,
       "focus": 0,
@@ -738,7 +738,7 @@
     },
     "effect": "Before swinging a melee weapon, roll Sleight of Hand against 10 plus the standing foe's Wisdom modifier to steal, plant, or swap a carried item. Costs 3 Stamina.",
     "narration_cue": "Quick Fingers loosed with a clansman's abandon — heavier, wider, unstoppable once begun.",
-    "cultural_attribution": "Drathian Clans technique"
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "rogue_quick_fingers_keldaran",
@@ -789,7 +789,7 @@
       "scaling": null
     },
     "effect": "Throw a fixed 10-foot-radius smoke cloud at your position. Attacks with either endpoint inside have disadvantage until the next round starts. Thornwarden cunning sets the strike like a snare, timed to punish the unwary.",
-    "narration_cue": "The Thornveld way of smoke bomb: yield like a branch, bind like a thorn.",
+    "narration_cue": "The Thornwall way of smoke bomb: yield like a branch, bind like a thorn.",
     "cultural_attribution": "Thornwardens technique"
   },
   {
@@ -819,30 +819,30 @@
     "cultural_attribution": "Tidecallers technique"
   },
   {
-    "id": "rogue_vanish_drathian",
+    "id": "rogue_vanish_dravik",
     "ability_id": "rogue_vanish",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 6,
       "focus": 0,
       "scaling": null
     },
-    "effect": "Become fully hidden mid-combat. Break all targeting. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
-    "narration_cue": "The Drathian vanish lands like a charging horse: raw, committed, final.",
-    "cultural_attribution": "Drathian Clans technique"
+    "effect": "Become fully hidden mid-combat. Break all targeting. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "narration_cue": "The Dravik vanish lands like a charging horse: raw, committed, final.",
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
-    "id": "spy_double_agent_drathian",
+    "id": "spy_double_agent_dravik",
     "ability_id": "spy_double_agent",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 6,
       "focus": 0,
       "scaling": null
     },
-    "effect": "In a cover identity: convince an NPC to switch allegiance for the encounter. Contested CHA. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
-    "narration_cue": "Double Agent, the Drathian way — all muscle and momentum, footing spent for force.",
-    "cultural_attribution": "Drathian Clans technique"
+    "effect": "In a cover identity: convince an NPC to switch allegiance for the encounter. Contested CHA. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "narration_cue": "Double Agent, the Dravik way — all muscle and momentum, footing spent for force.",
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "spy_double_agent_keldaran",
@@ -923,30 +923,30 @@
     "cultural_attribution": "Tidecallers technique"
   },
   {
-    "id": "spy_misdirection_drathian",
+    "id": "spy_misdirection_dravik",
     "ability_id": "spy_misdirection",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 4,
       "focus": 0,
       "scaling": null
     },
-    "effect": "Plant false evidence or a trail. Investigators follow the planted lead (Deception vs Investigation). Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "effect": "Plant false evidence or a trail. Investigators follow the planted lead (Deception vs Investigation). Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
     "narration_cue": "A Steppe-born misdirection: war-drums in the blood, the whole body thrown behind it.",
-    "cultural_attribution": "Drathian Clans technique"
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
-    "id": "spy_poison_craft_drathian",
+    "id": "spy_poison_craft_dravik",
     "ability_id": "spy_poison_craft",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 3,
       "focus": 0,
       "scaling": null
     },
-    "effect": "Apply poison to weapon or drink. Next hit: 2d6 poison + Poisoned (CON save). Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "effect": "Apply poison to weapon or drink. Next hit: 2d6 poison + Poisoned (CON save). Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
     "narration_cue": "Poison Craft loosed with a clansman's abandon — heavier, wider, unstoppable once begun.",
-    "cultural_attribution": "Drathian Clans technique"
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "spy_poison_craft_keldaran",
@@ -997,7 +997,7 @@
       "scaling": null
     },
     "effect": "End combat by disappearing into a crowd or environment. Requires 3+ non-hostiles or cover. Thornwarden cunning sets the strike like a snare, timed to punish the unwary.",
-    "narration_cue": "The Thornveld way of vanish in plain sight: yield like a branch, bind like a thorn.",
+    "narration_cue": "The Thornwall way of vanish in plain sight: yield like a branch, bind like a thorn.",
     "cultural_attribution": "Thornwardens technique"
   },
   {
@@ -1027,17 +1027,17 @@
     "cultural_attribution": "Tidecallers technique"
   },
   {
-    "id": "spy_whisper_network_drathian",
+    "id": "spy_whisper_network_dravik",
     "ability_id": "spy_whisper_network",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 5,
       "focus": 0,
       "scaling": null
     },
-    "effect": "In a settlement: learn 2 rumors (1 true, 1 partial) and who is asking about you. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
-    "narration_cue": "The Drathian whisper network lands like a charging horse: raw, committed, final.",
-    "cultural_attribution": "Drathian Clans technique"
+    "effect": "In a settlement: learn 2 rumors (1 true, 1 partial) and who is asking about you. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "narration_cue": "The Dravik whisper network lands like a charging horse: raw, committed, final.",
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "bard_song_of_rest_thornwarden",
@@ -1066,17 +1066,17 @@
     "cultural_attribution": "Tidecallers technique"
   },
   {
-    "id": "bard_cutting_retort_drathian",
+    "id": "bard_cutting_retort_dravik",
     "ability_id": "bard_cutting_retort",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 3,
       "focus": 0,
       "scaling": null
     },
-    "effect": "When an enemy hits an ally: deal 1d6 psychic + target has disadvantage on next attack. The combat bard. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "effect": "When an enemy hits an ally: deal 1d6 psychic + target has disadvantage on next attack. The combat bard. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
     "narration_cue": "Cutting Retort loosed with a clansman's abandon — the words land like a shoulder-check, full weight behind them.",
-    "cultural_attribution": "Drathian Clans technique"
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "bard_cutting_retort_keldaran",
@@ -1118,17 +1118,17 @@
     "cultural_attribution": "Thornwardens technique"
   },
   {
-    "id": "bard_mocking_flourish_drathian",
+    "id": "bard_mocking_flourish_dravik",
     "ability_id": "bard_mocking_flourish",
-    "mentor_id": "mentor_drathian_warleader",
+    "mentor_id": "mentor_dravik_warleader",
     "cost": {
       "stamina": 3,
       "focus": 0,
       "scaling": null
     },
-    "effect": "After an ally hits a target: deal 1d4 psychic and the target can't take reactions. The coordination bard. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
-    "narration_cue": "Mocking Flourish, Drathian-loud — a taunt thrown with a clansman's full-bodied scorn.",
-    "cultural_attribution": "Drathian Clans technique"
+    "effect": "After an ally hits a target: deal 1d4 psychic and the target can't take reactions. The coordination bard. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "narration_cue": "Mocking Flourish, Dravik-loud — a taunt thrown with a clansman's full-bodied scorn.",
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "bard_mocking_flourish_tidecaller",

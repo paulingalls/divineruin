@@ -5,9 +5,9 @@ from unittest.mock import patch
 
 import asyncpg
 import pytest
+from _kismet_fate_fixtures import game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import game_tools
 from acceptance.synergy_context_clauses import (
     BATTLE_OMEN,
     BOUNDARY,
@@ -41,14 +41,14 @@ from acceptance.synergy_context_clauses import (
     Clause,
 )
 from acceptance.synergy_discovery import SCENARIOS as discovery_scenarios
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 import db
 import db_mutations
 from activate_tools import activate
 from check_tools import check
+from kismet_fate import FATE
 from query_tools import query_info
-from zhael_fate import FATE
 
 # Exercises the shipped patron and archetype discovery clauses.
 pytestmark = pytest.mark.pack_acceptance
@@ -121,7 +121,7 @@ async def context_scenario(
     npc_id: str = NPC,
 ) -> None:
     tag, clause_id, _, effect, declared_skill = clause
-    gifts = {FATE: {"uses_spent": 1}} if patron == "zhael" else None
+    gifts = {FATE: {"uses_spent": 1}} if patron == "kismet" else None
     await setup_actor(world, patron, archetype, patron_gifts=gifts)
     assert not world.ctx.userdata.ally_present_for(world.ids[0])
     baseline, result = await paired(world, kind, skill, tag, npc_id=npc_id)
@@ -153,27 +153,27 @@ async def context_scenario(
 
 SCENARIOS = {
     **discovery_scenarios,
-    "aelora_shared_table": (
+    "kindra_shared_table": (
         "patron_synergy:context_skill_bonus",
         context_scenario,
-        [("aelora", "cleric", "skill", "religion", SHARED)],
+        [("kindra", "cleric", "skill", "religion", SHARED)],
     ),
-    "aelora_civic_promise": (
+    "kindra_civic_promise": (
         "patron_synergy:context_skill_bonus",
         context_scenario,
-        [("aelora", "paladin", "social", "persuasion", CIVIC)],
+        [("kindra", "paladin", "social", "persuasion", CIVIC)],
     ),
-    "aelora_hearth_omen": (
+    "kindra_hearth_omen": (
         "patron_synergy:context_skill_bonus",
         context_scenario,
-        [("aelora", "oracle", "skill", "insight", HEARTH)],
+        [("kindra", "oracle", "skill", "insight", HEARTH)],
     ),
-    "aelora_commerce_persuasion": (
+    "kindra_commerce_persuasion": (
         "patron_synergy:context_skill_bonus",
         context_scenario,
         [
-            ("aelora", "rogue", "skill", "persuasion", COMMERCE),
-            ("aelora", "rogue", "social", "persuasion", COMMERCE, MERCHANT),
+            ("kindra", "rogue", "skill", "persuasion", COMMERCE),
+            ("kindra", "rogue", "social", "persuasion", COMMERCE, MERCHANT),
         ],
     ),
     "thyra_wild_covenant": (
@@ -266,18 +266,18 @@ SCENARIOS = {
             ("mortaen", "diplomat", "social", "persuasion", PEACE_AT_PARTING),
         ],
     ),
-    "zhael_patient_gear": (
+    "kismet_patient_gear": (
         "patron_synergy:context_skill_bonus",
         context_scenario,
         [
-            ("zhael", "artificer", "skill", "athletics", PATIENT_GEAR),
-            ("zhael", "artificer", "skill", "crafting", PATIENT_GEAR),
+            ("kismet", "artificer", "skill", "athletics", PATIENT_GEAR),
+            ("kismet", "artificer", "skill", "crafting", PATIENT_GEAR),
         ],
     ),
-    "zhael_converging_clues": (
+    "kismet_converging_clues": (
         "patron_synergy:context_skill_bonus",
         context_scenario,
-        [("zhael", "seeker", "skill", "investigation", CONVERGING_CLUES)],
+        [("kismet", "seeker", "skill", "investigation", CONVERGING_CLUES)],
     ),
     "valdris_oathbreak_sight": (
         "patron_synergy:context_skill_bonus",
@@ -347,7 +347,7 @@ async def test_foreign_context_is_unheld(
 async def test_household_omen_stacks_with_bond(world: SimpleNamespace) -> None:
     session = world.ctx.userdata
     host = world.ids[0]
-    await setup_actor(world, "aelora", "oracle")
+    await setup_actor(world, "kindra", "oracle")
     lifecycle = _live_party(session, *world.ids)
     try:
         assert session.allies_present_for(host) == 1
@@ -369,8 +369,8 @@ async def test_household_omen_stacks_with_bond(world: SimpleNamespace) -> None:
 async def settle_fate(world: SimpleNamespace, kind: str, skill: str, tag: str, keep: str) -> dict:
     session = world.ctx.userdata
     host, guest = world.ids
-    await setup_actor(world, "zhael", "mage")
-    await setup_actor(world, "aelora", "paladin" if kind == "social" else "cleric", index=1)
+    await setup_actor(world, "kismet", "mage")
+    await setup_actor(world, "kindra", "paladin" if kind == "social" else "cleric", index=1)
     if kind == "social":
         await db_mutations.set_npc_disposition(NPC, guest, "neutral", "setup")
     lifecycle = _live_party(session, host, guest)

@@ -4,13 +4,13 @@ from contextlib import asynccontextmanager
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import attack, defend, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, defend, game_tools
 from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy, _player
 from creature_combat_helpers import participant as creature_participant
 from sample_fixtures import published_payloads
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant, place_actors
 
 import character_spells
@@ -25,7 +25,7 @@ from query_tools import query_info
 # Named patrons provide the critical effects and Fate settlement.
 pytestmark = pytest.mark.pack_acceptance
 
-SPENT = {"zhael_fates_thread": {"spent": True}, "zhael_lucky": {"spent": True}}
+SPENT = {"kismet_fates_thread": {"spent": True}, "kismet_lucky": {"spent": True}}
 
 
 @asynccontextmanager
@@ -92,8 +92,8 @@ async def weapon_round(world, *, face: int | tuple[int, ...], damage, omit=()):
     return next(p for p in result["packets"] if p["actor_id"] == host), rolls
 
 
-async def zhael_weapon(world):
-    await configure(world, "zhael", "rogue", patron_gifts=SPENT)
+async def kismet_weapon(world):
+    await configure(world, "kismet", "rogue", patron_gifts=SPENT)
     async with fight(world, ally=True) as state:
         participant(state, world.ids[0]).archetype_id = "rogue"
         packet, rolls = await weapon_round(world, face=19, damage=[_damage_die(5)] * 2 + [_damage_die(8)])
@@ -103,8 +103,8 @@ async def zhael_weapon(world):
 
 
 @pytest.mark.parametrize("archetype,face", [("rogue", 18), ("warrior", 19)])
-async def test_zhael_weapon_control(world, archetype, face):
-    await configure(world, "zhael", archetype, patron_gifts=SPENT)
+async def test_kismet_weapon_control(world, archetype, face):
+    await configure(world, "kismet", archetype, patron_gifts=SPENT)
     async with fight(world) as state:
         participant(state, world.ids[0]).archetype_id = archetype
         packet, rolls = await weapon_round(world, face=face, damage=[])
@@ -116,7 +116,7 @@ async def test_zhael_weapon_control(world, archetype, face):
 async def test_guest_uses_own_row(world):
     host, guest = world.ids
     await configure(world, "kaelen", "warrior")
-    await configure(world, "zhael", "rogue", index=1, patron_gifts=SPENT)
+    await configure(world, "kismet", "rogue", index=1, patron_gifts=SPENT)
     world.ctx.userdata.party.members[1].patron_id = "kaelen"
     async with fight(world, ally=True) as state:
         participant(state, guest).archetype_id = "warrior"
@@ -189,11 +189,11 @@ async def assert_active_clause(world, patron, archetype, synergy_type, implement
     ]
 
 
-async def zhael_spell_or_fate(world, archetype, *, held=False):
+async def kismet_spell_or_fate(world, archetype, *, held=False):
     host = world.ids[0]
     spell = archetype == "mage"
-    gifts = {"zhael_lucky": {"spent": True}} if held else SPENT
-    await configure(world, "zhael", archetype, level=1, patron_gifts=gifts, resonance={"current": 0})
+    gifts = {"kismet_lucky": {"spent": True}} if held else SPENT
+    await configure(world, "kismet", archetype, level=1, patron_gifts=gifts, resonance={"current": 0})
     world.ctx.userdata.resonance.current = 0
     if spell:
         await character_spells.record_learned(host, "arcane_bolt", "training", is_prepared=True, conn=world.pool)
@@ -215,7 +215,7 @@ async def zhael_spell_or_fate(world, archetype, *, held=False):
                 offer = result["fate_offer"]
                 assert offer["roller_id"] == host and offer["die"] == 1
                 assert await saved_hp(state) == 100
-                args = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"]}
+                args = {"id": "kismet_fates_thread", "offer_id": offer["offer_id"]}
                 await call("activate", **args)
                 assert not rolls.called
                 world.ctx.userdata.combat_state = await db_mutations.load_combat_state(state.combat_id)
@@ -232,12 +232,12 @@ async def zhael_spell_or_fate(world, archetype, *, held=False):
 
 @pytest.mark.parametrize("archetype", ["rogue", "mage"])
 async def test_fate_reroll_roundtrip(world, archetype):
-    await zhael_spell_or_fate(world, archetype, held=True)
+    await kismet_spell_or_fate(world, archetype, held=True)
 
 
 @pytest.mark.parametrize("face,context", [(19, "critical_hit"), (20, "natural_20")])
 async def test_adjusted_lethal_critical_keeps_context(world, face, context):
-    await configure(world, "zhael", "rogue", patron_gifts=SPENT)
+    await configure(world, "kismet", "rogue", patron_gifts=SPENT)
     async with fight(world, hp=4) as state:
         state.participants.append(_enemy("survivor", 100))
         state.initiative_order.append("survivor")
@@ -295,13 +295,13 @@ async def test_lightning_does_not_count_as_radiant(world):
         attacker = participant(state, world.ids[0])
         attacker.action_pool = [{**attacker.action_pool[0], "damage_type": "radiant"}]
         boss = await load_creature_enemy(
-            "hollow_veilrender", encounter_id=state.combat_id, enemy_id="foe", role="standard"
+            "hollow_riftbreaker", encounter_id=state.combat_id, enemy_id="foe", role="standard"
         )
         target = creature_participant(boss)
         target.hp_current = 100
         target.damage_affinities = {"immune": ["radiant"]}
         state.participants[1] = target
-        attacker.veilrender_turn_round = state.round_number
+        attacker.riftbreaker_turn_round = state.round_number
         packet, _ = await weapon_round(world, face=20, omit=("foe",), damage=[_damage_die(5)] * 2 + [_damage_die(3)])
         assert (packet["damage"], packet["synergy_damage"]) == (3, 3)
         saved = await db_mutations.load_combat_state(state.combat_id)
@@ -309,12 +309,12 @@ async def test_lightning_does_not_count_as_radiant(world):
         assert target.hp_current == 97 and not target.radiant_suppression_pending
 
 
-async def zhael_engine(world, archetype):
+async def kismet_engine(world, archetype):
     if archetype == "rogue":
-        await zhael_weapon(world)
+        await kismet_weapon(world)
     else:
-        await zhael_spell_or_fate(world, archetype)
-    await assert_active_clause(world, "zhael", archetype, "divine", "zhael_bent_probability")
+        await kismet_spell_or_fate(world, archetype)
+    await assert_active_clause(world, "kismet", archetype, "divine", "kismet_bent_probability")
 
 
 async def thyra_engine(world, archetype):
@@ -323,7 +323,7 @@ async def thyra_engine(world, archetype):
 
 
 SCENARIOS = {
-    "zhael_bent_probability": ("patron_synergy_combat:expanded_critical", zhael_engine, [("rogue",), ("mage",)]),
+    "kismet_bent_probability": ("patron_synergy_combat:expanded_critical", kismet_engine, [("rogue",), ("mage",)]),
     "thyra_natures_edge": ("patron_synergy_combat:critical_rider", thyra_engine, [("warrior",), ("skirmisher",)]),
 }
 
@@ -358,7 +358,7 @@ async def test_risen_thyra_warrior_keeps_both_riders(world, held):
             assert session.combat_state.beat == "declaration"
 
             if held:
-                await configure(world, "zhael", "mage", index=1, hp={"current": 100, "max": 100})
+                await configure(world, "kismet", "mage", index=1, hp={"current": 100, "max": 100})
             await call("declare_phase", declarations=[attack(host, guest), defend(guest), defend("foe")])
             await call("resolve_phase")
             with (
@@ -375,7 +375,7 @@ async def test_risen_thyra_warrior_keeps_both_riders(world, held):
                     session.combat_state = await db_mutations.load_combat_state(state.combat_id)
                     with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
                         result = await call(
-                            "activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original"
+                            "activate", id="kismet_fates_thread", offer_id=offer["offer_id"], keep="original"
                         )
             packet = next(p for p in result["packets"] if p.get("actor_id") == host)
             assert packet["critical"]

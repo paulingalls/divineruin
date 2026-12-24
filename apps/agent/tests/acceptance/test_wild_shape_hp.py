@@ -15,7 +15,7 @@ from acceptance._wild_shape_hp_helpers import (
     set_temp,
 )
 from acceptance._wild_shape_hp_helpers import fight as fight
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_bark_skin import keep_original, spend
 from acceptance.test_guardian_intercept import INTERCEPT, opening, tool_receipt
 from acceptance.test_opportunity_strike import participant
@@ -29,7 +29,7 @@ from declarations import DEFEND_AC_BONUS
 
 
 @pytest.mark.parametrize("fight", ["phase", "immediate"], indirect=True)
-async def test_hit_consumes_beast_hp(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_hit_consumes_beast_hp(fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch) -> None:
     receipt = await land(fight, monkeypatch, 7)
     assert receipt["damage"] == 7
     assert await saved_pools(fight) == (30, 0, 4)
@@ -45,7 +45,7 @@ async def test_hit_consumes_beast_hp(fight: MawlingHarness, monkeypatch: pytest.
 
 @pytest.mark.parametrize("damage", [4, 10])
 async def test_depletion_restores_own_shape(
-    fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch, damage: int
+    fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch, damage: int
 ) -> None:
     pid = fight.players[0]
     shape = participant(await fight.reload(), pid).ability_states.get("wild_shape")
@@ -72,7 +72,7 @@ async def test_depletion_restores_own_shape(
         assert await saved_pools(fight) == (17, 0, None)
 
 
-async def test_resisted_hit_lands_after_affinity(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_resisted_hit_lands_after_affinity(fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch) -> None:
     pid = fight.players[0]
     participant(await fight.reload(), pid).damage_affinities = {"resistant": ["piercing"]}
     await fight.persist()
@@ -83,7 +83,7 @@ async def test_resisted_hit_lands_after_affinity(fight: MawlingHarness, monkeypa
 
 
 @pytest.mark.parametrize("fight", ["phase:spell"], indirect=True)
-async def test_spell_save_for_half_lands_on_beast(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_spell_save_for_half_lands_on_beast(fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch) -> None:
     pid, caster = fight.players
     shape = participant(await fight.reload(), pid).ability_states.get("wild_shape")
     assert shape is not None
@@ -112,8 +112,8 @@ async def test_spell_save_for_half_lands_on_beast(fight: MawlingHarness, monkeyp
     assert (hit["damage"], hit["temp_hp_absorbed"], hit["beast_hp_absorbed"]) == (4, 1, 3)
 
 
-@pytest.mark.parametrize("fight", ["phase:mawling"], indirect=True)
-async def test_turn_start_field_depletes_beast(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("fight", ["phase:gnasher"], indirect=True)
+async def test_turn_start_field_depletes_beast(fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch) -> None:
     pid = fight.players[0]
     await declare_hit(fight, "Lunge")
     damage_roll(monkeypatch, 8)
@@ -137,13 +137,13 @@ async def test_turn_start_field_depletes_beast(fight: MawlingHarness, monkeypatc
     indirect=["fight"],
 )
 async def test_guardian_intercepts_away_from_beast(
-    fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch, hold_save: bool
+    fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch, hold_save: bool
 ) -> None:
     await guardian_intercepts_away_from_beast(fight, monkeypatch, hold_save)
 
 
 async def guardian_intercepts_away_from_beast(
-    fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch, hold_save: bool
+    fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch, hold_save: bool
 ) -> None:
     pid, guardian = fight.players
     state = await fight.reload()
@@ -192,11 +192,11 @@ async def guardian_intercepts_away_from_beast(
     ],
     indirect=True,
 )
-async def test_concentration_uses_landed_amount(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_concentration_uses_landed_amount(fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch) -> None:
     await concentration_uses_landed_amount(fight, monkeypatch)
 
 
-async def concentration_uses_landed_amount(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
+async def concentration_uses_landed_amount(fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch) -> None:
     pid = fight.players[0]
     actor = participant(await fight.reload(), pid)
     await patch_player(fight, pid, attributes={**actor.attributes, "constitution": 10})
@@ -240,7 +240,7 @@ async def concentration_uses_landed_amount(fight: MawlingHarness, monkeypatch: p
 
 @pytest.mark.parametrize(("own", "damage", "dead"), [(6, 10, False), (30, 63, False), (30, 64, True)])
 async def test_own_hp_controls_death(
-    fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch, own: int, damage: int, dead: bool
+    fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch, own: int, damage: int, dead: bool
 ) -> None:
     pid = fight.players[0]
     actor = participant(await fight.reload(), pid)
@@ -261,7 +261,7 @@ async def test_own_hp_controls_death(
 
 
 @pytest.mark.parametrize("fight", ["phase:drain"], indirect=True)
-async def test_drain_counts_damage_to_beast(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_drain_counts_damage_to_beast(fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch) -> None:
     attacker = participant(await fight.reload(), "bandit_1")
     attacker.hp_current = 40
     await fight.persist()
@@ -278,7 +278,7 @@ async def test_failed_landing_rolls_back_pools_and_events(fight, monkeypatch):
 
 
 @pytest.mark.parametrize("fight", ["phase:drain"], indirect=True)
-async def test_incorporeal_floor_applies_to_own_hp(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_incorporeal_floor_applies_to_own_hp(fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch) -> None:
     actor = participant(await fight.reload(), fight.players[0])
     actor.conditions.append({"type": "incorporeal", "duration": 2, "source": "threshold_walk", "stacks": 1})
     await fight.persist()
@@ -290,7 +290,7 @@ async def test_incorporeal_floor_applies_to_own_hp(fight: MawlingHarness, monkey
     assert not participant(await fight.reload(), fight.players[0]).is_fallen
 
 
-async def test_bark_skin_survives_own_ac_restoration(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_bark_skin_survives_own_ac_restoration(fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch) -> None:
     pid = fight.players[0]
     state = await fight.reload()
     actor = participant(state, pid)
@@ -320,7 +320,7 @@ async def test_bark_skin_survives_own_ac_restoration(fight: MawlingHarness, monk
 
 
 async def test_bark_skin_hit_that_still_lands_takes_beast_hp_first(
-    fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch
+    fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pid = fight.players[0]
     actor = participant(await fight.reload(), pid)

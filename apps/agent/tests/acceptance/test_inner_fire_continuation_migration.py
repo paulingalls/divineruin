@@ -8,7 +8,7 @@ import pytest
 from acceptance.combat_harness_helpers import fresh_session
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.defensive_reactions_harness import defense_fight, player_row, reload_session
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.migration_fixtures import run_migration
 from acceptance.test_architect_fight import WORKS
 from acceptance.test_architect_fight import enter as enter_architect
@@ -50,7 +50,7 @@ async def test_reload_names_the_old_key(reset_db_pool, rolls, nested, populated)
             await db_mutations.load_combat_state(state.combat_id)
 
 
-async def pause(fight: MawlingHarness, rolls) -> dict:
+async def pause(fight: GnasherHarness, rolls) -> dict:
     caster = fight.players[0]
     await patch_player(caster, race="draethar")
     with rolls({20: [5], 6: [4]}):
@@ -166,7 +166,7 @@ async def test_dormant_scene_reentry_retains_spent_inner_fire(reset_db_pool, rol
     architect = scene == "architect"
     module = architect_scene if architect else still_scene
     location = WORKS if architect else "ashmark_still"
-    fight = MawlingHarness()
+    fight = GnasherHarness()
     try:
         await fight.prepare((20,), companion=None, location=location)
         await (enter_architect(fight) if architect else reveal_and_wake(fight))

@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import attack, game_tools
 from _mortaen_threshold_fixtures import (
     ENCOUNTER,
     FOE,
@@ -27,7 +28,6 @@ from _mortaen_threshold_fixtures import (
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, game_tools
 from livekit.agents.llm import ToolError
 from voice_condition_fixtures import participant
 
@@ -137,17 +137,17 @@ async def expiry(world, terminal):
     async with fight(world) as call:
         host = world.ids[0]
         position(world)
-        position(world, "mawling_2")
+        position(world, "gnasher_2")
         await checkpoint(world)
         await walk(call)
-        await declare(world, call, *([attack(host, "mawling_2")] if terminal else []))
+        await declare(world, call, *([attack(host, "gnasher_2")] if terminal else []))
         with rolls(5, 18):
             _, first = await drain(world, call)
         assert isinstance(first, dict) and not first.get("threshold_walk_returns")
         assert [(c["type"], c["duration"]) for c in follower(world).conditions] == [("incorporeal", 1)]
         if terminal:
             old = active(world).combat_id
-            assert participant(active(world), "mawling_2").is_fallen
+            assert participant(active(world), "gnasher_2").is_fallen
             await declare(world, call, attack(host, FOE))
             original_wrap = combat_phase._wrap
 
@@ -171,7 +171,7 @@ async def expiry(world, terminal):
         [cue] = returned["threshold_walk_returns"]
         assert (cue["actor_id"], cue["actor_name"]) == (host, "Rook")
         assert "Rook" in cue["dm_cue"] and "shaken" in cue["dm_cue"].lower()
-        await declare(world, call, claw(world), attack(host, "mawling_2"))
+        await declare(world, call, claw(world), attack(host, "gnasher_2"))
         with rolls(18, 7, 18):
             packets, following = await drain(world, call)
         assert attack_event(world, "Rook")["roll"] == 7
@@ -221,7 +221,7 @@ async def test_tier_and_session_refusals_preserve_state(world):
 async def test_both_gifts_preserve_live_fate_offer(world, patron, phase):
     ability = GIFT if patron == "mortaen" else "syrath_veilstep"
     args = {"destination": {"x": 5, "y": 0, "z": 0}} if patron == "syrath" else {}
-    async with fight(world, patron=patron, guest="zhael") as call:
+    async with fight(world, patron=patron, guest="kismet") as call:
         position(world)
         await checkpoint(world)
         await declare(world, call, attack(world.ids[0], FOE) if phase == "ally" else claw(world))
@@ -253,7 +253,7 @@ async def test_both_gifts_refuse_an_offer_outside_the_round_fields(world, patron
     """Wrap saves, Inner Fire and death saves hold an offer with no ally_continuation or held_actions."""
     ability = GIFT if patron == "mortaen" else "syrath_veilstep"
     args = {"destination": {"x": 5, "y": 0, "z": 0}} if patron == "syrath" else {}
-    async with fight(world, patron=patron, guest="zhael") as call:
+    async with fight(world, patron=patron, guest="kismet") as call:
         position(world)
         await checkpoint(world)
         session = world.ctx.userdata
@@ -270,7 +270,7 @@ async def test_both_gifts_refuse_an_offer_outside_the_round_fields(world, patron
 
 @pytest.mark.parametrize("tool", ["activate", "learn"])
 async def test_unrelated_commands_still_settle_fate(world, tool):
-    async with fight(world, guest="zhael") as call:
+    async with fight(world, guest="kismet") as call:
         position(world)
         await checkpoint(world)
         await declare(world, call, attack(world.ids[0], FOE))
@@ -340,7 +340,7 @@ async def test_reaction_holds_refuse_walk(world, archetype, stage):
 
 
 async def prepared_weapon(world):
-    async with fight(world, guest="zhael") as call:
+    async with fight(world, guest="kismet") as call:
         host, guest = world.ids
         position(world)
         foe = participant(active(world), FOE)
@@ -356,7 +356,7 @@ async def prepared_weapon(world):
             await snapshot(world)
             assert participant(active(world), FOE).hp_current == 100
             with world.ctx.userdata._bind_authenticated_actor(guest, 4, lambda *_: None):
-                args = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"]}
+                args = {"id": "kismet_fates_thread", "offer_id": offer["offer_id"]}
                 await call("activate", **args)
                 kept = await call("activate", **args, keep="original")
         packet = next(p for p in kept["packets"] if p["actor_id"] == host)
@@ -390,7 +390,7 @@ async def test_walk_requires_a_standing_player(world, invalid):
 
 
 async def held_lethal(world, fate):
-    async with fight(world, hp=3, archetype="rogue", guest="zhael" if fate else "aelora") as call:
+    async with fight(world, hp=3, archetype="rogue", guest="kismet" if fate else "kindra") as call:
         position(world)
         target = claw(world, damage_type="fire", magical=True)
         await checkpoint(world)
@@ -411,7 +411,7 @@ async def held_lethal(world, fate):
                 guest = world.ids[1]
                 with world.ctx.userdata._bind_authenticated_actor(guest, 4, lambda *_: None):
                     await call(
-                        "activate", id="zhael_fates_thread", offer_id=result["fate_offer"]["offer_id"], keep="original"
+                        "activate", id="kismet_fates_thread", offer_id=result["fate_offer"]["offer_id"], keep="original"
                     )
             saved = await snapshot(world)
             assert saved[0]["hp"]["current"] == 3
@@ -461,8 +461,8 @@ SCENARIOS = {
             (incoming_spell, "arcane_fireball", "fire"),
             (incoming_spell, "arcane_magic_missile", "force"),
             (incoming_spell, "primal_ice_storm", "cold"),
-            (field_damage, "hollow_mawling_pack", "mawling_pack_adult"),
-            (field_damage, "hollow_veilrender_boss", "veilrender"),
+            (field_damage, "hollow_gnasher_pack", "gnasher_pack_adult"),
+            (field_damage, "hollow_riftbreaker_boss", "riftbreaker"),
             (reflected_bolt,),
             (serenity_touch,),
             (held_lethal, False),

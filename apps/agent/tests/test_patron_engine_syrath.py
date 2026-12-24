@@ -2,12 +2,12 @@ from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
 import pytest
+from _kismet_fate_fixtures import defend, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import cast, encounter, phase, row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import defend, game_tools
 from livekit.agents.llm import ToolError
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 import combat_ally_pass
 import combat_hold
@@ -173,7 +173,7 @@ async def test_veilstep_refuses_invalid_destinations_and_selectors(world: Simple
             ({}, "requires a destination"),
             ({"target_id": world.ids[1]}, "takes a destination"),
             ({"target_ids": [world.ids[1]]}, "takes a destination"),
-            ({"id": "zhael_fates_thread", "destination": DESTINATION}, "only for Veilstep"),
+            ({"id": "kismet_fates_thread", "destination": DESTINATION}, "only for Veilstep"),
         ):
             with pytest.raises(ToolError, match=reason):
                 await call("activate", **({"id": VEILSTEP} | args))

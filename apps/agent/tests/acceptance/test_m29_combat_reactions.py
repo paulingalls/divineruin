@@ -84,12 +84,12 @@ pytestmark = [
 _AGENT_MODEL = "claude-haiku-4-5-20251001"
 
 _PLAYER_ID = "m29_rogue"
-_ENEMY_ID = "mawling_1"
+_ENEMY_ID = "gnasher_1"
 _DODGE = "rogue_uncanny_dodge"
 # What a player says next depends on what the machine is waiting on, and ONE utterance cannot serve
 # both pauses — each wording below was measured against the wrong state and failed there:
 #   "I hold my ground — what happens?"      the DM read a DEFEND declaration and opened a new round.
-#   "And the mawling — what is it doing?"   declined nothing, so the DM re-narrated the open window.
+#   "And the gnasher — what is it doing?"   declined nothing, so the DM re-narrated the open window.
 #   "I've no reaction for that — what happens?"  declined the round's reaction outright, so the DM
 #       closed the pre-roll window AND the post-roll one in the same turn and wrote the blow — the
 #       pause this scenario exists to reach never survived a turn boundary.
@@ -97,7 +97,7 @@ _DODGE = "rogue_uncanny_dodge"
 # pre-roll wording declines only THIS window: Uncanny Dodge fires on_hit, so the rogue genuinely
 # has nothing to spend before the roll and everything to spend after it.
 _DECLINE_WINDOW = "Not yet — I want to see whether the blow lands first."
-_BRING_IT_FORWARD = "Come on then — what does the mawling do?"
+_BRING_IT_FORWARD = "Come on then — what does the gnasher do?"
 
 scenarios("features/m29_combat_reactions.feature")
 
@@ -117,7 +117,7 @@ def _entry_context(state) -> ChatContext:
     ctx.add_message(
         role="system",
         content=(
-            "Combat begins: a mawling lunges out of the dark, claws scraping stone. "
+            "Combat begins: a gnasher lunges out of the dark, claws scraping stone. "
             f"Location: {state.location_id}. "
             f"Combatants: {json.dumps(roster)}"
         ),
@@ -129,7 +129,7 @@ def _entry_context(state) -> ChatContext:
     # tool call at all in 3 of 9 runs, which reds scenarios 1 and 3 for a reason neither is about.
     ctx.add_message(
         role="assistant",
-        content=["Claws scrape stone. The mawling comes out of the dark low and fast. What do you do?"],
+        content=["Claws scrape stone. The gnasher comes out of the dark low and fast. What do you do?"],
     )
     return ctx
 
@@ -204,7 +204,7 @@ def _nudge_until(harness: SimpleNamespace, ready, *, attempts: int, unmet) -> No
     raise AssertionError(unmet())
 
 
-@given("a rogue in combat against a mawling")
+@given("a rogue in combat against a gnasher")
 def _given_rogue_in_combat(harness: SimpleNamespace) -> None:
     state = _build_state(f"combat_m29_{uuid4().hex[:8]}", _PLAYER_ID, [_enemy(_ENEMY_ID, hp=30)])
     session_data = SessionData(player_id=_PLAYER_ID, location_id=state.location_id, room=make_mock_room())
@@ -228,7 +228,7 @@ def _given_rogue_in_combat(harness: SimpleNamespace) -> None:
     harness.run_sync(_setup())
     harness.stack.callback(lambda: harness.run_sync(db_mutations.delete_combat_state(state.combat_id)))
     harness.state["warnings"] = capture_livekit_warnings(harness.stack)
-    # d20 15 + the mawling's +2 (attribute 0 + level-1 proficiency 2) = 17 vs the player's AC 14:
+    # d20 15 + the gnasher's +2 (attribute 0 + level-1 proficiency 2) = 17 vs the player's AC 14:
     # a hit, and not a nat-20, whose doubled dice would change the figure being halved.
     harness.stack.enter_context(patch("check_resolution.dice_roll", return_value=_d20(15)))
     # A real 1d6 can roll 1, and 1 // 2 == 0 makes "halved" indistinguishable from "missed".
@@ -251,7 +251,7 @@ def _player_says(harness: SimpleNamespace, utterance: str) -> None:
     _turn(harness, utterance)
 
 
-@when("the DM brings the mawling's blow forward until the strike is rolled")
+@when("the DM brings the gnasher's blow forward until the strike is rolled")
 def _bring_the_blow_forward(harness: SimpleNamespace) -> None:
     sd = harness.state["sd"]
 
@@ -359,7 +359,7 @@ def _halved_figure_reached_hp(harness: SimpleNamespace) -> None:
     sd = harness.state["sd"]
     premise = harness.state["premise"]
     blows = [p for p in resolve_packets(harness.state["turns"]) if p.get("actor_id") == _ENEMY_ID and "damage" in p]
-    assert len(blows) == 1, f"expected exactly one resolved mawling blow, got {blows}"
+    assert len(blows) == 1, f"expected exactly one resolved gnasher blow, got {blows}"
     assert blows[0]["damage"] == premise["full"] // 2, (
         f"the blow the DM was handed still reports {blows[0]['damage']} of {premise['full']} damage"
     )

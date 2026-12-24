@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance._enemy_opportunity_helpers import move, strikes
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_known_spells
 from acceptance.test_architect_fight import pos
 from acceptance.test_self_buff_electives import bandit_attack, declare, enter_bandit_fight, receipt
@@ -25,7 +25,7 @@ import reaction_spend
 pytestmark = pytest.mark.pack_acceptance
 
 
-async def test_taunt_releases_its_target_obligation(fight: MawlingHarness) -> None:
+async def test_taunt_releases_its_target_obligation(fight: GnasherHarness) -> None:
     warrior, ally = fight.players
     await land_taunt(fight)
     strike = taunt_attack(fight, ally)
@@ -37,7 +37,7 @@ async def test_taunt_releases_its_target_obligation(fight: MawlingHarness) -> No
         assert receipt(await fight.drain(), strike["actor_id"])["hit"] is False
 
 
-async def test_concealed_move_preserves_enemy_reaction(walk: MawlingHarness) -> None:
+async def test_concealed_move_preserves_enemy_reaction(walk: GnasherHarness) -> None:
     rogue, ally = walk.players
     foe = await enter_bandit_fight(walk)
     await veil(walk)
@@ -58,7 +58,7 @@ async def test_concealed_move_preserves_enemy_reaction(walk: MawlingHarness) -> 
     assert reaction_spend.is_spent(state.reactions_available[foe])
 
 
-async def test_shadow_veil_cancels_a_strike_resumed_after_its_pre_roll_window(walk: MawlingHarness) -> None:
+async def test_shadow_veil_cancels_a_strike_resumed_after_its_pre_roll_window(walk: GnasherHarness) -> None:
     rogue, ally = walk.players
     await walk.pool.execute(
         """UPDATE players SET data = data || '{"class":"cleric"}' WHERE player_id = $1""",
@@ -80,7 +80,7 @@ async def test_shadow_veil_cancels_a_strike_resumed_after_its_pre_roll_window(wa
     assert not result["resolved"] and "vanished" in result["reason"]
 
 
-async def test_fireball_reaches_a_concealed_ally_in_its_area(walk: MawlingHarness) -> None:
+async def test_fireball_reaches_a_concealed_ally_in_its_area(walk: GnasherHarness) -> None:
     rogue, ally = walk.players
     await walk.pool.execute(
         """UPDATE players SET data = data || '{"class":"mage","focus":{"current":15,"max":15}}' WHERE player_id = $1""",

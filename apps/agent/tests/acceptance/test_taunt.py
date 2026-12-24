@@ -7,7 +7,7 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import fresh_session
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_self_buff_electives import declare, defend, discovered, enter_bandit_fight, equip, receipt, stamina
 
 import check_resolution_save
@@ -22,8 +22,8 @@ TAUNT = "warrior_taunt"
 
 
 @pytest.fixture
-async def fight(reset_db_pool: str) -> AsyncIterator[MawlingHarness]:
-    walk = MawlingHarness()
+async def fight(reset_db_pool: str) -> AsyncIterator[GnasherHarness]:
+    walk = GnasherHarness()
     try:
         await walk.prepare((4, 4))
         walk.encounter_id = "bandit_ambush"
@@ -44,19 +44,19 @@ async def fight(reset_db_pool: str) -> AsyncIterator[MawlingHarness]:
         await walk.close()
 
 
-def bandit(walk: MawlingHarness) -> CombatParticipant:
+def bandit(walk: GnasherHarness) -> CombatParticipant:
     state = walk.sd.combat_state
     assert state is not None
     return next(p for p in state.participants if p.creature_id == "bandit")
 
 
-def kael(walk: MawlingHarness) -> CombatParticipant:
+def kael(walk: GnasherHarness) -> CombatParticipant:
     state = walk.sd.combat_state
     assert state is not None
     return next(p for p in state.participants if p.type == "companion")
 
 
-def attack(walk: MawlingHarness, target: str) -> dict:
+def attack(walk: GnasherHarness, target: str) -> dict:
     foe = bandit(walk)
     return {
         "quick_fingers_mode": "",
@@ -71,7 +71,7 @@ def attack(walk: MawlingHarness, target: str) -> dict:
     }
 
 
-async def land_taunt(walk: MawlingHarness, *, saved: bool = False, queued_attack: bool = False) -> None:
+async def land_taunt(walk: GnasherHarness, *, saved: bool = False, queued_attack: bool = False) -> None:
     warrior = walk.players[0]
     row = await discovered(walk, TAUNT)
     foe = bandit(walk)
@@ -115,7 +115,7 @@ async def land_taunt(walk: MawlingHarness, *, saved: bool = False, queued_attack
         await walk.drain()
 
 
-async def resolve_attack(walk: MawlingHarness, target: str) -> None:
+async def resolve_attack(walk: GnasherHarness, target: str) -> None:
     warrior = walk.players[0]
     before = await db_queries.get_player(warrior)
     companion_hp = kael(walk).hp_current
@@ -135,7 +135,7 @@ async def resolve_attack(walk: MawlingHarness, target: str) -> None:
         assert kael(walk).hp_current < companion_hp
 
 
-async def refuse(walk: MawlingHarness, strike: dict) -> None:
+async def refuse(walk: GnasherHarness, strike: dict) -> None:
     before = await walk.snapshot()
     warrior = (await walk.reload()).get_participant(walk.players[0])
     assert warrior is not None
@@ -144,7 +144,7 @@ async def refuse(walk: MawlingHarness, strike: dict) -> None:
     assert await walk.snapshot() == before
 
 
-async def test_taunt_preserves_queued_attack_and_expires_after_next_round(fight: MawlingHarness) -> None:
+async def test_taunt_preserves_queued_attack_and_expires_after_next_round(fight: GnasherHarness) -> None:
     await land_taunt(fight, queued_attack=True)
     state = await fight.reload()
     assert state.round_number == 2
@@ -161,7 +161,7 @@ async def test_taunt_preserves_queued_attack_and_expires_after_next_round(fight:
     await resolve_attack(fight, companion)
 
 
-async def test_successful_wisdom_save_still_costs_stamina(fight: MawlingHarness) -> None:
+async def test_successful_wisdom_save_still_costs_stamina(fight: GnasherHarness) -> None:
     await land_taunt(fight, saved=True)
     companion = kael(fight).id
     await declare(fight, attack(fight, companion), defend(fight.players[0]))
@@ -169,7 +169,7 @@ async def test_successful_wisdom_save_still_costs_stamina(fight: MawlingHarness)
 
 
 @pytest.mark.parametrize("unavailable", ["fallen", "charmed"])
-async def test_taunt_releases_an_unavailable_source(fight: MawlingHarness, unavailable: str) -> None:
+async def test_taunt_releases_an_unavailable_source(fight: GnasherHarness, unavailable: str) -> None:
     await land_taunt(fight)
     companion = kael(fight).id
     await refuse(fight, attack(fight, companion))
@@ -189,7 +189,7 @@ async def test_taunt_releases_an_unavailable_source(fight: MawlingHarness, unava
     await resolve_attack(fight, companion)
 
 
-async def test_taunt_checks_every_strike_and_allows_defending(fight: MawlingHarness) -> None:
+async def test_taunt_checks_every_strike_and_allows_defending(fight: GnasherHarness) -> None:
     await land_taunt(fight)
     warrior = fight.players[0]
     foe = bandit(fight)

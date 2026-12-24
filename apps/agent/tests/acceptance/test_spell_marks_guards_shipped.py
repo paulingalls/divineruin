@@ -1,7 +1,7 @@
 """Shipped content coverage for spell marks guards."""
 
 import pytest
-from _zhael_fate_fixtures import game_tools
+from _kismet_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _resolve_round
 from acceptance._spell_hostile_condition_helpers import add_player, attack, cast_spell, play, reload
 from acceptance.test_martial_core_kit import warriors as warriors
@@ -42,7 +42,7 @@ async def test_marked_attack_resumes_once_after_fate(spell_fight, spell, rolls):
     await pool.execute(
         "UPDATE players SET data=jsonb_set(data,'{divine_favor}',$2::jsonb) WHERE player_id=$1",
         ally,
-        '{"patron":"zhael","level":40,"max":100}',
+        '{"patron":"kismet","level":40,"max":100}',
     )
     before = await saved_player(ally)
     declaration = cast_spell(ally, BOLT) if spell else attack(ally, DAGGER["name"], "foe")

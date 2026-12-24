@@ -97,7 +97,7 @@ async def test_direct_blade_critical_save_spends_pending_rally():
     import random
     from unittest.mock import patch
 
-    from _zhael_marshal_rally_fixtures import bonus, pending
+    from _kismet_marshal_rally_fixtures import bonus, pending
     from combat._catalog_fixtures import deps, setup
     from sample_fixtures import make_context
 
@@ -110,13 +110,13 @@ async def test_direct_blade_critical_save_spends_pending_rally():
         target = state.participants[0]
         target.hp_current = target.hp_max = 100
         if rally:
-            pending(state, target.id, "zhael-marshal")
+            pending(state, target.id, "kismet-marshal")
         with patch("dice.random.SystemRandom", return_value=random.Random(5)):
             result = await _resolve_one_packet(make_context().userdata, state, packet, **deps(5))
         saves.append(result["critical_save"])
     plain, rallied = saves
     assert (rallied["roll"], rallied["total"]) == (plain["roll"], plain["total"] + 1)
-    assert rallied["rally_bonuses"] == [bonus("zhael-marshal", target.id)] and "rally_bonuses" not in plain
+    assert rallied["rally_bonuses"] == [bonus("kismet-marshal", target.id)] and "rally_bonuses" not in plain
     assert state.encounter_facts["rally_pending"] == {}
 
 

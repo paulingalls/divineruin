@@ -21,10 +21,10 @@ if TYPE_CHECKING:
     from session_data import SessionData
 
 MORTAEN_RENEWAL = "mortaen_death_feeds_renewal"
-ZHAEL_THREADED_BLADE = "zhael_threaded_blade"
+KISMET_THREADED_BLADE = "kismet_threaded_blade"
 
 
-ZHAEL_RALLY = "zhael_moment_to_rally"
+KISMET_RALLY = "kismet_moment_to_rally"
 NYTHERA_TIDAL_STEP = "nythera_tidal_step"
 
 
@@ -106,7 +106,7 @@ def validate(value: object) -> EncounterFacts:
     pending = value.get("rally_pending", {})
     if not isinstance(pending, dict) or not all(_is_id(source) and _is_id(ally) for source, ally in pending.items()):
         raise ValueError("encounter_facts.rally_pending requires a map of nonblank string IDs")
-    if not pending.keys() <= set(spent.get(ZHAEL_RALLY, [])):
+    if not pending.keys() <= set(spent.get(KISMET_RALLY, [])):
         raise ValueError("encounter_facts.rally_pending requires each source to have spent its rally")
     openings = value.get("opening_actors", {})
     if not isinstance(openings, dict) or not all(_is_id(foe) and _is_id(actor) for foe, actor in openings.items()):
@@ -150,7 +150,7 @@ def consume_rally(state: CombatState | None, ally_id: str, sources: tuple[str, .
 
 
 def rally_entry(source: str, ally_id: str) -> dict[str, str | int]:
-    return {"clause_id": ZHAEL_RALLY, "marshal_id": source, "ally_id": ally_id, "bonus": 1}
+    return {"clause_id": KISMET_RALLY, "marshal_id": source, "ally_id": ally_id, "bonus": 1}
 
 
 def rally_receipt(ally_id: str, sources: tuple[str, ...]) -> dict[str, list[dict[str, str | int]]]:
@@ -202,8 +202,8 @@ def record_landing(
         # Threaded Blade reads a foe; missing masonry must not arm its one use.
         if not result.hit and not target.is_structure:
             _remember(facts["misses"].setdefault(attacker.id, []), target.id)
-        if result.synergy_clause_id == ZHAEL_THREADED_BLADE:
-            _remember(facts["once_spent"].setdefault(ZHAEL_THREADED_BLADE, []), attacker.id)
+        if result.synergy_clause_id == KISMET_THREADED_BLADE:
+            _remember(facts["once_spent"].setdefault(KISMET_THREADED_BLADE, []), attacker.id)
 
 
 def counted_death(target: CombatParticipant) -> bool:

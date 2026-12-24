@@ -3,9 +3,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
-from _zhael_fate_fixtures import attack, defend, game_tools
+from _kismet_fate_fixtures import attack, defend, game_tools
 from acceptance._capstone_helpers import _d20, _player
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_player_with_pools
 from acceptance.test_choir_action_contract import choir, reload
 from acceptance.test_choir_action_contract import runtime as runtime
@@ -28,7 +28,7 @@ from combat_wrongdoing import aggression_facts
 from db_mutations_concentration import update_player_concentration
 from session_data import SessionData
 
-# Certifies authored Still, Choir and Veilrender aggression and Hollowed effects.
+# Certifies authored Still, Choir and Riftbreaker aggression and Hollowed effects.
 pytestmark = pytest.mark.pack_acceptance
 
 
@@ -95,8 +95,8 @@ def reset_db_pool(dev_db_pool: Pool) -> Pool:
 
 
 @pytest.fixture
-async def still_party(dev_db_pool: Pool) -> AsyncIterator[MawlingHarness]:
-    harness = MawlingHarness()
+async def still_party(dev_db_pool: Pool) -> AsyncIterator[GnasherHarness]:
+    harness = GnasherHarness()
     try:
         await harness.prepare((18, 18), companion=None, location="ashmark_still")
         yield harness

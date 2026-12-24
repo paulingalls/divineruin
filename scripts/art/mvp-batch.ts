@@ -258,7 +258,7 @@ export const MVP_BATCH: BatchEntry[] = [
     templateId: "npc_portrait",
     vars: {
       description: "a sturdy woman with calloused hands, guild master",
-      features: "weathered honest face, guild chain with Aelora's mark, practical clothing",
+      features: "weathered honest face, guild chain with Kindra's mark, practical clothing",
     },
     label: "Guild Master Dara",
     assetId: "npc_dara",
@@ -393,9 +393,9 @@ export const MVP_BATCH: BatchEntry[] = [
   },
   {
     templateId: "patron_deity_card",
-    vars: { deity_name: "Aelora", deity_domain: "Civilization, commerce, crafting, community" },
-    label: "Deity: Aelora",
-    assetId: "deity_aelora",
+    vars: { deity_name: "Kindra", deity_domain: "Civilization, commerce, crafting, community" },
+    label: "Deity: Kindra",
+    assetId: "deity_kindra",
   },
   {
     templateId: "patron_deity_card",
@@ -421,11 +421,11 @@ export const MVP_BATCH: BatchEntry[] = [
   {
     templateId: "patron_deity_card",
     vars: {
-      deity_name: "Zhael",
+      deity_name: "Kismet",
       deity_domain: "Fate, time, prophecy, luck, the pattern of things",
     },
-    label: "Deity: Zhael",
-    assetId: "deity_zhael",
+    label: "Deity: Kismet",
+    assetId: "deity_kismet",
   },
   {
     templateId: "patron_deity_card",

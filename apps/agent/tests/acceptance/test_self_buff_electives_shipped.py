@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_entomb import favor
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_self_buff_electives import PRECISION, declare, enter_bandit_fight, equip, receipt, stamina
@@ -17,7 +17,7 @@ import db_mutations
 pytestmark = pytest.mark.pack_acceptance
 
 
-async def test_precision_resumes_without_rolling_or_paying_twice(electives: MawlingHarness) -> None:
+async def test_precision_resumes_without_rolling_or_paying_twice(electives: GnasherHarness) -> None:
     actor = electives.players[0]
     await equip(electives, PRECISION)
     await db_mutations.set_player_flag(actor, "extra_attack", True)

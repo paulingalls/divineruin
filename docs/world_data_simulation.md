@@ -22,7 +22,7 @@ All game content is authored in JSON. The schemas are designed for machine gener
 
 ### Authoring a Location
 
-A checklist for adding a row to `games/divineruin/content/locations.json`. The schema examples under Entity Schemas are illustrative and will not seed: they omit `terrain` and `region_type`. Copy one of the four terrain exemplars instead: `thornveld_old_growth_grove` (ancient_forest), `keldaran_southern_pass` (mountain), `sunward_tidal_shore` (coast), `sunward_reed_marsh` (wetland).
+A checklist for adding a row to `games/divineruin/content/locations.json`. The schema examples under Entity Schemas are illustrative and will not seed: they omit `terrain` and `region_type`. Copy one of the four terrain exemplars instead: `thornwall_old_growth_grove` (ancient_forest), `keldaran_southern_pass` (mountain), `sunward_tidal_shore` (coast), `sunward_reed_marsh` (wetland).
 
 **Read first.** In [aethos_lore.md](aethos_lore.md): The Geography of Aethos, especially your region's section and its *Audio landscape*, and Divine Influence and Regional Culture, so the place carries its god's culture. In this doc: Content Style Guide → Writing Location Descriptions and General Principles. Read every description and night override aloud before committing.
 

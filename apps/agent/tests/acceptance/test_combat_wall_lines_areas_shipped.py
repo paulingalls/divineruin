@@ -23,7 +23,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 @pytest.mark.parametrize(
     "encounter,enemy,action",
-    [("hollow_choir", "choir_zone", "Memory Scream"), ("hollow_veilrender_boss", "veilrender", "Corruption Wave")],
+    [("hollow_choir", "choir_zone", "Memory Scream"), ("hollow_riftbreaker_boss", "riftbreaker", "Corruption Wave")],
 )
 async def test_enemy_areas_filter_from_the_acting_enemy(spatial_entry, encounter, enemy, action) -> None:
     ctx, _ = await spatial_entry(members=3, encounter=encounter)
@@ -40,7 +40,7 @@ async def test_enemy_areas_filter_from_the_acting_enemy(spatial_entry, encounter
     original = check_resolution_save.resolve_saving_throw
 
     def fixed_save(*args, **kwargs):
-        # Pass the Veilrender's turn-start field save, fail the delivered effect's save.
+        # Pass the Riftbreaker's turn-start field save, fail the delivered effect's save.
         return original(*args, **{**kwargs, "rng": Random(5 if args[2] == 14 else 31)})
 
     await declare_phase(ctx, [_strike(enemy, blocked, action)])

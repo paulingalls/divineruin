@@ -28,7 +28,7 @@ def assert_catalog_rows(rows):
     assert rows
     ids = [row["id"] for row in rows]
     assert len(ids) == len(set(ids))
-    assert {"hollow_shadeling", "hollow_hollowmoth"} <= set(ids)
+    assert {"hollow_shadeling", "hollow_dustwing"} <= set(ids)
     for row in rows:
         data = json.loads(row["data"])
         assert isinstance(data["terrains"], list) and data["terrains"]
@@ -152,9 +152,9 @@ def mock_combat_agent_factory():
     ],
 )
 async def test_public_creature_queries(reset_db_pool, location, levels, region, tier):
-    from acceptance.mawling_harness import MawlingHarness
+    from acceptance.gnasher_harness import GnasherHarness
 
-    h = MawlingHarness()
+    h = GnasherHarness()
     try:
         await h.prepare(levels, location=location)
         async with h.pool.acquire() as conn:
@@ -214,9 +214,9 @@ class RollbackQuery(Exception):
 async def test_public_catalog_refuses_unknown_location_or_region(reset_db_pool, region, exists):
     from uuid import uuid4
 
-    from acceptance.mawling_harness import MawlingHarness
+    from acceptance.gnasher_harness import GnasherHarness
 
-    h = MawlingHarness()
+    h = GnasherHarness()
     location_id = f"catalog_missing_{uuid4().hex}"
     try:
         await h.prepare(location=location_id)

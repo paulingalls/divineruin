@@ -5,13 +5,13 @@ from copy import deepcopy
 
 import asyncpg
 import pytest
+from _kismet_fate_fixtures import attack, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, game_tools
 from acceptance.migration_fixtures import run_migration
 from aethos_clock_fixture import season_clock
-from test_aelora_gift import _live_party
 from test_encounter_facts_damage import GOBLIN, dice, fight
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant
 
 import architect_scene
@@ -48,7 +48,7 @@ async def flags(world) -> dict:
 async def test_migrated_held_attack_keeps_its_season_and_resumes(world):
     async with fight(world, "thyra") as f:
         await configure(world, "thyra", "warrior", level=5, divine_favor=THYRA)
-        await configure(world, "zhael", "warrior", index=1, patron_gifts={"zhael_lucky": {"spent": True}})
+        await configure(world, "kismet", "warrior", index=1, patron_gifts={"kismet_lucky": {"spent": True}})
         lifecycle = _live_party(f.session, f.hero, f.ally)
         try:
             await f.declare(attack(f.hero, GOBLIN))
@@ -63,7 +63,7 @@ async def test_migrated_held_attack_keeps_its_season_and_resumes(world):
             f.session.combat_state = await f.reload()
             with season_clock("autumn"):
                 call = game_tools(f.session, activate, resolve_phase)
-                choice = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
+                choice = {"id": "kismet_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
                 with f.session._bind_authenticated_actor(f.ally, 1, lifecycle.require_authorized):
                     with pytest.raises(ValueError, match=r"season.*099"):
                         await call("activate", **choice)

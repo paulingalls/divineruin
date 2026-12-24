@@ -1,7 +1,7 @@
 from copy import deepcopy
 
 import pytest
-from _zhael_fate_fixtures import defend
+from _kismet_fate_fixtures import defend
 from acceptance.test_architect_entomb import fight as fight
 from acceptance.test_architect_entomb import isolated_content_cache as isolated_content_cache
 from acceptance.test_architect_entomb import mock_combat_agent_factory as mock_combat_agent_factory
@@ -118,7 +118,7 @@ async def test_no_walls_and_unresolved_declaration_survives_reconnect(fight):
 async def test_ally_fate_hold_delays_summon_without_spending_or_aging_it(fight, rolls):
     declaration = summon_declaration(fight)
     owner, player = declaration["actor_id"], fight.players[0]
-    await set_favor(fight, "zhael", 40)
+    await set_favor(fight, "kismet", 40)
     await fight.command("declare_phase", {"declarations": [declaration, strike(player, owner, "Longsword")]})
     with rolls({20: [13]}):
         offered = (await fight.command("resolve_phase", {}))["fate_offer"]
@@ -372,7 +372,7 @@ async def test_summon_declaration_refuses_a_non_owner(runtime):
     architect = await query_creature_by_id("hollow_architect")
     assert architect is not None
     [summon_action] = [action for action in architect["actives"] if action.get("kind") == "summon_constructs"]
-    ctx, _, enemy = await runtime("hollow_mawling", [summon_action])
+    ctx, _, enemy = await runtime("hollow_gnasher", [summon_action])
     with pytest.raises(ToolError, match="Summon Constructs requires the Architect"):
         await combat_turn.declare_phase(
             ctx,

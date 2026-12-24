@@ -328,7 +328,7 @@ Each god has a distinct vocal quality that transcends normal NPC voice design. W
 - Audio treatment: a faint harmonic shimmer underneath the voice, as if the words themselves vibrate at a frequency slightly beyond normal speech
 - TTS direction: clear, articulate, gender-neutral tending slightly warm, with the unhurried pace of someone who finds ignorance merely an opportunity
 
-**Aelora, the Hearthkeeper (Civilization, Craft):**
+**Kindra, the Hearthkeeper (Civilization, Craft):**
 - Voice quality: warm, encompassing, maternal without being soft — the strength of someone who builds
 - Delivery: practical and grounding, speaks in specifics not abstractions, encouragement that feels earned
 - Audio treatment: warm low-mid frequencies, the vocal equivalent of firelight — comfortable but substantial
@@ -411,7 +411,7 @@ Music in Divine Ruin is an atmospheric tool, not a soundtrack. It operates below
 **Cultural inflection.** Each culture in Aethos has a musical signature that flavors the music in their regions:
 - **Sunward Accord:** Warm strings, pastoral woodwinds, major modes. Mediterranean folk influence. The sound of civilization and craft.
 - **Keldara (Mountain Clans):** Heavy percussion, droning low strings, war chants. Norse/Celtic folk influence. The sound of stone and endurance.
-- **Vaelti (Northern Frontier):** Open fifths, sparse instrumentation, solo voice cutting across wind. Scandinavian folk influence. The sound of vast, cold space.
+- **Fennick (Northern Frontier):** Open fifths, sparse instrumentation, solo voice cutting across wind. Scandinavian folk influence. The sound of vast, cold space.
 - **Aelindra (Scholar Remnant):** Complex harmonies, crystalline tones, harp and glass-like sounds. Minimalist classical influence. The sound of knowledge and precision.
 
 ### Music States

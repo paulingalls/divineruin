@@ -89,7 +89,7 @@ def _translate(row, encounter_id, enemy_id, role, loot_ids, regions_allowed):
         raise ValueError("attacks: duplicate action name")
     for source in row["actives"]:
         if source["name"] in names:
-            if row["id"] == "hollow_mawling" and source["name"] == "Lunge" and "kind" not in source:
+            if row["id"] == "hollow_gnasher" and source["name"] == "Lunge" and "kind" not in source:
                 continue
             raise ValueError(f"action {source['name']!r}: unexpected duplicate")
         if "kind" in source:

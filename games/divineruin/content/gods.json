@@ -76,7 +76,7 @@
     "temple_locations": ["accord_temple_row"],
     "faction_id": "veythar_faithful",
     "relationships": {
-      "aelora": "close_ally",
+      "kindra": "close_ally",
       "syrath": "wary_rival",
       "kaelen": "respectful_tension",
       "valdris": "fearful_respect"
@@ -218,7 +218,7 @@
           }
         ]
       },
-      "beastcaller": {
+      "beastmaster": {
         "type": "unexpected",
         "name": "Beast Lore",
         "clauses": [
@@ -439,7 +439,7 @@
       "valdris": "deep_mutual_respect",
       "thyra": "respectful_disagreement",
       "veythar": "impatient_respect",
-      "aelora": "productive_tension"
+      "kindra": "productive_tension"
     },
     "world_state": {
       "current_mood": "restless",
@@ -600,7 +600,7 @@
           }
         ]
       },
-      "beastcaller": {
+      "beastmaster": {
         "type": "unexpected",
         "name": "Pack Discipline",
         "clauses": [
@@ -736,20 +736,20 @@
     }
   },
   {
-    "god_id": "aelora",
-    "short_name": "Aelora",
+    "god_id": "kindra",
+    "short_name": "Kindra",
     "title": "the Hearthkeeper",
-    "name": "Aelora, the Hearthkeeper",
+    "name": "Kindra, the Hearthkeeper",
     "domain": "Civilization, commerce, crafting, community",
     "description": "Warm, practical, deeply invested in mortal flourishing. Not a soft god — understands civilization requires hard work and sometimes ruthless pragmatism. Speaks plainly and kindly.",
     "card_description": "Goddess of civilization and craft. Warm, practical, community-driven.",
     "synergy_classes": ["artificer", "bard", "diplomat"],
     "whisper_profile": {
-      "voice_character": "GOD_AELORA",
+      "voice_character": "GOD_KINDRA",
       "voice_emotion": "divine",
       "speaking_style": "warm, practical, grounding",
       "stinger_sound": "god_whisper_stinger",
-      "personality_prompt": "You are Aelora, the Hearthkeeper — god of civilization and craft. Speak with warmth and practicality. Grounding, steady, like a hand on the shoulder. You see the worth in what mortals build. Your tone is a forge fire, constant and sure.",
+      "personality_prompt": "You are Kindra, the Hearthkeeper — god of civilization and craft. Speak with warmth and practicality. Grounding, steady, like a hand on the shoulder. You see the worth in what mortals build. Your tone is a forge fire, constant and sure.",
       "displeasure_prompt": "The forge hisses as cold water strikes the iron. What you broke today, you will have to mend."
     },
     "values": ["community", "craftsmanship", "trade", "cooperation", "building"],
@@ -810,7 +810,7 @@
       "quiet concern about the gods' fading and what mortals will inherit"
     ],
     "temple_locations": ["accord_temple_row"],
-    "faction_id": "aelora_faithful",
+    "faction_id": "kindra_faithful",
     "relationships": {
       "veythar": "close_ally",
       "kaelen": "productive_tension",
@@ -823,7 +823,7 @@
       "secret_agenda": null
     },
     "layer_1_gift": {
-      "id": "aelora_hearthkeepers_bond",
+      "id": "kindra_hearthkeepers_bond",
       "name": "Hearthkeeper's Bond",
       "effect": "Gain +1 to all skill checks while you can see or hear an ally.",
       "trigger": "While an ally is within sight or hearing.",
@@ -837,7 +837,7 @@
     },
     "layer_2_resonance": {
       "name": "Shared Burden",
-      "effect": "When a Veil Ward is active in your area, your spells inside it suffer no damage/DC penalty (others still do). Aelora's civilizing influence harmonizes with Veil reinforcement.",
+      "effect": "When a Veil Ward is active in your area, your spells inside it suffer no damage/DC penalty (others still do). Kindra's civilizing influence harmonizes with Veil reinforcement.",
       "modifiers": [
         {
           "kind": "ward_penalty_immunity",
@@ -848,31 +848,31 @@
     },
     "layer_3_tier_abilities": {
       "acknowledged": {
-        "id": "aelora_craft_blessing",
+        "id": "kindra_craft_blessing",
         "name": "Craft Blessing",
         "effect": "Crafting takes 75% of its normal duration. A normal Success has a 25% chance to draw a bonus property from the recipe category’s Exceptional table. Eligibility is captured when crafting starts",
         "recharge": "always",
         "status": "active",
         "resolution": "engine",
-        "implementation_id": "aelora_craft_blessing"
+        "implementation_id": "kindra_craft_blessing"
       },
       "devoted": {
-        "id": "aelora_community_shield",
+        "id": "kindra_community_shield",
         "name": "Community Shield",
         "effect": "Once per long rest, immediately grant another present party player temporary HP equal to your level plus your Charisma modifier (minimum 1). The grant replaces a smaller pool and requires no action or reaction",
         "recharge": "long_rest",
         "status": "active",
         "resolution": "engine",
-        "implementation_id": "aelora_community_shield"
+        "implementation_id": "kindra_community_shield"
       },
       "exalted": {
-        "id": "aelora_hearthfire",
+        "id": "kindra_hearthfire",
         "name": "Hearthfire",
         "effect": "Once per session in combat, create a fixed sphere with a 15-foot radius for 3 rounds. Allies inside regain 1d6 HP each round and have advantage on ability saves. Foes must pass a Wisdom save to enter.",
         "recharge": "per_session",
         "status": "active",
         "resolution": "engine",
-        "implementation_id": "aelora_hearthfire"
+        "implementation_id": "kindra_hearthfire"
       }
     },
     "layer_4_synergy_matrix": {
@@ -895,7 +895,7 @@
             "effect": "Protective reactions restore 2 Stamina",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "aelora_restoring_guard"
+            "implementation_id": "kindra_restoring_guard"
           }
         ]
       },
@@ -929,13 +929,13 @@
             "effect": "Bond bonus +2 near 2+ allies.",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "aelora_common_bond"
+            "implementation_id": "kindra_common_bond"
           },
           {
             "effect": "Crafting checks gain +1",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "aelora_common_bond_crafting"
+            "implementation_id": "kindra_common_bond_crafting"
           }
         ]
       },
@@ -961,7 +961,7 @@
           }
         ]
       },
-      "beastcaller": {
+      "beastmaster": {
         "type": "unexpected",
         "name": "Working Companion",
         "clauses": [
@@ -980,7 +980,7 @@
             "effect": "Protective reactions restore 2 Stamina",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "aelora_restoring_guard"
+            "implementation_id": "kindra_restoring_guard"
           }
         ]
       },
@@ -992,7 +992,7 @@
             "effect": "Gain +1 Religion when blessing a shared meal.",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "aelora_shared_table",
+            "implementation_id": "kindra_shared_table",
             "kind": "context_check",
             "synergy_context": "shared_meal",
             "skill": "religion",
@@ -1008,7 +1008,7 @@
             "effect": "Gain +1 Persuasion when negotiating a community’s shared duties.",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "aelora_civic_promise",
+            "implementation_id": "kindra_civic_promise",
             "kind": "context_check",
             "synergy_context": "community_duties",
             "skill": "persuasion",
@@ -1024,7 +1024,7 @@
             "effect": "Gain +1 Insight when interpreting a household omen.",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "aelora_hearth_omen",
+            "implementation_id": "kindra_hearth_omen",
             "kind": "context_check",
             "synergy_context": "household_omen",
             "skill": "insight",
@@ -1040,17 +1040,17 @@
             "effect": "Commerce Persuasion +1.",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "aelora_commerce_persuasion",
+            "implementation_id": "kindra_commerce_persuasion",
             "kind": "context_check",
             "synergy_context": "commerce",
             "skill": "persuasion",
             "bonus": 1
           },
           {
-            "effect": "Better fence prices. Aelora respects the hustle",
+            "effect": "Better fence prices. Kindra respects the hustle",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "aelora_fence_prices"
+            "implementation_id": "kindra_fence_prices"
           }
         ]
       },
@@ -1084,13 +1084,13 @@
             "effect": "Bond bonus +2 near 2+ allies.",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "aelora_common_bond"
+            "implementation_id": "kindra_common_bond"
           },
           {
             "effect": "Crafting checks gain +1",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "aelora_common_bond_crafting"
+            "implementation_id": "kindra_common_bond_crafting"
           }
         ]
       },
@@ -1102,13 +1102,13 @@
             "effect": "Bond bonus +2 near 2+ allies.",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "aelora_common_bond"
+            "implementation_id": "kindra_common_bond"
           },
           {
             "effect": "Crafting checks gain +1",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "aelora_common_bond_crafting"
+            "implementation_id": "kindra_common_bond_crafting"
           }
         ]
       },
@@ -1342,7 +1342,7 @@
           }
         ]
       },
-      "beastcaller": {
+      "beastmaster": {
         "type": "unexpected",
         "name": "Watchful Beast",
         "clauses": [
@@ -1692,7 +1692,7 @@
           }
         ]
       },
-      "beastcaller": {
+      "beastmaster": {
         "type": "unexpected",
         "name": "Mourning Call",
         "clauses": [
@@ -1850,7 +1850,7 @@
     "domain": "Nature, seasons, growth, the physical world",
     "description": "Primal, emotional, fierce. Not a gentle forest goddess — she encompasses the hurricane and wildfire as much as the meadow. Speaks through storms and roots as much as words.",
     "card_description": "Goddess of nature. Primal and fierce — wildfire and meadow alike.",
-    "synergy_classes": ["druid", "beastcaller", "warden"],
+    "synergy_classes": ["druid", "beastmaster", "warden"],
     "whisper_profile": {
       "voice_character": "GOD_THYRA",
       "voice_emotion": "divine",
@@ -1959,13 +1959,13 @@
         "implementation_id": "thyra_seasonal_attunement"
       },
       "devoted": {
-        "id": "thyra_thornwall",
-        "name": "Thornwall",
+        "id": "thyra_bramble_wall",
+        "name": "Bramble Wall",
         "effect": "In combat, raise a barrier up to 30 feet long and within 30 feet, clear of creatures. AC 19, 20 HP. It blocks movement and melee reach. An enemy it stops takes 1d6 piercing once per turn. Ranged attacks and spells pass through. It lasts until destroyed or combat ends.",
         "recharge": "long_rest",
         "status": "active",
         "resolution": "engine",
-        "implementation_id": "thyra_thornwall"
+        "implementation_id": "thyra_bramble_wall"
       },
       "exalted": {
         "id": "thyra_wildmothers_wrath",
@@ -2064,7 +2064,7 @@
           }
         ]
       },
-      "beastcaller": {
+      "beastmaster": {
         "type": "natural",
         "name": "Wild Kinship",
         "clauses": [
@@ -2431,7 +2431,7 @@
           }
         ]
       },
-      "beastcaller": {
+      "beastmaster": {
         "type": "unexpected",
         "name": "Witness of Fur",
         "clauses": [
@@ -2596,7 +2596,7 @@
     "domain": "Sea, travel, exploration, boundaries, the unknown",
     "description": "Adventurous, restless, drawn to the edges of things. The most free-spirited god — always looking outward. Speaks with the cadence of waves — sometimes calm, sometimes urgent.",
     "card_description": "Goddess of exploration and the unknown. Restless, adventurous.",
-    "synergy_classes": ["beastcaller", "seeker", "skirmisher"],
+    "synergy_classes": ["beastmaster", "seeker", "skirmisher"],
     "whisper_profile": {
       "voice_character": "GOD_NYTHERA",
       "voice_emotion": "divine",
@@ -2937,7 +2937,7 @@
           }
         ]
       },
-      "beastcaller": {
+      "beastmaster": {
         "type": "divine",
         "name": "Wild Welcome",
         "clauses": [
@@ -3287,7 +3287,7 @@
           }
         ]
       },
-      "beastcaller": {
+      "beastmaster": {
         "type": "unexpected",
         "name": "Cleansing Touch",
         "clauses": [
@@ -3320,20 +3320,20 @@
     }
   },
   {
-    "god_id": "zhael",
-    "short_name": "Zhael",
+    "god_id": "kismet",
+    "short_name": "Kismet",
     "title": "the Fatespinner",
-    "name": "Zhael, the Fatespinner",
+    "name": "Kismet, the Fatespinner",
     "domain": "Fate, time, prophecy, luck, the pattern of things",
-    "description": "Enigmatic, unpredictable, speaks in riddles. The most alien god — even other deities find Zhael unsettling. Exists slightly out of step with everyone, seeing the conversation from a different angle.",
+    "description": "Enigmatic, unpredictable, speaks in riddles. The most alien god — even other deities find Kismet unsettling. Exists slightly out of step with everyone, seeing the conversation from a different angle.",
     "card_description": "God of fate and prophecy. Enigmatic, riddling, unsettling.",
     "synergy_classes": ["oracle", "whisper", "seeker"],
     "whisper_profile": {
-      "voice_character": "GOD_ZHAEL",
+      "voice_character": "GOD_KISMET",
       "voice_emotion": "divine",
       "speaking_style": "enigmatic, riddling, unsettling",
       "stinger_sound": "god_whisper_stinger",
-      "personality_prompt": "You are Zhael, the Fatespinner — god of fate and prophecy. Speak in riddles and half-truths. Enigmatic, unsettling, never quite clear. You see all possible futures at once. Your tone is a thread being pulled from a tapestry.",
+      "personality_prompt": "You are Kismet, the Fatespinner — god of fate and prophecy. Speak in riddles and half-truths. Enigmatic, unsettling, never quite clear. You see all possible futures at once. Your tone is a thread being pulled from a tapestry.",
       "displeasure_prompt": "A thread snaps, and the loom falls still. One future closed today, and you did not see which."
     },
     "values": [
@@ -3395,7 +3395,7 @@
     },
     "whisper_themes": [],
     "temple_locations": [],
-    "faction_id": "zhael_faithful",
+    "faction_id": "kismet_faithful",
     "relationships": {},
     "world_state": {
       "current_mood": null,
@@ -3403,18 +3403,18 @@
       "secret_agenda": null
     },
     "layer_1_gift": {
-      "id": "zhael_fates_thread",
+      "id": "kismet_fates_thread",
       "name": "Fate's Thread",
       "effect": "After seeing any d20 result, force a reroll and choose which result stands.",
       "trigger": "After you see your d20 result or someone else's.",
       "recharge": "long_rest",
       "status": "active",
       "resolution": "engine",
-      "implementation_id": "zhael_fates_thread"
+      "implementation_id": "kismet_fates_thread"
     },
     "layer_2_resonance": {
       "name": "Pattern Weaving",
-      "effect": "Unique interaction: instead of modifying generation rates, Zhael alters the Hollow Echo table. At Resonance 9+, Zhael followers roll 2d20 on the Echo table and choose which result to keep. Fate doesn't prevent Overreach — it lets you navigate it.",
+      "effect": "Unique interaction: instead of modifying generation rates, Kismet alters the Hollow Echo table. At Resonance 9+, Kismet followers roll 2d20 on the Echo table and choose which result to keep. Fate doesn't prevent Overreach — it lets you navigate it.",
       "modifiers": [
         {
           "kind": "echo_roll_choice",
@@ -3425,16 +3425,16 @@
     },
     "layer_3_tier_abilities": {
       "acknowledged": {
-        "id": "zhael_lucky",
+        "id": "kismet_lucky",
         "name": "Lucky",
         "effect": "Once per long rest, turn a natural 1 into a natural 20, or a natural 20 into a natural 1 (before result is narrated)",
         "recharge": "long_rest",
         "status": "active",
         "resolution": "engine",
-        "implementation_id": "zhael_lucky"
+        "implementation_id": "kismet_lucky"
       },
       "devoted": {
-        "id": "zhael_prophecy_fragment",
+        "id": "kismet_prophecy_fragment",
         "name": "Prophecy Fragment",
         "effect": "Start of each session, DM gives a cryptic one-sentence prophecy. Recognizing the moment and acting on it grants advantage",
         "recharge": "per_session",
@@ -3442,13 +3442,13 @@
         "resolution": "narrated"
       },
       "exalted": {
-        "id": "zhael_unravel_fate",
+        "id": "kismet_unravel_fate",
         "name": "Unravel Fate",
         "effect": "Once per session, at a round boundary before declarations, undo the entire last round. Damage reversed, positions restored, resources returned. One round unhappens and everyone declares again. Generates 8 Resonance on the user regardless of caster status",
         "recharge": "per_session",
         "status": "active",
         "resolution": "engine",
-        "implementation_id": "zhael_unravel_fate"
+        "implementation_id": "kismet_unravel_fate"
       }
     },
     "layer_4_synergy_matrix": {
@@ -3460,7 +3460,7 @@
             "effect": "Once per encounter, gain +1 damage on a melee hit after missing the same target.",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "zhael_threaded_blade"
+            "implementation_id": "kismet_threaded_blade"
           }
         ]
       },
@@ -3472,7 +3472,7 @@
             "effect": "Gain +1 AC against the first attack made against you each encounter.",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "zhael_second_before"
+            "implementation_id": "kismet_second_before"
           }
         ]
       },
@@ -3495,7 +3495,7 @@
             "effect": "Gain +1 to checks to repair a clock or timing mechanism.",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "zhael_patient_gear",
+            "implementation_id": "kismet_patient_gear",
             "kind": "context_check",
             "synergy_context": "clock_repair",
             "skill": null,
@@ -3511,7 +3511,7 @@
             "effect": "Gain +1 Investigation when comparing two accounts of the same foretold event.",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "zhael_converging_clues",
+            "implementation_id": "kismet_converging_clues",
             "kind": "context_check",
             "synergy_context": "foretold_accounts",
             "skill": "investigation",
@@ -3530,7 +3530,7 @@
           }
         ]
       },
-      "beastcaller": {
+      "beastmaster": {
         "type": "unexpected",
         "name": "Familiar Omen",
         "clauses": [
@@ -3560,7 +3560,7 @@
             "effect": "Healing an ally who succeeded on a death saving throw this round restores 1 additional HP.",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "zhael_appointed_mercy"
+            "implementation_id": "kismet_appointed_mercy"
           }
         ]
       },
@@ -3572,7 +3572,7 @@
             "effect": "Gain +1 to saving throws while fulfilling an oath at its promised time.",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "zhael_promised_hour"
+            "implementation_id": "kismet_promised_hour"
           }
         ]
       },
@@ -3606,7 +3606,7 @@
             "effect": "Once per encounter, an ally who follows your order gains +1 on their next saving throw.",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "zhael_moment_to_rally"
+            "implementation_id": "kismet_moment_to_rally"
           }
         ]
       },
@@ -3623,7 +3623,7 @@
             "effect": "Fate's Thread usable twice per long rest",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "zhael_twice_woven"
+            "implementation_id": "kismet_twice_woven"
           }
         ]
       },
@@ -3635,7 +3635,7 @@
             "effect": "Social encounters: once per NPC per session, know the exact DC of the next social check before attempting",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "zhael_foretold_words"
+            "implementation_id": "kismet_foretold_words"
           }
         ]
       },
@@ -3647,7 +3647,7 @@
             "effect": "Social encounters: once per NPC per session, know the exact DC of the next social check before attempting",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "zhael_foretold_words"
+            "implementation_id": "kismet_foretold_words"
           }
         ]
       },
@@ -3656,10 +3656,10 @@
         "name": "Bent Probability",
         "clauses": [
           {
-            "effect": "Critical hits on natural 19–20 (expanded crit range). Zhael bends probability",
+            "effect": "Critical hits on natural 19–20 (expanded crit range). Kismet bends probability",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "zhael_bent_probability"
+            "implementation_id": "kismet_bent_probability"
           }
         ]
       },
@@ -3668,10 +3668,10 @@
         "name": "Bent Probability",
         "clauses": [
           {
-            "effect": "Critical hits on natural 19–20 (expanded crit range). Zhael bends probability",
+            "effect": "Critical hits on natural 19–20 (expanded crit range). Kismet bends probability",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "zhael_bent_probability"
+            "implementation_id": "kismet_bent_probability"
           }
         ]
       }

@@ -3,8 +3,8 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from _kismet_fate_fixtures import game_tools
 from _spell_heal_fixtures import REGENERATE, heal_die, receipt
-from _zhael_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _d20
 
 import db_mutations
@@ -51,17 +51,17 @@ async def set_hp(healer, ally, hp):
     await healer.save()
 
 
-async def assert_mawling_regeneration(healer, hp, damage, expected, *, held: bool):
+async def assert_gnasher_regeneration(healer, hp, damage, expected, *, held: bool):
     await healer.prepare(REGENERATE)
     ally = await cast_in_combat(healer)
     state = healer.fight_state
-    victim, mawling = state.get_participant(ally), state.get_participant("foe")
-    victim.conditions = apply_condition(victim.conditions, "grappled", source=mawling.id)
-    mawling.creature_id = "hollow_mawling"
-    mawling.turn_start_damage = {"trigger": "grappled_by_source", "damage": "1d6", "damage_type": "necrotic"}
+    victim, gnasher = state.get_participant(ally), state.get_participant("foe")
+    victim.conditions = apply_condition(victim.conditions, "grappled", source=gnasher.id)
+    gnasher.creature_id = "hollow_gnasher"
+    gnasher.turn_start_damage = {"trigger": "grappled_by_source", "damage": "1d6", "damage_type": "necrotic"}
     if held:
-        await healer.patch(divine_favor={"patron": "zhael", "level": 40, "max": 100})
-        healer.sd.party.primary.patron_id = "zhael"
+        await healer.patch(divine_favor={"patron": "kismet", "level": 40, "max": 100})
+        healer.sd.party.primary.patron_id = "kismet"
         healer.sd.member_state(ally).concentration.spell_id = "divine_bless"
         await update_player_concentration(ally, "divine_bless")
     await set_hp(healer, ally, hp)
@@ -83,7 +83,7 @@ async def assert_mawling_regeneration(healer, hp, damage, expected, *, held: boo
         assert field.call_count == 1
         assert save.call_count == int(held)
     tick = next(p for p in result["packets"] if p.get("automatic"))
-    assert tick["source_id"] == mawling.id and tick["target_id"] == ally and tick["damage"] == damage
+    assert tick["source_id"] == gnasher.id and tick["target_id"] == ally and tick["damage"] == damage
     assert [e["healed"] for e in effects([tick])] == ([1] if expected else [])
     saved = (await healer.checkpoint()).get_participant(ally)
     assert saved.is_fallen == saved.is_dead == (expected == 0)

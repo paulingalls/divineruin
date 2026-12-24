@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from creature_combat_helpers import family_row
 
 from combat_spatial import distance
@@ -17,7 +17,7 @@ def mock_combat_agent_factory():
 
 @pytest.fixture
 async def maw(dev_db_pool, request):
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     try:
         await harness.start(
             gear=True, companion=True, reactions=getattr(request, "param", False), class_without_reactions="warrior"

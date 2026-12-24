@@ -3,7 +3,7 @@ from copy import deepcopy
 
 import pytest
 from _prompt_render_fixtures import text_instructions
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.merchant_harness import (
     EBB,
     EBB_ROOM,
@@ -86,7 +86,7 @@ async def moving_npcs(reset_db_pool):
     ],
 )
 async def test_disposition_requires_co_location(moving_npcs, set_aethos_clock, rolls, tool, args):
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare(location=SMITHY, companion=None, tools=[wrap_tool(move_player), wrap_tool(tool)])
         pid = walk.players[0]
@@ -117,7 +117,7 @@ async def test_disposition_requires_co_location(moving_npcs, set_aethos_clock, r
 
 @pytest.mark.parametrize("verb", ["repair_item", "query_info", "begin_activity", "learn"])
 async def test_services_require_co_location(moving_npcs, set_aethos_clock, verb):
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     home = YARD if verb == "learn" else SMITHY
     try:
         await walk.prepare(
@@ -216,7 +216,7 @@ async def test_trade_refuses_a_quote_in_a_new_session_after_departure(reset_db_p
 
 @pytest.mark.parametrize("npc,location,closing", [(EBB, EXCHANGE, 21), (PIP, SUPPLY_LANE, 12)])
 async def test_trade_keeps_entry_merchants_until_exit(reset_db_pool, set_aethos_clock, npc, location, closing):
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     async with (
         merchant_scope(npc),
         npc_schedule_override("fixture_guide", {"05:00-21:00": EXCHANGE, "21:00-05:00": QUAY}),
@@ -305,7 +305,7 @@ async def test_trade_keeps_entry_merchants_until_exit(reset_db_pool, set_aethos_
 
 
 async def test_schedule_gap_reports_next_slot_without_a_place(reset_db_pool, set_aethos_clock):
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         async with npc_schedule_override(SMITH, {"05:00-11:00": SMITHY, "11:00-12:00": QUAY, "15:00-20:00": SMITHY}):
             await walk.prepare(location=SMITHY, companion=None)

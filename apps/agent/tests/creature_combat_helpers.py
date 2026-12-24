@@ -14,11 +14,11 @@ from world_regions import region_ids
 
 ROOT = Path(__file__).resolve().parents[3]
 IDS = {
-    "hollow_hollowmoth",
+    "hollow_dustwing",
     "hollow_weaver",
     "hollow_shadeling",
     "hollow_wisp",
-    "hollow_mawling",
+    "hollow_gnasher",
     "hollowed_scout",
     "bandit",
     "bandit_captain",

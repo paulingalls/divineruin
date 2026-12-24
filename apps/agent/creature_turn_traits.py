@@ -1,4 +1,4 @@
-"""Catalog contracts for the Veilrender's deterministic turn effects."""
+"""Catalog contracts for the Riftbreaker's deterministic turn effects."""
 
 import re
 
@@ -11,8 +11,8 @@ def validate_turn_traits(row):
         "corruption_field": {"save", "dc", "damage", "damage_type"},
         "regeneration": {"hp", "narration_cue", "suppressed_cue", "resumed_cue"},
     }
-    if any(key in row for key in fields) and row.get("id") != "hollow_veilrender":
-        problems.append("turn traits: require Veilrender catalog owner")
+    if any(key in row for key in fields) and row.get("id") != "hollow_riftbreaker":
+        problems.append("turn traits: require Riftbreaker catalog owner")
     for key, keys in fields.items():
         if key not in row:
             continue
@@ -48,21 +48,21 @@ def validate_turn_traits(row):
 def validate_snapshot(data):
     for p in data["participants"]:
         mechanics = ("corruption_field", "regeneration")
-        if p.get("creature_id") == "hollow_veilrender" and any(p.get(k) is None for k in mechanics):
-            raise ValueError("Veilrender mechanics missing: reset/reseed old snapshots")
-        if p.get("creature_id") == "hollow_veilrender" and any(
-            k not in p for k in ("radiant_suppression_pending", "regeneration_suppressed", "veilrender_turn_round")
+        if p.get("creature_id") == "hollow_riftbreaker" and any(p.get(k) is None for k in mechanics):
+            raise ValueError("Riftbreaker mechanics missing: reset/reseed old snapshots")
+        if p.get("creature_id") == "hollow_riftbreaker" and any(
+            k not in p for k in ("radiant_suppression_pending", "regeneration_suppressed", "riftbreaker_turn_round")
         ):
-            raise ValueError("Veilrender turn state missing: reset/reseed old snapshots")
+            raise ValueError("Riftbreaker turn state missing: reset/reseed old snapshots")
         specs = {k: p[k] for k in mechanics if p.get(k) is not None}
         problems = validate_turn_traits({**specs, "id": p.get("creature_id"), "hollow": p.get("hollow")})
-        receipt = p.get("veilrender_turn_round")
+        receipt = p.get("riftbreaker_turn_round")
         if receipt is not None and (type(receipt) is not int or not 1 <= receipt <= data["round_number"]):
-            problems.append("veilrender_turn_round: invalid")
+            problems.append("riftbreaker_turn_round: invalid")
         for key in ("radiant_suppression_pending", "regeneration_suppressed"):
             if type(p.get(key, False)) is not bool or (p.get(key) and not specs.get("regeneration")):
                 problems.append(f"{key}: invalid")
-        if specs and p.get("creature_id") != "hollow_veilrender":
-            problems.append("Veilrender specs without catalog owner")
+        if specs and p.get("creature_id") != "hollow_riftbreaker":
+            problems.append("Riftbreaker specs without catalog owner")
         if problems:
             raise ValueError("; ".join(problems))

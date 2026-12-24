@@ -3,7 +3,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 import db_queries
@@ -28,7 +28,7 @@ def isolated_content_cache(monkeypatch):
 
 
 async def test_front_does_not_offer_the_still(reset_db_pool):
-    h = MawlingHarness()
+    h = GnasherHarness()
     try:
         await h.prepare((18, 18), companion=None, location=FRONT)
         assert (await h.command(enter_location.id, {"location_id": FRONT}))["still"] is None
@@ -40,7 +40,7 @@ async def test_front_does_not_offer_the_still(reset_db_pool):
 
 
 async def test_enter_the_still_through_its_scene(reset_db_pool):
-    h = MawlingHarness()
+    h = GnasherHarness()
     try:
         await h.prepare((18, 18), companion=None, location=FRONT, tools=(move_player,))
         front = await h.command(enter_location.id, {"location_id": FRONT})
@@ -71,7 +71,7 @@ async def test_enter_the_still_through_its_scene(reset_db_pool):
 
 @pytest.mark.parametrize("tool", [move_player, travel], ids=["move", "travel"])
 async def test_party_level_warnings(reset_db_pool, tool):
-    h = MawlingHarness()
+    h = GnasherHarness()
     cases = [
         ((10, 10), NORTH, FRONT, 14, "arrived"),
         ((10, 10), FRONT, STILL, 18, "arrived"),
@@ -94,7 +94,7 @@ async def test_party_level_warnings(reset_db_pool, tool):
                 row.update(level=level, location_id=origin, flags={})
                 if pid == h.players[0]:
                     row["divine_favor"] = (
-                        {"patron": "zhael", "level": 0, "max": 100, "last_whisper_level": 0}
+                        {"patron": "kismet", "level": 0, "max": 100, "last_whisper_level": 0}
                         if outcome == "held"
                         else {}
                     )

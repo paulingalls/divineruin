@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import fight as fight
 from acceptance.test_architect_fight import pos
 from acceptance.test_martial_core_kit import weapon_attack
@@ -16,7 +16,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("immune", [False, True])
-async def test_shield_bash_respects_legendary_resistance_and_stun_immunity(fight: MawlingHarness, immune: bool) -> None:
+async def test_shield_bash_respects_legendary_resistance_and_stun_immunity(fight: GnasherHarness, immune: bool) -> None:
     actor = fight.players[0]
     state = await fight.reload()
     assert state.family_records.get("architect") is not None

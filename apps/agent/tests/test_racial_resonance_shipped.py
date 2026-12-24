@@ -45,7 +45,7 @@ def test_flickering_bonus_thessyn_below_threshold_returns_zero():
     assert compute_flickering_bonus("thessyn", 9) == 0
 
 
-@pytest.mark.parametrize("race", ["human", "korath", "vaelti", "draethar", "elari"])
+@pytest.mark.parametrize("race", ["human", "korath", "fennick", "draethar", "elari"])
 def test_flickering_bonus_non_thessyn_is_zero_at_any_count(race):
     _seed_from_content()
     assert compute_flickering_bonus(race, 50) == 0

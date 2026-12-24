@@ -7,7 +7,7 @@ import pytest
 from acceptance._enemy_opportunity_helpers import declare, resolve_allies
 from acceptance._strike_riders_fixtures import study_refuses_nonstanding_foes
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import receipt
@@ -22,10 +22,10 @@ import db_queries
 import mentor_variant_progress
 
 KELDARAN = "rogue_crippling_strike_keldaran"
-DRATHIAN = "rogue_exploit_weakness_drathian"
+DRAVIK = "rogue_exploit_weakness_dravik"
 
 
-async def activate_variant(walk: MawlingHarness, ability: str, variant: str) -> None:
+async def activate_variant(walk: GnasherHarness, ability: str, variant: str) -> None:
     actor = walk.players[0]
     await mentor_variant_progress.record_unlocked(actor, variant, conn=walk.pool)
     await ability_persistence.set_active_variant(actor, ability, variant, conn=walk.pool)
@@ -42,9 +42,9 @@ async def activate_variant(walk: MawlingHarness, ability: str, variant: str) -> 
         (STUDY, "inactive"),
     ],
 )
-async def test_preflight_refuses_before_ally_damage(rogue: MawlingHarness, ability: str, guard: str) -> None:
+async def test_preflight_refuses_before_ally_damage(rogue: GnasherHarness, ability: str, guard: str) -> None:
     actor, ally = rogue.players
-    variant = KELDARAN if ability == CRIPPLING else DRATHIAN
+    variant = KELDARAN if ability == CRIPPLING else DRAVIK
     if guard != "inactive":
         await activate_variant(rogue, ability, variant)
     if guard == "unowned":
@@ -89,11 +89,11 @@ async def test_preflight_refuses_before_ally_damage(rogue: MawlingHarness, abili
 
 
 @pytest.mark.parametrize("invalid", ["empty", "multiple", "self", "ally", "missing", "fallen", "zero_hp", "dead"])
-async def test_study_refuses_nonstanding_foes(rogue: MawlingHarness, invalid: str) -> None:
+async def test_study_refuses_nonstanding_foes(rogue: GnasherHarness, invalid: str) -> None:
     await study_refuses_nonstanding_foes(rogue, invalid)
 
 
-async def seed_study(rogue: MawlingHarness, foe: str, *, duration: int = 1) -> None:
+async def seed_study(rogue: GnasherHarness, foe: str, *, duration: int = 1) -> None:
     state = await rogue.reload()
     owner = participant(state, rogue.players[0])
     owner.conditions = conditions.apply_condition(owner.conditions, "studied_weakness", source=foe, duration=duration)
@@ -111,7 +111,7 @@ async def seed_study(rogue: MawlingHarness, foe: str, *, duration: int = 1) -> N
     ],
 )
 async def test_only_studying_rogues_eligible_hit_consumes_the_mark(
-    rogue: MawlingHarness, gate: str, face: int, expected_dice: list[str]
+    rogue: GnasherHarness, gate: str, face: int, expected_dice: list[str]
 ) -> None:
     owner, ally = rogue.players
     if gate == "other_rogue":
@@ -135,7 +135,7 @@ async def test_only_studying_rogues_eligible_hit_consumes_the_mark(
 
 
 @pytest.mark.parametrize("immune", [False, True])
-async def test_crippling_does_not_mark_a_downed_or_warded_foe(rogue: MawlingHarness, immune: bool) -> None:
+async def test_crippling_does_not_mark_a_downed_or_warded_foe(rogue: GnasherHarness, immune: bool) -> None:
     actor = rogue.players[0]
     foe, _ = await enter_ambush(rogue)
     state = await rogue.reload()

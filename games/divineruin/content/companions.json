@@ -365,7 +365,7 @@
       "Tam pulls their collar up against a draft that is not there."
     ],
     "name": "Tam",
-    "species": "vaelti",
+    "species": "fennick",
     "gender": "nonbinary",
     "age": "early 20s",
     "appearance": "wiry and quick, frontier leathers, a half-grin that fades fast, always half-turned toward the nearest exit or vantage",
@@ -387,7 +387,7 @@
       "scans treelines and rooftops",
       "goes silent and still when truly scared"
     ],
-    "backstory_summary": "A young Vaelti scout who left the frontier because they couldn't watch the Ashmark creep south one more mile. Courage without a mission, looking for something worth the risk.",
+    "backstory_summary": "A young Fennick scout who left the frontier because they couldn't watch the Ashmark creep south one more mile. Courage without a mission, looking for something worth the risk.",
     "knowledge": {
       "free": [
         "wilderness tracking, foraging, and reading weather",
@@ -673,7 +673,7 @@
       "legendary": ["her presence becomes a story force — even hostile creatures hesitate near her"]
     },
     "errand_injury_reduction": 0,
-    "complements": ["spy", "whisper", "beastcaller", "warden"],
+    "complements": ["spy", "whisper", "beastmaster", "warden"],
     "voice_id": "COMPANION_SABLE",
     "non_verbal": true,
     "voice_notes": "no TTS speech — the DM narrates her vocalizations from her sound_palette in voice_registry.json; her silence is loud"

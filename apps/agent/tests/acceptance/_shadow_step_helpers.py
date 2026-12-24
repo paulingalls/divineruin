@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import WORKS
 from acceptance.test_self_buff_electives import equip
 from creature_combat_helpers import family_row, translate_creature
@@ -21,8 +21,8 @@ DESTINATION = pos(25)
 
 
 @pytest.fixture
-async def shadow_fight(reset_db_pool: str) -> AsyncIterator[MawlingHarness]:
-    walk = MawlingHarness()
+async def shadow_fight(reset_db_pool: str) -> AsyncIterator[GnasherHarness]:
+    walk = GnasherHarness()
     try:
         await walk.prepare((8, 8), companion=None, location=selected_combat_world("fixture_wood", WORKS))
         rogue, ally = walk.players

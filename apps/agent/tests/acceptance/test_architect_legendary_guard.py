@@ -151,7 +151,7 @@ async def test_fate_floor_save_resumes_the_same_section(fight, rolls, resume):
     combat_spatial.place(state, player, pos(5))
     state.get_participant(player).attributes["dexterity"] = 10
     await fight.persist()
-    await set_favor(fight, "zhael", 40)
+    await set_favor(fight, "kismet", 40)
     if resume != "resolve_phase":
         await declare(fight, {"kind": "defend", "actor_id": owner, "reshape": []})
         await fight.command("resolve_phase", {})
@@ -186,7 +186,7 @@ async def test_fate_floor_save_resumes_the_same_section(fight, rolls, resume):
     with rolls({6: [4, 4]}):
         if resume == "activate":
             resumed = await fight.command(
-                "activate", {"id": "zhael_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
+                "activate", {"id": "kismet_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
             )
         else:
             resumed = await fight.command("resolve_phase", {})
@@ -210,7 +210,7 @@ async def test_held_terrain_declaration_refuses_reload(fight, rolls):
     combat_spatial.place(state, player, pos(5))
     state.get_participant(player).attributes["dexterity"] = 10
     await fight.persist()
-    await set_favor(fight, "zhael", 40)
+    await set_favor(fight, "kismet", 40)
     floor = {"kind": "open_floor", "min": pos(4, -5), "max": pos(6, 5)}
     with rolls({20: [1]}):
         held = await spend(fight, owner, "Reshape", operations=[floor])
@@ -250,7 +250,7 @@ async def test_automatic_geometry_damage_is_not_reapplied_after_fate(fight, roll
     state.get_participant(player).reaction_ids = []
     combat_spatial.place(state, player, pos(15, 5))
     await fight.persist()
-    await set_favor(fight, "zhael", 40)
+    await set_favor(fight, "kismet", 40)
     await update_player_concentration(player, "divine_bless")
     fight.sd.concentration.spell_id = "divine_bless"
     with rolls({8: [4], 20: [19]}):
@@ -298,7 +298,7 @@ async def test_held_legendary_snapshot_must_bind_to_spend_and_packet(fight, roll
     target.has_reaction_ability = True
     await fight.persist()
     await patch_player(player, race="draethar")
-    await set_favor(fight, "zhael", 40)
+    await set_favor(fight, "kismet", 40)
     fight.sd.concentration.spell_id = "arcane_fly"
     await update_player_concentration(player, "arcane_fly")
     ability = "draethar_inner_fire"
@@ -437,7 +437,7 @@ async def test_fresh_ordinary_fate_checkpoint_refuses_insertion(fight, rolls, he
     target.attributes["dexterity"] = 10
     combat_spatial.place(state, player, pos(15, 4))
     await fight.persist()
-    await set_favor(fight, "zhael", 40)
+    await set_favor(fight, "kismet", 40)
     if held_action == "attack":
         action = {
             "quick_fingers_mode": "",

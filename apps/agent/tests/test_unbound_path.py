@@ -332,7 +332,7 @@ async def test_encounter_end_and_start_refill_only_raw_channeling(world):
 
 
 async def test_patron_query_reports_actor_alone_bonus_without_abilities(world):
-    from test_aelora_gift import _live_party
+    from test_kindra_gift import _live_party
 
     from session_data import CompanionState
 

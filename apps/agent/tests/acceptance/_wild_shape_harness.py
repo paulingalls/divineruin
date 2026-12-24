@@ -3,7 +3,7 @@
 import json
 from unittest.mock import AsyncMock
 
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_known_spells
 
 import db_queries
@@ -15,7 +15,7 @@ FORM = "grey_wolf"
 DISMISS = "dismiss_wild_shape"
 
 
-async def prepare(walk: MawlingHarness, archetype: str, level: int = 5, focus: int = 4, stamina: int = 3) -> str:
+async def prepare(walk: GnasherHarness, archetype: str, level: int = 5, focus: int = 4, stamina: int = 3) -> str:
     pid = walk.players[0]
     row = await db_queries.get_player(pid)
     assert row is not None
@@ -27,11 +27,11 @@ async def prepare(walk: MawlingHarness, archetype: str, level: int = 5, focus: i
     return pid
 
 
-async def enter(walk: MawlingHarness) -> None:
+async def enter(walk: GnasherHarness) -> None:
     await walk.command("enter_mode", {"mode": "combat", "encounter_id": walk.encounter_id})
 
 
-async def declare(walk: MawlingHarness, action: str, form: str, *, error: bool = False):
+async def declare(walk: GnasherHarness, action: str, form: str, *, error: bool = False):
     state = await walk.reload()
     pid = walk.players[0]
     return await walk.command(
@@ -53,7 +53,7 @@ async def declare(walk: MawlingHarness, action: str, form: str, *, error: bool =
     )
 
 
-def updates(walk: MawlingHarness) -> list[dict]:
+def updates(walk: GnasherHarness) -> list[dict]:
     room = walk.sd.room
     assert room is not None
     publish = room.local_participant.publish_data
@@ -65,7 +65,7 @@ def updates(walk: MawlingHarness) -> list[dict]:
     ]
 
 
-async def player_declaration(walk: MawlingHarness, decl: dict, *, error: bool = False) -> dict | str:
+async def player_declaration(walk: GnasherHarness, decl: dict, *, error: bool = False) -> dict | str:
     state = await walk.reload()
     return await walk.command(
         "declare_phase",

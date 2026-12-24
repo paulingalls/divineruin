@@ -6,7 +6,7 @@ import logging
 from typing import TYPE_CHECKING
 
 import event_types as E
-import vaelti_echo_warning
+import fennick_echo_warning
 from bg_speech import PendingSpeech, SpeechPriority
 from companion_profiles import get_companion_profile
 from companion_prompts import build_companion_cue
@@ -82,15 +82,15 @@ def handle_events(
         if ev.event_type in REBUILD_EVENT_TYPES:
             needs_rebuild = True
 
-        if ev.event_type == E.VAELTI_ECHO_WARNING:
-            # Vaelti Hyper-awareness (story-009): voice the 1-round advance warning a beat
+        if ev.event_type == E.FENNICK_ECHO_WARNING:
+            # Fennick Hyper-awareness (story-009): voice the 1-round advance warning a beat
             # before the Hollow Echo lands. CRITICAL — same urgency band as god whisper, and the
             # one cue that must reach the player MID-FIGHT: a warning held until the fight ends is
             # not a warning. Everything else here waits (see BackgroundProcess._deliver_speech).
             _queue(
                 speech_queue,
                 SpeechPriority.CRITICAL,
-                vaelti_echo_warning.WARNING_INSTRUCTION,
+                fennick_echo_warning.WARNING_INSTRUCTION,
                 combat_safe=True,
             )
             continue

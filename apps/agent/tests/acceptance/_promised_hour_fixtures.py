@@ -7,7 +7,7 @@ from test_encounter_facts_damage import GOBLIN, fight
 
 @asynccontextmanager
 async def promised_fight(world, **kwargs):
-    async with fight(world, "zhael", archetype="paladin", **kwargs) as f:
+    async with fight(world, "kismet", archetype="paladin", **kwargs) as f:
         registered(f)
         f.session.combat_state.round_number = 2
         f.session.combat_state.encounter_id = "reusable_encounter"

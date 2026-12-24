@@ -4,16 +4,16 @@ from dataclasses import asdict
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from _kismet_fate_fixtures import defend, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import defend, game_tools
 from acceptance._capstone_helpers import _d20, _damage_die
 from combat.test_spell_damage_lands import load_combat
 from combat.test_synergy_crit_edges import fight, saved_hp
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, published_payloads
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant, spatial_record
 
 import character_spells
@@ -25,10 +25,10 @@ import patron_gift_tools
 from ability_persistence import update_player_resources
 from activate_tools import activate
 from combat_turn import declare_phase, resolve_phase
+from kismet_fate import FATE
 from query_tools import query_info
 from session_hydration import hydrate_patron_ability_session
 from veil_ward import WardScope
-from zhael_fate import FATE
 
 # Requires the shipped veythar_wellspring_echo row.
 pytestmark = pytest.mark.pack_acceptance
@@ -204,7 +204,7 @@ async def test_failed_phase_commit_preserves_echo_and_retries(world, monkeypatch
 
 async def test_fate_hold_freezes_echo_until_cast_completes(world):
     await caster(world, BURST)
-    await configure(world, "zhael", "warrior", index=1, patron_gifts={"zhael_lucky": SPENT})
+    await configure(world, "kismet", "warrior", index=1, patron_gifts={"kismet_lucky": SPENT})
     session = world.ctx.userdata
     host, guest = world.ids
     lifecycle = _live_party(session, host, guest)

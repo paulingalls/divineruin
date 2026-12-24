@@ -53,7 +53,7 @@ async def start_packet(
 
 
 async def start_held_packet(session, state, head: dict, fate_rolls, deps: dict) -> list[dict] | None:
-    import combat_veilrender
+    import combat_riftbreaker
     from combat_fate_rolls import PacketRolls
 
     actor = state.get_participant(head["actor_id"])
@@ -75,8 +75,8 @@ async def start_held_packet(session, state, head: dict, fate_rolls, deps: dict) 
     )
     if paused:
         return None
-    field = progress.scope("veilrender") if progress is not None else None
-    effects = await combat_veilrender.turn_start(session, state, actor, **{**deps, "progress": field})
+    field = progress.scope("riftbreaker") if progress is not None else None
+    effects = await combat_riftbreaker.turn_start(session, state, actor, **{**deps, "progress": field})
     if effects is None:
         return None
     movement = _finish_packet_start(state, actor)
@@ -176,7 +176,7 @@ async def _damage(session, state, victim, *, conn, sink, mutations, queries, con
     if owner is None:
         raise ToolError(f"{victim.id} grapple source {owner_id} is missing")
     if (
-        owner.creature_id != "hollow_mawling"
+        owner.creature_id != "hollow_gnasher"
         or owner.turn_start_damage is None
         or not owner.is_standing
         or is_terminally_down(owner)

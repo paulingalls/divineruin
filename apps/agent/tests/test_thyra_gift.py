@@ -88,7 +88,7 @@ async def test_natures_pulse_rolls_with_advantage(world, skill):
     [
         ("thyra", "warrior", "city", "perception"),
         ("thyra", "warrior", "village", "perception"),
-        ("aelora", "druid", "forest", "perception"),
+        ("kindra", "druid", "forest", "perception"),
         ("none", "druid", "forest", "perception"),
         ("thyra", "druid", "forest", "athletics"),
         ("thyra", "druid", "city", "athletics"),
@@ -136,7 +136,7 @@ async def test_ecosystem_cue_only_here_on_natural_terrain(world, kind):
     terrain_read.return_value = "city"
     assert "ecosystem_health_cue" not in await query()
     terrain_read.return_value = "forest"
-    player["divine_favor"]["patron"] = "aelora"
+    player["divine_favor"]["patron"] = "kindra"
     assert "ecosystem_health_cue" not in await query()
     if kind == "location":
         player["divine_favor"]["patron"] = "thyra"

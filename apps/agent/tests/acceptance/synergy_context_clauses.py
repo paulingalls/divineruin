@@ -3,29 +3,29 @@
 Clause = tuple[str, str, str, str, str | None]
 
 NPC = "guildmaster_torin"
-MERCHANT = "aelora_guildmaster_dara"
+MERCHANT = "kindra_guildmaster_dara"
 SHARED = (
     "shared_meal",
-    "aelora_shared_table",
+    "kindra_shared_table",
     "Shared Table",
     "Gain +1 Religion when blessing a shared meal.",
     "religion",
 )
 CIVIC = (
     "community_duties",
-    "aelora_civic_promise",
+    "kindra_civic_promise",
     "Civic Promise",
     "Gain +1 Persuasion when negotiating a community’s shared duties.",
     "persuasion",
 )
 HEARTH = (
     "household_omen",
-    "aelora_hearth_omen",
+    "kindra_hearth_omen",
     "Hearth Omen",
     "Gain +1 Insight when interpreting a household omen.",
     "insight",
 )
-COMMERCE = ("commerce", "aelora_commerce_persuasion", "Honest Hustle", "Commerce Persuasion +1.", "persuasion")
+COMMERCE = ("commerce", "kindra_commerce_persuasion", "Honest Hustle", "Commerce Persuasion +1.", "persuasion")
 GROVE = (
     "sacred_grove",
     "thyra_wild_covenant",
@@ -176,14 +176,14 @@ PEACE_AT_PARTING = (
 )
 PATIENT_GEAR = (
     "clock_repair",
-    "zhael_patient_gear",
+    "kismet_patient_gear",
     "Patient Gear",
     "Gain +1 to checks to repair a clock or timing mechanism.",
     None,
 )
 CONVERGING_CLUES = (
     "foretold_accounts",
-    "zhael_converging_clues",
+    "kismet_converging_clues",
     "Converging Clues",
     "Gain +1 Investigation when comparing two accounts of the same foretold event.",
     "investigation",

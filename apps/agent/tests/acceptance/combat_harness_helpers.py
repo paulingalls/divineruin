@@ -18,14 +18,14 @@ from scene_tools import enter_location
 from session_data import SessionData
 
 if TYPE_CHECKING:
-    from acceptance.mawling_harness import MawlingHarness
+    from acceptance.gnasher_harness import GnasherHarness
 
 
-async def favor(fight: MawlingHarness) -> None:
+async def favor(fight: GnasherHarness) -> None:
     await fight.pool.execute(
         "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
         fight.players[0],
-        '{"divine_favor":{"patron":"zhael","level":40,"max":100}}',
+        '{"divine_favor":{"patron":"kismet","level":40,"max":100}}',
     )
 
 
@@ -38,7 +38,7 @@ def pos(x: float, y: float = 0, z: float = 0) -> dict[str, float]:
     return {"x": x, "y": y, "z": z}
 
 
-async def set_favor(fight: MawlingHarness, patron: str, level: int) -> None:
+async def set_favor(fight: GnasherHarness, patron: str, level: int) -> None:
     await fight.pool.execute(
         "UPDATE players SET data = jsonb_set(data, '{divine_favor}', $2::jsonb) WHERE player_id = $1",
         fight.players[0],
@@ -51,7 +51,7 @@ def mock_combat_agent_factory() -> None:
     return None
 
 
-async def declare(harness: MawlingHarness, *, actor_id: str | None = None, error: bool = False, **action: Any) -> Any:
+async def declare(harness: GnasherHarness, *, actor_id: str | None = None, error: bool = False, **action: Any) -> Any:
     return await harness.command(
         "declare_phase", {"declarations": [{"actor_id": actor_id or harness.players[0], **action}]}, error=error
     )
@@ -70,7 +70,7 @@ def strike(target: str, *, action: str = "Longsword") -> dict[str, Any]:
     )
 
 
-async def fresh_session(harness: MawlingHarness, state: CombatState | None = None) -> None:
+async def fresh_session(harness: GnasherHarness, state: CombatState | None = None) -> None:
     companion = harness.sd.companion
     await harness.session.aclose()
     if harness.sd.background is not None:

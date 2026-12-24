@@ -20,9 +20,9 @@ async def test_ruins_fight_balance(dev_db_pool, monkeypatch):
     monkeypatch.setattr(db, "_cache_get", AsyncMock(return_value=None))
     monkeypatch.setattr(db, "_cache_set", AsyncMock())
     templates = json.loads((pack_file("encounter_templates.json")).read_text())
-    template = next(t for t in templates if t["id"] == "ruins_mawling_pair")
+    template = next(t for t in templates if t["id"] == "ruins_gnasher_pair")
     assert await db_content_queries.get_encounter_template(template["id"]) == template
-    assert template["enemies"] and {e["creature_id"] for e in template["enemies"]} == {"hollow_mawling_young"}
+    assert template["enemies"] and {e["creature_id"] for e in template["enemies"]} == {"hollow_gnasher_young"}
     assert template["recommended_party_level"] == 2
     report = calculate_encounter_budget(template["enemies"], 2)
     assert not any(report[flag] for flag in ("too_many_bosses", "all_minion", "over_budget"))

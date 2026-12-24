@@ -44,7 +44,7 @@ test("renders the six expected peoples in order", () => {
     "Draethar",
     "Elari",
     "Korath",
-    "Vaelti",
+    "Fennick",
     "Thessyn",
     "Human",
   ]);

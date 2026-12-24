@@ -2,10 +2,10 @@ import json
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import attack, defend, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import encounter, row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, defend, game_tools
 from acceptance._capstone_helpers import (
     _build_state,
     _d20,
@@ -248,13 +248,13 @@ async def battle_cry_scenario(world, early_end):
             await call("end_combat", outcome="fled")
             for i in range(2):
                 assert all(c["type"] != "battle_cry" for c in (await row(world, i)).get("conditions", []))
-            await call("enter_mode", mode="combat", encounter_id="ruins_mawling_pair")
+            await call("enter_mode", mode="combat", encounter_id="ruins_gnasher_pair")
             state = session.combat_state
             combat_id = state.combat_id
             assert not any(cry_conditions(state).values())
             # Keep the loaded roster and conditions, with every melee combatant in reach.
             place_actors(state)
-            await cry_round(world, call, "mawling_1", {"Rook": [12], "Iris": [11], "Kael": [12]})
+            await cry_round(world, call, "gnasher_1", {"Rook": [12], "Iris": [11], "Kael": [12]})
         else:
             with (
                 patch("check_resolution.dice_roll", return_value=_d20(9)),

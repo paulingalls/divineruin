@@ -3,9 +3,9 @@
 import json
 
 import pytest
-from _zhael_fate_fixtures import game_tools
-from _zhael_unravel_fixtures import GIFT
-from _zhael_unravel_fixtures import unravel as unravel
+from _kismet_fate_fixtures import game_tools
+from _kismet_unravel_fixtures import GIFT
+from _kismet_unravel_fixtures import unravel as unravel
 from acceptance._capstone_helpers import _resolve_round
 from acceptance._spell_hostile_condition_helpers import attack, cast_spell, defend, play, reload, set_foe
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
@@ -73,7 +73,7 @@ async def test_held_bless_attack_keeps_the_original_die(spell_fight, rolls):
     await (await db.get_pool()).execute(
         "UPDATE players SET data=jsonb_set(data,'{divine_favor}',$2::jsonb) WHERE player_id=$1",
         caster,
-        '{"patron":"zhael","level":40,"max":100}',
+        '{"patron":"kismet","level":40,"max":100}',
     )
     await combat_turn.declare_phase(ctx, [attack(caster, "Training Blade", "foe"), defend("foe")])
     with rolls({20: [20], 4: [3]}):
@@ -82,7 +82,7 @@ async def test_held_bless_attack_keeps_the_original_die(spell_fight, rolls):
     await reload(ctx)
     with rolls({8: [1, 1]}):
         async with ctx.userdata.fate_lock:
-            kept = json.loads(await activate(ctx, "zhael_fates_thread", offer_id=offered["offer_id"], keep="original"))
+            kept = json.loads(await activate(ctx, "kismet_fates_thread", offer_id=offered["offer_id"], keep="original"))
         await _resolve_round(ctx)
     assert swing(kept["packets"], caster)["attack_total"] == 20 + baseline + 3
     state = await reload(ctx)
@@ -95,8 +95,8 @@ async def test_held_bless_attack_keeps_the_original_die(spell_fight, rolls):
 
 
 async def test_bless_replacement_leaves_one_caster_until_combat_ends(unravel):
-    from _zhael_fate_fixtures import defend as defend_packet
-    from _zhael_unravel_fixtures import patch_player
+    from _kismet_fate_fixtures import defend as defend_packet
+    from _kismet_unravel_fixtures import patch_player
 
     import character_spells
     from combat_end import end_combat

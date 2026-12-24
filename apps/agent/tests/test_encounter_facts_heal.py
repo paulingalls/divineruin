@@ -8,8 +8,8 @@ import asyncpg
 import pytest
 from _item_heal_fixtures import ItemHealWalk, heal_roll
 from _item_heal_fixtures import item_heal_walk as item_heal_walk
+from _kismet_fate_fixtures import attack, defend, game_tools
 from _spell_heal_fixtures import MASS, WOUNDS
-from _zhael_fate_fixtures import attack, defend, game_tools
 from acceptance._capstone_helpers import _d20
 from acceptance.seeds import seed_known_spells
 from test_dawns_resilience import assert_hp
@@ -25,7 +25,7 @@ from combat_turn import declare_phase, resolve_phase
 # Exercises authored patron healing and death-save effects.
 pytestmark = pytest.mark.pack_acceptance
 
-MERCY = "zhael_appointed_mercy"
+MERCY = "kismet_appointed_mercy"
 Call = Callable[..., Awaitable[Any]]
 
 
@@ -38,10 +38,10 @@ async def wrap(call: Call) -> dict:
 
 
 async def fall(
-    walk: ItemHealWalk, *, patron: str = "zhael", spell: str = WOUNDS, extra: bool = False
+    walk: ItemHealWalk, *, patron: str = "kismet", spell: str = WOUNDS, extra: bool = False
 ) -> tuple[Call, str, str | None]:
     await prepare(walk, walk.player, favor={"patron": patron, "level": 0, "max": 100}, hp=20)
-    await walk.patch(patron_gifts={gift: {"spent": True} for gift in ("zhael_fates_thread", "zhael_lucky")})
+    await walk.patch(patron_gifts={gift: {"spent": True} for gift in ("kismet_fates_thread", "kismet_lucky")})
     await seed_known_spells(walk.pool, walk.player, (spell,))
     ally = await walk.add_player()
     other = await walk.add_player() if extra else None
@@ -95,8 +95,8 @@ SCENARIOS = {MERCY: ("patron_synergy_heal:for_cast", scenario, [(appointed_mercy
 
 
 def assert_authored_appointed_mercy() -> None:
-    zhael = next(god for god in load_gods() if god["god_id"] == "zhael")
-    assert zhael["layer_4_synergy_matrix"]["cleric"] == {
+    kismet = next(god for god in load_gods() if god["god_id"] == "kismet")
+    assert kismet["layer_4_synergy_matrix"]["cleric"] == {
         "type": "divine",
         "name": "Appointed Mercy",
         "clauses": [
@@ -112,7 +112,7 @@ def assert_authored_appointed_mercy() -> None:
 
 @pytest.mark.parametrize("control", ["failed_save", "earlier_round", "other_patron"])
 async def test_heal_wounds_eligibility(walk: ItemHealWalk, control: str) -> None:
-    call, ally, _ = await fall(walk, patron="valdris" if control == "other_patron" else "zhael")
+    call, ally, _ = await fall(walk, patron="valdris" if control == "other_patron" else "kismet")
     round_number = walk.fight_state.round_number
     succeeded = control != "failed_save"
     result = await save(call, ally, 15 if succeeded else 5)

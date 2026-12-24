@@ -7,9 +7,9 @@ from unittest.mock import patch
 
 import asyncpg
 import pytest
+from _kismet_fate_fixtures import attack, defend, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, defend, game_tools
 from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy, _player
 from combat.test_handle_hp_zero import _hollowed
 from livekit.agents.llm import ToolError
@@ -27,11 +27,11 @@ from combat_turn import declare_phase, resolve_phase
 from condition_restrictions import cannot_act
 from query_tools import query_info
 
-# Exercises Mortaen's Last Vigil and Zhael's Threaded Blade.
+# Exercises Mortaen's Last Vigil and Kismet's Threaded Blade.
 pytestmark = pytest.mark.pack_acceptance
 
 MORTAEN = "mortaen_last_vigil"
-ZHAEL = "zhael_threaded_blade"
+KISMET = "kismet_threaded_blade"
 GOBLIN, OTHER = "goblin_one", "goblin_two"
 PRIOR = {"ally_downers": [], "attacked": [], "death_save_success_round": {}, "misses": {}, "once_spent": {}}
 EMPTY = {**PRIOR, "opening_actors": {}, "party_aggressors": {}, "rally_pending": {}, "yielded_ally_attackers": []}
@@ -109,7 +109,7 @@ async def fight(
     extra: bool = False,
 ) -> AsyncIterator[Fight]:
     f = Fight(world)
-    gifts = {key: {"spent": True} for key in ("zhael_fates_thread", "zhael_lucky")}
+    gifts = {key: {"spent": True} for key in ("kismet_fates_thread", "kismet_lucky")}
     await configure(world, patron, archetype, level=5, flags={"extra_attack": extra}, patron_gifts=gifts)
     await configure(world, ally_patron, "warrior", index=1, hp={"current": ally_hp, "max": 20})
     state = _build_state(f.combat_id, f.hero, [_enemy(OTHER, 50), _enemy(GOBLIN, goblin_hp)])
@@ -158,20 +158,20 @@ async def mortaen_vigil(world: SimpleNamespace) -> None:
         await catalog_clause(f, "mortaen", MORTAEN)
 
 
-async def zhael_blade(world: SimpleNamespace) -> None:
-    async with fight(world, "zhael") as f:
+async def kismet_blade(world: SimpleNamespace) -> None:
+    async with fight(world, "kismet") as f:
         for _ in range(2):
             await f.round(attack(f.hero, GOBLIN), faces=(1,))
         assert f.session.combat_state.encounter_facts["misses"] == {f.hero: [GOBLIN]}
-        await f.hit(ZHAEL)
-        assert f.session.combat_state.encounter_facts["once_spent"] == {ZHAEL: [f.hero]}
+        await f.hit(KISMET)
+        assert f.session.combat_state.encounter_facts["once_spent"] == {KISMET: [f.hero]}
         await f.hit(None)
-        assert f.session.combat_state.encounter_facts["once_spent"] == {ZHAEL: [f.hero]}
-        await catalog_clause(f, "zhael", ZHAEL)
+        assert f.session.combat_state.encounter_facts["once_spent"] == {KISMET: [f.hero]}
+        await catalog_clause(f, "kismet", KISMET)
 
 
 IMPLEMENTATION = "patron_synergy_combat:encounter_damage_clause"
-SCENARIOS = {MORTAEN: (IMPLEMENTATION, mortaen_vigil, [()]), ZHAEL: (IMPLEMENTATION, zhael_blade, [()])}
+SCENARIOS = {MORTAEN: (IMPLEMENTATION, mortaen_vigil, [()]), KISMET: (IMPLEMENTATION, kismet_blade, [()])}
 
 
 @pytest.mark.parametrize("control", ["other", "kaelen", "hollowed", "already_fallen", "hostile_fall"])
@@ -199,7 +199,7 @@ async def test_vigil_controls(world: SimpleNamespace, control: str) -> None:
 
 @pytest.mark.parametrize("control", ["ranged", "other_target", "other_attacker", "non_warrior"])
 async def test_blade_controls(world: SimpleNamespace, control: str) -> None:
-    async with fight(world, "zhael", archetype="mage" if control == "non_warrior" else "warrior") as f:
+    async with fight(world, "kismet", archetype="mage" if control == "non_warrior" else "warrior") as f:
         await f.round(attack(f.ally if control == "other_attacker" else f.hero, GOBLIN), faces=(1,))
         await f.hit(
             None,
@@ -210,38 +210,38 @@ async def test_blade_controls(world: SimpleNamespace, control: str) -> None:
         if control != "non_warrior":
             if control == "other_attacker":
                 await f.round(attack(f.hero, GOBLIN), faces=(1,))
-            await f.hit(ZHAEL)
+            await f.hit(KISMET)
 
 
 async def test_blade_extra_attack(world: SimpleNamespace) -> None:
-    async with fight(world, "zhael", extra=True) as f:
+    async with fight(world, "kismet", extra=True) as f:
         packets = await f.round(attack(f.hero, GOBLIN), faces=(1, 15))
         packet = next(p for p in packets if p["actor_id"] == f.hero)
         assert [s["damage"] for s in packet["attacks"]] == [0, 6]
-        assert (packet["synergy_damage"], packet["synergy_clause_id"]) == (1, ZHAEL)
-        assert f.session.combat_state.encounter_facts["once_spent"] == {ZHAEL: [f.hero]}
+        assert (packet["synergy_damage"], packet["synergy_clause_id"]) == (1, KISMET)
+        assert f.session.combat_state.encounter_facts["once_spent"] == {KISMET: [f.hero]}
 
 
 async def test_blade_fate_hold(world: SimpleNamespace) -> None:
-    async with fight(world, "zhael") as f:
+    async with fight(world, "kismet") as f:
         await f.round(attack(f.hero, GOBLIN), faces=(1,))
-        await configure(world, "zhael", "warrior", patron_gifts={"zhael_lucky": {"spent": True}})
+        await configure(world, "kismet", "warrior", patron_gifts={"kismet_lucky": {"spent": True}})
         await f.declare(attack(f.hero, GOBLIN))
         with dice(15):
             offer = (await f.call("resolve_phase"))["fate_offer"]
             held = await f.reload()
             assert participant(held, GOBLIN).hp_current == 50
             assert held.encounter_facts["once_spent"] == {}
-            settled = await f.call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")
-        assert settled["packets"][0]["synergy_clause_id"] == ZHAEL
+            settled = await f.call("activate", id="kismet_fates_thread", offer_id=offer["offer_id"], keep="original")
+        assert settled["packets"][0]["synergy_clause_id"] == KISMET
         saved = await f.reload()
         assert participant(saved, GOBLIN).hp_current == 44
-        assert saved.encounter_facts["once_spent"] == {ZHAEL: [f.hero]}
+        assert saved.encounter_facts["once_spent"] == {KISMET: [f.hero]}
 
 
 @pytest.mark.parametrize("fact", ["ally_downers", "attacked", "misses", "once_spent", "party_aggressors"])
 async def test_fact_rolls_back(world: SimpleNamespace, fact: str) -> None:
-    async with fight(world, "zhael") as f:
+    async with fight(world, "kismet") as f:
         if fact == "once_spent":
             await f.round(attack(f.hero, GOBLIN), faces=(1,))
         fall = fact in ("ally_downers", "party_aggressors")
@@ -253,7 +253,7 @@ async def test_fact_rolls_back(world: SimpleNamespace, fact: str) -> None:
             "ally_downers": [GOBLIN],
             "attacked": [GOBLIN],
             "misses": {f.hero: [GOBLIN]},
-            "once_spent": {ZHAEL: [f.hero]},
+            "once_spent": {KISMET: [f.hero]},
             "party_aggressors": {GOBLIN: [f.ally]},
         }
         save = db_mutations.save_combat_state
@@ -323,7 +323,7 @@ def test_malformed_checkpoint(bad: object) -> None:
 
 
 async def test_blade_skips_a_missed_wall(world: SimpleNamespace) -> None:
-    async with fight(world, "zhael") as f:
+    async with fight(world, "kismet") as f:
         state = f.session.combat_state
         at = state.spatial["positions"][f.hero]
         add_wall(

@@ -9,22 +9,22 @@ from combat.test_marshal_orders import mock_combat_agent_factory as mock_combat_
 import abilities
 import db_queries
 
-# These negative controls exclude an available Zhael rally effect.
+# These negative controls exclude an available Kismet rally effect.
 pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_direct_strike_activation_outside_combat(marshal) -> None:
-    from _zhael_fate_fixtures import game_tools
+    from _kismet_fate_fixtures import game_tools
     from acceptance.test_architect_terrain import set_favor
     from test_encounter_facts_damage import dice
 
     from check_tools import check
 
     harness = await marshal(2)
-    await set_favor(harness, "zhael", 40)
+    await set_favor(harness, "kismet", 40)
     await harness.pool.execute(
-        """UPDATE players SET data=data || '{"patron_gifts":{"zhael_fates_thread":{"spent":true},
-        "zhael_lucky":{"spent":true}}}'::jsonb WHERE player_id=$1""",
+        """UPDATE players SET data=data || '{"patron_gifts":{"kismet_fates_thread":{"spent":true},
+        "kismet_lucky":{"spent":true}}}'::jsonb WHERE player_id=$1""",
         harness.players[0],
     )
     actor = harness.players[0]
@@ -53,11 +53,11 @@ async def test_direct_strike_is_wasted_if_earlier_ally_kills_foe(marshal) -> Non
     from acceptance.test_architect_terrain import set_favor
 
     harness = await marshal(2)
-    await set_favor(harness, "zhael", 40)
+    await set_favor(harness, "kismet", 40)
     actor_id = harness.players[0]
     await harness.pool.execute(
-        """UPDATE players SET data=data || '{"patron_gifts":{"zhael_fates_thread":{"spent":true},
-        "zhael_lucky":{"spent":true}}}'::jsonb WHERE player_id=$1""",
+        """UPDATE players SET data=data || '{"patron_gifts":{"kismet_fates_thread":{"spent":true},
+        "kismet_lucky":{"spent":true}}}'::jsonb WHERE player_id=$1""",
         actor_id,
     )
     await enter(harness)
@@ -96,4 +96,4 @@ async def test_direct_strike_is_wasted_if_earlier_ally_kills_foe(marshal) -> Non
     assert receipt["actor_id"] == actor and receipt["resolved"] is False and "standing foe" in receipt["reason"]
     assert await db_queries.get_player(actor) == before
     facts = (await harness.reload()).encounter_facts
-    assert facts["rally_pending"] == {} and "zhael_moment_to_rally" not in facts["once_spent"]
+    assert facts["rally_pending"] == {} and "kismet_moment_to_rally" not in facts["once_spent"]

@@ -136,7 +136,7 @@ class RuinsFightWalk(FirstBloodWalk):
         assert player["xp"] == 475 + self.patrol_xp and player["level"] == 3
         quest_xp = [e["amount"] for e in self.events if e["type"] == E.XP_AWARDED]
         assert sorted(quest_xp) == sorted([50, 75, 150, 200, self.patrol_xp]), quest_xp
-        state = await self.surfaced("ruins_mawling_pair")
+        state = await self.surfaced("ruins_gnasher_pair")
         marker = await db_quest_queries.get_player_quest(self.player, QUEST)
         assert marker is not None
         assert marker["stage_id"] == "stage_ruins_fight"
@@ -155,7 +155,7 @@ class RuinsFightWalk(FirstBloodWalk):
             expected.ac,
             expected.attributes,
         )
-        for table, identifier in [("encounter_templates", "ruins_mawling_pair"), ("creatures", "hollow_mawling_young")]:
+        for table, identifier in [("encounter_templates", "ruins_gnasher_pair"), ("creatures", "hollow_gnasher_young")]:
             authored = next(r for r in json.loads((pack_file(f"{table}.json")).read_text()) if r["id"] == identifier)
             seeded = json.loads(await self.pool.fetchval(f"SELECT data FROM {table} WHERE id=$1", identifier))
             assert seeded == authored
@@ -252,7 +252,7 @@ class RuinsFightWalk(FirstBloodWalk):
         before = await db_queries.get_player(self.player)
         assert before is not None
         metrics = list(self.sd.session_quests_progressed)
-        await self.command("enter_mode", {"mode": "combat", "encounter_id": "ruins_mawling_pair"})
+        await self.command("enter_mode", {"mode": "combat", "encounter_id": "ruins_gnasher_pair"})
         await self.finish_setup("end_combat")
         result = await self.command("end_combat", {"outcome": "victory"})
         after = await db_queries.get_player(self.player)

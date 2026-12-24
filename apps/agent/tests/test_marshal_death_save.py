@@ -4,10 +4,10 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _d20
 from sample_fixtures import published_payloads
 from test_encounter_facts_damage import GOBLIN, Fight, fight, goblin_strike
@@ -146,8 +146,8 @@ async def test_two_marshals_give_the_companion_one_bonus(world: SimpleNamespace)
 
 @pytest.mark.parametrize("flip", [False, True], ids=["fates-thread", "lucky"])
 async def test_fate_settles_with_the_marshal_bonus(world: SimpleNamespace, flip: bool) -> None:
-    async with fight(world, "zhael", archetype="mage") as f:
-        await configure(world, "zhael", "mage", hp={"current": 0, "max": 20}, patron_gifts={})
+    async with fight(world, "kismet", archetype="mage") as f:
+        await configure(world, "kismet", "mage", hp={"current": 0, "max": 20}, patron_gifts={})
         await configure(world, "mortaen", "marshal", index=1)
         state = f.session.combat_state
         participant(state, f.ally).archetype_id = "marshal"
@@ -164,7 +164,7 @@ async def test_fate_settles_with_the_marshal_bonus(world: SimpleNamespace, flip:
             assert (faller.death_save_successes, faller.death_save_failures) == (0, 0)
             assert published_payloads(f.session.room) == []
 
-            args = {"id": "zhael_lucky" if flip else "zhael_fates_thread", "offer_id": offer["offer_id"]}
+            args = {"id": "kismet_lucky" if flip else "kismet_fates_thread", "offer_id": offer["offer_id"]}
             if flip:
                 receipt = await call("activate", **args)
             else:

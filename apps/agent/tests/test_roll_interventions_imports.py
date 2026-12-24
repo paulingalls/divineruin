@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 
-def test_fixture_combat_roll_paths_do_not_import_zhael() -> None:
+def test_fixture_combat_roll_paths_do_not_import_kismet() -> None:
     agent = Path(__file__).resolve().parents[1]
     pack = agent.parents[1] / "games/fixture"
     tools = (
@@ -19,8 +19,8 @@ def test_fixture_combat_roll_paths_do_not_import_zhael() -> None:
     forbidden = []
     for tool in tools:
         for node in ast.walk(ast.parse((agent / f"{tool}.py").read_text())):
-            if (isinstance(node, ast.Import) and any(alias.name.startswith("zhael_") for alias in node.names)) or (
-                isinstance(node, ast.ImportFrom) and (node.module or "").startswith("zhael_")
+            if (isinstance(node, ast.Import) and any(alias.name.startswith("kismet_") for alias in node.names)) or (
+                isinstance(node, ast.ImportFrom) and (node.module or "").startswith("kismet_")
             ):
                 forbidden.append(f"{tool}:{node.lineno}")
     result = subprocess.run(
@@ -56,10 +56,10 @@ from session_hydration import hydrate_patron_ability_session
 for tool in sys.argv[3:]:
     importlib.import_module(tool)
 
-def loaded_zhael():
-    return sorted(name for name in sys.modules if name.startswith("zhael_"))
+def loaded_kismet():
+    return sorted(name for name in sys.modules if name.startswith("kismet_"))
 
-before = loaded_zhael()
+before = loaded_kismet()
 session = SessionData("player", "location")
 player = {"divine_favor": {"patron": "none", "level": 0, "max": 100}}
 connection = SimpleNamespace(transaction=lambda: nullcontext())
@@ -70,7 +70,7 @@ with (
 ):
     asyncio.run(hydrate_patron_ability_session(session, session.player_id, conn=pool))
 assert session.player_id in session.patron_ability_entries
-after = loaded_zhael()
+after = loaded_kismet()
 assert not before and not after, {"imports": before, "session_start": after}
 """,
             str(agent),

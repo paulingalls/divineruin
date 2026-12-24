@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pytest
 from acceptance._capstone_helpers import _d20
 from acceptance._wild_shape_harness import ABILITY, declare, enter, prepare, updates
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_wild_shape import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_wild_shape import walk as walk
@@ -35,7 +35,7 @@ def attack(pid: str, selection: str) -> dict:
     }
 
 
-async def shift(walk: MawlingHarness, form: str, *, reach: int = 5, resistant: bool = False) -> tuple[str, list]:
+async def shift(walk: GnasherHarness, form: str, *, reach: int = 5, resistant: bool = False) -> tuple[str, list]:
     pid = await prepare(walk, "druid", 10 if form == "dire_bear" else 5)
     row = await db_queries.get_player(pid)
     assert row is not None and row["equipment"]["main_hand"]["name"] == "Longsword"
@@ -67,7 +67,7 @@ def damage_roll(notation: str, **_kwargs: object) -> DiceResult:
 
 
 async def swing(
-    walk: MawlingHarness,
+    walk: GnasherHarness,
     pid: str,
     selection: str,
     *,
@@ -102,7 +102,7 @@ async def swing(
     ],
 )
 async def test_authored_attack(
-    walk: MawlingHarness,
+    walk: GnasherHarness,
     form: str,
     selection: str,
     name: str,
@@ -155,7 +155,7 @@ async def test_authored_attack(
         assert restored.round_checkpoints[-1]["players"][pid]["session_flags"]["weapon_used"]
 
 
-async def test_form_refuses_weapon_and_unknown_attack(walk: MawlingHarness) -> None:
+async def test_form_refuses_weapon_and_unknown_attack(walk: GnasherHarness) -> None:
     pid, _ = await shift(walk, "grey_wolf")
     before, events = await walk.snapshot(), updates(walk)
     for selection in ("Longsword", "Gore"):
@@ -178,7 +178,7 @@ async def test_form_refuses_weapon_and_unknown_attack(walk: MawlingHarness) -> N
         assert await walk.snapshot() == before and updates(walk) == events
 
 
-async def test_bite_uses_piercing_resistance(walk: MawlingHarness) -> None:
+async def test_bite_uses_piercing_resistance(walk: GnasherHarness) -> None:
     pid, _ = await shift(walk, "grey_wolf", resistant=True)
     receipt, _ = await swing(walk, pid, "Bite", notation="1d6+2")
     assert (receipt["damage_type"], receipt["damage"]) == ("piercing", 2)

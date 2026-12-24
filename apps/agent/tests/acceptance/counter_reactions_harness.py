@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 
 from acceptance.combat_harness_helpers import pos
 from acceptance.defensive_reactions_harness import defense_fight
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_guardian_intercept import SWORD, tool_receipt
 from acceptance.test_opportunity_strike import participant
 from creature_combat_helpers import family_row
@@ -15,7 +15,7 @@ from durability import max_hits
 RETALIATE = "guardian_retaliating_shield"
 RIPOSTE = "skirmisher_riposte"
 SIDESTEP = "skirmisher_sidestep"
-SHIELD_ITEM = "thornveld_guardian_shield"
+SHIELD_ITEM = "thornwall_guardian_shield"
 WEAPON = "dagger_balanced"
 
 
@@ -29,7 +29,7 @@ async def counter_fight(
     fate: bool = False,
     ally_archetype: str = "warden",
     enemy_type: str = "bandit",
-) -> AsyncIterator[MawlingHarness]:
+) -> AsyncIterator[GnasherHarness]:
     archetype = "guardian" if reaction == RETALIATE else "skirmisher"
     async with defense_fight(archetype, enemy_type, ally_archetype=ally_archetype, gear=gear, fate=fate) as fight:
         reactor, ally = fight.players
@@ -49,13 +49,13 @@ async def counter_fight(
         yield fight
 
 
-async def react(fight: MawlingHarness, ability: str, **selectors: object) -> str:
+async def react(fight: GnasherHarness, ability: str, **selectors: object) -> str:
     receipt = await tool_receipt(fight, fight.players[0], "activate", {"id": ability, **selectors})
     assert not receipt.is_error, receipt.output
     return receipt.output
 
 
-async def window_for(fight: MawlingHarness, ability: str, packets: list[dict]) -> dict:
+async def window_for(fight: GnasherHarness, ability: str, packets: list[dict]) -> dict:
     for _ in range(6):
         result = await fight.command("resolve_phase", {})
         packets.extend(result["packets"])

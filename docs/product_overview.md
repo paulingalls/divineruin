@@ -78,7 +78,7 @@ Each god governs specific game mechanics, giving the world's rules narrative gro
 |---|---|---|
 | **Veythar, the Lorekeeper** | Knowledge | Magic systems, lore discovery |
 | **Kaelen, the Ironhand** | War | Combat systems, martial classes |
-| **Aelora, the Hearthkeeper** | Civilization | Crafting, trade, guilds, property |
+| **Kindra, the Hearthkeeper** | Civilization | Crafting, trade, guilds, property |
 | **Syrath, the Veilwatcher** | Shadows | Stealth, espionage, hidden quests |
 | **Orenthel, the Dawnbringer** | Healing | Healing systems, sanctuary |
 | + 5 more | | |

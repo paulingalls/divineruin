@@ -6,7 +6,7 @@ from acceptance._shadow_step_helpers import DESTINATION, STEP, step
 from acceptance._shadow_step_helpers import shadow_fight as shadow_fight
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_opportunity_strike import participant, reconnect
 from acceptance.test_self_buff_electives import discovered, receipt
 from acceptance.test_shadow_step_guards import cover_wall
@@ -28,11 +28,11 @@ import mentor_variant_progress
         "variant",
     ],
 )
-async def test_step_commits_and_survives_reconnect(shadow_fight: MawlingHarness, cover: str) -> None:
+async def test_step_commits_and_survives_reconnect(shadow_fight: GnasherHarness, cover: str) -> None:
     await step_commits_and_survives_reconnect(shadow_fight, cover)
 
 
-async def step_commits_and_survives_reconnect(shadow_fight: MawlingHarness, cover: str) -> None:
+async def step_commits_and_survives_reconnect(shadow_fight: GnasherHarness, cover: str) -> None:
     walk = shadow_fight
     rogue, ally = walk.players
     variant = "rogue_shadow_step_keldaran" if cover == "variant" else None

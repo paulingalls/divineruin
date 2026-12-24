@@ -1,8 +1,8 @@
 from contextlib import asynccontextmanager
 
+from _kismet_fate_fixtures import attack
 from _mortaen_threshold_fixtures import FOE, active, declare, fight, rolls
 from _patron_engine_fixtures import configure
-from _zhael_fate_fixtures import attack
 from test_patron_engine_death_ward import enemy_damage, resolve_until
 
 EMBRACE = "orenthel_dawns_embrace"
@@ -11,7 +11,7 @@ SPENT = {EMBRACE: {"spent": True}}
 
 @asynccontextmanager
 async def embrace_fight(world, *, favor=75, gifts=None, donor_patron="orenthel", **target_options):
-    options = {"hp": 4, "max_hp": 20, "patron": "aelora", "race": "draethar"} | target_options
+    options = {"hp": 4, "max_hp": 20, "patron": "kindra", "race": "draethar"} | target_options
     async with fight(world, guest=donor_patron, guest_class="cleric", guest_hp=7, **options) as call:
         await configure(
             world,
@@ -29,7 +29,7 @@ async def aim(world, call, *targets):
     state = active(world)
     actions = []
     for index, target in enumerate(targets):
-        foe = (FOE, "mawling_2")[index]
+        foe = (FOE, "gnasher_2")[index]
         position = dict(state.spatial["positions"][target])
         position["x"] += 5
         state.spatial["positions"][foe] = position
