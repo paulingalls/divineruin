@@ -129,6 +129,17 @@ async def test_agent_preflight_admits_sixty_hints(
             "/names: Too many items match the given schema (expected at most 60)",
         ),
         *[
+            pytest.param(
+                "prompt_world",
+                "prompt_world",
+                [{"name": f"Neri{punctuation}Vos", "say": "name", "hint": False}],
+                "/names",
+                f"/names/0/name: 'Neri{punctuation}Vos' should not be valid under",
+                id=f"name-punctuation-{ord(punctuation):04x}",
+            )
+            for punctuation in '.!?…–—"“”<>[]'
+        ],
+        *[
             (
                 "prompt_world",
                 "prompt_world",
@@ -137,10 +148,6 @@ async def test_agent_preflight_admits_sixty_hints(
                 f"/names/0/{field}: ",
             )
             for name, ipa, field in (
-                ("St. Hugo", {}, "name"),
-                ("Neri—Vos", {}, "name"),
-                ('Neri"Vos', {}, "name"),
-                ("Neri[Vos", {}, "name"),
                 ("Name", {"ipa": "neɪ m"}, "ipa"),
                 ("Name", {"ipa": "neɪ/m"}, "ipa"),
                 ("Two Names", {"ipa": "neɪm"}, "name"),
