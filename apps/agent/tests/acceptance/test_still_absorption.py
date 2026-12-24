@@ -431,7 +431,8 @@ async def test_destroyed_still_stops_dwell_for_guest(paradise, clock, save_faces
 
         async def lock_member(pid, *, for_update=False, conn=None):
             due_tick = pid == guest and for_update
-            if due_tick and cleanup_first:
+            # Cleanup reads the guest too, before it parks; only the tick contends after that.
+            if due_tick and cleanup_first and first_locked.is_set():
                 second_requested.set()
             row = await get_player(pid, for_update=for_update, conn=conn)
             if due_tick and not cleanup_first:

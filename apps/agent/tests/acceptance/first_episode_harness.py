@@ -291,10 +291,8 @@ async def episode(
         return await connect_room(server["ws_url"], token)
 
     steps = TestSteps()
-    with steps.step("connect player"):
-        player = run.player = await connect(run.player_id)
-    with steps.step("connect episode agent"):
-        room = await connect("episode-agent")
+    player = run.player = await steps.wait("connect player", connect(run.player_id))
+    room = await steps.wait("connect episode agent", connect("episode-agent"))
     queue = asyncio.Queue()
     unregister: Callable[[], None] | None = register_data_packet_collector(player, topic="game_events", queue=queue)
     publication: rtc.LocalTrackPublication | None

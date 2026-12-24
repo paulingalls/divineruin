@@ -53,7 +53,8 @@ class Job:
                 identity=identity,
             )
 
-        self.player = await connect_room(server["ws_url"], token(self.player_id))
+        async with asyncio.timeout(HANG_LIMIT):
+            self.player = await connect_room(server["ws_url"], token(self.player_id))
         if self.prepare_player is not None:
             await self.prepare_player(self)
         async with asyncio.timeout(HANG_LIMIT):
