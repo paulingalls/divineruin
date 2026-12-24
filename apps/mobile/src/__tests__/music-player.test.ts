@@ -68,6 +68,19 @@ test("transitionToMusic to exploration creates a player", async () => {
   expect(mockPlayers[0].playCalls).toBe(1);
 });
 
+test("a first catalog failure retries and starts the requested music", async () => {
+  jest.useFakeTimers();
+  serveMedia(tracks).mockRejectedValueOnce(new Error("offline"));
+  bindMediaRelease(String(++release));
+  transitionToMusic("exploration");
+  await settleMedia();
+  expect(mockPlayers).toHaveLength(0);
+
+  jest.advanceTimersByTime(500);
+  await settleMedia();
+  expect(mockPlayers.map(({ source }) => source)).toEqual([track("exploration").url]);
+});
+
 test("transitionToMusic to combat creates a player once its source resolves", async () => {
   transitionToMusic("combat_standard");
   await settleMedia();
