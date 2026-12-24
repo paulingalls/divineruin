@@ -1,8 +1,10 @@
+import type { MixingSettings } from "./mixing";
 import { MUSIC } from "@/generated/media";
 
 export type MusicState = string;
 
 export interface MusicEntry {
+  mixing?: MixingSettings;
   asset: number;
   loop: boolean;
   durationMs: number;

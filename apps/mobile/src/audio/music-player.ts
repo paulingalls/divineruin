@@ -76,10 +76,10 @@ export function transitionToMusic(newState: MusicState): void {
 
   // Save previous state for one-shots
   if (isOneShot(newState)) {
-    previousMusicState = currentMusicState;
+    previousMusicState = mixer.state === "fadingOut" ? "silence" : currentMusicState;
   }
 
-  mixer.play(entry.asset, entry.loop, timings.fadeInMs, timings.crossfadeMs);
+  mixer.play(entry, timings.fadeInMs, timings.crossfadeMs);
   currentMusicState = newState;
 
   // Schedule return from one-shot

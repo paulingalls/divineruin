@@ -1,3 +1,4 @@
+import type { MixingSettings } from "./mixing";
 import { SOUNDSCAPES, TEXTURES } from "@/generated/media";
 
 export interface TextureConfig {
@@ -8,6 +9,7 @@ export interface TextureConfig {
 }
 
 export interface SoundscapeEntry {
+  mixing?: MixingSettings;
   asset: number;
   textures: TextureConfig[];
 }

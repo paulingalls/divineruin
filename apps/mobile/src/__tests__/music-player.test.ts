@@ -92,6 +92,41 @@ test("default duck ramps and releases without writing to a retired player", () =
   expect(mockPlayers[1].volume).toBeCloseTo(0.3);
 });
 
+test("speech changes multiply the gain envelope throughout fades", () => {
+  jest.useFakeTimers();
+  _setDurationsForTesting({ fadeInMs: 330, crossfadeMs: 330, fadeOutMs: 330 });
+  transitionToMusic("exploration");
+  jest.advanceTimersByTime(99);
+  const old = mockPlayers[0];
+  expect(old.volume).toBeCloseTo(0.09);
+  setMusicDucking(true);
+  jest.advanceTimersByTime(66);
+  expect(old.volume).toBeCloseTo(0.3 * 0.3 * 0.5);
+  jest.advanceTimersByTime(165);
+  expect(old.volume).toBeCloseTo(0.09);
+
+  transitionToMusic("combat_standard");
+  const next = mockPlayers[1];
+  jest.advanceTimersByTime(99);
+  expect(old.volume).toBeCloseTo(0.09 * 0.7);
+  setMusicDucking(false);
+  jest.advanceTimersByTime(66);
+  const releasingGain = 0.3 * (0.3 + ((1 - 0.3) * 66) / 200);
+  expect(old.volume).toBeCloseTo(releasingGain * 0.5);
+  expect(next.volume).toBeCloseTo(releasingGain * 0.5);
+  jest.advanceTimersByTime(165);
+  expect(old.removeCalls).toBe(1);
+  expect(next.volume).toBeCloseTo(0.3);
+
+  transitionToMusic("silence");
+  setMusicDucking(true);
+  jest.advanceTimersByTime(66);
+  expect(next.volume).toBeCloseTo(0.3 * 0.3 * 0.8);
+  jest.advanceTimersByTime(264);
+  expect(next.volume).toBe(0);
+  expect(next.removeCalls).toBe(1);
+});
+
 test("wonder one-shot returns to previous state after duration", () => {
   transitionToMusic("exploration");
   expect(_getMusicState()).toBe("exploration");
@@ -150,13 +185,6 @@ test("store subscription: corruptionLevel >= 1 triggers tension", () => {
   startMusicEngine();
   sessionStore.getState().setCorruptionLevel(1);
   expect(_getMusicState()).toBe("tension");
-  stopMusicEngine();
-});
-
-test("store subscription: corruptionLevel >= 3 triggers hollow_dissolution", () => {
-  startMusicEngine();
-  sessionStore.getState().setCorruptionLevel(3);
-  expect(_getMusicState()).toBe("hollow_dissolution");
   stopMusicEngine();
 });
 

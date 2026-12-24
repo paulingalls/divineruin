@@ -1,22 +1,7 @@
-import { test, expect, beforeEach, mock } from "bun:test";
+import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
+import { mockPlayers } from "./audio-player.mock";
 
-void mock.module("expo-audio", () => ({
-  createAudioPlayer: () => ({
-    volume: 0,
-    loop: false,
-    play() {},
-    remove() {},
-    addListener: () => ({ remove: () => {} }),
-  }),
-}));
-
-import {
-  startTextures,
-  stopTextures,
-  pauseTextures,
-  resumeTextures,
-  _activeTimerCount,
-} from "@/audio/texture-scheduler";
+import { startTextures, stopTextures, _activeTimerCount } from "@/audio/texture-scheduler";
 
 beforeEach(() => {
   stopTextures();
@@ -47,13 +32,26 @@ test("startTextures clears previous timers before scheduling new ones", () => {
   expect(_activeTimerCount()).toBeLessThanOrEqual(count1 + 3);
 });
 
-test("pauseTextures and resumeTextures don't crash", () => {
-  startTextures("market_bustle");
-  expect(() => pauseTextures()).not.toThrow();
-  expect(() => resumeTextures()).not.toThrow();
+test("finished and stopped textures release once, including past their safety deadline", () => {
+  jest.useFakeTimers();
+  spyOn(Math, "random").mockReturnValue(0);
+  startTextures("harbor_quiet");
+  jest.advanceTimersByTime(60000);
+  const live = mockPlayers.filter(({ removed }) => !removed);
+  expect(live.length).toBeGreaterThanOrEqual(2);
+  live[0].finish();
+  expect(live[0].removeCalls).toBe(1);
+  stopTextures();
+  for (const player of live) expect(player.removed).toBe(true);
+  const stoppedAt = mockPlayers.length;
+  jest.advanceTimersByTime(30000);
+  expect(mockPlayers).toHaveLength(stoppedAt);
+  for (const player of live) expect(player.removeCalls).toBe(1);
 });
 
-test("stopTextures on empty state is safe", () => {
-  expect(() => stopTextures()).not.toThrow();
-  expect(_activeTimerCount()).toBe(0);
+afterEach(() => {
+  stopTextures();
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+  mockPlayers.length = 0;
 });

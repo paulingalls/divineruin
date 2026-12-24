@@ -14,8 +14,8 @@ type Texture = {
 type Audio = Media &
   (
     | { kind: "sfx" | "texture" }
-    | { kind: "soundscape"; textures: Texture[] }
-    | { kind: "music"; loop: boolean; duration_ms: number }
+    | { kind: "soundscape"; textures: Texture[]; mixing?: unknown }
+    | { kind: "music"; loop: boolean; duration_ms: number; mixing?: unknown }
   );
 
 const { values } = parseArgs({
@@ -38,6 +38,7 @@ const server = resolve(root, "apps/server/src/generated/media-ids.ts");
 const paths = [...new Set([...manifest, ...art].map((row) => row.asset))].sort();
 const names = new Map(paths.map((path, index) => [path, `asset${index}`]));
 const literal = JSON.stringify;
+const renderMixing = (mixing?: unknown) => (mixing ? `, mixing: ${literal(mixing)}` : "");
 const source = (row: Media) => names.get(row.asset);
 const entries = <T extends Media>(name: string, rows: T[], render: (row: T) => string) =>
   `export const ${name} = {\n${rows.map((row) => `[${literal(row.id)}]: ${render(row)},`).join("\n")}\n};`;
@@ -56,12 +57,13 @@ const mobileCode = [
         `{ asset: ${assets.get(texture.texture_id)}, minInterval: ${texture.min_interval},
            maxInterval: ${texture.max_interval}, volumeScale: ${texture.volume_scale} }`,
     );
-    return `{ asset: ${source(row)}, textures: [${configs.join(",")}] }`;
+    return `{ asset: ${source(row)}, textures: [${configs.join(",")}]${renderMixing(row.mixing)} }`;
   }),
   entries(
     "MUSIC",
     music,
-    (row) => `{ asset: ${source(row)}, loop: ${row.loop}, durationMs: ${row.duration_ms} }`,
+    (row) =>
+      `{ asset: ${source(row)}, loop: ${row.loop}, durationMs: ${row.duration_ms}${renderMixing(row.mixing)} }`,
   ),
   entries("LOCATION_ART", art, (row) => source(row)!),
   `export const COMBAT_ALIASES = ${literal(combat.map(({ id, asset }) => ({ id, asset })))};`,

@@ -134,7 +134,7 @@ The first-share offers, default race and calling patrons come from the seeded cr
 - [x] An NPC's voice is a content row. Adding a voiced NPC touches no code and no env var.
 - [x] Every location has day and night ambience that resolves, and the session's time of day comes from the world clock (M11.1), so night is audible.
 - [x] Soundscape and music generation is a script with the prompt stored beside the asset id, so any loop can be regenerated or matched.
-- [ ] The Hollow's rule-breaking audio stays expressible: a manifest entry can carry the mixing violations `audio_design.md` specifies.
+- [x] Manifest rows express the Hollow's stage 4 mixing violations through speech ducking, timed gaps and pitch drift. The speech gain cap and both Hollow rows are checked. Stage 2 displacement and stage 5 reactive presence require a spatial or reactive audio engine beyond the mixer.
 
 **Measure:** content sound ids with no asset, plus code sites edited to add one soundscape. Reads 0 + 0.
 

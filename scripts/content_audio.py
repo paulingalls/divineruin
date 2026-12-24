@@ -1,6 +1,7 @@
 """Resolve authored references to bundled audio and location pictures."""
 
 from collections.abc import Callable
+from decimal import Decimal
 
 from world_content_references import admit_reference
 
@@ -25,6 +26,26 @@ def media_references(indexes: dict, report: Callable[[str, str, str, str], None]
     textures = {identity for identity, row in manifest.items() if row["kind"] == "texture"}
     sfx = {identity for identity, row in manifest.items() if row["kind"] == "sfx"}
     for identity, row in manifest.items():
+        mixing = row.get("mixing")
+        if mixing is not None:
+            dropout = mixing.get("dropout")
+            if dropout is not None and dropout["length_ms"] >= dropout["interval_ms"]:
+                report(
+                    "audio_manifest",
+                    identity,
+                    "/mixing/dropout/length_ms",
+                    "must be less than interval_ms",
+                )
+            if "duck" in mixing:
+                gain = Decimal(str(mixing.get("level", 1))) * Decimal(str(mixing["duck"]))
+                if gain > Decimal("0.60"):
+                    report(
+                        "audio_manifest",
+                        identity,
+                        "/mixing/duck",
+                        "gain under speech must be at most 0.60",
+                    )
+
         for index, texture in enumerate(row.get("textures", [])):
             target = texture["texture_id"]
             field = f"/textures/{index}"

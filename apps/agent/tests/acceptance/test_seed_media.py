@@ -201,3 +201,79 @@ async def test_seed_refuses_two_picture_rows_for_one_file(
         ("location_art.json: fixture_path: /asset: bundled asset already used by 'fixture_quay'",),
         original,
     )
+
+
+def test_content_check_admits_mixing_at_the_speech_ceiling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from content_check import main as check  # type: ignore[import-not-found]
+
+    content = scratch_pack(tmp_path, monkeypatch)
+    manifest = read_catalog(content, "audio_manifest")
+    harbor = next(row for row in manifest if row["id"] == "harbor_quiet")
+    harbor["mixing"] = {"level": 0.75, "duck": 0.8}
+    write_catalog(content, "audio_manifest", manifest)
+    assert check() == 0, capsys.readouterr().out
+
+
+async def test_seed_refuses_invalid_mixing(
+    fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    content = scratch_pack(tmp_path, monkeypatch)
+    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
+    original = await rows(fresh_migrated_db)
+    manifest = read_catalog(content, "audio_manifest")
+    harbor = next(row for row in manifest if row["id"] == "harbor_quiet")
+    texture = next(row for row in manifest if row["id"] == "water_drip")
+    sfx = next(row for row in manifest if row["kind"] == "sfx")
+    for row in (texture, sfx):
+        row["mixing"] = {"duck": 0}
+    gap = {"interval_ms": 1000, "length_ms": 100}
+    drift = {"depth": 0.02, "period_ms": 4000}
+    invalid = [
+        ("null_mixing", None, "/mixing: None is not of type"),
+        ("empty", {}, "/mixing: {} should be non-empty"),
+        ("extra", {"damp": 0}, "/mixing/damp: unknown property"),
+        ("string_level", {"level": "0.5"}, "/mixing/level: '0.5' is not of type"),
+        ("string_duck", {"duck": "0.5"}, "/mixing/duck: '0.5' is not of type"),
+        ("null_gap", {"dropout": None}, ": None is not of type"),
+        ("null_drift", {"drift": None}, ": None is not of type"),
+        ("string_depth", {"drift": {**drift, "depth": "0.02"}}, "/depth: '0.02' is not of type"),
+        ("zero_level", {"level": 0}, "/mixing/level: 0 is less than or equal to"),
+        ("high_level", {"level": 1.1}, "/mixing/level: 1.1 is greater than the maximum"),
+        ("negative_duck", {"duck": -0.1}, "/mixing/duck: -0.1 is less than the minimum"),
+        ("high_duck", {"duck": 1.1}, "/mixing/duck: 1.1 is greater than the maximum"),
+        ("short_interval", {"dropout": {**gap, "interval_ms": 999}}, "/interval_ms: 999 is less than the minimum"),
+        ("long_interval", {"dropout": {**gap, "interval_ms": 120001}}, "/interval_ms: 120001 is greater than"),
+        ("fractional_interval", {"dropout": {**gap, "interval_ms": 1000.5}}, "/interval_ms: 1000.5 is not"),
+        ("zero_length", {"dropout": {**gap, "length_ms": 0}}, "/length_ms: 0 is less than the minimum"),
+        ("long_length", {"dropout": {**gap, "length_ms": 3001}}, "/length_ms: 3001 is greater than"),
+        ("fractional_length", {"dropout": {**gap, "length_ms": 1.5}}, "/length_ms: 1.5 is not"),
+        ("missing_interval", {"dropout": {"length_ms": 1}}, "/interval_ms: required property is missing"),
+        ("missing_length", {"dropout": {"interval_ms": 1000}}, "/length_ms: required property is missing"),
+        ("extra_gap", {"dropout": {**gap, "extra": 0}}, "/extra: unknown property"),
+        ("zero_depth", {"drift": {**drift, "depth": 0}}, "/depth: 0 is less than or equal to"),
+        ("high_depth", {"drift": {**drift, "depth": 0.06}}, "/depth: 0.06 is greater than"),
+        ("short_period", {"drift": {**drift, "period_ms": 3999}}, "/period_ms: 3999 is less than"),
+        ("long_period", {"drift": {**drift, "period_ms": 120001}}, "/period_ms: 120001 is greater than"),
+        ("fractional_period", {"drift": {**drift, "period_ms": 4000.5}}, "/period_ms: 4000.5 is not"),
+        ("missing_depth", {"drift": {"period_ms": 4000}}, "/depth: required property is missing"),
+        ("missing_period", {"drift": {"depth": 0.02}}, "/period_ms: required property is missing"),
+        ("extra_drift", {"drift": {**drift, "extra": 0}}, "/extra: unknown property"),
+        ("closed_gap", {"dropout": {**gap, "length_ms": 1000}}, "/length_ms: must be less than interval_ms"),
+        ("unit_level", {"level": 1, "duck": 0.61}, "/mixing/duck: gain under speech must be at most 0.60"),
+        ("default_level", {"duck": 1}, "/mixing/duck: gain under speech must be at most 0.60"),
+        ("combined_gain", {"level": 0.9, "duck": 0.7}, "/mixing/duck: gain under speech must be at most 0.60"),
+    ]
+    expected = [
+        f"audio_manifest.json: {row['id']}: /mixing: {{'duck': 0}} should not be valid" for row in (texture, sfx)
+    ]
+    for identity, mixing, diagnostic in invalid:
+        manifest.append({**harbor, "id": identity, "mixing": mixing})
+        if mixing and "dropout" in mixing:
+            diagnostic = f"/mixing/dropout{diagnostic}"
+        if mixing and "drift" in mixing:
+            diagnostic = f"/mixing/drift{diagnostic}"
+        expected.append(f"audio_manifest.json: {identity}: {diagnostic}")
+    write_catalog(content, "audio_manifest", manifest)
+    await assert_seed_refusal(fresh_migrated_db, capsys, tuple(expected), original)

@@ -257,6 +257,12 @@ export const SOUNDSCAPES = {
       { asset: asset74, minInterval: 15, maxInterval: 45, volumeScale: 0.8 },
       { asset: asset81, minInterval: 10, maxInterval: 30, volumeScale: 0.7 },
     ],
+    mixing: {
+      level: 0.6,
+      duck: 1,
+      dropout: { interval_ms: 12000, length_ms: 750 },
+      drift: { depth: 0.02, period_ms: 16000 },
+    },
   },
   ["market_bustle"]: {
     asset: asset51,
@@ -306,7 +312,12 @@ export const MUSIC = {
   ["combat_boss"]: { asset: asset31, loop: true, durationMs: 90000 },
   ["combat_standard"]: { asset: asset32, loop: true, durationMs: 60000 },
   ["exploration"]: { asset: asset33, loop: true, durationMs: 90000 },
-  ["hollow_dissolution"]: { asset: asset34, loop: false, durationMs: 60000 },
+  ["hollow_dissolution"]: {
+    asset: asset34,
+    loop: false,
+    durationMs: 60000,
+    mixing: { duck: 0.5, drift: { depth: 0.04, period_ms: 20000 } },
+  },
   ["sorrow"]: { asset: asset35, loop: true, durationMs: 60000 },
   ["tension"]: { asset: asset36, loop: true, durationMs: 60000 },
   ["title"]: { asset: asset37, loop: true, durationMs: 120000 },

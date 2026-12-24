@@ -1,7 +1,13 @@
 import { LoopMixer } from "./mixing";
 import { lookupSoundscape } from "./soundscape-registry";
 import { getEffectiveVolume, addVolumeListener } from "./volume";
-import { startTextures, stopTextures, pauseTextures, resumeTextures } from "./texture-scheduler";
+import {
+  startTextures,
+  stopTextures,
+  pauseTextures,
+  resumeTextures,
+  setTextureGap,
+} from "./texture-scheduler";
 import { sessionStore } from "@/stores/session-store";
 
 const DEFAULT_TIMINGS = {
@@ -10,7 +16,7 @@ const DEFAULT_TIMINGS = {
 };
 let timings = { ...DEFAULT_TIMINGS };
 
-const mixer = new LoopMixer(() => getEffectiveVolume("ambience"), 0.4);
+const mixer = new LoopMixer(() => getEffectiveVolume("ambience"), 0.4, setTextureGap);
 let currentTag = "";
 let removeVolumeListener: (() => void) | null = null;
 let storeUnsubscribe: (() => void) | null = null;
@@ -24,7 +30,7 @@ export function transitionToSoundscape(tag: string): void {
     return;
   }
 
-  mixer.play(entry.asset, true, timings.crossfadeMs, timings.crossfadeMs);
+  mixer.play({ ...entry, loop: true }, timings.crossfadeMs, timings.crossfadeMs);
   currentTag = tag;
   startTextures(tag);
 }
@@ -70,6 +76,9 @@ export function startSoundscapeEngine(): void {
     }
   });
 
+  if (prevCombat) pauseTextures();
+  else resumeTextures();
+
   // Play initial soundscape if already set
   if (prevAmbient) {
     transitionToSoundscape(prevAmbient);
@@ -102,8 +111,9 @@ export function _setDurationsForTesting(overrides: Partial<typeof DEFAULT_TIMING
 /** For testing — resets all state without fade. */
 export function _resetForTesting(): void {
   timings = { ...DEFAULT_TIMINGS };
-  mixer.reset();
   stopTextures();
+  mixer.reset();
+  resumeTextures();
   currentTag = "";
   if (removeVolumeListener) {
     removeVolumeListener();
