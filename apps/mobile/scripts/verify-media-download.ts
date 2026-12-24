@@ -350,6 +350,17 @@ async function exercise(
 
     await verifyLocationMedia(scope, first, art, gates, observations, publish, cache);
 
+    const beforeTempleReturn = observations.length;
+    await publish("accord_temple_row");
+    await until(
+      scope,
+      "temple loop and picture to be read again after dockside",
+      () =>
+        startedSince(observations, beforeTempleReturn, first, (uri) =>
+          uri.endsWith(`/${loops.temple}.mp3`),
+        ) && displayedSince(observations, beforeTempleReturn, first, art.temple),
+    );
+
     const beforeVillage = observations.length;
     await publish("millhaven");
     await until(scope, "the stationary village day bed", () =>
