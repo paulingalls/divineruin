@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from content_names import check_names
+from content_names import check_names, needs_scores
 from game_pack import ROOT, game_pack_dir
 from media_rows import validate_media
 
@@ -473,7 +473,7 @@ def check_tree(pack_dir: Path) -> tuple[Snapshot, list[str], list[str]]:
         load_errors.append(f"{pack_dir / 'content'}: no usable pack files")
     errors, notices = validate_rows(rows)
     if not load_errors and not errors:
-        missing_evidence = errors if pack_dir.resolve() == ROOT / "games" / "divineruin" else notices
+        missing_evidence = errors if needs_scores(pack_dir) else notices
         check_names(rows, errors, missing_evidence)
     return rows, [*load_errors, *errors], notices
 

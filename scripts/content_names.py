@@ -2,7 +2,10 @@
 
 import re
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
+
+from game_pack import ROOT
 
 LABEL_FIELDS = (
     ("gods", "god_id", "name"),
@@ -18,6 +21,10 @@ LABEL_FIELDS = (
 )
 MIN_CLIPS = 6
 PASS_RATE = 5 / 6
+
+
+def needs_scores(pack_dir: Path) -> bool:
+    return pack_dir.resolve() == ROOT / "games" / "divineruin"
 
 
 def passed(row: dict) -> bool:

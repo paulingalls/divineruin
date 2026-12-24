@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import NotRequired, TypedDict
 
 import aiohttp
-from content_names import passed, tokens
+from content_names import needs_scores, passed, tokens
 from game_pack import ROOT, game_pack_dir, pack_file
 
 sys.path.insert(0, str(ROOT / "apps" / "agent"))
@@ -165,8 +165,8 @@ def main() -> None:
     rows: list[NameRow] = json.loads(pack_file("prompt_world.json").read_text())["names"]
     if not rows:
         parser.error("pack pronunciation list is empty")
-    if game_pack_dir() == ROOT / "games" / "fixture":
-        print("The fixture pack does not require recognition scores.")
+    if not needs_scores(game_pack_dir()):
+        print("This pack does not require recognition scores.")
 
     pronounce = build_pronunciation_formatter(
         [{"name": row["name"], **({"ipa": row["ipa"]} if "ipa" in row else {})} for row in rows]

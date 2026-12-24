@@ -4,7 +4,7 @@ import json
 import re
 import subprocess
 
-from content_names import passed
+from content_names import needs_scores, passed
 from game_pack import ROOT
 
 RETIRED = re.compile(
@@ -42,13 +42,15 @@ def retired_files() -> int:
 
 
 def untested_names() -> int:
+    untested = 0
     for pack in ("divineruin", "fixture"):
-        row = json.loads((ROOT / "games" / pack / "content/prompt_world.json").read_text())
+        pack_dir = ROOT / "games" / pack
+        row = json.loads((pack_dir / "content/prompt_world.json").read_text())
         names = row["names"]
         if not names:
             raise RuntimeError(f"{pack} lists no names")
-        if pack == "divineruin":
-            untested = sum(not passed(name) for name in names)
+        if needs_scores(pack_dir):
+            untested += sum(not passed(name) for name in names)
     return untested
 
 
