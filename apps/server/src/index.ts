@@ -25,6 +25,7 @@ import { handleGenerateImage } from "./image-gen-api.ts";
 import { sql } from "./db.ts";
 import { handleGetActivityTemplates } from "./activity-templates-api.ts";
 import { handleGetContentCatalog } from "./content-catalog-api.ts";
+import { handleLocalMedia, handleMediaCatalog } from "./media-catalog-api.ts";
 import { handleStorePushToken, handleInternalPush } from "./push.ts";
 import { ContentRefresh } from "./content-refresh.ts";
 import { isDev } from "./env.ts";
@@ -79,6 +80,10 @@ export async function handleRequest(
     return withCors(await handleJoinWaitlist(req));
   }
 
+  if (path.startsWith("/media/") && req.method === "GET") {
+    return withCors(await handleLocalMedia(path.slice("/media/".length)));
+  }
+
   const dispatch = () => dispatchRequest(req, path, identity);
   return content && !(identity instanceof Response) ? content.run(dispatch) : dispatch();
 }
@@ -89,6 +94,11 @@ async function dispatchRequest(
   identity: Awaited<ReturnType<typeof requireAuth>>,
 ): Promise<Response> {
   // --- Authenticated routes ---
+
+  if (path === "/api/media" && req.method === "GET") {
+    if (identity instanceof Response) return withCors(identity);
+    return withCors(await handleMediaCatalog(req));
+  }
 
   if (path === "/api/me" && req.method === "GET") {
     return withCors(await handleGetMe(req));

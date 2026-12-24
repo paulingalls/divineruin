@@ -434,7 +434,7 @@
       "packages/shared/src/wire/generated/*.js",
       "scripts/worktree-common.sh",
       "scripts/content-apply.sh",
-      "scripts/publish-media.ts",
+      { "imports-of": "scripts/publish-media.ts" },
       "scripts/migrate.ts",
       "scripts/ensure-db.ts",
       "scripts/proof_runtime_inputs.py",

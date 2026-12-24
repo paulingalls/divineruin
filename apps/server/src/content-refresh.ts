@@ -101,6 +101,7 @@ class Edition {
     private readonly control: SQL,
   ) {
     this.context = {
+      id,
       catalogs: new Map(),
       query: () => {
         if (!this.usable()) throw new Error(`Lost the lease for content release ${this.id}`);

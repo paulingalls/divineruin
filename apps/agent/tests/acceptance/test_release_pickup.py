@@ -257,6 +257,9 @@ async def test_failed_candidate_keeps_old_catalogs_and_queries_then_recovers(
                     ABILITY,
                 )
                 assert (await item(client, "archetypes", "mage"))["hp"]["base"] == 9
+                media = await client.get("/api/media")
+                assert media.status_code == 200, media.text
+                assert media.json()["release_id"] == str(first)
                 activity_id = await queue_craft(operator.dsn, client, player)
                 assert await next_pass(poll) == original
                 assert await crafting_cue(operator.dsn, activity_id) == "Ash Hollow crafting cue"

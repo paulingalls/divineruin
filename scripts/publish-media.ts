@@ -1,32 +1,13 @@
+import { mediaContentType, parseMediaBaseUrl } from "../apps/server/src/media-url.ts";
+
 type MediaObject = { key: string; source: string; data: string };
 
-const contentTypes = new Map([
-  ["mp3", "audio/mpeg"],
-  ["png", "image/png"],
-]);
 const cacheControl = "public, max-age=31536000, immutable";
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
   if (!value) throw new Error(`${name} must be set to publish media`);
   return value;
-}
-
-function baseUrl(): URL {
-  const url = new URL(required("MEDIA_BASE_URL"));
-  if (
-    !["http:", "https:"].includes(url.protocol) ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash
-  ) {
-    throw new Error(
-      "MEDIA_BASE_URL must be an HTTP(S) base URL without credentials, query or fragment",
-    );
-  }
-  url.pathname = url.pathname.replace(/\/*$/, "/");
-  return url;
 }
 
 async function request(stage: string, url: string | URL, options?: RequestInit): Promise<Response> {
@@ -39,7 +20,7 @@ async function request(stage: string, url: string | URL, options?: RequestInit):
 
 async function publish(objects: MediaObject[]): Promise<void> {
   if (!objects.length) return;
-  const base = baseUrl();
+  const base = parseMediaBaseUrl(required("MEDIA_BASE_URL"));
   const s3 = new Bun.S3Client({
     bucket: required("MEDIA_S3_BUCKET"),
     endpoint: required("MEDIA_S3_ENDPOINT"),
@@ -49,9 +30,8 @@ async function publish(objects: MediaObject[]): Promise<void> {
   });
   for (const { key, source, data } of objects) {
     try {
-      const [hash, extension] = key.split(".");
-      const type = contentTypes.get(extension ?? "");
-      if (!type) throw new Error("unsupported media extension");
+      const [hash] = key.split(".");
+      const type = mediaContentType(key);
       const object = s3.file(key);
       const head = await request("S3 HEAD", object.presign({ method: "HEAD", expiresIn: 60 }), {
         method: "HEAD",

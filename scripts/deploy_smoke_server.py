@@ -39,6 +39,14 @@ def run(h, settings, fixture, proxy):
         assert h.http(endpoint + "/api/me", token="invalid")[0] == 401
 
     me(url)
+    status, catalog, _ = h.http(url + "/api/media", token=token)
+    assert status == 200 and catalog["release_id"].isdecimal() and catalog["media"], (
+        status,
+        catalog,
+    )
+    for row in catalog["media"]:
+        extension = "png" if row["kind"] == "location_art" else "mp3"
+        assert row["url"] == f"{settings['MEDIA_BASE_URL']}/{row['sha256']}.{extension}", row
     (h.tmp / "host-media").mkdir()
     baseline, host_url = h.host(
         ["bun", "run", "--cwd", "apps/server", "start"],
