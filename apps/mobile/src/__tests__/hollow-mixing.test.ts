@@ -17,13 +17,17 @@ import {
   stopSoundscapeEngine,
 } from "@/audio/soundscape-player";
 import { lookupMusic } from "@/audio/music-registry";
-import { lookupSoundscape, lookupTexture } from "@/audio/soundscape-registry";
+import { lookupTexture } from "@/audio/soundscape-registry";
 import { DEFAULTS, setVolume } from "@/audio/volume";
+import { authoredSoundscapes, settleMedia } from "./soundscape-test-media";
+import { bindMediaRelease } from "@/media/media-catalog";
 import { sessionStore } from "@/stores/session-store";
 
 packAcceptanceFile();
 
-const hollowBed = lookupSoundscape("hollow_wrongness")!;
+const catalog = await authoredSoundscapes();
+const hollowBed = catalog.rowFor("hollow_wrongness");
+const cleanBed = catalog.rowFor("harbor_quiet");
 const hollowCue = lookupMusic("hollow_dissolution")!;
 const { level: bedLevel = 1, duck: bedDuck = 0.4, dropout, drift: bedDrift } = hollowBed.mixing!;
 const { level: cueLevel = 1, duck: cueDuck = 0.3, drift: cueDrift } = hollowCue.mixing!;
@@ -41,7 +45,7 @@ function moveTo(ambientSounds: string) {
   });
 }
 
-function playerFor(asset: number) {
+function playerFor(asset: number | string) {
   const player = mockPlayers.findLast(({ source }) => source === asset);
   if (!player) throw new Error(`Missing player for ${asset}`);
   return player;
@@ -57,8 +61,11 @@ function expectDriftRange(player: (typeof mockPlayers)[number], depth: number) {
   expect(highest).toBeGreaterThan(1 + 0.97 * depth);
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.useFakeTimers();
+  catalog.serve();
+  bindMediaRelease("1", catalog.beds);
+  await settleMedia();
 });
 
 afterEach(() => {
@@ -72,12 +79,13 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-test("Hollow ambience keeps its authored level under speech and clean ambience ducks on arrival", () => {
+test("Hollow ambience keeps its authored level under speech and clean ambience ducks on arrival", async () => {
   setVolume("ambience", 1);
   moveTo("hollow_wrongness");
   startSoundscapeEngine();
+  await settleMedia();
   jest.advanceTimersByTime(2600);
-  const hollow = playerFor(hollowBed.asset);
+  const hollow = playerFor(hollowBed.url);
   expect(hollow.volume).toBeCloseTo(bedLevel);
   setDucking(true);
   jest.advanceTimersByTime(66);
@@ -89,17 +97,19 @@ test("Hollow ambience keeps its authored level under speech and clean ambience d
   expect(hollow.volume).toBe(0);
   setVolume("master", 1);
   moveTo("harbor_quiet");
+  await settleMedia();
   jest.advanceTimersByTime(2600);
   expect(hollow.removed).toBe(true);
-  expect(playerFor(lookupSoundscape("harbor_quiet")!.asset).volume).toBeCloseTo(0.4);
+  expect(playerFor(cleanBed.url).volume).toBeCloseTo(0.4);
 });
 
-test("Hollow gaps cut live textures, preserve combat pause and recover current gain", () => {
+test("Hollow gaps cut live textures, preserve combat pause and recover current gain", async () => {
   spyOn(Math, "random").mockReturnValue(0);
   moveTo("hollow_wrongness");
   startSoundscapeEngine();
+  await settleMedia();
   jest.advanceTimersByTime(gapInterval - 1);
-  const hollow = playerFor(hollowBed.asset);
+  const hollow = playerFor(hollowBed.url);
   const wind = playerFor(lookupTexture("wind_gust")!);
   expect(hollow.volume).toBeGreaterThan(0);
   expect(wind.removed).toBe(false);
@@ -120,29 +130,32 @@ test("Hollow gaps cut live textures, preserve combat pause and recover current g
   jest.advanceTimersByTime(1);
   expect(hollow.volume).toBe(0);
   moveTo("harbor_quiet");
+  await settleMedia();
   sessionStore.getState().setCombat(false);
   jest.advanceTimersByTime(1000);
-  expect(hollow.removed).toBe(false);
+  expect(hollow.removed).toBe(true);
   expect(hollow.volume).toBe(0);
   jest.advanceTimersByTime(11000);
   expect(playerFor(lookupTexture("wind_gust")!)).toBe(wind);
-  const clean = playerFor(lookupSoundscape("harbor_quiet")!.asset);
+  const clean = playerFor(cleanBed.url);
   expect(clean.volume).toBeCloseTo(0.04);
   expect(playerFor(lookupTexture("water_drip")!).removed).toBe(false);
   expect(wind.removeCalls).toBe(1);
 });
 
-test("a drifting bed detunes above and below normal and resets before it leaves", () => {
+test("a drifting bed detunes above and below normal and resets before it leaves", async () => {
   moveTo("hollow_wrongness");
   startSoundscapeEngine();
+  await settleMedia();
   jest.advanceTimersByTime(bedDrift!.period_ms);
-  const hollow = playerFor(hollowBed.asset);
+  const hollow = playerFor(hollowBed.url);
   expect(hollow.pitchCorrectionAtPlay).toBe(false);
   expectDriftRange(hollow, bedDrift!.depth);
 
   moveTo("harbor_quiet");
+  await settleMedia();
   jest.advanceTimersByTime(2600);
-  const clean = playerFor(lookupSoundscape("harbor_quiet")!.asset);
+  const clean = playerFor(cleanBed.url);
   expect(clean.pitchCorrectionAtPlay).toBe(true);
   expect(clean.playbackRate).toBe(1);
   expect(clean.rateWrites).toEqual([]);
@@ -199,14 +212,15 @@ test("a low-corruption cue returns to its clean track and combat can interrupt a
   expect(cue.removeCalls).toBe(1);
 });
 
-test.each(["stop", "reset"] as const)("%s cancels active drift and a pending gap", (exit) => {
+test.each(["stop", "reset"] as const)("%s cancels active drift and a pending gap", async (exit) => {
   spyOn(Math, "random").mockReturnValue(0);
   moveTo("hollow_wrongness");
   startSoundscapeEngine();
+  await settleMedia();
   startMusicEngine();
   sessionStore.getState().setCorruptionLevel(3);
   jest.advanceTimersByTime(gapInterval);
-  const bed = playerFor(hollowBed.asset);
+  const bed = playerFor(hollowBed.url);
   const music = playerFor(hollowCue.asset);
   expect(bed.volume).toBe(0);
   expect(bed.rateWrites.some((rate) => rate !== 1)).toBe(true);
@@ -222,8 +236,11 @@ test.each(["stop", "reset"] as const)("%s cancels active drift and a pending gap
   expect(bed.playbackRate).toBe(1);
   expect(music.playbackRate).toBe(1);
   sessionStore.getState().reset();
+  bindMediaRelease("1", catalog.beds);
   moveTo("harbor_quiet");
+  await settleMedia();
   startSoundscapeEngine();
+  await settleMedia();
   startMusicEngine();
   jest.advanceTimersByTime(2 * gapInterval);
   for (const player of [bed, music]) {
@@ -231,6 +248,6 @@ test.each(["stop", "reset"] as const)("%s cancels active drift and a pending gap
     expect(player.rateWrites.at(-1)).toBe(1);
     expect(player.removeCalls).toBe(1);
   }
-  expect(playerFor(lookupSoundscape("harbor_quiet")!.asset).volume).toBeCloseTo(0.2);
+  expect(playerFor(cleanBed.url).volume).toBeCloseTo(0.2);
   expect(playerFor(lookupTexture("water_drip")!).removed).toBe(false);
 });

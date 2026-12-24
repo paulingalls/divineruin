@@ -1048,6 +1048,7 @@
       "$bun-config",
       "$stack",
       "$seeded-data",
+      { "imports-of": "scripts/seed_catalogs.ts" },
       "apps/mobile/**",
       "apps/mobile/.maestro/*.yaml",
       "apps/agent/**",

@@ -1,7 +1,7 @@
 import { mock } from "bun:test";
 
 type MockPlayer = {
-  source: number;
+  source: number | string;
   volume: number;
   loop: boolean;
   playCalls: number;
@@ -25,7 +25,7 @@ type MockPlayer = {
 
 export const mockPlayers: MockPlayer[] = [];
 void mock.module("expo-audio", () => ({
-  createAudioPlayer: (source: number) => {
+  createAudioPlayer: (source: number | string) => {
     const listeners = new Set<(status: { didJustFinish: boolean }) => void>();
     const player: MockPlayer = {
       source,

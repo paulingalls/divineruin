@@ -1,0 +1,192 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { CryptoDigestAlgorithm, digest, randomUUID } from "expo-crypto";
+import { Directory, File, Paths } from "expo-file-system";
+import type { MediaRow } from "./media-catalog";
+import { retryDelay } from "./media-retry";
+
+const MAX_BYTES = 64 * 1024 * 1024;
+const MAX_TRANSFERS = 2;
+const STORAGE_KEY = "divineruin:media-lru";
+const directory = new Directory(Paths.cache, "release-media");
+const cachedName = /^([a-f0-9]{64})\.[a-z0-9]{1,8}$/;
+
+type ObjectEntry = { file: File; size: number; accessed: number };
+type Job = {
+  row: MediaRow;
+  ready: Set<(uri: string) => void>;
+  attempt: number;
+  retry?: ReturnType<typeof setTimeout>;
+  running: boolean;
+};
+
+const objects = new Map<string, ObjectEntry>();
+const jobs = new Map<string, Job>();
+const leases = new Map<string, number>();
+let order = 0;
+let running = 0;
+let initialized: Promise<void> | undefined;
+let pendingWrite = Promise.resolve();
+
+export function readMediaCatalog(key: string): Promise<string | null> {
+  return AsyncStorage.getItem(`divineruin:media-catalog:${key}`);
+}
+
+export function saveMediaCatalog(key: string, body: string): Promise<void> {
+  return AsyncStorage.setItem(`divineruin:media-catalog:${key}`, body);
+}
+
+async function restoreIndex(): Promise<void> {
+  const saved: unknown = JSON.parse((await AsyncStorage.getItem(STORAGE_KEY)) ?? "{}");
+  const index = saved && typeof saved === "object" ? (saved as Record<string, unknown>) : {};
+  directory.create({ idempotent: true, intermediates: true });
+  for (const file of directory.list()) {
+    if (!(file instanceof File)) continue;
+    if (file.name.endsWith(".partial")) {
+      file.delete();
+      continue;
+    }
+    const match = cachedName.exec(file.name);
+    if (!match) continue;
+    const recorded = index[file.name];
+    const accessed = typeof recorded === "number" && Number.isSafeInteger(recorded) ? recorded : 0;
+    order = Math.max(order, accessed);
+    objects.set(match[1], { file, size: file.size, accessed });
+  }
+}
+
+function persistIndex(): Promise<void> {
+  const index = Object.fromEntries(
+    [...objects.values()].map(({ file, accessed }) => [file.name, accessed]),
+  );
+  pendingWrite = pendingWrite
+    .then(() => AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(index)))
+    .catch((error: unknown) => console.warn("[media] Could not persist cache recency", error));
+  return pendingWrite;
+}
+
+function trim(): boolean {
+  let size = 0;
+  for (const entry of objects.values()) size += entry.size;
+  if (size <= MAX_BYTES) return false;
+  const victims = [...objects.entries()]
+    .filter(([hash]) => !leases.has(hash))
+    .sort(([, a], [, b]) => a.accessed - b.accessed);
+
+  for (const [hash, entry] of victims) {
+    if (entry.file.exists) entry.file.delete();
+    objects.delete(hash);
+    size -= entry.size;
+    if (size <= MAX_BYTES) break;
+  }
+  return victims.length > 0;
+}
+
+async function verified(file: File, expected: string): Promise<boolean> {
+  const bytes = await file.bytes();
+  const hash = new Uint8Array(await digest(CryptoDigestAlgorithm.SHA256, bytes));
+  return Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join("") === expected;
+}
+
+async function download(row: MediaRow): Promise<File> {
+  const objectName = new URL(row.url).pathname.split("/").at(-1)!;
+  const partName = `${randomUUID()}.partial`;
+  const part = new File(directory, partName);
+  const file = new File(directory, objectName);
+  directory.create({ idempotent: true, intermediates: true });
+  const task = File.createDownloadTask(row.url, part);
+  const timeout = setTimeout(() => task.cancel(), 30_000);
+  try {
+    const downloaded = await task.downloadAsync();
+    if (!downloaded || !(await verified(downloaded, row.sha256))) {
+      throw new Error(`Media digest mismatch for ${row.id}`);
+    }
+    downloaded.moveSync(file);
+    return file;
+  } finally {
+    clearTimeout(timeout);
+    // moveSync changes the URI of the File instance it moves.
+    const leftover = new File(directory, partName);
+    if (leftover.exists) leftover.delete();
+  }
+}
+
+async function materialize(row: MediaRow): Promise<string> {
+  initialized ??= restoreIndex().catch((error: unknown) => {
+    initialized = undefined;
+    throw error;
+  });
+  await initialized;
+  const { sha256 } = row;
+  let file = objects.get(sha256)?.file;
+  if (file?.exists && !(await verified(file, sha256))) {
+    console.warn(`[media] Cached digest mismatch for ${row.id}`);
+    file.delete();
+  }
+  if (!file?.exists) {
+    objects.delete(sha256);
+    file = await download(row);
+  }
+  objects.set(sha256, { file, size: file.size, accessed: ++order });
+  trim();
+  await persistIndex();
+  return file.uri;
+}
+
+async function run(job: Job): Promise<void> {
+  const hash = job.row.sha256;
+  job.running = true;
+  running++;
+  let uri: string | undefined;
+  try {
+    uri = await materialize(job.row);
+    jobs.delete(hash);
+  } catch (error) {
+    console.warn("[media] Cache attempt failed", error);
+    if (job.ready.size) {
+      job.retry = setTimeout(() => {
+        job.retry = undefined;
+        pump();
+      }, retryDelay(job.attempt++));
+    } else {
+      jobs.delete(hash);
+    }
+  } finally {
+    running--;
+    job.running = false;
+    pump();
+  }
+  if (uri !== undefined) {
+    for (const ready of job.ready) ready(uri);
+  }
+}
+
+function pump(): void {
+  for (const job of jobs.values()) {
+    if (running >= MAX_TRANSFERS) return;
+    if (!job.running && !job.retry && job.ready.size) void run(job);
+  }
+}
+
+export function requestMediaFile(row: MediaRow, ready: (uri: string) => void): () => void {
+  const hash = row.sha256;
+  let job = jobs.get(hash);
+  if (!job) {
+    job = { row, ready: new Set(), attempt: 0, running: false };
+    jobs.set(hash, job);
+  }
+  job.ready.add(ready);
+  leases.set(hash, (leases.get(hash) ?? 0) + 1);
+  pump();
+
+  return () => {
+    if (!job.ready.delete(ready)) return;
+    const remaining = leases.get(hash)! - 1;
+    if (remaining === 0) leases.delete(hash);
+    else leases.set(hash, remaining);
+    if (!job.ready.size && !job.running && jobs.get(hash) === job) {
+      clearTimeout(job.retry);
+      jobs.delete(hash);
+    }
+    if (trim()) void persistIndex();
+  };
+}

@@ -701,6 +701,18 @@
     {
       "project": "apps/mobile",
       "group": "dependencies",
+      "name": "expo-file-system",
+      "requested": "58.0.15",
+      "locked": "58.0.15",
+      "installed": "58.0.15",
+      "candidate": "58.0.15",
+      "registry_latest": "58.0.15",
+      "reason": null,
+      "held_by": null
+    },
+    {
+      "project": "apps/mobile",
+      "group": "dependencies",
       "name": "expo-font",
       "requested": "58.0.12",
       "locked": "58.0.12",

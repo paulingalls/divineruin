@@ -159,48 +159,6 @@ const asset67 = require("../../../../games/divineruin/media/sounds/music/tension
 
 const asset68 = require("../../../../games/divineruin/media/sounds/music/wonder.mp3") as number;
 
-const asset69 =
-  require("../../../../games/divineruin/media/sounds/soundscapes/dungeon_ancient_hum.mp3") as number;
-
-const asset70 =
-  require("../../../../games/divineruin/media/sounds/soundscapes/dungeon_resonance_deep.mp3") as number;
-
-const asset71 =
-  require("../../../../games/divineruin/media/sounds/soundscapes/forest_night.mp3") as number;
-
-const asset72 =
-  require("../../../../games/divineruin/media/sounds/soundscapes/forge_hammering.mp3") as number;
-
-const asset73 =
-  require("../../../../games/divineruin/media/sounds/soundscapes/harbor_activity.mp3") as number;
-
-const asset74 =
-  require("../../../../games/divineruin/media/sounds/soundscapes/harbor_quiet.mp3") as number;
-
-const asset75 =
-  require("../../../../games/divineruin/media/sounds/soundscapes/hollow_wrongness.mp3") as number;
-
-const asset76 =
-  require("../../../../games/divineruin/media/sounds/soundscapes/market_bustle.mp3") as number;
-
-const asset77 =
-  require("../../../../games/divineruin/media/sounds/soundscapes/still_meadow.mp3") as number;
-
-const asset78 =
-  require("../../../../games/divineruin/media/sounds/soundscapes/tavern_busy.mp3") as number;
-
-const asset79 =
-  require("../../../../games/divineruin/media/sounds/soundscapes/temple_row_chanting.mp3") as number;
-
-const asset80 =
-  require("../../../../games/divineruin/media/sounds/soundscapes/town_night.mp3") as number;
-
-const asset81 =
-  require("../../../../games/divineruin/media/sounds/soundscapes/training_hall_practice.mp3") as number;
-
-const asset82 =
-  require("../../../../games/divineruin/media/sounds/soundscapes/village_night.mp3") as number;
-
 export const SFX = {
   ["arrow_loose"]: asset0,
   ["critical_hit_sting"]: asset1,
@@ -248,64 +206,11 @@ export const TEXTURES = {
 };
 
 export const SOUNDSCAPES = {
-  ["dungeon_ancient_hum"]: {
-    asset: asset69,
-    textures: [
-      { asset: asset41, minInterval: 8, maxInterval: 20, volumeScale: 0.7 },
-      { asset: asset39, minInterval: 25, maxInterval: 60, volumeScale: 0.6 },
-    ],
-  },
-  ["dungeon_resonance_deep"]: {
-    asset: asset70,
-    textures: [
-      { asset: asset41, minInterval: 6, maxInterval: 15, volumeScale: 0.8 },
-      { asset: asset39, minInterval: 20, maxInterval: 50, volumeScale: 0.7 },
-    ],
-  },
-  ["forest_night"]: { asset: asset71, textures: [] },
-  ["forge_hammering"]: { asset: asset72, textures: [] },
   ["guild_hall_bustle"]: {
     asset: asset18,
     textures: [
       { asset: asset39, minInterval: 10, maxInterval: 25, volumeScale: 0.6 },
       { asset: asset37, minInterval: 40, maxInterval: 80, volumeScale: 0.6 },
-    ],
-  },
-  ["harbor_activity"]: {
-    asset: asset73,
-    textures: [
-      { asset: asset41, minInterval: 8, maxInterval: 18, volumeScale: 0.7 },
-      { asset: asset32, minInterval: 15, maxInterval: 40, volumeScale: 0.7 },
-      { asset: asset42, minInterval: 20, maxInterval: 45, volumeScale: 0.6 },
-    ],
-  },
-  ["harbor_quiet"]: {
-    asset: asset74,
-    textures: [
-      { asset: asset41, minInterval: 10, maxInterval: 25, volumeScale: 0.7 },
-      { asset: asset42, minInterval: 20, maxInterval: 45, volumeScale: 0.6 },
-      { asset: asset33, minInterval: 25, maxInterval: 55, volumeScale: 0.7 },
-    ],
-  },
-  ["hollow_wrongness"]: {
-    asset: asset75,
-    textures: [
-      { asset: asset35, minInterval: 15, maxInterval: 45, volumeScale: 0.8 },
-      { asset: asset42, minInterval: 10, maxInterval: 30, volumeScale: 0.7 },
-    ],
-    mixing: {
-      level: 0.6,
-      duck: 1,
-      dropout: { interval_ms: 12000, length_ms: 750 },
-      drift: { depth: 0.02, period_ms: 16000 },
-    },
-  },
-  ["market_bustle"]: {
-    asset: asset76,
-    textures: [
-      { asset: asset36, minInterval: 15, maxInterval: 40, volumeScale: 0.6 },
-      { asset: asset32, minInterval: 20, maxInterval: 50, volumeScale: 0.7 },
-      { asset: asset37, minInterval: 30, maxInterval: 60, volumeScale: 0.6 },
     ],
   },
   ["rural_town_uneasy"]: {
@@ -316,24 +221,6 @@ export const SOUNDSCAPES = {
       { asset: asset35, minInterval: 30, maxInterval: 70, volumeScale: 0.8 },
     ],
   },
-  ["still_meadow"]: { asset: asset77, textures: [] },
-  ["tavern_busy"]: {
-    asset: asset78,
-    textures: [
-      { asset: asset38, minInterval: 5, maxInterval: 15, volumeScale: 0.7 },
-      { asset: asset37, minInterval: 30, maxInterval: 70, volumeScale: 0.6 },
-    ],
-  },
-  ["temple_row_chanting"]: {
-    asset: asset79,
-    textures: [
-      { asset: asset38, minInterval: 8, maxInterval: 20, volumeScale: 0.7 },
-      { asset: asset39, minInterval: 20, maxInterval: 50, volumeScale: 0.6 },
-    ],
-  },
-  ["town_night"]: { asset: asset80, textures: [] },
-  ["training_hall_practice"]: { asset: asset81, textures: [] },
-  ["village_night"]: { asset: asset82, textures: [] },
   ["wind_ruins"]: {
     asset: asset20,
     textures: [
@@ -342,6 +229,23 @@ export const SOUNDSCAPES = {
       { asset: asset34, minInterval: 25, maxInterval: 60, volumeScale: 0.6 },
     ],
   },
+};
+
+export const SOUNDSCAPE_BEDS = {
+  ["dungeon_ancient_hum"]: "wind_ruins",
+  ["dungeon_resonance_deep"]: "wind_ruins",
+  ["forest_night"]: "wind_ruins",
+  ["forge_hammering"]: "guild_hall_bustle",
+  ["harbor_activity"]: "rural_town_uneasy",
+  ["harbor_quiet"]: "rural_town_uneasy",
+  ["hollow_wrongness"]: "wind_ruins",
+  ["market_bustle"]: "rural_town_uneasy",
+  ["still_meadow"]: "wind_ruins",
+  ["tavern_busy"]: "guild_hall_bustle",
+  ["temple_row_chanting"]: "rural_town_uneasy",
+  ["town_night"]: "rural_town_uneasy",
+  ["training_hall_practice"]: "guild_hall_bustle",
+  ["village_night"]: "rural_town_uneasy",
 };
 
 export const MUSIC = {

@@ -30,7 +30,7 @@ function previewBus(bus: Bus): void {
   }
 
   if (bus === "ambience") {
-    const entry = lookupSoundscape("tavern_busy");
+    const entry = lookupSoundscape("guild_hall_bustle");
     if (!entry) return;
     previewPlayer = createAudioPlayer(entry.asset);
     previewPlayer.volume = getEffectiveVolume("ambience");

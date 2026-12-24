@@ -1,4 +1,4 @@
-import { createAudioPlayer, type AudioPlayer } from "expo-audio";
+import { createAudioPlayer, type AudioPlayer, type AudioSource } from "expo-audio";
 
 type State = "idle" | "playing" | "crossfading" | "fadingOut";
 
@@ -10,9 +10,10 @@ export type MixingSettings = {
 };
 
 type Track = {
-  asset: number;
+  asset: AudioSource;
   loop: boolean;
   mixing?: MixingSettings;
+  release?: () => void;
 };
 
 type Channel = {
@@ -23,6 +24,7 @@ type Channel = {
   speechDuck: number;
   gap: boolean;
   stopEffects?: () => void;
+  release?: () => void;
 };
 
 type Ramp = {
@@ -133,6 +135,8 @@ export class LoopMixer {
       channel.player.remove();
     } catch {
       // The native player may already have been released.
+    } finally {
+      channel.release?.();
     }
   }
 
@@ -141,7 +145,7 @@ export class LoopMixer {
     channel.stopEffects = undefined;
   }
 
-  play({ asset, loop, mixing }: Track, fadeInMs: number, crossfadeMs: number): void {
+  play({ asset, loop, mixing, release }: Track, fadeInMs: number, crossfadeMs: number): void {
     if (this.state === "crossfading" || this.state === "fadingOut") this.finishFade();
 
     const old = this.current;
@@ -164,6 +168,7 @@ export class LoopMixer {
       level: mixing?.level ?? 1,
       speechDuck,
       gap: false,
+      release,
     };
     this.current = incoming;
     this.outgoing = old;

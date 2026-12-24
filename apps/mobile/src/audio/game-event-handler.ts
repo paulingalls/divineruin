@@ -2,6 +2,7 @@ import { handlePatronAbilitiesUpdated } from "./patron-abilities";
 import { playSfx } from "./sfx-player";
 import { hapticDiceRoll, hapticItemAcquired, hapticLevelUp } from "./haptics";
 import { overrideMusicState } from "./music-player";
+import { bindMediaRelease } from "@/media/media-catalog";
 import * as E from "./event-types";
 import Constants from "expo-constants";
 import { getApiBase, resolveApiUrl } from "@/utils/base-url";
@@ -142,6 +143,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
       return;
 
     case E.SET_MUSIC_STATE:
+      if (event.release_id !== undefined) bindMediaRelease(event.release_id);
       overrideMusicState(event.music_state);
       return;
 

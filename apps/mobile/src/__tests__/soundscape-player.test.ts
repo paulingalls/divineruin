@@ -31,6 +31,7 @@ test("transitionToSoundscape creates a looping player for known tag", () => {
   expect(mockPlayers.length).toBe(1);
   expect(mockPlayers[0].loop).toBe(true);
   expect(mockPlayers[0].playCalls).toBe(1);
+  expect(String(mockPlayers[0].source)).toEndWith("/soundscapes/rural_town_uneasy.mp3");
 });
 
 test("transitionToSoundscape to unknown tag stays idle", () => {
@@ -45,10 +46,10 @@ test("transitionToSoundscape with empty string stays idle", () => {
 });
 
 test("crossfade creates second player and releases old one after fade", async () => {
-  transitionToSoundscape("market_bustle");
+  transitionToSoundscape("rural_town_uneasy");
   expect(mockPlayers.length).toBe(1);
 
-  transitionToSoundscape("harbor_quiet");
+  transitionToSoundscape("wind_ruins");
   expect(_getState()).toBe("crossfading");
   expect(mockPlayers.length).toBe(2);
 
@@ -59,7 +60,7 @@ test("crossfade creates second player and releases old one after fade", async ()
 });
 
 test("fadeOutSoundscape transitions to idle", async () => {
-  transitionToSoundscape("market_bustle");
+  transitionToSoundscape("rural_town_uneasy");
   fadeOutSoundscape();
   await new Promise((r) => setTimeout(r, 50));
   expect(_getState()).toBe("idle");
@@ -68,7 +69,7 @@ test("fadeOutSoundscape transitions to idle", async () => {
 
 test("default duck ramps and releases without writing to a retired player", () => {
   jest.useFakeTimers();
-  transitionToSoundscape("market_bustle");
+  transitionToSoundscape("rural_town_uneasy");
   jest.advanceTimersByTime(33);
   const old = mockPlayers[0];
   expect(old.volume).toBeCloseTo(0.2);
@@ -78,7 +79,7 @@ test("default duck ramps and releases without writing to a retired player", () =
   jest.advanceTimersByTime(33);
   expect(old.volume).toBeCloseTo(0.2 * 0.4);
   setDucking(false);
-  transitionToSoundscape("harbor_quiet");
+  transitionToSoundscape("wind_ruins");
   jest.advanceTimersByTime(33);
   expect(old.removed).toBe(true);
   const retiredVolume = old.volume;
@@ -88,9 +89,9 @@ test("default duck ramps and releases without writing to a retired player", () =
 });
 
 test("rapid transitions don't leak players", async () => {
-  transitionToSoundscape("market_bustle");
-  transitionToSoundscape("harbor_quiet");
-  transitionToSoundscape("tavern_busy");
+  transitionToSoundscape("rural_town_uneasy");
+  transitionToSoundscape("wind_ruins");
+  transitionToSoundscape("guild_hall_bustle");
 
   expect(mockPlayers.length).toBe(3);
   expect(mockPlayers[0].removed).toBe(true); // force-completed first crossfade
@@ -100,14 +101,14 @@ test("rapid transitions don't leak players", async () => {
 });
 
 test("transition from playing to empty fades out", () => {
-  transitionToSoundscape("market_bustle");
+  transitionToSoundscape("rural_town_uneasy");
   transitionToSoundscape("");
   expect(_getState()).toBe("fadingOut");
 });
 
 test("same tag is no-op when already playing", () => {
-  transitionToSoundscape("market_bustle");
+  transitionToSoundscape("rural_town_uneasy");
   const count = mockPlayers.length;
-  transitionToSoundscape("market_bustle");
+  transitionToSoundscape("rural_town_uneasy");
   expect(mockPlayers.length).toBe(count); // no new player
 });

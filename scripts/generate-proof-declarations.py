@@ -163,6 +163,8 @@ def e2e_tasks():
             {"imports-of": "e2e/playwright.config.ts"},
             "$stack",
             "$bun-config",
+            "$seeded-data",
+            {"imports-of": "scripts/seed_catalogs.ts"},
             "scripts/proof-e2e.sh",
             "scripts/proof-db-clone.ts",
             "e2e/package.json",

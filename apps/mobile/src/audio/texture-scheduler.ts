@@ -1,5 +1,5 @@
 import { createAudioPlayer } from "expo-audio";
-import { lookupSoundscape, type TextureConfig } from "./soundscape-registry";
+import type { TextureConfig } from "./soundscape-registry";
 import { getEffectiveVolume } from "./volume";
 
 const SAFETY_TIMEOUT_MS = 30_000;
@@ -53,11 +53,9 @@ function scheduleTexture(config: TextureConfig): void {
   activeTimers.add(timer);
 }
 
-export function startTextures(tag: string): void {
+export function startTextures(textures: readonly TextureConfig[]): void {
   stopTextures();
-  const entry = lookupSoundscape(tag);
-  if (!entry) return;
-  for (const texture of entry.textures) scheduleTexture(texture);
+  for (const texture of textures) scheduleTexture(texture);
 }
 
 export function stopTextures(): void {

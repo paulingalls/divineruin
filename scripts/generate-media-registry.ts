@@ -15,7 +15,7 @@ type Texture = {
 type Audio = Media &
   (
     | { kind: "sfx" | "texture" }
-    | { kind: "soundscape"; textures: Texture[]; mixing?: unknown }
+    | { kind: "soundscape"; textures: Texture[]; mixing?: unknown; bed?: string }
     | { kind: "music"; loop: boolean; duration_ms: number; mixing?: unknown }
   );
 
@@ -32,13 +32,18 @@ const [manifest, art, combat, action] = await Promise.all([
 const sounds = manifest.filter((row) => row.kind === "sfx");
 const textures = manifest.filter((row) => row.kind === "texture");
 const beds = manifest.filter((row) => row.kind === "soundscape");
+const bundledBeds = beds.filter(({ delivery }) => delivery === "bundled");
+const remoteBeds = beds.filter(({ delivery }) => delivery === "remote");
 const music = manifest.filter((row) => row.kind === "music");
 
 const mobile = resolve(root, "apps/mobile/src/generated/media.ts");
 const server = resolve(root, "apps/server/src/generated/media-ids.ts");
 const assetPath = (row: Media) =>
   resolve(row.delivery === "remote" ? gamePackDir() : root, row.asset);
-const paths = [...new Set([...manifest, ...art].map(assetPath))].sort();
+const mobileRows = manifest.filter(
+  (row) => row.kind !== "soundscape" || row.delivery === "bundled",
+);
+const paths = [...new Set([...mobileRows, ...art].map(assetPath))].sort();
 const names = new Map(paths.map((path, index) => [path, `asset${index}`]));
 const literal = JSON.stringify;
 const renderMixing = (mixing?: unknown) => (mixing ? `, mixing: ${literal(mixing)}` : "");
@@ -54,7 +59,7 @@ const mobileCode = [
   ),
   entries("SFX", sounds, (row) => source(row)!),
   entries("TEXTURES", textures, (row) => source(row)!),
-  entries("SOUNDSCAPES", beds, (row) => {
+  entries("SOUNDSCAPES", bundledBeds, (row) => {
     const configs = row.textures.map(
       (texture) =>
         `{ asset: ${assets.get(texture.texture_id)}, minInterval: ${texture.min_interval},
@@ -62,6 +67,7 @@ const mobileCode = [
     );
     return `{ asset: ${source(row)}, textures: [${configs.join(",")}]${renderMixing(row.mixing)} }`;
   }),
+  entries("SOUNDSCAPE_BEDS", remoteBeds, (row) => literal(row.bed)),
   entries(
     "MUSIC",
     music,
