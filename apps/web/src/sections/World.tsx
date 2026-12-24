@@ -117,7 +117,7 @@ export const HOLLOW_TIERS: readonly HollowTier[] = [
     name: "Drift",
     desc: "They move the way leaves move across pavement. No purpose, no direction. The pavement remembers them anyway.",
     quote:
-      "“If the moths find you, walk. Don't run — they feed on panic. Walk fast, and get indoors.”",
+      "“If the dustwings find you, walk. Don't run — they feed on panic. Walk fast, and get indoors.”",
   },
   {
     tier: "Tier II",
