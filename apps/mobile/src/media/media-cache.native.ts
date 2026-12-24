@@ -23,6 +23,7 @@ const objects = new Map<string, ObjectEntry>();
 const jobs = new Map<string, Job>();
 const leases = new Map<string, number>();
 let order = 0;
+let maxBytes = MAX_BYTES;
 let running = 0;
 let initialized: Promise<void> | undefined;
 let pendingWrite = Promise.resolve();
@@ -67,7 +68,7 @@ function persistIndex(): Promise<void> {
 function trim(): boolean {
   let size = 0;
   for (const entry of objects.values()) size += entry.size;
-  if (size <= MAX_BYTES) return false;
+  if (size <= maxBytes) return false;
   const victims = [...objects.entries()]
     .filter(([hash]) => !leases.has(hash))
     .sort(([, a], [, b]) => a.accessed - b.accessed);
@@ -76,9 +77,15 @@ function trim(): boolean {
     if (entry.file.exists) entry.file.delete();
     objects.delete(hash);
     size -= entry.size;
-    if (size <= MAX_BYTES) break;
+    if (size <= maxBytes) break;
   }
   return victims.length > 0;
+}
+
+export function setDevelopmentCacheLimit(limit = MAX_BYTES): void {
+  if (!__DEV__) throw new Error("Cache budget override requires a development build");
+  maxBytes = limit;
+  if (trim()) void persistIndex();
 }
 
 async function verified(file: File, expected: string): Promise<boolean> {
@@ -173,6 +180,8 @@ export function requestMediaFile(row: MediaRow, ready: (uri: string) => void): (
   if (!job) {
     job = { row, ready: new Set(), attempt: 0, running: false };
     jobs.set(hash, job);
+  } else {
+    job.row = row;
   }
   job.ready.add(ready);
   leases.set(hash, (leases.get(hash) ?? 0) + 1);

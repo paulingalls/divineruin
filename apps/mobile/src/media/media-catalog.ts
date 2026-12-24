@@ -36,6 +36,36 @@ function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+function finite(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function validTexture(value: unknown): boolean {
+  return (
+    object(value) &&
+    typeof value.texture_id === "string" &&
+    finite(value.min_interval) &&
+    finite(value.max_interval) &&
+    finite(value.volume_scale)
+  );
+}
+
+function validMixing(value: unknown): boolean {
+  if (!object(value)) return false;
+  const { level, duck, drift, dropout } = value;
+  return (
+    (level === undefined || finite(level)) &&
+    (duck === undefined || finite(duck)) &&
+    (drift === undefined ||
+      (object(drift) && finite(drift.depth) && finite(drift.period_ms) && drift.period_ms > 0)) &&
+    (dropout === undefined ||
+      (object(dropout) &&
+        finite(dropout.length_ms) &&
+        finite(dropout.interval_ms) &&
+        dropout.interval_ms > 0))
+  );
+}
+
 function readRows(value: unknown): MediaRow[] {
   if (!object(value) || !Array.isArray(value.media)) throw new Error("Missing media catalog rows");
   return value.media.map((row: unknown) => {
@@ -45,7 +75,10 @@ function readRows(value: unknown): MediaRow[] {
       typeof row.kind !== "string" ||
       typeof row.sha256 !== "string" ||
       !/^[a-f0-9]{64}$/.test(row.sha256) ||
-      typeof row.url !== "string"
+      typeof row.url !== "string" ||
+      (row.textures !== undefined &&
+        (!Array.isArray(row.textures) || !row.textures.every(validTexture))) ||
+      (row.mixing !== undefined && !validMixing(row.mixing))
     )
       throw new Error("Invalid media catalog row");
 

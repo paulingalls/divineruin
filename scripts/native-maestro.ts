@@ -20,6 +20,8 @@ import {
 import { withCharacterFixture } from "../apps/mobile/scripts/iron-resolve-fixture";
 import { createInventoryProxy } from "../apps/mobile/scripts/verify-http-inventory";
 import { runPreparedLiveMaterial } from "../apps/mobile/scripts/verify-live-material-inventory";
+import { runMediaDownloadJourney } from "../apps/mobile/scripts/verify-media-download";
+import { exportAndVerifySoundscapes } from "../apps/mobile/scripts/verify-exported-soundscapes";
 
 const flows = [
   "native-transport.yaml",
@@ -32,6 +34,7 @@ const flows = [
   "http-inventory-refresh.yaml",
   "http-inventory-resume.yaml",
   "live-material-inventory.yaml",
+  "media-download.yaml",
 ] as const;
 
 type Flow = (typeof flows)[number];
@@ -227,6 +230,12 @@ async function runJourneys(
       maestro("live-material-inventory.yaml", variables),
     ),
   );
+  await stopAppBeforeDevClientLaunch();
+  await journey("media-download.yaml", () =>
+    runMediaDownloadJourney(scope, root, results, environment, proxy, (route) =>
+      maestro("media-download.yaml", { MEDIA_ROUTE: route }),
+    ),
+  );
   if (status.size !== flows.length || [...status.values()].some((result) => result !== "PASS"))
     throw new Error("Native Maestro finished without a passing report for every flow");
 }
@@ -261,6 +270,7 @@ async function runNativeMaestro() {
         await withNativeOwnedBackend(scope, root, environment, results, async (backend) => {
           const proxy = createInventoryProxy(backend.EXPO_PUBLIC_API_URL);
           try {
+            await exportAndVerifySoundscapes(scope, root, results, backend);
             console.log(
               `Native provider: API ${proxy.origin}, Postgres port ${new URL(provider.DATABASE_URL).port}, ` +
                 `Valkey port ${new URL(provider.REDIS_URL).port}, LiveKit ${provider.PROOF_LIVEKIT_WS}`,

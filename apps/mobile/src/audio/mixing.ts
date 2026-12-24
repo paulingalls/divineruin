@@ -1,4 +1,5 @@
 import { createAudioPlayer, type AudioPlayer, type AudioSource } from "expo-audio";
+import { observePlayer } from "./player-observation";
 
 type State = "idle" | "playing" | "crossfading" | "fadingOut";
 
@@ -151,6 +152,7 @@ export class LoopMixer {
     const old = this.current;
     if (old) this.retireEffects(old);
     const player = createAudioPlayer(asset);
+    const stopObservation = observePlayer(player, asset);
     if (mixing?.drift) {
       // iOS copies the current item's pitch algorithm when it queues the loop.
       player.shouldCorrectPitch = false;
@@ -168,7 +170,10 @@ export class LoopMixer {
       level: mixing?.level ?? 1,
       speechDuck,
       gap: false,
-      release,
+      release: () => {
+        stopObservation?.();
+        release?.();
+      },
     };
     this.current = incoming;
     this.outgoing = old;

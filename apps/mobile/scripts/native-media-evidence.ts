@@ -1,0 +1,53 @@
+import type { OwnedProcesses } from "./native-transport-processes";
+
+type Sample = {
+  id: number;
+  uri: string;
+  currentTime: number;
+  playing: boolean;
+  gain: number;
+  rate: number;
+  cue?: string;
+};
+type Marker = { id: number; uri: string; event: "create" | "dispose" };
+export type Observation = { runtime: string; events: Marker[]; players: Sample[] };
+
+export async function until<T>(
+  scope: OwnedProcesses,
+  label: string,
+  read: () => T | undefined | false | Promise<T | undefined | false>,
+  timeoutMs = 30_000,
+): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const value = await read();
+    if (value !== undefined && value !== false) return value;
+    await scope.wait(Bun.sleep(35));
+  }
+  throw new Error(`Timed out waiting for ${label}`);
+}
+
+export function progressing(
+  observations: Observation[],
+  runtime: string,
+  match: (uri: string) => boolean,
+): boolean {
+  const recent = observations.filter((observation) => observation.runtime === runtime);
+  return recent.some(({ players }, index) =>
+    players.some(
+      (player) =>
+        match(player.uri) &&
+        player.playing &&
+        player.gain > 0 &&
+        player.currentTime > 0 &&
+        recent
+          .slice(index + 1)
+          .some(({ players }) =>
+            players.some(
+              (next) =>
+                next.id === player.id && next.currentTime > player.currentTime && next.gain > 0,
+            ),
+          ),
+    ),
+  );
+}
