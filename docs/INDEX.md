@@ -514,7 +514,7 @@ Three-tier stock model, inventory pools, daily restock, merchant gold pools, voi
 
 ---
 
-## game_mechanics/economy/supply_demand_engine.md (552 lines)
+## game_mechanics/economy/supply_demand_engine.md (511 lines)
 
 Event-driven price fluctuation, three-phase event lifecycle, standard economic event catalog.
 
@@ -526,9 +526,9 @@ Event-driven price fluctuation, three-phase event lifecycle, standard economic e
 | Event Lifecycle (Three Phases) | 83-129 | Onset → peak → resolution timing |
 | Catalog of Standard Economic Events | 130-355 | Hollow incursion, plague, festival, blockade, etc. |
 | Worked Example: Multi-Event Crisis | 356-397 | Stacking demonstration |
-| Implementation Reference | 398-480 | Event data shape, evaluation order, hooks |
-| DM Narration Patterns | 481-531 | How NPCs voice market shifts |
-| Design Decisions | 532-552 | Locked decisions for supply/demand |
+| Implementation Reference | 398-439 | Event data shape, evaluation order, hooks |
+| DM Narration Patterns | 440-490 | How NPCs voice market shifts |
+| Design Decisions | 491-511 | Locked decisions for supply/demand |
 
 ---
 

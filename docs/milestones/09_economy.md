@@ -330,9 +330,9 @@ Neris visits Millhaven for one or two days and brings one rotating feature piece
 **Acceptance criteria:**
 - [ ] All 15 standard events ship in `games/divineruin/content/events.json` with `type: "economic"` and active_multipliers
 - [ ] Three-phase lifecycle transitions correctly (Active → Recovery on trigger condition met / time expired; Recovery → Resolved on duration elapsed)
-- [ ] Linear recovery decay matches spec equation across at least 4 sample events
+- [x] Linear recovery decay matches spec equation across at least 4 sample events
 - [ ] Multiplicative stacking + clamp produces correct prices for the spec's worked example (Healing Potion 25 sp → 39 sp with Hollow Incursion + Disease Outbreak + Refugee Influx + Friendly disposition + Trusted faction)
-- [ ] Once-per-event-per-item tag matching: an item with both `anti-hollow` and `divine` tags gets the strongest multiplier from a Hollow Incursion event, not both stacked
+- [x] Once-per-event-per-item tag matching: an item with both `anti-hollow` and `divine` tags gets the strongest multiplier from a Hollow Incursion event, not both stacked
 - [ ] `economy_simulation_tick` updates lifecycle + instantiates new events + invalidates cache deterministically
 - [ ] Redis price cache hits/misses correctly with 60s TTL and event-driven invalidation
 - [ ] Tests cover 4 worked examples + tag-matching edge cases + clamp boundaries + phase transitions

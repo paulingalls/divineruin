@@ -157,8 +157,16 @@ async def sell_item(
         disposition = await resolve_disposition(
             npc_id, player_id, conn=conn, default_disposition=visit.npc.get("default_disposition", "neutral")
         )
+        market = visit.market_for(item)
         quote = sale_pricing.quote_sale(
-            item, visit.pricing, kind="merchant", disposition=disposition, pool=visit.pool, pools=visit.pools
+            item,
+            visit.pricing,
+            kind="merchant",
+            disposition=disposition,
+            pool=visit.pool,
+            pools=visit.pools,
+            market_multiplier=market.multiplier,
+            has_surplus=market.has_surplus,
         )
         player = None
         if fence:

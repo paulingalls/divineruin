@@ -151,13 +151,15 @@ def runtime_inputs(inventory, runtime):
     seed_atomic = ACCEPTANCE + "test_seed_atomic.py"
     release_rollback = ACCEPTANCE + "test_release_rollback.py"
     market_days = ACCEPTANCE + "test_market_days.py"
-    market_readers = {market_days, world_runbook}
+    market_prices = ACCEPTANCE + "test_market_prices.py"
+    market_readers = {market_days, market_prices, world_runbook}
     production_world = market_readers | {node_respawn}
     readers = {
         "games/fixture/content/events.json": {seed_atomic, release_rollback} | market_readers,
         "games/fixture/content/regions.json": market_readers,
-        "games/fixture/content/items.json": {seed_atomic, release_rollback},
-        "games/fixture/content/inventory_pools.json": {seed_atomic},
+        "games/fixture/content/items.json": {seed_atomic, release_rollback, market_prices},
+        "games/fixture/content/inventory_pools.json": {seed_atomic, market_prices},
+        "games/fixture/content/locations.json": {market_prices},
         "schema/event.schema.json": {seed_atomic, release_rollback} | production_world,
         "games/divineruin/content/world_clock.json": {node_respawn},
         "games/divineruin/content/events.json": {node_respawn},
@@ -179,6 +181,7 @@ def runtime_inputs(inventory, runtime):
             callers = {
                 node_respawn,
                 market_days,
+                market_prices,
                 world_runbook,
                 ACCEPTANCE + "test_quest_hints_seed.py",
                 ACCEPTANCE + "test_seed_atomic.py",

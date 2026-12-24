@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from fractions import Fraction
+from math import floor
 from typing import NotRequired, TypedDict, cast
 
 from catalog_parse import parse_dict
@@ -98,6 +100,8 @@ def quote_sale(
     disposition: str = "neutral",
     pool: InventoryPool | None = None,
     pools: dict[str, InventoryPool] | None = None,
+    market_multiplier: Fraction = Fraction(1),
+    has_surplus: bool = False,
 ) -> SaleQuote:
     """Quote a single item. Merchant suggestions come from NPC-bound pools."""
     if disposition != "hostile" and disposition not in SALE_DISPOSITIONS:
@@ -109,9 +113,11 @@ def quote_sale(
         if disposition == "hostile":
             return _refuse("hostile")
         merchant = (pool, pools)
-        multiplier = float(pricing["sale_rate"]) * float(pricing["sale_disposition_multipliers"][disposition])
+        rate = pricing["sale_rate"]
+        disposition_rate = pricing["sale_disposition_multipliers"][disposition]
     elif kind == "crafted":
-        multiplier = float(pricing["crafted_sale_rate"])
+        rate = pricing["crafted_sale_rate"]
+        disposition_rate = 1
     else:
         raise ValueError(f"unknown sale kind {kind!r}")
 
@@ -132,8 +138,14 @@ def quote_sale(
         if rarity not in pool["buys_rarities"]:
             return _refuse("wrong_rarity", _buyer_kind(pools, item_type, rarity))
 
-    # Scale the multiplier from the same JSON number representation as TypeScript.
-    price = whole_silver(base, multiplier)
+    if merchant is not None and has_surplus:
+        # Unit payouts must not round above the buyer's effective basket rate.
+        exact_rate = Fraction(str(rate)) * Fraction(str(disposition_rate))
+        price = floor(base * exact_rate * min(Fraction(1), market_multiplier))
+        if price > 2**53 - 1:
+            raise OverflowError("whole-silver result exceeds Number.MAX_SAFE_INTEGER")
+    else:
+        price = whole_silver(base, float(rate) * float(disposition_rate))
     if price == 0:
         return _refuse("priced_to_zero")
     return SaleQuote(available=True, price_sp=price, reason="", merchant_kind=None)
