@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.131.9
+
+Session-limit voice tests wait for the detector to process player speech before starting the goodbye. Timeout messages identify where the test stalled.
+
+Release steps: none.
+
+## 0.131.8
+
+The deployment smoke accepts equivalent image configurations after cold Docker builds and prints the failing source line in its task output.
+
+Release steps: none.
+
+## 0.131.7
+
+Native microphone probe failures now include per-second LiveKit receiver statistics alongside the captured audio path.
+
+Release steps: none.
+
+## 0.131.6
+
+Test timeouts identify the stalled step and report how long earlier steps took. Inventory tests share one Python startup, and sign-in and takeover tests give setup its own time budget.
+
+Release steps: none.
+
+## 0.131.5
+
+If the Dungeon Master's goodbye stalls when a session reaches its time or idle limit, the game drops the goodbye and saves your recap.
+
+Release steps: none.
+
+## 0.131.4
+
+Async pytest timeouts now report pending task names and the coroutine frames where they were waiting before pytest reports the timeout.
+
+Release steps: none.
+
+## 0.131.3
+
+Live game events reuse an index built during agent startup. This reduces time spent checking events on the voice session's event loop.
+
+Release steps: none.
+
 ## 0.131.2
 
 Scripted Expo runs skip the React Native DevTools download so stopping Metro cannot leave partial downloads on disk. The nightly super run removes clone artifacts and raw coverage folders older than seven days and keeps its run logs.

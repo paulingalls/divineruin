@@ -1,10 +1,8 @@
 """Failure-only recording for the Choir capstone's authenticated microphone turns."""
 
 import asyncio
-import inspect
 import logging
 import time
-import traceback
 from collections import deque
 from contextlib import ExitStack
 from dataclasses import dataclass, field
@@ -12,6 +10,7 @@ from io import StringIO
 from typing import cast
 from unittest.mock import patch
 
+from _task_dump import write_pending_tasks
 from livekit.agents import AgentSession, FunctionToolsExecutedEvent, UserInputTranscribedEvent, llm
 
 from multiplayer_transcription import AuthenticatedTranscript, MultiParticipantTranscriber, _TranscriberAgent
@@ -196,23 +195,8 @@ class ChoirTurnCapture:
             )
         if self.sdk is not None:
             self.sdk.dump(out, missing.started)
-        print("\nPending asyncio tasks", file=out)
-        for task in sorted(asyncio.all_tasks(), key=lambda task: task.get_name()):
-            self._dump_task(out, task)
+        write_pending_tasks(out, asyncio.get_running_loop(), follow_wrappers=False)
         return out.getvalue()
-
-    @staticmethod
-    def _dump_task(out: StringIO, task: asyncio.Task[object]) -> None:
-        print(f"{task.get_name()} {task.get_coro()!r}", file=out)
-        # Task.get_stack() shows only the outer frame of a suspended coroutine.
-        awaited: object = task.get_coro()
-        while inspect.iscoroutine(awaited) or inspect.isgenerator(awaited):
-            if inspect.iscoroutine(awaited):
-                frame, awaited = awaited.cr_frame, awaited.cr_await
-            else:
-                frame, awaited = awaited.gi_frame, awaited.gi_yieldfrom
-            if frame is not None:
-                traceback.print_stack(frame, limit=1, file=out)
 
     def _dump_turn(self, out: StringIO, turn: Turn, following: Turn | None) -> str:
         stop = following.transcript_offset if following is not None else len(self.transcripts)

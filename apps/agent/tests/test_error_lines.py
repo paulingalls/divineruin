@@ -14,6 +14,7 @@ from typing import cast
 from unittest.mock import AsyncMock
 
 import pytest
+from _test_steps import HANG_LIMIT, TestSteps
 from livekit.agents import Agent, APIError, function_tool, llm
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
 from livekit.agents.voice.events import CloseReason
@@ -224,14 +225,15 @@ async def test_worker_continues_and_closes_resources(monkeypatch, capsys, caplog
 
 @pytest.mark.parametrize("entry,service", [("agent.py", "agent"), ("async_worker.py", "worker")])
 def test_missing_configuration_keeps_nonzero_exit(entry, service):
-    proc = subprocess.run(
-        [sys.executable, entry, "start"],
-        cwd=ROOT / "apps/agent",
-        env={"PATH": os.environ["PATH"], "AGENT_ENV": "production", "PYTHONDONTWRITEBYTECODE": "1"},
-        capture_output=True,
-        text=True,
-        timeout=15,
-    )
+    with TestSteps().step(f"{service} configuration refusal ({entry})"):
+        proc = subprocess.run(
+            [sys.executable, entry, "start"],
+            cwd=ROOT / "apps/agent",
+            env={"PATH": os.environ["PATH"], "AGENT_ENV": "production", "PYTHONDONTWRITEBYTECODE": "1"},
+            capture_output=True,
+            text=True,
+            timeout=HANG_LIMIT,
+        )
     assert proc.returncode != 0
     found = lines(proc.stderr)
     assert len(found) == 1

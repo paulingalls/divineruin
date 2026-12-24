@@ -8,6 +8,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from unittest.mock import patch
 
 import pytest
+from _test_steps import TestSteps
 from acceptance._livekit_client import play_audio_frames, wait_for_audio_track
 from acceptance.first_episode_harness import (
     EpisodeStream,
@@ -77,11 +78,14 @@ def queued(run, text):
 async def step(run, clock, deadline, text):
     count = len(queued(run, text))
     request_start = len(run.requests)
-    await clock.advance_to(deadline - 0.001)
-    await asyncio.sleep(0.08)
-    assert len(queued(run, text)) == count
-    await clock.advance_to(deadline)
-    async with asyncio.timeout(6):
+    steps = TestSteps()
+    with steps.step("check guidance before deadline"):
+        await clock.advance_to(deadline - 0.001)
+        await asyncio.sleep(0.08)
+        assert len(queued(run, text)) == count
+    with steps.step("advance to guidance deadline"):
+        await clock.advance_to(deadline)
+    with steps.step("queue guidance and request its reply"):
         await until(
             lambda: (
                 len(queued(run, text)) == count + 1
@@ -92,6 +96,7 @@ async def step(run, clock, deadline, text):
                 )
             )
         )
+    with steps.step("settle guidance speech and rearm clock"):
         await until(lambda: run.session.current_speech is None and clock.waiting is not None)
     return queued(run, text)[-1]
 

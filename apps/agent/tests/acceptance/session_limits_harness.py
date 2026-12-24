@@ -2,25 +2,31 @@
 
 import asyncio
 import wave
+from collections.abc import AsyncIterator
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
+from _task_dump import await_chain
 from acceptance.first_episode_harness import until
 from acceptance.fresh_recap_harness import Job, RecapHarness
+from livekit import rtc
+from livekit.agents import AgentSession
+from livekit.agents.vad import VADEvent, VADEventType, VADStream
 from livekit.agents.voice.speech_handle import SpeechHandle
+
+if TYPE_CHECKING:
+    from session_data import SessionData
 
 
 def _await_chain(awaitable: object) -> str:
-    """Follow suspended await links because Task.get_stack only exposes the outer frame."""
     chain = []
-    while awaitable is not None:
-        frame = getattr(awaitable, "cr_frame", None) or getattr(awaitable, "gi_frame", None)
-        if frame is None:
-            chain.append(f"<{type(awaitable).__name__}>")
-            break
-        chain.append(f"{frame.f_code.co_name} ({Path(frame.f_code.co_filename).name}:{frame.f_lineno})")
-        awaitable = getattr(awaitable, "cr_await", None) or getattr(awaitable, "gi_yieldfrom", None)
+    for entry in await_chain(awaitable):
+        if isinstance(entry, str):
+            chain.append(f"<{entry}>")
+        else:
+            chain.append(f"{entry.f_code.co_name} ({Path(entry.f_code.co_filename).name}:{entry.f_lineno})")
     return " -> ".join(chain)
 
 
@@ -49,6 +55,31 @@ class ManualClock:
     wake = None
 
 
+class ObservedVADStream:
+    def __init__(self, stream: VADStream) -> None:
+        self.stream = stream
+        self.submitted = 0.0
+        self.processed = 0.0
+        self.speaking = False
+
+    def push_frame(self, frame: rtc.AudioFrame) -> None:
+        self.stream.push_frame(frame)
+        self.submitted += frame.duration
+
+    def flush(self) -> None:
+        self.stream.flush()
+
+    async def aclose(self) -> None:
+        await self.stream.aclose()
+
+    async def __aiter__(self) -> AsyncIterator[VADEvent]:
+        async for event in self.stream:
+            if event.type == VADEventType.INFERENCE_DONE:
+                self.processed += sum(frame.duration for frame in event.frames)
+                self.speaking = event.speaking
+            yield event
+
+
 class LimitsHarness(RecapHarness):
     async def __aenter__(self):
         await super().__aenter__()
@@ -62,7 +93,8 @@ class LimitsHarness(RecapHarness):
         self.stack.enter_context(patch("prologue.PROLOGUE_PATH", str(clip)))
         self.requests = []
         self.handles = []
-        original = __import__("livekit.agents", fromlist=["AgentSession"]).AgentSession.generate_reply
+        self.detectors: dict[Job, ObservedVADStream] = {}
+        original = AgentSession.generate_reply
 
         def request(session, **kwargs):
             self.requests.append(kwargs)
@@ -76,10 +108,23 @@ class LimitsHarness(RecapHarness):
     async def start(self, pid):
         job = Job(self.server, pid, self.microphone)
         make = job.episode.make_session
-        # Owned tone output has no acoustic echo to warm up.
-        job.episode.make_session = lambda _model, userdata, **session_options: make(
-            _model, userdata, **{"aec_warmup_duration": None, **session_options}
-        )
+
+        def make_session(_model: str, userdata: "SessionData", **session_options: Any) -> AgentSession["SessionData"]:
+            # Owned tone output has no acoustic echo to warm up.
+            session = make(_model, userdata, **{"aec_warmup_duration": None, **session_options})
+            detector = session.vad
+            assert detector is not None
+            stream = detector.stream
+
+            def observe() -> ObservedVADStream:
+                observed = ObservedVADStream(stream())
+                self.detectors[job] = observed
+                return observed
+
+            self.stack.enter_context(patch.object(detector, "stream", observe))
+            return session
+
+        job.episode.make_session = make_session
         self.jobs.append(job)
         return await job.start()
 
@@ -109,14 +154,47 @@ class LimitsHarness(RecapHarness):
         from acceptance._livekit_client import play_audio_frames
         from acceptance.multiplayer_voice._harness import PLAYER_TWO_SPEECH
 
+        session = job.episode.session
+        room_audio = session.input.audio is not None
         job.episode.stt.epoch += 1
         await play_audio_frames(source or job.episode.source, PLAYER_TWO_SPEECH.frames()[:150])
-        await until(lambda: job.episode.session.userdata.limits.last_player == self.clock.now())
+
+        def player_recorded() -> bool:
+            return session.userdata.limits.last_player == self.clock.now()
+
+        if not room_audio:
+            await until(player_recorded)
+            return
+
+        # Speech can trigger a handoff during playout. A replaced detector drops its backlog.
+        detector = self.detectors[job]
+        target = detector.submitted
+
+        def describe(wait: str) -> str:
+            current = self.detectors[job]
+            return (
+                f"speech timed out waiting for {wait}; detector target={target:.3f}s "
+                f"processed={detector.processed:.3f}s replaced={current is not detector}; "
+                f"detector_speaking={current.speaking} user_state={session.user_state} "
+                f"agent_state={session.agent_state}; last_player={session.userdata.limits.last_player} "
+                f"clock={self.clock.now()}"
+            )
+
+        await until(player_recorded, lambda: describe("player activity"))
+        await until(
+            lambda: detector.processed >= target or self.detectors[job] is not detector,
+            lambda: describe("detector progress"),
+        )
+        await until(
+            lambda: not self.detectors[job].speaking and session.user_state != "speaking",
+            lambda: describe("player quiet"),
+        )
 
     async def ended(self, job):
         from acceptance.test_leave_summary import wait_until
 
-        sd = job.episode.session.userdata
+        session = job.episode.session
+        sd = session.userdata
         await wait_until(lambda: sd.session_end_task is not None)
         task = sd.session_end_task
         assert task is not None
@@ -133,9 +211,12 @@ class LimitsHarness(RecapHarness):
                 raise
             awaiting = "<completed>" if task.done() else _await_chain(task.get_coro())
             closing = [f"#{i} done={h.done()} interrupted={h.interrupted}" for i, h in closing_handles()]
+            activity = session._activity
+            silence_hold = not activity._user_silence_event.is_set() if activity is not None else "unavailable"
             raise TimeoutError(
                 f"session end timed out after 20s: {task.get_name()} (done={task.done()}); "
-                f"await stack: {awaiting or '<empty>'}; closing handles={closing}"
+                f"await stack: {awaiting or '<empty>'}; closing handles={closing}; "
+                f"user_state={session.user_state} agent_state={session.agent_state} silence_hold={silence_hold}"
             ) from exc
         assert sd.limits.closed
         await sd.limits.aclose()
