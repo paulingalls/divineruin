@@ -48,6 +48,9 @@ async def test_stalled_goodbye_saves_recap_and_closes(livekit_server, reset_db_p
         finally:
             silence.set()
 
+        # An unheld goodbye also outlasts the short limit; only a stalled one says nothing.
+        closing = [handle for request, handle in harness.handles if "closing line" in request.get("instructions", "")]
+        assert [handle.chat_items for handle in closing] == [[]]
         row = await db_quest_queries.get_last_session_summary(pid)
         assert row is not None and row["summary"] == packet["summary"] == "Fresh bells rang."
         raw = await (await db.get_redis()).get(f"session_outcome:{pid}")
