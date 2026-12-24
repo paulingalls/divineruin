@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.131.3
+
+Live game events reuse an index built during agent startup. This reduces time spent checking events on the voice session's event loop.
+
+Release steps: none.
+
 ## 0.131.2
 
 Scripted Expo runs skip the React Native DevTools download so stopping Metro cannot leave partial downloads on disk. The nightly super run removes clone artifacts and raw coverage folders older than seven days and keeps its run logs.
