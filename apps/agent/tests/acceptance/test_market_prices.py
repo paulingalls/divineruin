@@ -119,7 +119,7 @@ async def test_disease_prices_and_stale_purchase(
         set_aethos_clock(dawn(4))
         old = result(await trade.purchase(POTION, FEN, 1))
         assert (old["status"], old["total_price_sp"]) == ("offer", 85)
-        assert old["market"] == active
+        assert old["market"] == [spoken_event("Disease", "recovering")]
         for day, price in ((5, 68), (6, 50)):
             await advance(child, dawn(day - 1), dawn(day))
             set_aethos_clock(dawn(day))

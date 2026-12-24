@@ -114,6 +114,7 @@ class TestWarmLayerRebuild:
                         quests=[],
                         corruption_level=mock_sd.corruption_level,
                         location=mock_location,
+                        market=[],
                         npcs_raw=mock_npcs,
                         away_npcs=[],
                         npc_locations={},
