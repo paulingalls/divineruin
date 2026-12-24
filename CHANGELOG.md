@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.131.8
+
+The deployment smoke accepts equivalent image configurations after cold Docker builds and prints the failing source line in its task output.
+
+Release steps: none.
+
 ## 0.131.7
 
 Native microphone probe failures now include per-second LiveKit receiver statistics alongside the captured audio path.
