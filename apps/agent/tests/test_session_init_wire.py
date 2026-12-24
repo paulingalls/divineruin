@@ -54,6 +54,7 @@ async def test_seeded_session_init_publication(dev_db_pool, monkeypatch: pytest.
     assert caster["quests"][0]["quest_id"] == "fixture_bell"
     assert caster["map_progress"] == [{"location_id": caster["location"]["id"], "connections": []}]
     assert wanderer["location"] is None
+    assert wanderer["media_prefetch"] == []
     assert wanderer["companion"] is None
     core, learned = caster["spells"]["core"], caster["spells"]["learned"]
     assert {

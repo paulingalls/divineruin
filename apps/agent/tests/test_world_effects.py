@@ -1,11 +1,8 @@
 from unittest.mock import AsyncMock, MagicMock
 
-import pytest
-
 import event_types as E
 from background_process import BackgroundProcess
 from event_bus import GameEvent
-from movement_tools import _check_exit_requirement
 from session_data import SessionData
 
 
@@ -28,49 +25,6 @@ def _make_bg(session_data=None):
     session.generate_reply = AsyncMock()
     bg = BackgroundProcess(session=session, session_data=sd)
     return bg, agent, session
-
-
-class TestCheckExitRequirement:
-    @pytest.mark.asyncio
-    async def test_or_logic_first_branch_true(self):
-        mock_queries = MagicMock()
-        mock_queries.get_player_flag = AsyncMock(side_effect=[True])
-        result = await _check_exit_requirement(
-            "seal_a.discovered || seal_b.discovered", "player_1", queries=mock_queries, quest_queries=mock_queries
-        )
-        assert result is True
-
-    @pytest.mark.asyncio
-    async def test_or_logic_second_branch_true(self):
-        mock_queries = MagicMock()
-        mock_queries.get_player_flag = AsyncMock(side_effect=[False, True])
-        result = await _check_exit_requirement(
-            "seal_a.discovered || seal_b.discovered", "player_1", queries=mock_queries, quest_queries=mock_queries
-        )
-        assert result is True
-
-    @pytest.mark.asyncio
-    async def test_or_logic_none_true(self):
-        mock_queries = MagicMock()
-        mock_queries.get_player_flag = AsyncMock(return_value=False)
-        result = await _check_exit_requirement(
-            "seal_a.discovered || seal_b.discovered", "player_1", queries=mock_queries, quest_queries=mock_queries
-        )
-        assert result is False
-
-    @pytest.mark.asyncio
-    async def test_skill_check_always_false(self):
-        result = await _check_exit_requirement("skill_check:athletics:15", "player_1")
-        assert result is False
-
-    @pytest.mark.asyncio
-    async def test_or_with_skill_check_and_discovered(self):
-        mock_queries = MagicMock()
-        mock_queries.get_player_flag = AsyncMock(return_value=True)
-        result = await _check_exit_requirement(
-            "skill_check:athletics:15 || seal.discovered", "player_1", queries=mock_queries, quest_queries=mock_queries
-        )
-        assert result is True
 
 
 class TestGodWhisper:

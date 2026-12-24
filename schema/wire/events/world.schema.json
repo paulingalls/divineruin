@@ -25,6 +25,11 @@
         "release_id": { "$ref": "#/$defs/contentReleaseId" }
       }
     },
+    "mediaPrefetch": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
     "contentReleaseId": {
       "type": "string",
       "pattern": "^[1-9][0-9]{0,18}$"
@@ -62,6 +67,7 @@
         "map_locations"
       ],
       "properties": {
+        "media_prefetch": { "$ref": "#/$defs/mediaPrefetch" },
         "previous_location": {
           "type": ["string", "null"]
         },

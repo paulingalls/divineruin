@@ -1,14 +1,27 @@
 """Read committed table snapshots for the content seed tests."""
 
+import asyncio
 import json
+import os
 import uuid
+from unittest.mock import patch
 
 import asyncpg
 import pytest
-from acceptance.test_creature_catalog import seed_content  # noqa: F401
+from acceptance.test_creature_catalog import seed_content
 
 # isort: split
 import seed_policy  # type: ignore[import-not-found]
+
+
+async def seed_local_release(dsn: str) -> None:
+    with patch.dict(os.environ, {"DATABASE_URL": dsn, "SEED_PRODUCTION": "0", "CONTENT_RELEASE": ""}):
+        await seed_content.main()
+
+
+@pytest.fixture(scope="module")
+def local_release(migrated_db: str) -> None:
+    asyncio.run(seed_local_release(migrated_db))
 
 
 async def rows(dsn, sql=None):

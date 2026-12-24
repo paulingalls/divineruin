@@ -10,6 +10,7 @@ from livekit.agents.voice import RunContext
 import aethos_clock
 import db
 import db_content_queries
+import db_exit_queries
 import db_mutations
 import db_mutations_travel
 import db_queries
@@ -22,6 +23,7 @@ import scene_encounter_registry
 import ward_resolution
 from action_sound_content import publish_action_sound
 from db_errors import db_tool
+from exit_policy import exit_allowed
 from game_events import publish_game_event
 from player_rows import lock_players
 from region_types import REGION_CITY
@@ -31,30 +33,6 @@ from tool_support import _validate_id, location_for_period
 from veil_ward_events import veil_ward_payload
 
 logger = logging.getLogger("divineruin.tools")
-
-
-async def _check_exit_requirement(
-    requires: str, player_id: str, *, queries=db_queries, quest_queries=db_quest_queries
-) -> bool:
-    """Evaluate an exit requirement string. Supports || (OR) branches.
-
-    Patterns:
-    - ``some_id.discovered`` -- checks player flag
-    - ``item:<id>`` -- checks positive held inventory quantity
-    - ``skill_check:*`` -- always False (LLM should handle via tools first)
-    """
-    branches = [b.strip() for b in requires.split("||")]
-    for branch in branches:
-        if branch.startswith("item:"):
-            inventory = await queries.get_player_inventory(player_id)
-            if any(row["id"] == branch[5:] and row["slot_info"].get("quantity", 1) > 0 for row in inventory):
-                return True
-            continue
-        if branch.startswith("skill_check:"):
-            continue  # LLM must resolve via check (mode="skill") first
-        if await quest_queries.get_player_flag(player_id, branch):
-            return True
-    return False
 
 
 async def party_level_warning(
@@ -166,7 +144,8 @@ async def write_arrival(
         period = aethos_clock.period(aethos_clock.now())
     presentation = location_for_period(destination_location, period)
     new_corruption = destination_location["corruption_level"]
-    positions = map_locations(await content.get_all_locations(conn=conn))
+    locations = await content.get_all_locations(conn=conn)
+    positions = map_locations(locations)
     destination_exits = destination_location.get("exits", {})
     exit_connections = db_mod.extract_exit_connections(destination_exits)
     pending_events: list[tuple[str, dict]] = []
@@ -205,6 +184,7 @@ async def write_arrival(
         session, conn=conn, location_id=destination_id
     )
 
+    media = await db_exit_queries.load_media_prefetch(destination_id, locations, session.present_member_ids, conn=conn)
     pending_events.append(
         (
             E.LOCATION_CHANGED,
@@ -219,6 +199,7 @@ async def write_arrival(
                 "tags": destination_location.get("tags", []),
                 "map_locations": list(positions.values()),
                 "time_of_day": period,
+                "media_prefetch": media,
             },
         )
     )
@@ -328,13 +309,8 @@ async def _move_player_locked(
         raise ToolError(f"No exit to '{destination_id}' from current location. Valid destinations: {valid}.")
 
     if exit_entry.get("requires"):
-        requirement = exit_entry["requires"]
-        allowed = False
-        for member_id in session.present_member_ids:
-            if await _check_exit_requirement(requirement, member_id, queries=queries, quest_queries=quest_queries):
-                allowed = True
-                break
-        if not allowed:
+        facts = await db_exit_queries.load_exit_facts(session.present_member_ids)
+        if not exit_allowed(exit_entry["requires"], facts):
             # Return a narrative hint — do NOT expose raw flag names or DCs to the LLM
             hint = exit_entry.get(
                 "blocked_hint",

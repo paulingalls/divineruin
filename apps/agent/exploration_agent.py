@@ -103,7 +103,9 @@ class ExplorationAgent(BaseGameAgent):
 
     async def _publish_session_init(self, sd: SessionData) -> None:
         try:
-            payload = await db_session_queries.get_session_init_payload(sd.primary_player_id)
+            payload = await db_session_queries.get_session_init_payload(
+                sd.primary_player_id, present_member_ids=sd.present_member_ids
+            )
             await publish_game_event(
                 sd.room, E.SESSION_INIT, payload, sd.event_bus, destination_identities=[sd.primary_player_id]
             )

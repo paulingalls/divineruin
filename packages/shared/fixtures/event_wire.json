@@ -26,6 +26,7 @@
     },
     "temp_hp_session_clear": {
       "type": "session_init",
+      "media_prefetch": [],
       "character": {
         "player_id": "player_1",
         "name": "Kael",

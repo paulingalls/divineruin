@@ -7,7 +7,7 @@ from game_events import publish_game_event
 
 async def publish_snapshots(session, player_ids) -> None:
     for pid in sorted(set(player_ids)):
-        payload = await db_session_queries.get_session_init_payload(pid)
+        payload = await db_session_queries.get_session_init_payload(pid, present_member_ids=session.present_member_ids)
         await publish_game_event(session.room, E.SESSION_INIT, payload, session.event_bus, destination_identities=[pid])
 
 

@@ -7,6 +7,7 @@ the general-purpose reads that remain in db_queries.
 import asyncio
 import json
 import logging
+from collections.abc import Sequence
 
 import abilities
 import aethos_clock
@@ -14,6 +15,7 @@ import character_spells
 import db
 import db_activity_queries
 import db_content_queries
+import db_exit_queries
 import db_queries
 import db_quest_queries
 import npc_presence
@@ -166,7 +168,7 @@ async def _media_projection() -> dict:
     return {**pin, "soundscape_beds": beds}
 
 
-async def get_session_init_payload(player_id: str) -> dict:
+async def get_session_init_payload(player_id: str, *, present_member_ids: Sequence[str] | None = None) -> dict:
     """Build the full session_init payload for a player."""
     instant = aethos_clock.now()
     period = aethos_clock.period(instant)
@@ -186,6 +188,8 @@ async def get_session_init_payload(player_id: str) -> dict:
         _media_projection(),
     )
 
+    roster = (player_id,) if present_member_ids is None else present_member_ids
+    media_prefetch = await db_exit_queries.load_media_prefetch(location_id, locations, roster)
     if location is not None:
         location = {key: value for key, value in location_for_period(location, period).items() if key != "conditions"}
 
@@ -232,6 +236,7 @@ async def get_session_init_payload(player_id: str) -> dict:
         "patron_revision": patron_snapshot["patron_revision"],
         "location": location if location_id else None,
         **media,
+        "media_prefetch": media_prefetch,
         "quests": quests,
         **inventory,
         "map_progress": visible_progress(map_progress, visible_locations.keys()),

@@ -56,7 +56,9 @@ def _build_reconnect_instruction(sd: SessionData) -> str:
 
 
 async def _publish_player_snapshot(room: rtc.Room, userdata: SessionData, identity: str) -> None:
-    payload = await db_session_queries.get_session_init_payload(identity)
+    payload = await db_session_queries.get_session_init_payload(
+        identity, present_member_ids=userdata.present_member_ids
+    )
     await game_events.publish_game_event(
         room, E.SESSION_INIT, payload, userdata.event_bus, destination_identities=[identity]
     )
