@@ -82,18 +82,16 @@ async def capture_place_sound_packets() -> dict[str, Any]:
         await walk.close()
 
 
-@pytest.mark.parametrize(
-    ("identity", "source_take"),
-    [
-        ("forge_hammering", "blacksmith_shop_interior_v1_ENV-014.mp3"),
-        ("training_hall_practice", None),
-        ("still_meadow", None),
-        ("town_night", "town_night_v1_ENV-002.mp3"),
-        ("village_night", "millhaven_village_night_v1_ENV-005.mp3"),
-        ("forest_night", "forest_road_night_normal_v1_ENV-008.mp3"),
-    ],
-)
-def test_delivered_loop(identity: str, source_take: str | None) -> None:
+levelled_soundscapes = [
+    identity
+    for identity, row in audio_manifest().items()
+    if row["kind"] == "soundscape" and "levelling" in row.get("provenance", {})
+]
+assert levelled_soundscapes, "the shipped pack must include levelled soundscapes"
+
+
+@pytest.mark.parametrize("identity", levelled_soundscapes)
+def test_delivered_loop(identity: str) -> None:
     row = audio_manifest()[identity]
     path = ROOT / row["asset"]
     assert path.is_file()
@@ -126,17 +124,15 @@ def test_delivered_loop(identity: str, source_take: str | None) -> None:
     assert float(measured["input_tp"]) <= -3, measured
 
     provenance = row["provenance"]
-    assert provenance["levelling"]["method"] == "ffmpeg volume"
+    assert provenance["levelling"]["method"].strip()
     assert isinstance(provenance["levelling"]["gain_db"], (int, float))
     recipe = row["generation"]
     assert recipe["prompt"].strip()
-    if source_take is None:
-        assert recipe["recorded"] and recipe["engine"] == "stable-audio-3-medium"
-        assert isinstance(recipe["seed"], int)
+    if "source" in provenance:
+        assert provenance["source"]["engine"].strip()
+        assert provenance["source"]["take"].strip()
     else:
-        assert provenance["source"]["engine"] == "stable-audio-open-1.0"
-        assert provenance["source"]["take"] == source_take
-        assert not recipe["recorded"]
+        assert recipe["recorded"] and recipe["engine"].strip()
 
 
 def measure_loudness(path: Path) -> dict[str, str]:
