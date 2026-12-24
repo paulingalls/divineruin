@@ -17,6 +17,7 @@ _SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schema"
 
 
 _SCHEMA_BASE = "https://schemas.divineruin.invalid/"
+_SCHEMA_FILENAME = re.compile(r"(?:wire/(?:events/)?)?[a-z][a-z0-9_]*\.schema\.json")
 
 
 class ContentSchemaError(ValueError):
@@ -32,9 +33,17 @@ def _read_schema(filename: str) -> dict:
 
 def _retrieve_schema(uri: str) -> Resource:
     filename = uri.removeprefix(_SCHEMA_BASE)
-    if filename == uri or not re.fullmatch(r"(?:wire/(?:events/)?)?[a-z][a-z0-9_]*\.schema\.json", filename):
+    if filename == uri or not _SCHEMA_FILENAME.fullmatch(filename):
         raise NoSuchResource(ref=uri)
     return DRAFT202012.create_resource(_read_schema(filename))
+
+
+@cache
+def _schema_registry() -> Registry:
+    filenames = (path.relative_to(_SCHEMA_DIR).as_posix() for path in _SCHEMA_DIR.rglob("*.schema.json"))
+    uris = (_SCHEMA_BASE + filename for filename in filenames if _SCHEMA_FILENAME.fullmatch(filename))
+    # Retrieval extends an immutable registry, so reuse the crawled snapshot across validations.
+    return Registry(retrieve=_retrieve_schema).with_resources((uri, _retrieve_schema(uri)) for uri in uris).crawl()
 
 
 def schema_enum(filename: str, *path: str) -> tuple[str, ...]:
@@ -71,9 +80,6 @@ def _schema_node(filename: str, path: tuple[str, ...]) -> dict:
     return node
 
 
-_SCHEMA_REGISTRY = Registry(retrieve=_retrieve_schema)
-
-
 def _unique_spelling(_: Any, field: str, entries: Any, _schema: Any) -> Iterator[ValidationError]:
     if not isinstance(entries, list):
         return
@@ -96,7 +102,7 @@ def schema_validator(filename: str, definition: str | None = None) -> Draft20201
     schema = _read_schema(filename)
     if definition is not None:
         schema = {"$defs": schema["$defs"], "$ref": f"#/$defs/{definition}"}
-    return _SchemaValidator({"$id": _SCHEMA_BASE + filename, **schema}, registry=_SCHEMA_REGISTRY)
+    return _SchemaValidator({"$id": _SCHEMA_BASE + filename, **schema}, registry=_schema_registry())
 
 
 def _pointer(parts: list) -> str:

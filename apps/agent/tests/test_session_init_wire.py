@@ -2,8 +2,10 @@
 
 import json
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
+from referencing import Registry
 from sample_fixtures import make_mock_room
 from wire_session_init_packets import capture, seeded_session_inits
 
@@ -11,12 +13,35 @@ import event_types as E
 from db_session_queries import get_session_init_payload
 from event_bus import EventBus
 from game_events import publish_game_event
+from world_schema import schema_validator
 
 
-async def test_seeded_session_init_publication(dev_db_pool) -> None:
+async def test_seeded_session_init_publication(dev_db_pool, monkeypatch: pytest.MonkeyPatch) -> None:
+    crawl = Registry.crawl
+    read_text = Path.read_text
+    crawls = 0
+    schema_reads: list[Path] = []
+
+    def count_crawl(registry: Registry) -> Registry:
+        nonlocal crawls
+        crawls += 1
+        return crawl(registry)
+
+    def track_schema_read(path: Path, *args, **kwargs) -> str:
+        if path.name.endswith(".schema.json"):
+            schema_reads.append(path)
+        return read_text(path, *args, **kwargs)
+
     async with seeded_session_inits() as payloads:
         caster = json.loads(await capture(payloads["caster"]))
-        wanderer = json.loads(await capture(payloads["wanderer"]))
+        # A memoized validator would hide a registry rebuilt for each event type.
+        schema_validator.cache_clear()
+        with monkeypatch.context() as warm:
+            warm.setattr(Registry, "crawl", count_crawl)
+            warm.setattr(Path, "read_text", track_schema_read)
+            wanderer = json.loads(await capture(payloads["wanderer"]))
+    assert not schema_reads
+    assert crawls == 0
     assert caster["location"]["id"] == caster["character"]["location_id"]
     assert caster["companion"]["voice_id"]
     assert caster["portraits"]["companion"]["primary"]
