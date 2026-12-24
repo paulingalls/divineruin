@@ -1,28 +1,8 @@
-import { test, expect, beforeEach, mock } from "bun:test";
+import { test, expect, beforeEach, afterEach, jest } from "bun:test";
 import { sessionStore } from "@/stores/session-store";
 
-const mockPlayers: { volume: number; loop: boolean; removed: boolean; playing: boolean }[] = [];
-void mock.module("expo-audio", () => ({
-  createAudioPlayer: (_asset: number) => {
-    const player = {
-      volume: 0,
-      loop: false,
-      removed: false,
-      playing: false,
-      play() {
-        this.playing = true;
-      },
-      remove() {
-        this.removed = true;
-      },
-      addListener: () => ({ remove: () => {} }),
-    };
-    mockPlayers.push(player);
-    return player;
-  },
-}));
+import { mockPlayers } from "./audio-player.mock";
 
-// Must import after mock
 import {
   transitionToMusic,
   setMusicDucking,
@@ -43,13 +23,18 @@ beforeEach(() => {
   sessionStore.getState().reset();
 });
 
+afterEach(() => {
+  _resetForTesting();
+  jest.useRealTimers();
+});
+
 test("transitionToMusic to exploration creates a player", () => {
   transitionToMusic("exploration");
   expect(_getState()).toBe("playing");
   expect(_getMusicState()).toBe("exploration");
   expect(mockPlayers.length).toBe(1);
   expect(mockPlayers[0].loop).toBe(true);
-  expect(mockPlayers[0].playing).toBe(true);
+  expect(mockPlayers[0].playCalls).toBe(1);
 });
 
 test("transitionToMusic to combat creates player immediately", () => {
@@ -86,17 +71,25 @@ test("crossfade between states creates new player, releases old", async () => {
   expect(mockPlayers[0].removed).toBe(true);
 });
 
-test("setMusicDucking does not crash", () => {
+test("default duck ramps and releases without writing to a retired player", () => {
+  jest.useFakeTimers();
   transitionToMusic("exploration");
-  const player = mockPlayers[0];
-  player.volume = 0.7;
+  jest.advanceTimersByTime(33);
+  const old = mockPlayers[0];
+  expect(old.volume).toBeCloseTo(0.3);
   setMusicDucking(true);
+  jest.advanceTimersByTime(33);
+  expect(old.volume).toBeCloseTo(0.3 * (1 + ((0.3 - 1) * 33) / 50));
+  jest.advanceTimersByTime(33);
+  expect(old.volume).toBeCloseTo(0.3 * 0.3);
   setMusicDucking(false);
-});
-
-test("setMusicDucking same value is no-op", () => {
-  transitionToMusic("exploration");
-  setMusicDucking(false); // already false
+  transitionToMusic("combat_standard");
+  jest.advanceTimersByTime(33);
+  expect(old.removed).toBe(true);
+  const retiredVolume = old.volume;
+  jest.advanceTimersByTime(200);
+  expect(old.volume).toBe(retiredVolume);
+  expect(mockPlayers[1].volume).toBeCloseTo(0.3);
 });
 
 test("wonder one-shot returns to previous state after duration", () => {
