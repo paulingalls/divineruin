@@ -44,7 +44,6 @@ PATH_LOADED = {
         "scripts/game_pack.py",
         "scripts/pack_selection.py",
     ],
-    "apps/agent/tests/acceptance/test_m22_audio_completeness_capstone.py": ["scripts/audio/generate_spell_sfx.py"],
 }
 ABSENT_IMPORTS = {"apps/agent/tests/acceptance/test_exploration_collapse.py"}  # Asserts ModuleNotFoundError.
 

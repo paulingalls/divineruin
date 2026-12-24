@@ -6,7 +6,17 @@
     "asset": "apps/mobile/assets/sounds/textures/bird_call_02.mp3",
     "sha256": "b133d959b9971aae54e90d77bdc74a1dd329bd2ab9178b6c481356552478c27b",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "A single distinct songbird call, a short warbling two-note whistle. Short, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": false
+    }
   },
   {
     "id": "bird_call_03",
@@ -15,7 +25,17 @@
     "asset": "apps/mobile/assets/sounds/textures/bird_call_03.mp3",
     "sha256": "c2826a216396f5ee0af3a6b751392974acfa25e2ee20cc807a422dd5c4a84577",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "A single distant songbird call, a short soft fluting chirp. Short, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": false
+    }
   },
   {
     "id": "branch_crack",
@@ -24,7 +44,17 @@
     "asset": "apps/mobile/assets/sounds/textures/branch_crack.mp3",
     "sha256": "703e64b3099e279316fc3dab18a7818513d49e3054c9b75981a21aa254e22341",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "A dry tree branch snapping underfoot, a single sharp brittle wood crack. Short, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": false
+    }
   },
   {
     "id": "critical_hit_sting",
@@ -33,7 +63,17 @@
     "asset": "apps/mobile/assets/sounds/critical_hit_sting.mp3",
     "sha256": "bed63ca4bafbc46389f206830584e829b97233088e2ca6e67818a1460dafd403",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "An emphatic musical stinger marking a critical hit. A sharp bright orchestral hit accented with a fast rising brass swell, dramatic and forceful. Brief tonal stinger.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "discovery_chime",
@@ -42,7 +82,17 @@
     "asset": "apps/mobile/assets/sounds/discovery_chime.mp3",
     "sha256": "f732f27166e6296e53f6a06cc5d0d3aa60c89a34b76440800512c792d85b49d1",
     "size_bytes": 48945,
-    "duration_ms": 3000
+    "duration_ms": 3000,
+    "generation": {
+      "prompt": "A moment of discovery, a bright sparkling ascending chime with a light shimmering tail, curious and rewarding. Short, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 3,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "door_creak",
@@ -51,7 +101,17 @@
     "asset": "apps/mobile/assets/sounds/door_creak.mp3",
     "sha256": "8480b9d698a46ae64b5b09dbe3d94fb42c78baee1d255239d086f9f77f8e950c",
     "size_bytes": 48945,
-    "duration_ms": 3000
+    "duration_ms": 3000,
+    "generation": {
+      "prompt": "A heavy wooden door creaking open on old hinges, a slow groaning wood and metal strain. Short, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 3,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "dungeon_ancient_hum",
@@ -74,7 +134,17 @@
     ],
     "sha256": "7e9cfed8fa7e64ed1eb0e51573607aefe855a72cbe5fb133b1db13b03f676976",
     "size_bytes": 753206,
-    "duration_ms": 47000
+    "duration_ms": 47000,
+    "generation": {
+      "prompt": "A deep ancient dungeon chamber. A low sustained stone resonance, distant dripping water, and a faint echoing hum from unseen depths. Seamless layered ambient bed.",
+      "engine": "stable-audio-3-medium",
+      "duration": 47,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "fail_sting",
@@ -83,7 +153,17 @@
     "asset": "apps/mobile/assets/sounds/fail_sting.mp3",
     "sha256": "ce1f0486bd8fdaa8397fc957ed62700e414cae821d18248b52aab372ea9ea202",
     "size_bytes": 48945,
-    "duration_ms": 3000
+    "duration_ms": 3000,
+    "generation": {
+      "prompt": "A short musical stinger marking a failed action. A brief descending minor phrase on low muted tones, deflating but not harsh. Brief tonal stinger.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 3,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "footstep_stone",
@@ -92,12 +172,32 @@
     "asset": "apps/mobile/assets/sounds/textures/footstep_stone.mp3",
     "sha256": "bf1b8125aa0e785d836381f6dc857c0e82d99a5db1cd5bd8f6a6c3fe296bfd30",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "A single footstep on a hard stone floor, a crisp solid footfall tap. Short, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": false
+    }
   },
   {
     "id": "forge_hammering",
     "kind": "soundscape",
-    "status": "owed"
+    "status": "owed",
+    "generation": {
+      "prompt": "Steady forge workshop ambience. Uneven hammer strikes ring on an anvil over a low coal-fire roar. Leather bellows wheeze and hot metal hisses in water. Seamless background loop, no voices or music.",
+      "engine": "stable-audio-3-medium",
+      "duration": 47,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": false
+    }
   },
   {
     "id": "god_whisper_stinger",
@@ -106,7 +206,17 @@
     "asset": "apps/mobile/assets/sounds/god_whisper_stinger.mp3",
     "sha256": "7be0486a6aca9fa5838a7282a09eb35e66f9bf582d4f2275b2e2bfb6344927f1",
     "size_bytes": 48945,
-    "duration_ms": 3000
+    "duration_ms": 3000,
+    "generation": {
+      "prompt": "An eerie musical stinger for a god's whisper reaching the player. A low sustained choir drone swelling with a faint dissonant shimmer, reverent and unsettling. Brief tonal stinger.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 3,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "harbor_quiet",
@@ -135,7 +245,17 @@
     ],
     "sha256": "ac3a5c1fac6e079c5f4b0b9017beb0c2556406324e9898a2a6d4ac14f4550b64",
     "size_bytes": 753206,
-    "duration_ms": 47000
+    "duration_ms": 47000,
+    "generation": {
+      "prompt": "A quiet fantasy harbor at rest. Gentle lapping water against wooden hulls, distant creaking ropes, and a soft sea breeze. Seamless layered ambient bed.",
+      "engine": "stable-audio-3-medium",
+      "duration": 47,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "heartbeat_low_hp",
@@ -144,7 +264,17 @@
     "asset": "apps/mobile/assets/sounds/heartbeat_low_hp.mp3",
     "sha256": "d1b1465112f2aaeef9fb3a53b8b2db84e590b192e41d2c55fdf78fb1849b4fc9",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "A tense human heartbeat cue for dangerously low health, two slow heavy heartbeats with a dark muffled pulse and no voice or melody. Short game sound effect, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": false
+    }
   },
   {
     "id": "hit_taken",
@@ -153,7 +283,17 @@
     "asset": "apps/mobile/assets/sounds/hit_taken.mp3",
     "sha256": "6afe01a54c104dee8c9e675b897a4fabfdf71bf96dad81b522184d648a43f5d8",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "A character taking a physical hit in combat, a dull heavy thud impact with a short pained grunt undertone. Short, punchy game sound effect, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "item_pickup",
@@ -162,7 +302,17 @@
     "asset": "apps/mobile/assets/sounds/item_pickup.mp3",
     "sha256": "36a1a2bcc043d11e97aacf5ee5af2e1a5e60d23aaf936d7f51d0d9927177b089",
     "size_bytes": 48945,
-    "duration_ms": 3000
+    "duration_ms": 3000,
+    "generation": {
+      "prompt": "A small item being picked up, a soft high pitched twinkling chime with a quick upward pop. Short, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 3,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "level_up_sting",
@@ -171,7 +321,17 @@
     "asset": "apps/mobile/assets/sounds/level_up_sting.mp3",
     "sha256": "585b32510cc8d3ad8f822089440a8ceb8dbea66b474204c01c06709a2d0275a2",
     "size_bytes": 112893,
-    "duration_ms": 7000
+    "duration_ms": 7000,
+    "generation": {
+      "prompt": "A triumphant short musical stinger for a character leveling up. An ascending arpeggio of bright bell and chime tones resolving into a glowing major chord, rewarding and celebratory. Brief tonal stinger.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 7,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "menu_close",
@@ -180,7 +340,17 @@
     "asset": "apps/mobile/assets/sounds/menu_close.mp3",
     "sha256": "e68968f062cd39f0038b88cb943b9e78f08f06e3a255fca1124ef340ed3e4160",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "A UI menu closing, a soft airy whoosh with a light downward pop, unobtrusive interface sound. Short, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "notification",
@@ -189,7 +359,17 @@
     "asset": "apps/mobile/assets/sounds/notification.mp3",
     "sha256": "4e52841853e259d8610b6c4eba8864626df9244d67a503ba7797d5a4bb4e35bb",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "A gentle UI notification alert, a clean two-tone soft chime, polite and unobtrusive. Short, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "quest_sting",
@@ -198,7 +378,17 @@
     "asset": "apps/mobile/assets/sounds/quest_sting.mp3",
     "sha256": "d8bfa53d433e82d2fe07c6cb27cc961ba94a007eded00a4e58ef34d810d8722d",
     "size_bytes": 81128,
-    "duration_ms": 5000
+    "duration_ms": 5000,
+    "generation": {
+      "prompt": "A short heroic musical fanfare marking a new quest accepted. A bright rising brass and string flourish resolving to a confident major chord, uplifting and purposeful. Brief tonal stinger.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 5,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "shield_block",
@@ -207,7 +397,17 @@
     "asset": "apps/mobile/assets/sounds/shield_block.mp3",
     "sha256": "254eea1d681f140bf41268457c51f260d4d8435fc3b952d43634444401d09c68",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "A raised shield absorbing a blow, a solid metallic clank with a brief low resonant thud. Short, punchy game sound effect, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "spell_arcane_force",
@@ -216,7 +416,17 @@
     "asset": "apps/mobile/assets/sounds/spell_arcane_force.mp3",
     "sha256": "533758def91e8fb2604af20b3cdf861eced4ef1752a18148a5dd3e16735225f6",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Fantasy arcane force spell being discharged. A low subsonic hum building rapidly in pitch, releasing as a concussive low-frequency thump felt in the chest, then a brief whoosh of displaced air. Heavy, low-mid, it pushes rather than crackles. Short, punchy game sound effect, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "spell_cast",
@@ -225,7 +435,17 @@
     "asset": "apps/mobile/assets/sounds/spell_cast.mp3",
     "sha256": "843575fce87406476fdec772dee50d3bbe85824ea26ab523694a17ab78c2e388",
     "size_bytes": 48945,
-    "duration_ms": 3000
+    "duration_ms": 3000,
+    "generation": {
+      "prompt": "A generic magic spell being cast, a rising arcane shimmer with a soft whooshing release, no specific element. Short, punchy game sound effect, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 3,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "spell_fire",
@@ -234,7 +454,17 @@
     "asset": "apps/mobile/assets/sounds/spell_fire.mp3",
     "sha256": "9d485b4ffbf52784ede5606c9bc0e2b55ab1702be00c9eb3e1ba21aca47e7b71",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Fantasy fire spell being cast and released. A soft inward whoosh as energy gathers, then a sharp ignition crack and a brief roar of expanding flame that fades to a dissipating crackle. Explosive magical release, not a sustained burn. Short, punchy game sound effect, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "spell_generic",
@@ -243,7 +473,17 @@
     "asset": "apps/mobile/assets/sounds/spell_generic.mp3",
     "sha256": "4b115993d788acf2a63347df784decb0af9c229a1d098c5523cf0bb3c3ac6ce7",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "A generic fantasy magic spell being cast. A neutral arcane shimmer and whoosh with a soft chime as energy gathers and releases, no specific element. Short game sound effect, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "spell_heal",
@@ -252,7 +492,17 @@
     "asset": "apps/mobile/assets/sounds/spell_heal.mp3",
     "sha256": "1fcf38aa223af9db564c6db4baffb35922bfc65ecac30695466717f1deb2966a",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Fantasy healing spell activating. Soft and warm: a gentle rising tone like a quiet choir note from silence, releasing into a warm chime with a resonant shimmering tail. High-mid, no bass, kind and relieving. Short game sound effect, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "spell_ice",
@@ -261,7 +511,17 @@
     "asset": "apps/mobile/assets/sounds/spell_ice.mp3",
     "sha256": "f11a9acce8b9b404aeef7988c9a92893ab36cc8e671b81bc71404ea759768491",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Fantasy ice spell being cast and released. A high glassy hiss as the air freezes, a sharp crystalline crack like rich shattering glass, then a brittle scatter of ice shards. High and bright, cold and precise. Short, punchy game sound effect, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "spell_nature",
@@ -270,7 +530,17 @@
     "asset": "apps/mobile/assets/sounds/spell_nature.mp3",
     "sha256": "d0765a1ab834a9d3bce849df6015d0b45b2d599b195a3831b6646a0e46eec3ed",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Fantasy primal nature spell being cast. Sudden organic growth: rustling earth, cracking wood, and whipping vines and thorns erupting, with a green living texture. Earthy and alive. Short, punchy game sound effect, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "spell_radiant",
@@ -279,7 +549,17 @@
     "asset": "apps/mobile/assets/sounds/spell_radiant.mp3",
     "sha256": "fa16b8dbb16d5666565d788ae7b63f8d2d89035529a0500c259849b8d4639535",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Fantasy divine radiant spell being cast, a smite of holy light. A warm ascending cathedral-like chime with a golden shimmer, releasing as a clean resonant burst of radiance. Authoritative and holy, not a heal. Short, punchy game sound effect, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "success_sting",
@@ -288,7 +568,17 @@
     "asset": "apps/mobile/assets/sounds/success_sting.mp3",
     "sha256": "b9e0405f4243555316c0655e0607cbc6cd70840d7956ba2c9752e4b1e0cf0cac",
     "size_bytes": 48945,
-    "duration_ms": 3000
+    "duration_ms": 3000,
+    "generation": {
+      "prompt": "A short satisfying musical stinger marking a successful action. A quick bright ascending three-note chime landing on a warm resolved tone, positive and light. Brief tonal stinger.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 3,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "sword_clash",
@@ -297,7 +587,17 @@
     "asset": "apps/mobile/assets/sounds/sword_clash.mp3",
     "sha256": "2e1b9eeb96e4d0ff3fa4317669a51878eb6f9ed897f2613d521e5f9843125a0e",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Two steel sword blades clashing together in combat, a sharp ringing metallic clang with a brief bright resonant tail. Short, punchy game sound effect, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   },
   {
     "id": "water_drip",
@@ -306,7 +606,17 @@
     "asset": "apps/mobile/assets/sounds/textures/water_drip.mp3",
     "sha256": "3d11486419f96cfe1e91ebf9c75f23452b60552029ddc26f3efdd00f0669c5a3",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "A single water droplet falling and landing in a still pool, a small clear plink with a faint echo. Short, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": false
+    }
   },
   {
     "id": "weapon_miss",
@@ -315,7 +625,17 @@
     "asset": "apps/mobile/assets/sounds/weapon_miss.mp3",
     "sha256": "b8e48f7c853b8073ca5ac38bcd2640b279ad0f17bac2a13788d4db6a1da6f74e",
     "size_bytes": 33062,
-    "duration_ms": 2000
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "A fantasy melee weapon narrowly missing its target, a fast blade whoosh cutting through empty air with no impact or clang. Short, punchy game sound effect, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": false
+    }
   },
   {
     "id": "wind_gust",
@@ -324,7 +644,17 @@
     "asset": "apps/mobile/assets/sounds/textures/wind_gust.mp3",
     "sha256": "1043361011dba199685da532c72fa4f65f8349e0d4dfb2ae12467e90e435e42b",
     "size_bytes": 56886,
-    "duration_ms": 3500
+    "duration_ms": 3500,
+    "generation": {
+      "prompt": "A sudden gust of wind sweeping past, a short rushing air whoosh rising and fading. Short, dry, no music.",
+      "engine": "stable-audio-3-small-sfx",
+      "duration": 3.5,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": false
+    }
   },
   {
     "id": "wind_ruins",
@@ -353,6 +683,16 @@
     ],
     "sha256": "d6ce46c9ec2f10a6501819d631250147d9445e6e831fbe09c909f61e125e00b5",
     "size_bytes": 753206,
-    "duration_ms": 47000
+    "duration_ms": 47000,
+    "generation": {
+      "prompt": "Wind moving through ancient crumbling ruins. A steady hollow wind whistling through broken stone, with occasional loose debris shifting. Seamless layered ambient bed.",
+      "engine": "stable-audio-3-medium",
+      "duration": 47,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    }
   }
 ]
