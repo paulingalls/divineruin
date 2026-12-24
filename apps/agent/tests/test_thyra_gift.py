@@ -3,7 +3,7 @@ import json
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from sample_fixtures import make_context, make_db_mod
+from sample_fixtures import fake_location_content, make_context, make_db_mod
 
 import check_tools
 import db_activity_queries
@@ -220,14 +220,11 @@ async def test_other_skill_producers_get_advantage(world, producer):
             mocks[2].get_location_terrain = terrain_read
             result = await gather_run(ctx, mocks)
         elif producer == "travel":
-            mocks = _travel_mocks()
-            mocks.queries.get_player.return_value = player
-            mocks.content.get_location.return_value = {
-                "id": "dest",
-                "navigation": "dense_forest",
-                "terrain": "city",
-                "corruption_level": 0,
-            }
+            origin = ctx.userdata.location_id
+            mocks = _travel_mocks(player={**player, "location_id": origin})
+            mocks.content = fake_location_content(
+                {"id": origin, "terrain": "forest"}, {"id": "dest", "navigation": "dense_forest"}
+            )
             mocks.content.get_location_terrain = terrain_read
             result = await travel_run(ctx, mocks)
             terrain_read.assert_awaited_once_with("forest_here")
