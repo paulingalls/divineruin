@@ -203,7 +203,7 @@ Additional topics: Colors: Foundation, text, accent tokens (12 colors with hex);
 
 ---
 
-## cost_model.md (287 lines)
+## cost_model.md (299 lines)
 
 Per-session cost breakdowns, subscriber economics.
 
@@ -212,16 +212,16 @@ Additional topics: TTS Evaluation: Provider comparison: Inworld, Cartesia, Chatt
 | Section | Lines | What's There |
 |---|---|---|
 | Purpose | 3-10 | Can a $15–20/month subscription cover voice AI costs? Yes, after the Inworld switch |
-| Pricing Inputs (February 2026) | 11-50 | Base rates (Feb 2026) and Deepgram keyterm add-on (Dec 2026) |
-| Session Model Assumptions | 51-83 | Solo vs party: speaking time, exchanges, output chars |
-| Per-Session Cost Breakdown | 84-123 | Solo $0.411, party per player $0.141 (Haiku, self-hosted) |
-| Monthly Subscriber Economics | 124-156 | Heavy/moderate/light x solo/party margins |
-| Cost Distribution | 157-174 | TTS 51%, STT 18%, LLM 16%, transport 15% |
-| Optimization Paths | 175-208 | TTS Mini, caching, model tiering, self-host |
-| Projections at Scale | 209-238 | 10K subs: 84% margin. 100K: 89% |
-| Comparison: What Traditional MMOs Spend | 239-246 | AI compute costs more per session; content production costs far less |
-| Risks and Uncertainties | 247-264 | TTS vendor concentration, session length creep, pricing trends, background costs |
-| Verdict | 265-287 | Unit economics are strong at $17.50/month; TTS provider evaluation summary |
+| Pricing Inputs (February 2026) | 11-62 | Base rates (Feb 2026) and Deepgram keyterm add-on (Dec 2026) |
+| Session Model Assumptions | 63-95 | Solo vs party: speaking time, exchanges, output chars |
+| Per-Session Cost Breakdown | 96-135 | Solo $0.411, party per player $0.141 (Haiku, self-hosted) |
+| Monthly Subscriber Economics | 136-168 | Heavy/moderate/light x solo/party margins |
+| Cost Distribution | 169-186 | TTS 51%, STT 18%, LLM 16%, transport 15% |
+| Optimization Paths | 187-220 | TTS Mini, caching, model tiering, self-host |
+| Projections at Scale | 221-250 | 10K subs: 84% margin. 100K: 89% |
+| Comparison: What Traditional MMOs Spend | 251-258 | AI compute costs more per session; content production costs far less |
+| Risks and Uncertainties | 259-276 | TTS vendor concentration, session length creep, pricing trends, background costs |
+| Verdict | 277-299 | Unit economics are strong at $17.50/month; TTS provider evaluation summary |
 
 ---
 

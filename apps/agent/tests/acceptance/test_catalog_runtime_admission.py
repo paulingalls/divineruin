@@ -110,6 +110,24 @@ from world_schema import ContentSchemaError
             "/names",
             "/names: Too many items match the given schema (expected at most 50)",
         ),
+        *[
+            (
+                "prompt_world",
+                "prompt_world",
+                [{"name": name, "say": "name", "hint": False, **ipa}],
+                "/names",
+                f"/names/0/{field}: ",
+            )
+            for name, ipa, field in (
+                ("St. Bram", {}, "name"),
+                ("Neri—Vos", {}, "name"),
+                ('Neri"Vos', {}, "name"),
+                ("Neri[Vos", {}, "name"),
+                ("Name", {"ipa": "neɪ m"}, "ipa"),
+                ("Name", {"ipa": "neɪ/m"}, "ipa"),
+                ("Two Names", {"ipa": "neɪm"}, "name"),
+            )
+        ],
         ("world_clock", "world_clock", -1, "/day_start_hour", None),
         ("world_clock", "world_clock", 24, "/day_start_hour", None),
         ("world_clock", "world_clock", 0, "/day_length_hours", None),
