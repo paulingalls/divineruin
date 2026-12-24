@@ -69,20 +69,27 @@ async def test_rider_settlement_requires_registration(fragment_player) -> None:
 
 
 @pytest.mark.parametrize(
-    "ids, tags, diagnostic",
-    [((), (), "requires a place selector"), ((), ("market",), "scene tags are not allowed")],
+    "key, role, ids, tags, diagnostic",
+    [
+        ("first_episode", "arrival", (), (), "requires a place selector"),
+        ("first_episode", "hint", (), (), "requires a place selector"),
+        ("lost_scout", "discovery", (), (), "requires a place selector"),
+        ("lost_scout", "departure", (), (), "requires a place selector"),
+        ("lost_scout", "scene_facts", (), (), "requires a place selector"),
+        ("first_episode", "arrival", (), ("market",), "scene tags are not allowed"),
+        ("first_episode", "arrival", (" ",), (), "expected tuples of nonblank place selectors"),
+        ("first_episode", "arrival", "market", (), "expected tuples of nonblank place selectors"),
+    ],
 )
-async def test_admission_refuses_invalid_rider_arrival(
-    reset_db_pool, caplog, capsys, monkeypatch, ids, tags, diagnostic
+async def test_admission_refuses_invalid_scene_places(
+    reset_db_pool, caplog, capsys, monkeypatch, key, role, ids, tags, diagnostic
 ):
-    module = json.loads(pack_file("scene_encounters.json").read_text())["first_episode"]
+    module = json.loads(pack_file("scene_encounters.json").read_text())[key]
     provider = importlib.import_module(module)
     registration = provider.register()
-    assert registration.arrival is not None
-    monkeypatch.setattr(
-        provider, "register", lambda: replace(registration, arrival=replace(registration.arrival, ids=ids, tags=tags))
-    )
-    expected = f"registration 'first_episode' from module {module!r}.arrival: {diagnostic}"
+    binding = replace(getattr(registration, role), ids=ids, tags=tags)
+    monkeypatch.setattr(provider, "register", lambda: replace(registration, **{role: binding}))
+    expected = f"registration {key!r} from module {module!r}.{role}: {diagnostic}"
     with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit) as refusal:
         await production_preflight("agent")
     assert refusal.value.code == 1

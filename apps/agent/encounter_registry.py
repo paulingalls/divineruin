@@ -106,11 +106,12 @@ def read_registrations(
     if not mapping:
         raise ValueError("encounter_families produced no registrations")
     for key, module in mapping.items():
-        family = import_module(module).register(
-            owner_id=owners[key], template_ids=templates[key], creature_rules=rules[key]
-        )
+        provider = import_module(module)
+        family = provider.register(owner_id=owners[key], template_ids=templates[key], creature_rules=rules[key])
         if not isinstance(family, EncounterFamily) or family.key != key:
             raise ValueError(f"{module} did not register encounter family {key!r}")
+        if family.places is not provider.PLACES:
+            raise ValueError(f"encounter family {key!r} module {module!r}: register() must bind the PLACES export")
         if (family.facts is None) == (family.scene_facts is None):
             raise ValueError(f"encounter family {key!r} requires one facts reader")
         if family.actions.spell_projection is not None:
