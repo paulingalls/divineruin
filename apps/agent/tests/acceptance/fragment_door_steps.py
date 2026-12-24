@@ -42,7 +42,7 @@ class FragmentDoorWalk(FirstBloodWalk):
         if holding.startswith("guest"):
             self.sd.party.members.append(PartyState.solo(self.guest).primary)
         owner = self.guest if holding.startswith(("guest", "nonmember")) else self.player
-        if holding not in {"neither", "seal"}:
+        if holding not in {"neither", "seal", "guest_seal"}:
             await db_mutations.add_inventory_item(owner, FRAGMENT, 1, tainted=holding == "tainted")
             if holding == "guest_zero":
                 await self.pool.execute(
@@ -53,9 +53,9 @@ class FragmentDoorWalk(FirstBloodWalk):
                 )
         if holding in {"neither", "guest_zero", "nonmember"}:
             await db_mutations.add_inventory_item(self.player, "aldric_strange_stone", 1, tainted=False)
-        if holding == "seal":
-            await db_mutations.set_player_flag(self.player, "veythar_seal_mark.discovered", True)
-        if holding not in {"neither", "seal"}:
+        if holding in {"seal", "guest_seal"}:
+            await db_mutations.set_player_flag(owner, "veythar_seal_mark.discovered", True)
+        if holding not in {"neither", "seal", "guest_seal"}:
             held = [r for r in await db_queries.get_player_inventory(owner) if r["id"] == FRAGMENT]
             # The snapshot omits a stored zero-quantity stack: the player does not own it.
             if holding == "guest_zero":
