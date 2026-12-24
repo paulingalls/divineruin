@@ -408,7 +408,7 @@ Worktree bootstrap design brief and measured implementation outcome.
 
 ---
 
-## world_data_simulation.md (1046 lines)
+## world_data_simulation.md (1066 lines)
 
 DB schemas, JSON entity formats, world sim rules, content style guide.
 
@@ -418,11 +418,11 @@ Additional topics: Authoring a Location: required fields, terrain/region_type ru
 |---|---|---|
 | Purpose | 3-10 | Content authoring format, world simulation rules, and data model; sparse data, DM narrates |
 | Content Authoring Format | 11-534 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
-| Content Style Guide | 535-694 | Write for the ear, description limits, NPC content, Hollow wrongness |
-| World Simulation Rules | 695-909 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
-| Data Model | 910-1005 | PostgreSQL + Redis: 10 content tables, 12 state tables, 5 Redis patterns |
-| MVP Content Scope | 1006-1034 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
-| Cross-References | 1035-1046 | Where these schemas and rules connect to the other design docs |
+| Content Style Guide | 535-714 | Write for the ear, choosing and testing names, description limits, NPC content, Hollow wrongness |
+| World Simulation Rules | 715-929 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
+| Data Model | 930-1025 | PostgreSQL + Redis: 10 content tables, 12 state tables, 5 Redis patterns |
+| MVP Content Scope | 1026-1054 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
+| Cross-References | 1055-1066 | Where these schemas and rules connect to the other design docs |
 
 ---
 

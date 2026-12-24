@@ -542,6 +542,26 @@ Every word of authored content will be spoken aloud by the AI DM and heard throu
 
 **Write for performance, not consumption.** The DM isn't a narrator reading from a book — the DM is a character performing the world for the player. Descriptions should give the DM material to *perform*: sensory hooks to emphasize, emotional beats to land, moments to pause for effect. Think stage directions, not prose paragraphs.
 
+### Choosing and Testing Names
+
+Choose a plainly spelled name that sounds distinct from names already in the pack. Say it once to someone who hasn't seen it and ask them to repeat it. If they hesitate or hear a different name, try a simpler spelling or a different name.
+
+Add the name under `names` in `games/divineruin/content/prompt_world.json`. Set `name` to the written form, `say` to an easy pronunciation guide, and `hint` to whether speech recognition should receive the spelling as a hint. Add bare `ipa` without slashes if synthesis needs help.
+
+From the repository root, preview the names without passing evidence and the estimated cost.
+
+```sh
+uv run --project apps/agent python scripts/name_voice_check.py
+```
+
+For an approved paid check, have `ffmpeg` on PATH and the Inworld and Deepgram keys in `.env`. Replace the quoted placeholder with the exact listed name.
+
+```sh
+ALLOW_PAID_TESTS=1 uv run --env-file .env --project apps/agent python scripts/name_voice_check.py --paid --names "<name>"
+```
+
+Listen to the WAVs in the temporary folder the command prints. Paste the passing `heard` pair into the matching row. If a name fails, revise the name or its pronunciation or hint, then retest. The checker sends each padded clip to Deepgram in a single prerecorded request. The game uses live streaming recognition.
+
 ### Writing Location Descriptions
 
 Location descriptions go in the `description` field for tier 1 entities. They're the raw material the DM uses when a player enters a location for the first time or asks "what do I see here?"
