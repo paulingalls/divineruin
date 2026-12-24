@@ -127,6 +127,41 @@ test("speech changes multiply the gain envelope throughout fades", () => {
   expect(next.removeCalls).toBe(1);
 });
 
+test("speech that ends before its first ramp tick leaves the track at full gain", () => {
+  jest.useFakeTimers();
+  transitionToMusic("exploration");
+  jest.advanceTimersByTime(33);
+  setMusicDucking(true);
+  setMusicDucking(false);
+  jest.advanceTimersByTime(300);
+  expect(mockPlayers[0].volume).toBeCloseTo(0.3);
+});
+
+test("stopping mid-crossfade releases both tracks", () => {
+  jest.useFakeTimers();
+  _setDurationsForTesting({ crossfadeMs: 330 });
+  transitionToMusic("exploration");
+  jest.advanceTimersByTime(33);
+  transitionToMusic("combat_standard");
+  jest.advanceTimersByTime(99);
+  stopMusicEngine();
+  jest.advanceTimersByTime(330);
+  expect(mockPlayers.map(({ removeCalls }) => removeCalls)).toEqual([1, 1]);
+});
+
+test("a one-shot that interrupts a fade to silence returns to silence", () => {
+  jest.useFakeTimers();
+  _setDurationsForTesting({ fadeOutMs: 330 });
+  transitionToMusic("combat_standard");
+  jest.advanceTimersByTime(33);
+  transitionToMusic("silence");
+  jest.advanceTimersByTime(99);
+  transitionToMusic("wonder");
+  jest.advanceTimersByTime(120000);
+  expect(_getMusicState()).toBe("silence");
+  expect(mockPlayers).toHaveLength(2);
+});
+
 test("wonder one-shot returns to previous state after duration", () => {
   transitionToMusic("exploration");
   expect(_getMusicState()).toBe("exploration");

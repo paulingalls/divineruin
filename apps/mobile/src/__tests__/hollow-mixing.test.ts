@@ -101,9 +101,13 @@ test("Hollow gaps cut live textures, preserve combat pause and recover current g
   expect(hollow.volume).toBeCloseTo(0.06);
   jest.advanceTimersByTime(1);
   expect(hollow.volume).toBe(0);
-  sessionStore.getState().setCombat(false);
   moveTo("harbor_quiet");
-  jest.advanceTimersByTime(12000);
+  sessionStore.getState().setCombat(false);
+  jest.advanceTimersByTime(1000);
+  expect(hollow.removed).toBe(false);
+  expect(hollow.volume).toBe(0);
+  jest.advanceTimersByTime(11000);
+  expect(playerFor("textures/wind_gust")).toBe(wind);
   const clean = playerFor("soundscapes/harbor_quiet");
   expect(clean.volume).toBeCloseTo(0.04);
   expect(playerFor("textures/water_drip").removed).toBe(false);
