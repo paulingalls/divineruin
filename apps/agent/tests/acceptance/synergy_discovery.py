@@ -6,9 +6,9 @@ from copy import deepcopy
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from _kismet_fate_fixtures import game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
-from _zhael_fate_fixtures import game_tools
 from sample_fixtures import published_payloads
 
 import event_types as E
@@ -20,7 +20,7 @@ from query_tools import query_info
 LOCATION = "greyvale_ruins_entrance"
 ELEMENT = "ruins_journal_fragment"
 CLAUSE = {
-    "effect": "Investigation checks for hidden information gain +1. The Lorekeeper rewards seekers",
+    "effect": "Investigation checks for hidden information gain +1. The Sage rewards seekers",
     "status": "active",
     "resolution": "engine",
     "implementation_id": "veythar_hidden_knowledge",

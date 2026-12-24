@@ -7,7 +7,7 @@ from itertools import pairwise
 from unittest.mock import patch
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from livekit.agents import Agent
 from pack_files import pack_file
 from sample_fixtures import published_payloads
@@ -25,10 +25,10 @@ from rules_engine import XP_FOR_LEVEL, attribute_modifier, calculate_max_pools
 pytestmark = pytest.mark.pack_acceptance
 
 CASES = [
-    ("shadeling_cluster", 1, {"Corrosive Touch"}),
-    ("ruins_mawling_pair", 2, {"Claw", "Dissolution Maw"}),
-    ("hollow_mawling_pack", 10, {"Lunge", "Claw", "Dissolution Maw"}),
-    ("hollowmoth_swarm", 3, {"Distortion Flutter"}),
+    ("shade_cluster", 1, {"Corrosive Touch"}),
+    ("ruins_gnasher_pair", 2, {"Claw", "Dissolution Maw"}),
+    ("hollow_gnasher_pack", 10, {"Lunge", "Claw", "Dissolution Maw"}),
+    ("dustwing_swarm", 3, {"Distortion Flutter"}),
     ("hollow_weaver_ambush", 10, {"Spatial Lash", "Corrosive Touch"}),
     ("hollow_corrupted_settlement", 14, {"Claw", "Corrosive Touch", "Corrupted Blade", "Shield Slam"}),
 ]
@@ -39,7 +39,7 @@ def mock_combat_agent_factory():
     return None
 
 
-class TroopFight(MawlingHarness):
+class TroopFight(GnasherHarness):
     async def start_catalog(self, encounter_id, level):
         await self.prepare(levels=(level,) * 4, companion=None)
         self.encounter_id = encounter_id
@@ -77,8 +77,8 @@ class TroopFight(MawlingHarness):
         assert self.enemies
         assert self.sd.combat_state is not None
         self.combat_id = self.sd.combat_state.combat_id
-        if encounter_id == "hollow_mawling_pack":
-            adults = [p for p in self.sd.combat_state.participants if p.creature_id == "hollow_mawling"]
+        if encounter_id == "hollow_gnasher_pack":
+            adults = [p for p in self.sd.combat_state.participants if p.creature_id == "hollow_gnasher"]
             assert len(adults) == 1 and adults[0].role == "standard"
             self.adult_id = adults[0].id
 
@@ -105,7 +105,7 @@ class TroopFight(MawlingHarness):
                     if self.adult_id is None or packet["actor_id"] == self.adult_id:
                         self.hits.add(packet["action"])
                     if packet["action"] == "Distortion Flutter":
-                        authored = int(self.catalog["hollow_hollowmoth"]["attacks"][0]["damage"])
+                        authored = int(self.catalog["hollow_dustwing"]["attacks"][0]["damage"])
                         assert packet["damage"] == authored * (2 if packet["critical"] else 1)
         if self.sd.combat_state is not None:
             state = await self.reload()
@@ -267,7 +267,7 @@ async def test_catalog_troop_terminal_fight(reset_db_pool, encounter_id, level, 
             await harness.fight(required)
             assert required <= {name for name, result in resolved if result.hit and result.damage > 0}
             assert expressions
-            if encounter_id == "hollowmoth_swarm":
+            if encounter_id == "dustwing_swarm":
                 assert "1d1+0" in expressions
         finally:
             if hasattr(harness, "session"):

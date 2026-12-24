@@ -189,7 +189,7 @@ run_typegen() {
   # `set -m` -> own process group so reap_typegen kills the node child too.
   # CI=1 keeps the CLI non-interactive (no port-in-use prompt, no login nag).
   set -m
-  (cd "$REPO_ROOT/apps/mobile" && CI=1 bunx expo start --port "$port" >"$log" 2>&1) &
+  (cd "$REPO_ROOT/apps/mobile" && CI=1 EXPO_UNSTABLE_HEADLESS=1 bunx expo start --port "$port" >"$log" 2>&1) &
   pid=$!
   set +m
 

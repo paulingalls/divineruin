@@ -8,7 +8,7 @@ from acceptance._encounter_registry_helpers import replace_family
 from acceptance._spatial_helpers import pos
 from acceptance._spatial_helpers import spatial_entry as spatial_entry
 from acceptance._structure_helpers import _save_and_reload
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_combat_wall_lines import ability, enemy_across_wall
 from acceptance.test_still_actions import reveal_and_wake
 from acceptance.test_still_anchors import declare, strike
@@ -34,7 +34,7 @@ async def test_registered_direct_line_roles(spatial_entry, monkeypatch, rolls) -
 
 
 async def test_registered_non_executable_kind_controls_roster_and_admission(
-    still: MawlingHarness, monkeypatch, rolls
+    still: GnasherHarness, monkeypatch, rolls
 ) -> None:
     state = await reveal_and_wake(still, rolls=rolls)
     owner = state.family_records["still"]["owner_id"]

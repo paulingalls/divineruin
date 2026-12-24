@@ -140,7 +140,7 @@ async def test_typed_damage_packet_and_hp(catalog_fight, dev_db_pool, path, trai
     "tagged,face,resonance,expected", [(True, 1, 0, 32), (True, 1, 6, 40), (False, 1, 0, 7), (False, 20, 0, 3)]
 )
 async def test_blight_plant_maximum_without_save(catalog_fight, dev_db_pool, tagged, face, resonance, expected):
-    ctx = await catalog_fight("corrupted_treant")
+    ctx = await catalog_fight("corrupted_barkwalker")
     state = ctx.userdata.combat_state
     target = participant(state, "foe")
     assert target.tags == ["plant"]
@@ -172,7 +172,7 @@ async def test_blight_plant_maximum_without_save(catalog_fight, dev_db_pool, tag
 
 
 async def test_ice_storm_keeps_component_types(catalog_fight):
-    ctx = await catalog_fight("corrupted_treant")
+    ctx = await catalog_fight("corrupted_barkwalker")
     state = ctx.userdata.combat_state
     hp = participant(state, "foe").hp_current
     await prepare_spell(ctx, "primal_ice_storm")
@@ -213,7 +213,7 @@ async def test_shared_hollow_poison_immunity(catalog_fight, monkeypatch, path):
 
 @pytest.mark.parametrize("face,expected", [(1, 0), (20, 1)])
 async def test_miss_and_successful_half_save_with_resistance(catalog_fight, face, expected):
-    ctx = await catalog_fight("corrupted_treant")
+    ctx = await catalog_fight("corrupted_barkwalker")
     state = ctx.userdata.combat_state
     target = participant(state, "foe")
     hp = target.hp_current
@@ -234,7 +234,7 @@ async def test_miss_and_successful_half_save_with_resistance(catalog_fight, face
 async def test_bonus_rider_uses_its_own_type(catalog_fight):
     import conditions
 
-    ctx = await catalog_fight("corrupted_treant")
+    ctx = await catalog_fight("corrupted_barkwalker")
     state = ctx.userdata.combat_state
     actor = participant(state, ctx.userdata.player_id)
     actor.conditions = conditions.apply_condition([], "temporary_hollowed", source="test")

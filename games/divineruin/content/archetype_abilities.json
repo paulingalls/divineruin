@@ -965,9 +965,9 @@
   },
 
   {
-    "id": "beastcaller_thorn_whip",
+    "id": "beastmaster_thorn_whip",
     "voice_class": "spell",
-    "archetype_id": "beastcaller",
+    "archetype_id": "beastmaster",
     "name": "Thorn Whip",
     "ability_type": "core",
     "spell_id": "primal_thorn_whip",
@@ -976,9 +976,9 @@
     "narration_cue": "A thorned lash drags the foe into your companion's reach."
   },
   {
-    "id": "beastcaller_command_companion",
+    "id": "beastmaster_command_companion",
     "voice_class": "neither",
-    "archetype_id": "beastcaller",
+    "archetype_id": "beastmaster",
     "name": "Command Companion",
     "ability_type": "core",
     "level_requirement": 1,
@@ -987,9 +987,9 @@
     "narration_cue": "A sharp word and a gesture; your companion springs to it."
   },
   {
-    "id": "beastcaller_healing_touch",
+    "id": "beastmaster_healing_touch",
     "voice_class": "spell",
-    "archetype_id": "beastcaller",
+    "archetype_id": "beastmaster",
     "name": "Healing Touch",
     "ability_type": "core",
     "spell_id": "primal_healing_touch",

@@ -232,7 +232,7 @@
       "weapon and armor properties",
       "material quality",
       "local military",
-      "Keldaran forge techniques"
+      "Brannock forge techniques"
     ],
     "services": [
       { "name": "repair", "cost": 5, "cost_unit": "sp", "description": "Repairs equipment." },
@@ -257,7 +257,7 @@
         "cost_unit": "sp",
         "time_to_complete": "1 week",
         "requirements": { "crafting_skill": "Master" },
-        "description": "Crafts a Tier 3 item (cities / Keldaran holds only)."
+        "description": "Crafts a Tier 3 item (cities / Brannock holds only)."
       }
     ],
     "inventory_pool": "weapons_armor_basic",
@@ -420,7 +420,7 @@
     "default_disposition": "neutral",
     "personality_traits": ["bookish", "analytical", "distracted", "skeptical", "patient", "pedantic", "curious", "reserved"],
     "knowledge_domains": [
-      "Aelindran history",
+      "Alindra history",
       "Hollow taxonomy",
       "magical theory",
       "ancient languages",
@@ -927,7 +927,7 @@
         "name": "boarding",
         "cost": 2,
         "cost_unit": "sp",
-        "description": "Animal boarding and pack-animal hire; beast companion care (Beastcaller service point)."
+        "description": "Animal boarding and pack-animal hire; beast companion care (Beastmaster service point)."
       }
     ],
     "inventory_pool": null,

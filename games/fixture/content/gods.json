@@ -143,7 +143,7 @@
           }
         ]
       },
-      "beastcaller": {
+      "beastmaster": {
         "type": "unexpected",
         "name": "Pack Discipline",
         "clauses": [
@@ -476,11 +476,11 @@
             "effect": "Gain one on Crafting checks.",
             "status": "active",
             "resolution": "engine",
-            "implementation_id": "aelora_common_bond_crafting"
+            "implementation_id": "kindra_common_bond_crafting"
           }
         ]
       },
-      "beastcaller": {
+      "beastmaster": {
         "type": "unexpected",
         "name": "Lamp Lore",
         "clauses": [

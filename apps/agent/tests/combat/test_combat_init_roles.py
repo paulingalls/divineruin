@@ -11,7 +11,7 @@ ROLE_ENCOUNTER = {
     "scene_placement": {
         "party_start": {"x": 0, "y": 0, "z": 0},
         "companion_start": {"x": 0, "y": 5, "z": 0},
-        "actors": {"shadeling_1": {"x": 20, "y": 0, "z": 0}, "warden_1": {"x": 20, "y": 5, "z": 0}},
+        "actors": {"shade_1": {"x": 20, "y": 0, "z": 0}, "warden_1": {"x": 20, "y": 5, "z": 0}},
         "locations": {},
         "zones": {},
     },
@@ -20,7 +20,7 @@ ROLE_ENCOUNTER = {
     "difficulty": "hard",
     "recommended_party_level": 7,
     "enemies": [
-        {"id": "shadeling_1", "creature_id": "hollow_shadeling", "role": "minion"},
+        {"id": "shade_1", "creature_id": "hollow_shade", "role": "minion"},
         {"id": "warden_1", "creature_id": "hollow_warden", "role": "boss"},
     ],
 }
@@ -32,7 +32,7 @@ async def _run_and_get_participants():
 
     async def load(creature_id, **kwargs):
         row = deepcopy(TEST_CREATURES[creature_id])
-        if creature_id == "hollow_shadeling":
+        if creature_id == "hollow_shade":
             row["resistance_tags"] = ["cowardly"]
             row["actives"] = [
                 {
@@ -54,7 +54,7 @@ async def _run_and_get_participants():
     await _start_combat_impl(
         ctx,
         encounter_id="role_mix",
-        encounter_description="A warden and its shadelings.",
+        encounter_description="A warden and its shades.",
         mutations=mock_mutations,
         queries=mock_queries,
         relationship_queries=mock_queries,
@@ -68,7 +68,7 @@ async def _run_and_get_participants():
 @pytest.mark.asyncio
 async def test_minion_participant_is_halved_and_stripped():
     parts = await _run_and_get_participants()
-    minion = parts["shadeling_1"]
+    minion = parts["shade_1"]
     assert minion["role"] == "minion"
     assert minion["hp_max"] == 4
     assert minion["hp_current"] == 4
@@ -108,8 +108,8 @@ async def test_player_participant_keeps_identity_role_defaults():
 @pytest.mark.asyncio
 async def test_enemy_participants_carry_category_and_loot_table_id():
     parts = await _run_and_get_participants()
-    assert parts["shadeling_1"]["category"] == "hollow_drift"
-    assert parts["shadeling_1"]["loot_table_id"] == "fixture_bell_loot"
+    assert parts["shade_1"]["category"] == "hollow_drift"
+    assert parts["shade_1"]["loot_table_id"] == "fixture_bell_loot"
     assert parts["warden_1"]["category"] == "hollow_rend"
     assert parts["warden_1"]["loot_table_id"] == "loot_hollow_warden"
 
@@ -117,7 +117,7 @@ async def test_enemy_participants_carry_category_and_loot_table_id():
 @pytest.mark.asyncio
 async def test_enemy_participants_carry_resistance_tags():
     parts = await _run_and_get_participants()
-    assert parts["shadeling_1"]["resistance_tags"] == ["cowardly"]
+    assert parts["shade_1"]["resistance_tags"] == ["cowardly"]
     assert parts["warden_1"]["resistance_tags"] == []
 
 
@@ -131,7 +131,7 @@ async def test_player_participant_has_empty_loot_fields():
 @pytest.mark.asyncio
 async def test_enemy_participants_carry_authored_tier():
     parts = await _run_and_get_participants()
-    assert parts["shadeling_1"]["tier"] == 1
+    assert parts["shade_1"]["tier"] == 1
     assert parts["warden_1"]["tier"] == 2
 
 

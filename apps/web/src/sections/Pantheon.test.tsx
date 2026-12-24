@@ -46,11 +46,11 @@ test("renders the ten expected gods in order", () => {
     "Thyra",
     "Kaelen",
     "Syrath",
-    "Aelora",
+    "Kindra",
     "Valdris",
     "Nythera",
     "Orenthel",
-    "Zhael",
+    "Kismet",
   ]);
 });
 

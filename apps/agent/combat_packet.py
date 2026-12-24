@@ -49,21 +49,21 @@ from spell_invisibility import reveal_attack
 
 
 async def _resolve_one_packet(session, state, packet, **deps) -> dict:
-    from combat_veilrender import turn_start
+    from combat_riftbreaker import turn_start
 
     progress = deps.get("progress")
     player_movement = deps.get("player_movement")
     steps = progress.steps if progress is not None else player_movement.steps if player_movement is not None else {}
     held_head = deps.get("_held_head") or {}
     resuming_movement = player_movement is not None and player_movement.route is not None
-    # Turn-start effects run once per round; a Zhael-held packet keeps them for its resumed summary.
+    # Turn-start effects run once per round; a Kismet-held packet keeps them for its resumed summary.
     effects = steps.pop("turn_start_effects", None)
     if not (effects or resuming_movement or "legendary_kind" in held_head or held_head.get("opportunity_attack")):
         effects = await turn_start(
             session,
             state,
             state.get_participant(packet.actor_id),
-            **{**deps, "progress": progress.scope("veilrender") if progress is not None else None},
+            **{**deps, "progress": progress.scope("riftbreaker") if progress is not None else None},
         )
         if effects is None:
             return {}
@@ -281,7 +281,7 @@ async def _resolve_action_packet(
         if target is not None and not target_unavailable(target, action):
             movement_budget = combat_cunning_action.movement_allowance(state, attacker, decl)
             # Move before any roll is prepared, and only once: a held head carries its approach, and a
-            # Zhael-held ally swing resumes through its attack cursor, never back through here.
+            # Kismet-held ally swing resumes through its attack cursor, never back through here.
             if _melee_approach is not None:
                 movement = _melee_approach
             elif player_movement is not None:

@@ -141,7 +141,7 @@ async def test_cube_targets_ally_and_excludes_structure_and_immune_creature(spel
 async def test_absorb_magic_only_consumes_its_slow_delivery(spell_fight, rolls):
     ctx = spell_fight
     caster = ctx.userdata.player_id
-    render = await set_foe(ctx, "hollow_veilrender", hp=100)
+    render = await set_foe(ctx, "hollow_riftbreaker", hp=100)
     render.hp_current = 70
     await set_foe(ctx, foe_id="other")
     spatial_record(ctx.userdata.combat_state)["positions"]["foe"]["x"] = 60

@@ -75,7 +75,7 @@ async def test_guest_learns_spell_using_own_class():
 @pytest.mark.asyncio
 async def test_guest_starts_mentor_variant_from_own_eligibility():
     context, actor = guest_context()
-    variant = seam(ability_id="warrior_cleaving_blow", mentor_id="guildmaster_torin", cultural_attribution="Drathian")
+    variant = seam(ability_id="warrior_cleaving_blow", mentor_id="guildmaster_torin", cultural_attribution="Dravik")
     requirements = module(check_mentor_requirements=None)
     requirements.check_mentor_requirements.side_effect = lambda player_id, *_: seam(
         met=player_id == "player_2", unmet=[]
@@ -89,7 +89,7 @@ async def test_guest_starts_mentor_variant_from_own_eligibility():
         result = json.loads(
             await _learn_variant_impl(
                 context,
-                "cleaving_drathian",
+                "cleaving_dravik",
                 db_mod=make_db_mod()[0],
                 variants_mod=seam(get_ability_variant=lambda _: variant),
                 requirements_mod=requirements,
@@ -187,7 +187,7 @@ async def test_stale_spell_record_learned():
 @pytest.mark.asyncio
 async def test_stale_variant_create_activity():
     context, actor, revocation = revocable_context()
-    variant = seam(ability_id="warrior_cleaving_blow", mentor_id="guildmaster_torin", cultural_attribution="Drathian")
+    variant = seam(ability_id="warrior_cleaving_blow", mentor_id="guildmaster_torin", cultural_attribution="Dravik")
     requirements = module(check_mentor_requirements=None)
     requirements.check_mentor_requirements.side_effect = lambda player_id, *_: seam(
         met=player_id == "player_2", unmet=[]
@@ -202,7 +202,7 @@ async def test_stale_variant_create_activity():
     with actor, pytest.raises(RuntimeError, match="stale generation"):
         await _learn_variant_impl(
             context,
-            "cleaving_drathian",
+            "cleaving_dravik",
             db_mod=tx_db,
             variants_mod=seam(get_ability_variant=lambda _: variant),
             requirements_mod=requirements,

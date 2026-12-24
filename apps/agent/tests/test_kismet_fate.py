@@ -1,0 +1,426 @@
+import pytest
+from _kismet_fate_fixtures import (
+    STEALTH,
+    attack,
+    defend,
+    fallen_fate_roller,
+    fate_combat_tools,
+    fate_party,
+    game_tools,
+    open_offer,
+    seat_follower,
+    stealth_uses,
+)
+from _patron_engine_fixtures import configure
+from _unbound_path_fixtures import row
+from _unbound_path_fixtures import world as world
+from acceptance._capstone_helpers import _build_state, _enemy
+from acceptance.seeds import seed_player_with_pools
+from acceptance.test_kaelen_iron_resolve_capstone import required_player
+from livekit.agents.llm import ToolError
+from sample_fixtures import published_payloads
+
+import db_mutations
+from activate_tools import activate
+from check_tools import check
+from query_tools import query_info
+from rest_tools import rest
+
+# Requires the shipped kismet_fates_thread row.
+pytestmark = pytest.mark.pack_acceptance
+
+
+async def test_unanswered_reroll_settles_original_before_query(world):
+    await seed_player_with_pools(world.pool, player_id=world.ids[0], class_="mage")
+    await seat_follower(world, location_id="millhaven_inn")
+    session = world.ctx.userdata
+    session.location_id = "millhaven_inn"
+    call = game_tools(session, check, activate, query_info, rest)
+    with world.rolls({20: [2, 20]}):
+        offered = await call("check", roll=SAVE)
+        offer = offered["fate_offer"]
+        assert offer["die"] == 2 and offer["eligible_followers"] == world.ids[:1]
+        assert "effect_applied" not in offered
+        shown = await call("activate", id="kismet_fates_thread", offer_id=offer["offer_id"])
+        assert shown["reroll"]["die"] == 20
+        assert shown["remaining_uses"] == 0 and shown["use_limit"] == 1 and shown["clause_id"] is None
+        with pytest.raises(ToolError, match="taken by"):
+            await call("activate", id=FATE, offer_id=offer["offer_id"])
+    assert not published_payloads(session.room)
+    queried = await call("query_info", kind="patron")
+    assert queried["settled_fate"]["effect_applied"] == "frightened"
+    gift = queried["layer_1_gift"]
+    assert gift["spent"] and gift["remaining_uses"] == 0 and gift["use_limit"] == 1 and gift["clause_id"] is None
+    assert (await row(world, 0))["patron_gifts"]["kismet_fates_thread"] == {"uses_spent": 1}
+    assert [event["roll"] for event in published_payloads(session.room) if event["type"] == "dice_roll"] == [2]
+    with world.rolls({20: [10]}):
+        immediate = await call("check", roll=SAVE)
+    assert immediate["effect_applied"] == "frightened" and "fate_offer" not in immediate
+    await seat_follower(world, patron_gifts={FATE: {"uses_spent": 2}})
+    await call("rest", rest_type="short", use_song_of_rest=False)
+    gift = (await call("query_info", kind="patron"))["layer_1_gift"]
+    assert gift["remaining_uses"] == 0 and gift["spent"] and not gift["available"]
+    assert (await row(world, 0))["patron_gifts"][FATE] == {"uses_spent": 2}
+    await call("rest", rest_type="long", use_song_of_rest=False)
+    restored = (await call("query_info", kind="patron"))["layer_1_gift"]
+    assert restored["available"] and not restored["spent"] and restored["remaining_uses"] == 1
+    with world.rolls({20: [10]}):
+        offered_again = await call("check", roll=SAVE)
+    assert offered_again["fate_offer"]["eligible_followers"] == world.ids[:1]
+
+
+SAVE = {"kind": "save", "save_type": "wisdom", "dc": 15, "effect_on_fail": "frightened"}
+
+
+async def test_ally_save_declines_without_spending_and_uses_current_patron(world):
+    await seat_follower(world)
+    await configure(world, "kindra", "mage", index=1)
+    session = world.ctx.userdata
+    host, guest = world.ids
+    call = game_tools(session, check, activate)
+    async with fate_party(world) as lifecycle:
+        with world.rolls({20: [2] * 3}):
+            with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
+                packet = await call("check", roll=SAVE)
+            offer = packet["fate_offer"]
+            assert offer["roller_id"] == guest and offer["eligible_followers"] == [host]
+            assert "effect_applied" not in packet and not published_payloads(session.room)
+            args = dict(id="kismet_fates_thread", offer_id=offer["offer_id"])
+            with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
+                with pytest.raises(ToolError, match=r"(?s)Error parsing arguments.*keep"):
+                    await call("activate", **args, keep="random")
+            for patron in ("none", "syrath"):
+                # Deliberately leave the session's patron cache on Kismet.
+                await world.pool.execute(
+                    "UPDATE players SET data=jsonb_set(data,'{divine_favor,patron}',to_jsonb($2::text)) WHERE player_id=$1",
+                    host,
+                    patron,
+                )
+                if patron == "none":
+                    with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
+                        with pytest.raises(ToolError, match="unavailable or spent"):
+                            await call("activate", **args)
+                        declined = await call("activate", **args, keep="original")
+                    assert declined["effect_applied"] == "frightened"
+                with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
+                    immediate = await call("check", roll=SAVE)
+                assert "fate_offer" not in immediate and immediate["effect_applied"] == "frightened"
+            assert FATE not in (await row(world, 0)).get("patron_gifts", {})
+        assert [event["roll"] for event in dice_events(world)] == [2, 2, 2]
+
+
+@pytest.mark.parametrize(("keep", "kept_die", "applied"), [("original", 4, "frightened"), ("reroll", 14, None)])
+async def test_ally_save_repeats_disadvantage_and_keeps_one_bonus(world, keep, kept_die, applied):
+    from conditions import apply_condition
+
+    await seat_follower(world)
+    await configure(
+        world,
+        "kindra",
+        "mage",
+        index=1,
+        conditions=apply_condition(apply_condition([], "hollowed"), "inspired"),
+    )
+    session = world.ctx.userdata
+    host, guest = world.ids
+    call = game_tools(session, check, activate)
+    async with fate_party(world) as lifecycle:
+        with world.rolls({20: [18, 4, 20, 14], 4: [3]}):
+            with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
+                _, offer = await open_offer(call, "check", kind="save", roller=guest, roll=SAVE)
+            assert offer["die"] == 4 and offer["total"] == 7
+            assert not dice_events(world)
+            args = dict(id="kismet_fates_thread", offer_id=offer["offer_id"])
+            with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
+                shown = await call("activate", **args)
+                assert shown["reroll"] == {"die": 14, "total": 17}
+                assert {c["type"] for c in (await row(world, 1))["conditions"]} == {"hollowed", "inspired"}
+                chosen = await call("activate", **args, keep=keep)
+
+        assert chosen["roll"] == kept_die and chosen["effect_applied"] == applied
+        assert [c["type"] for c in (await row(world, 1))["conditions"]] == ["hollowed"]
+        [packet] = dice_events(world)
+        assert packet["roll_type"] == "saving_throw"
+        assert (packet["roll"], packet["modifier"], packet["total"], packet["success"]) == (
+            kept_die,
+            3,
+            kept_die + 3,
+            applied is None,
+        )
+
+
+LUCKY = "kismet_lucky"
+FATE = "kismet_fates_thread"
+SPENT = {"spent": True}
+
+
+async def lucky_save_setup(world, gifts=None):
+    from conditions import apply_condition
+
+    await seed_player_with_pools(world.pool, player_id=world.ids[0], class_="mage")
+    await seat_follower(
+        world,
+        location_id="millhaven_inn",
+        divine_favor={"patron": "kismet", "level": 0, "max": 100},
+        conditions=apply_condition(apply_condition([], "hollowed"), "inspired"),
+        patron_gifts=gifts or {},
+    )
+    session = world.ctx.userdata
+    session.location_id = "millhaven_inn"
+    return game_tools(session, check, activate, query_info, rest)
+
+
+async def open_lucky_save(call, rolls):
+    with rolls({20: [12, 1], 4: [3]}):
+        offer = (await call("check", roll={**SAVE, "dc": 30}))["fate_offer"]
+
+    assert offer["die"] == 1
+    return {"id": LUCKY, "offer_id": offer["offer_id"]}, offer
+
+
+def lucky_projection(packet):
+    return next(a for a in packet["abilities"] if a["id"] == LUCKY)
+
+
+def dice_events(world):
+    return [e for e in published_payloads(world.ctx.userdata.room) if e["type"] == "dice_roll"]
+
+
+async def lucky_save(world, fate_spent, chose_fate=False):
+    gifts = {FATE: SPENT, "kismet_prophecy_fragment": SPENT} if fate_spent else {}
+    call = await lucky_save_setup(world, gifts)
+    before = await row(world, 0)
+    patron = await call("query_info", kind="patron")
+    expected = {LUCKY} if fate_spent else {FATE, LUCKY}
+    assert patron["layer_1_gift"]["spent"] == fate_spent
+    args, offer = await open_lucky_save(call, world.rolls)
+    assert {a["id"]: a["eligible_followers"] for a in offer["abilities"]} == {
+        ability: world.ids[:1] for ability in expected
+    }
+    assert lucky_projection(patron)["available"] and lucky_projection(patron)["tier"] == "Acknowledged"
+    assert not dice_events(world)
+    assert (await row(world, 0))["conditions"] == before["conditions"]
+    if chose_fate:
+        fate_args = {**args, "id": FATE}
+        with world.rolls({20: [20, 10]}):
+            await call("activate", **fate_args)
+        with pytest.raises(ToolError, match="taken by"):
+            await call("activate", **args, keep="original")
+        kept = await call("activate", **fate_args, keep="reroll")
+        assert kept["roll"] == 10
+        assert (await row(world, 0))["patron_gifts"] == {FATE: {"uses_spent": 1}}
+        assert lucky_projection(await call("query_info", kind="patron"))["available"]
+        assert [e["roll"] for e in dice_events(world)] == [10]
+        return
+    if fate_spent:
+        with world.rolls({}):
+            result = await call("activate", **args)
+        assert result["roll"] == 20
+        assert (await row(world, 0))["patron_gifts"] == {**gifts, LUCKY: SPENT}
+        return
+    with pytest.raises(ToolError, match="Lucky resolves immediately and does not take keep"):
+        await call("activate", **args, keep="original")
+    with world.rolls({}):
+        result = await call("activate", **args)
+
+    assert result["roll"] == 20 and result["outcome"] == "success"
+    assert result["total"] == offer["total"] + 19 < result["dc"]
+    assert result["margin"] == result["total"] - result["dc"]
+    assert result["effect_applied"] is None and result["narrative_hint"] == "critical success"
+    after = await row(world, 0)
+    assert after["hp"] == before["hp"]
+    assert [c["type"] for c in after["conditions"]] == ["hollowed"]
+    assert after["patron_gifts"] == {**gifts, LUCKY: SPENT}
+    with pytest.raises(ToolError, match="current"):
+        await call("activate", **args)
+    assert [e["roll"] for e in dice_events(world)] == [20]
+    assert dice_events(world)[0]["success"] and dice_events(world)[0]["dramatic"]
+    snapshots = [e for e in published_payloads(world.ctx.userdata.room) if e["type"] == "patron_abilities_updated"]
+    assert len(snapshots) == 1 and lucky_projection(snapshots[0])["state"] == "spent"
+    await call("rest", rest_type="short", use_song_of_rest=False)
+    assert lucky_projection(await call("query_info", kind="patron"))["state"] == "spent"
+    assert (await row(world, 0))["patron_gifts"][LUCKY] == SPENT
+    await call("rest", rest_type="long", use_song_of_rest=False)
+    assert lucky_projection(await call("query_info", kind="patron"))["available"]
+    assert not (await row(world, 0))["patron_gifts"].get(LUCKY, {}).get("spent")
+    with world.rolls({20: [1, 1]}):
+        again = await call("check", roll=SAVE)
+    assert LUCKY in {a["id"] for a in again["fate_offer"]["abilities"]}
+
+
+async def lucky_attack(world, face):
+    flip = face == 20
+    gifts = {} if flip else {FATE: SPENT}
+    await seat_follower(world, patron_gifts=gifts)
+    pid = world.ids[0]
+    target = _enemy("foe", 30)
+    state = _build_state(pid, pid, [target])
+    required_player(state, pid).attack_mod = 25
+    session = world.ctx.userdata
+    call = fate_combat_tools(session, state)
+    try:
+        await call("declare_phase", declarations=[attack(pid, "foe"), defend("foe")])
+        with world.rolls({20: [face], 8: [4] if face != 20 else []}):
+            if flip:
+                _, offer = await open_offer(call, "resolve_phase", kind="attack", roller=pid)
+                assert {a["id"] for a in offer["abilities"]} == {LUCKY, FATE}
+                saved = await db_mutations.load_combat_state(state.combat_id)
+                assert required_player(saved, "foe").hp_current == 30
+                assert not dice_events(world)
+                result = await call("activate", id=LUCKY, offer_id=offer["offer_id"])
+            else:
+                result = await call("resolve_phase")
+            assert "fate_offer" not in result
+
+        packet = result["packets"][0]
+        assert (packet["hit"], packet["critical"], packet["damage"]) == (not flip, False, 0 if flip else 4)
+
+        saved = await db_mutations.load_combat_state(state.combat_id)
+        foe = required_player(saved, "foe")
+        assert (foe.hp_current, foe.conditions) == (30 if flip else 26, target.conditions)
+        [event] = dice_events(world)
+        assert event["roll"] == (1 if flip else face)
+        assert event["total"] >= target.ac + 2 and event["success"] == (not flip)
+        assert not event["critical"] and (not flip or event["dramatic"])
+        assert (await row(world, 0))["patron_gifts"] == ({LUCKY: SPENT} if flip else gifts)
+    finally:
+        await db_mutations.delete_combat_state(state.combat_id)
+
+
+async def lucky_death_save(world):
+    pid = world.ids[0]
+    async with fallen_fate_roller(world, patron_gifts={FATE: SPENT}) as (state, faller, call):
+        with world.rolls({20: [1]}):
+            _, offer = await open_offer(call, "request_death_save", kind="death_save", roller=pid)
+            assert offer["abilities"] == [{"id": LUCKY, "eligible_followers": [pid]}]
+            assert faller.death_save_failures == 2 and not dice_events(world)
+            result = await call("activate", id=LUCKY, offer_id=offer["offer_id"])
+
+        assert result["revived"] and result["roll"] == 20
+        player = await row(world, 0)
+        assert player["hp"]["current"] == 1 and player["patron_gifts"] == {FATE: SPENT, LUCKY: SPENT}
+        saved = await db_mutations.load_combat_state(state.combat_id)
+        revived = required_player(saved, pid)
+        assert (revived.hp_current, revived.is_fallen, revived.death_save_failures, revived.death_save_successes) == (
+            1,
+            False,
+            0,
+            0,
+        )
+        assert [(e["roll_type"], e["roll"]) for e in dice_events(world)] == [("death_save", 20)]
+
+
+async def lucky_skill(world):
+    await seat_follower(
+        world,
+        location_id=world.ctx.userdata.location_id,
+        flags={"concealed": False},
+        patron_gifts={FATE: SPENT},
+    )
+    pid = world.ids[0]
+    call = game_tools(world.ctx.userdata, check, activate)
+    with world.rolls({20: [1]}):
+        _, offer = await open_offer(call, "check", kind="skill", roller=pid, roll=STEALTH)
+        assert offer["abilities"] == [{"id": LUCKY, "eligible_followers": [pid]}]
+        assert await stealth_uses(world, pid) is None
+        assert not (await row(world, 0))["flags"]["concealed"] and not dice_events(world)
+        result = await call("activate", id=LUCKY, offer_id=offer["offer_id"])
+
+    assert result["roll"] == 20 and (await row(world, 0))["flags"]["concealed"]
+    assert await stealth_uses(world, pid) == 1
+    assert [e["roll"] for e in dice_events(world)] == [20]
+
+
+async def lucky_scenario(world, exercise, *args):
+    await exercise(world, *args)
+
+
+SCENARIOS = {
+    LUCKY: (
+        "kismet_fate:activate",
+        lucky_scenario,
+        [
+            (lucky_save, False),
+            (lucky_save, True),
+            (lucky_save, False, True),
+            (lucky_attack, 20),
+            (lucky_attack, 14),
+            (lucky_death_save,),
+            (lucky_skill,),
+        ],
+    )
+}
+
+
+@pytest.mark.parametrize(
+    ("patron", "index", "face", "spent"),
+    [
+        ("kismet", 0, 17, False),
+        ("kismet", 0, 1, True),
+        ("none", 1, 1, False),
+        ("kindra", 1, 1, False),
+    ],
+)
+async def test_lucky_exclusions_leave_fate_open(world, patron, index, face, spent):
+    host = world.ids[0]
+    await seat_follower(
+        world,
+        patron_gifts={LUCKY: SPENT} if spent else {},
+        attributes={"wisdom": 16},
+    )
+    if index == 1:
+        await configure(world, patron, "mage", index=1)
+    session = world.ctx.userdata
+    call = game_tools(session, check, activate)
+    async with fate_party(world) as lifecycle:
+        with (
+            world.rolls({20: [face]}),
+            session._bind_authenticated_actor(world.ids[index], 1, lifecycle.require_authorized),
+        ):
+            offer = (await call("check", roll=SAVE))["fate_offer"]
+        if face == 17:
+            assert offer["total"] == 20
+        assert offer["abilities"] == [{"id": FATE, "eligible_followers": [host]}]
+        with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
+            assert not dice_events(world)
+            assert (await row(world, 0)).get("patron_gifts", {}) == ({LUCKY: SPENT} if spent else {})
+            result = await call("activate", id=FATE, offer_id=offer["offer_id"], keep="original")
+        assert result["roll"] == face and [e["roll"] for e in dice_events(world)] == [face]
+
+
+@pytest.mark.parametrize("changed", ["patron", "spend", None])
+async def test_lucky_revalidates_persisted_readiness_for_the_authenticated_roller(world, changed):
+    host, guest = world.ids
+    await seat_follower(world)
+    await seat_follower(world, index=1)
+    session = world.ctx.userdata
+    call = game_tools(session, check, activate)
+    gifts = {LUCKY: SPENT} if changed == "spend" else {}
+    async with fate_party(world) as lifecycle:
+        with (
+            world.rolls({20: [1]}),
+            session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized),
+        ):
+            offer = (await call("check", roll=SAVE))["fate_offer"]
+        assert offer["abilities"] == [
+            {"id": FATE, "eligible_followers": world.ids},
+            {"id": LUCKY, "eligible_followers": [guest]},
+        ]
+        args = {"id": LUCKY, "offer_id": offer["offer_id"]}
+        if changed is None:
+            with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
+                result = await call("activate", **args)
+            assert result["roll"] == 20 and [e["roll"] for e in dice_events(world)] == [20]
+            assert (await row(world, 0)).get("patron_gifts", {}) == {}
+            assert (await row(world, 1))["patron_gifts"] == {LUCKY: SPENT}
+            return
+        await configure(world, "kismet" if changed == "spend" else "kindra", "mage", index=1, patron_gifts=gifts)
+        with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
+            with pytest.raises(ToolError, match="spent" if changed == "spend" else "follower of kismet"):
+                await call("activate", **args)
+        assert not dice_events(world)
+        assert (await row(world, 0)).get("patron_gifts", {}) == {}
+        assert (await row(world, 1))["patron_gifts"] == gifts
+        with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
+            result = await call("activate", id=FATE, offer_id=offer["offer_id"], keep="original")
+        assert result["roll"] == 1 and [e["roll"] for e in dice_events(world)] == [1]

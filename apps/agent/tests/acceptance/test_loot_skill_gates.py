@@ -32,7 +32,7 @@ def mock_combat_agent_factory():
         ),
         ("hollowed_scout", [{}, {}], 9, 1, [], 0, 1),
         (
-            "hollow_mawling",
+            "hollow_gnasher",
             [{"crafting": "expert"}],
             4,
             1,
@@ -40,10 +40,10 @@ def mock_combat_agent_factory():
             0,
             2,
         ),
-        ("hollow_mawling", [{"arcana": "trained"}], 9, 1, [], 0, 0),
-        ("hollow_mawling", [{}], 9, 1, [], 0, 0),
+        ("hollow_gnasher", [{"arcana": "trained"}], 9, 1, [], 0, 0),
+        ("hollow_gnasher", [{}], 9, 1, [], 0, 0),
         (
-            "hollow_mawling",
+            "hollow_gnasher",
             [{"crafting": "expert"}, {"arcana": "trained"}],
             4,
             1,
@@ -52,7 +52,7 @@ def mock_combat_agent_factory():
             2,
         ),
         (
-            "hollow_mawling",
+            "hollow_gnasher",
             [{"crafting": "master"}, {"arcana": "trained"}],
             4,
             1,

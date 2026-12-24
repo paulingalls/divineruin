@@ -73,9 +73,9 @@ def test_creature_references_admit_an_alternate_pack():
 
 
 def test_hollow_exemplar_fixtures_match_catalog() -> None:
-    exemplar_ids = {"hollow_shadeling", "hollow_hollowmoth"}
+    exemplar_ids = {"hollow_shade", "hollow_dustwing"}
     corpus = json.loads(CORPUS.read_text())
-    exemplar_names = {"spec_shadeling", "spec_hollowmoth"}
+    exemplar_names = {"spec_shade", "spec_dustwing"}
     exemplars = [case for case in corpus["valid"] if case["name"] in exemplar_names]
     assert {case["block"]["id"] for case in exemplars} == exemplar_ids
     catalog = {row["id"]: row for row in json.loads((pack_file("creatures.json")).read_text())}
@@ -147,14 +147,14 @@ def catalog():
     ],
 )
 def test_python_rejects_invalid_catalog_sequence(sequence):
-    row = copy.deepcopy(next(r for r in catalog() if r["id"] == "hollow_mawling"))
+    row = copy.deepcopy(next(r for r in catalog() if r["id"] == "hollow_gnasher"))
     row["multiattack_sequence"] = sequence
     assert validate_creature_stat_block(row)
 
 
 @pytest.mark.parametrize("change", ["active_only", "ambiguous", "malformed", "name_collision"])
 def test_python_rejects_unresolvable_sequence(change):
-    row = copy.deepcopy(next(r for r in catalog() if r["id"] == "hollow_mawling"))
+    row = copy.deepcopy(next(r for r in catalog() if r["id"] == "hollow_gnasher"))
     if change == "active_only":
         row["multiattack_sequence"]["attacks"] = [row["actives"][1]["name"]]
     elif change == "ambiguous":
@@ -166,10 +166,10 @@ def test_python_rejects_unresolvable_sequence(change):
     assert validate_creature_stat_block(row)
 
 
-def test_authored_mawling_sequence_validates():
-    mawling = next(r for r in catalog() if r["id"] == "hollow_mawling")
-    assert validate_creature_stat_block(mawling) == []
-    repeated = copy.deepcopy(mawling)
+def test_authored_gnasher_sequence_validates():
+    gnasher = next(r for r in catalog() if r["id"] == "hollow_gnasher")
+    assert validate_creature_stat_block(gnasher) == []
+    repeated = copy.deepcopy(gnasher)
     repeated["multiattack_sequence"]["attacks"] = ["claw", "CLAW"]
     assert validate_creature_stat_block(repeated) == []
 
@@ -188,7 +188,7 @@ def test_authored_mawling_sequence_validates():
     ],
 )
 def test_role_sequence_schema(overrides, diagnostic):
-    row = copy.deepcopy(next(r for r in catalog() if r["id"] == "hollow_mawling"))
+    row = copy.deepcopy(next(r for r in catalog() if r["id"] == "hollow_gnasher"))
     row["multiattack_sequence"]["attacks_by_role"] = overrides
     if diagnostic is None:
         expected = []
@@ -203,7 +203,7 @@ def test_role_sequence_schema(overrides, diagnostic):
 
 
 def test_role_sequence_rejects_ambiguous_reference():
-    row = copy.deepcopy(next(r for r in catalog() if r["id"] == "hollow_mawling"))
+    row = copy.deepcopy(next(r for r in catalog() if r["id"] == "hollow_gnasher"))
     row["multiattack_sequence"] = {
         "name": "Multiattack",
         "attacks": ["Dissolution Maw"],
@@ -217,26 +217,26 @@ def test_role_sequence_rejects_ambiguous_reference():
 
 # Expected traits are independent of the prose-to-content authoring step.
 CATALOG_TRAITS = {
-    "corrupted_treant": ("bludgeoning piercing", "", "fire"),
-    "cave_wyrm": ("acid", "", ""),
+    "corrupted_barkwalker": ("bludgeoning piercing", "", "fire"),
+    "cave_drake": ("acid", "", ""),
     "dire_bear": ("cold", "", ""),
     "war_golem": ("", "poison psychic", ""),
     "deepstone_guardian": ("", "poison psychic", ""),
     "tidecaller_eel": ("", "lightning", ""),
     "thunderbird": ("", "lightning", ""),
-    "hollow_shadeling": ("", "poison", "radiant fire"),
-    "hollow_hollowmoth": ("", "poison", "fire radiant"),
-    "hollow_mawling": ("", "poison", "radiant"),
+    "hollow_shade": ("", "poison", "radiant fire"),
+    "hollow_dustwing": ("", "poison", "fire radiant"),
+    "hollow_gnasher": ("", "poison", "radiant"),
     "hollow_weaver": ("", "poison", "slashing piercing bludgeoning radiant"),
     "hollow_knight": ("", "poison", "radiant"),
-    "hollow_veilrender": ("", "poison", "radiant"),
+    "hollow_riftbreaker": ("", "poison", "radiant"),
     "hollow_choir": ("", "acid bludgeoning cold fire lightning necrotic piercing poison slashing", "psychic radiant"),
     "hollow_still": ("", "poison", "radiant fire thunder"),
     "hollow_architect": ("", "poison", "radiant"),
     "hollowed_scout": ("", "poison", "radiant"),
     "hollow_wisp": ("", "poison", "radiant fire"),
     "hollow_warden": ("", "poison", "radiant"),
-    "hollow_mawling_young": ("", "poison", "radiant fire"),
+    "hollow_gnasher_young": ("", "poison", "radiant fire"),
 }
 
 
@@ -255,5 +255,5 @@ def test_catalog_damage_traits_and_shared_hollow_floor():
     for row in hollows:
         assert "poison" in row["damage_affinities"]["immune"]
         assert "radiant" in row["damage_affinities"]["vulnerable"]
-    treant = next(row for row in rows if row["id"] == "corrupted_treant")
-    assert "plant" in treant["tags"]
+    barkwalker = next(row for row in rows if row["id"] == "corrupted_barkwalker")
+    assert "plant" in barkwalker["tags"]

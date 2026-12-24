@@ -42,7 +42,7 @@ async def test_absolute_authority_does_not_raise_sacred_flame_dc(fight: TurnFigh
     ("creature", "defense"),
     [
         ("hollow_choir", "Harmonic Shield"),
-        ("hollow_veilrender", "Absorb Magic"),
+        ("hollow_riftbreaker", "Absorb Magic"),
         ("hollow_architect", "Reactive Architecture"),
         ("hollow_architect", "Legendary Resistance"),
     ],

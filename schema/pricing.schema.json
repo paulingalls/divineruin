@@ -211,7 +211,7 @@
           "required": ["general", "specialist", "exotic", "black_market"],
           "additionalProperties": false
         },
-        "keldaran_hold": {
+        "brannock_hold": {
           "type": "object",
           "properties": {
             "general": {
@@ -239,7 +239,7 @@
           "additionalProperties": false
         }
       },
-      "required": ["hamlet", "village", "town", "city", "capital", "keldaran_hold"],
+      "required": ["hamlet", "village", "town", "city", "capital", "brannock_hold"],
       "additionalProperties": false
     },
     "merchant_gold_personality_multipliers": {

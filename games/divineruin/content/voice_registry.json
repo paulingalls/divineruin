@@ -82,7 +82,7 @@
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "COMPANION_LIRA",
-    "notes": "Warms when a theory excites her. Goes flat and careful when frightened. Aelindran cadence."
+    "notes": "Warms when a theory excites her. Goes flat and careful when frightened. Her cadence carries the speech of Alindra."
   },
   {
     "character_id": "COMPANION_TAM",
@@ -93,7 +93,7 @@
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "COMPANION_TAM",
-    "notes": "Drops to a near-whisper in vulnerable moments. Frontier Vaelti accent."
+    "notes": "Drops to a near-whisper in vulnerable moments. Frontier Fennick accent."
   },
   {
     "character_id": "WOUNDED_RIDER",
@@ -195,36 +195,36 @@
     "notes": "Slightly too eager. Enthusiasm that masks nervousness."
   },
   {
-    "character_id": "AELORA_DARA",
+    "character_id": "KINDRA_DARA",
     "inworld_voice": "Sarah",
     "rate_offset": 0.0,
     "prompt_order": 17,
     "name": "Guild Master Dara",
     "voice_provider": "inworld",
     "voice_tier": "max",
-    "voice_id": "AELORA_DARA",
+    "voice_id": "KINDRA_DARA",
     "notes": "No-nonsense. Cares about outcomes, not politics."
   },
   {
-    "character_id": "DRATHIAN_HESSA",
+    "character_id": "DRAVIK_HESSA",
     "inworld_voice": "Bianca",
     "rate_offset": 0.0,
     "prompt_order": 18,
     "name": "Warleader Hessa Stormhand",
     "voice_provider": "inworld",
     "voice_tier": "max",
-    "voice_id": "DRATHIAN_HESSA",
+    "voice_id": "DRAVIK_HESSA",
     "notes": "Steppe roll on the r's. Never hesitates on tactics; softens and slows only when the dead come up."
   },
   {
-    "character_id": "KELDARAN_DORAN",
+    "character_id": "BRANNOCK_DORAN",
     "inworld_voice": "Dennis",
     "rate_offset": 0.0,
     "prompt_order": 19,
     "name": "Forge-Master Doran Ironvein",
     "voice_provider": "inworld",
     "voice_tier": "max",
-    "voice_id": "KELDARAN_DORAN",
+    "voice_id": "BRANNOCK_DORAN",
     "notes": "Faint metallic undertone. Warms only when the subject is good craft."
   },
   {
@@ -243,7 +243,7 @@
     "inworld_voice": "Alex",
     "rate_offset": 0.0,
     "prompt_order": 21,
-    "name": "Bosun Marek Tideborn",
+    "name": "Bosun Marek Saltborn",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "TIDECALLER_MAREK",
@@ -254,7 +254,7 @@
     "inworld_voice": "Graham",
     "rate_offset": -0.1,
     "prompt_order": 24,
-    "name": "Veythar, the Lorekeeper",
+    "name": "Veythar, the Sage",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "GOD_VEYTHAR",
@@ -272,14 +272,14 @@
     "notes": "God voice. Weight of a drawn blade. No questions, no uncertainty."
   },
   {
-    "character_id": "GOD_AELORA",
+    "character_id": "GOD_KINDRA",
     "inworld_voice": "Loretta",
     "rate_offset": -0.05,
     "prompt_order": 27,
-    "name": "Aelora, the Hearthkeeper",
+    "name": "Kindra, the Builder",
     "voice_provider": "inworld",
     "voice_tier": "max",
-    "voice_id": "GOD_AELORA",
+    "voice_id": "GOD_KINDRA",
     "notes": "God voice. Like a hearth fire given speech. Comforting but with iron beneath."
   },
   {
@@ -344,11 +344,11 @@
     "prompt_order": 30
   },
   {
-    "character_id": "GOD_ZHAEL",
-    "name": "Zhael, the Fatespinner",
+    "character_id": "GOD_KISMET",
+    "name": "Kismet, the Fatespinner",
     "voice_provider": "inworld",
     "voice_tier": "max",
-    "voice_id": "GOD_ZHAEL",
+    "voice_id": "GOD_KISMET",
     "inworld_voice": "Victor",
     "rate_offset": -0.1,
     "prompt_order": 31

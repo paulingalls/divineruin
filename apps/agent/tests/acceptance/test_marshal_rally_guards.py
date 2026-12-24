@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_marshal_rally import RALLY, cast_rally, declare_round, enter_fight, player, rally
 from acceptance.test_marshal_rally import fight as fight
 from acceptance.test_marshal_rally import mock_combat_agent_factory as mock_combat_agent_factory
@@ -27,7 +27,7 @@ import temp_hp
     ("exclusion", "reason"),
     [(None, None), ("range", "beyond 30 ft"), ("deafened", "cannot hear"), ("silence", "cannot hear")],
 )
-async def test_recipient_range_and_hearing(fight: MawlingHarness, exclusion: str | None, reason: str | None) -> None:
+async def test_recipient_range_and_hearing(fight: GnasherHarness, exclusion: str | None, reason: str | None) -> None:
     marshal, control, listener = fight.players
     await enter_fight(fight)
     state = await fight.reload()
@@ -56,7 +56,7 @@ async def test_recipient_range_and_hearing(fight: MawlingHarness, exclusion: str
         assert excluded not in outcomes and participant(saved, excluded).temp_hp == 0
 
 
-async def test_rally_refuses_explicit_targets(fight: MawlingHarness) -> None:
+async def test_rally_refuses_explicit_targets(fight: GnasherHarness) -> None:
     marshal, *allies = fight.players
     await enter_fight(fight)
     before = await fight.snapshot()
@@ -66,7 +66,7 @@ async def test_rally_refuses_explicit_targets(fight: MawlingHarness) -> None:
     assert await fight.snapshot() == before
 
 
-async def test_silent_source_refuses_and_no_listeners_waste_rally_unpaid(fight: MawlingHarness) -> None:
+async def test_silent_source_refuses_and_no_listeners_waste_rally_unpaid(fight: GnasherHarness) -> None:
     marshal = fight.players[0]
     await enter_fight(fight)
     state = await fight.reload()
@@ -95,7 +95,7 @@ async def test_silent_source_refuses_and_no_listeners_waste_rally_unpaid(fight: 
     assert (await cast_rally(fight))["target_ids"] == [fight.players[1]]
 
 
-async def test_rally_preserves_higher_and_equal_pools(fight: MawlingHarness) -> None:
+async def test_rally_preserves_higher_and_equal_pools(fight: GnasherHarness) -> None:
     _, higher, equal = fight.players
     await enter_fight(fight)
     state = await fight.reload()
@@ -118,7 +118,7 @@ async def test_rally_preserves_higher_and_equal_pools(fight: MawlingHarness) -> 
         assert participant(saved, companion.id).temp_hp == 8
 
 
-async def test_exploration_hides_and_refuses_rally_before_payment(fight: MawlingHarness) -> None:
+async def test_exploration_hides_and_refuses_rally_before_payment(fight: GnasherHarness) -> None:
     marshal = fight.players[0]
     query = await fight.command("query_info", {"kind": "abilities"})
     ids = {row["id"] for row in query["abilities"]}
@@ -139,7 +139,7 @@ async def test_exploration_hides_and_refuses_rally_before_payment(fight: Mawling
 
 
 async def test_rally_rolls_back_rows_and_phase_when_save_fails(
-    fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch
+    fight: GnasherHarness, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     await enter_fight(fight)
     await declare_round(fight, rally(fight.players[0]))
@@ -161,11 +161,11 @@ async def test_rally_rolls_back_rows_and_phase_when_save_fails(
         assert (await player(ally))["temp_hp"] == 5
 
 
-async def test_enemy_cannot_use_a_participant_temp_hp_field(fight: MawlingHarness) -> None:
+async def test_enemy_cannot_use_a_participant_temp_hp_field(fight: GnasherHarness) -> None:
     marshal = fight.players[0]
     await enter_fight(fight)
     state = await fight.reload()
-    foe = participant(state, "mawling_1")
+    foe = participant(state, "gnasher_1")
     foe.hp_current = foe.hp_max = 30
     foe.temp_hp = 8
     combat_spatial.place(state, foe.id, point(5))

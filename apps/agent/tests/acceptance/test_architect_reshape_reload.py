@@ -1,8 +1,8 @@
 from copy import deepcopy
 
 import pytest
-from _zhael_fate_fixtures import attack, defend
-from acceptance.mawling_harness import MawlingHarness
+from _kismet_fate_fixtures import attack, defend
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import (
     WORKS,
     enter,
@@ -41,7 +41,7 @@ async def test_floor_and_ceiling_resume_once_through_fate_and_reaction(fight, ro
     architect.hp_current = (architect.hp_max - 1) // 2
     combat_spatial.place(state, player, pos(5))
     await fight.persist()
-    await set_favor(fight, "zhael", 40)
+    await set_favor(fight, "kismet", 40)
     floor = {"kind": "open_floor", "min": pos(4, -5), "max": pos(6, 5)}
     ceiling = {"kind": "lower_ceiling", "min": pos(23, -5), "max": pos(29, 5)}
     await declare(
@@ -75,7 +75,7 @@ async def test_floor_and_ceiling_resume_once_through_fate_and_reaction(fight, ro
     else:
         with rolls({6: [4, 4]}):
             window = await fight.command(
-                "activate", {"id": "zhael_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
+                "activate", {"id": "kismet_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
             )
     await set_favor(fight, "mortaen", 0)
     assert window["next"]["waiting_on"]["stage"] == "pre_roll"
@@ -136,9 +136,9 @@ async def test_changed_walls_and_terrain_survive_flee_reentry(fight):
 
 
 async def test_floor_captures_multiple_creatures_and_resolves_each_save(reset_db_pool, rolls):
-    from _zhael_marshal_rally_fixtures import bonus, pending
+    from _kismet_marshal_rally_fixtures import bonus, pending
 
-    fight = MawlingHarness()
+    fight = GnasherHarness()
     try:
         await fight.prepare((20, 20), companion=None, location=WORKS)
         state = await enter(fight)
@@ -154,7 +154,7 @@ async def test_floor_captures_multiple_creatures_and_resolves_each_save(reset_db
             actor.attributes["dexterity"] = 10
         pending(state, failed, saved)
         await fight.persist()
-        await set_favor(fight, "zhael", 40)
+        await set_favor(fight, "kismet", 40)
         await update_player_concentration(failed, "divine_bless")
         fight.sd.concentration.spell_id = "divine_bless"
         floor = {"kind": "open_floor", "min": pos(5, -5), "max": pos(7, 5)}
@@ -164,7 +164,7 @@ async def test_floor_captures_multiple_creatures_and_resolves_each_save(reset_db
         async def keep(result):
             return await fight.command(
                 "activate",
-                {"id": "zhael_fates_thread", "offer_id": result["fate_offer"]["offer_id"], "keep": "original"},
+                {"id": "kismet_fates_thread", "offer_id": result["fate_offer"]["offer_id"], "keep": "original"},
             )
 
         with rolls({20: [1]}):

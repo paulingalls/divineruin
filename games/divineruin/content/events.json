@@ -41,7 +41,7 @@
       "set_flag:faction_alert:true",
       "spawn_npc:veythar_archivist_theron:accord_temple_row",
       "spawn_npc:syrath_operative_nyx:accord_hearthstone_tavern",
-      "spawn_npc:aelora_guildmaster_dara:accord_guild_hall"
+      "spawn_npc:kindra_guildmaster_dara:accord_guild_hall"
     ],
     "once": true
   },
@@ -58,7 +58,7 @@
         "A temple investigator (Valdris) wants the artifact entered into evidence",
         "A Veythar archivist (Theron) wants to 'study it properly' — too eagerly",
         "A Syrath operative (Nyx) wants to know everything, offers nothing in return",
-        "An Aelora guild master (Dara) wants to know if trade routes are safe",
+        "A Kindra guild master (Dara) wants to know if trade routes are safe",
         "The player's choices here affect faction reputation permanently"
       ]
     },

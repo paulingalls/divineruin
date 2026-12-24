@@ -616,8 +616,8 @@
           "state": "locked"
         },
         {
-          "id": "veythar_lorekeepers_library",
-          "name": "Lorekeeper's Library",
+          "id": "veythar_sages_library",
+          "name": "Sage's Library",
           "recharge": "long_rest",
           "status": "active",
           "tier": "Devoted",
@@ -708,8 +708,8 @@
           "state": "locked"
         },
         {
-          "id": "veythar_lorekeepers_library",
-          "name": "Lorekeeper's Library",
+          "id": "veythar_sages_library",
+          "name": "Sage's Library",
           "recharge": "long_rest",
           "status": "active",
           "tier": "Devoted",
@@ -764,8 +764,8 @@
         "state": "locked"
       },
       {
-        "id": "veythar_lorekeepers_library",
-        "name": "Lorekeeper's Library",
+        "id": "veythar_sages_library",
+        "name": "Sage's Library",
         "recharge": "long_rest",
         "status": "active",
         "tier": "Devoted",
@@ -812,8 +812,8 @@
         "state": "locked"
       },
       {
-        "id": "veythar_lorekeepers_library",
-        "name": "Lorekeeper's Library",
+        "id": "veythar_sages_library",
+        "name": "Sage's Library",
         "recharge": "long_rest",
         "status": "active",
         "tier": "Devoted",
@@ -860,8 +860,8 @@
         "state": "locked"
       },
       {
-        "id": "veythar_lorekeepers_library",
-        "name": "Lorekeeper's Library",
+        "id": "veythar_sages_library",
+        "name": "Sage's Library",
         "recharge": "long_rest",
         "status": "active",
         "tier": "Devoted",
@@ -908,8 +908,8 @@
         "state": "locked"
       },
       {
-        "id": "veythar_lorekeepers_library",
-        "name": "Lorekeeper's Library",
+        "id": "veythar_sages_library",
+        "name": "Sage's Library",
         "recharge": "long_rest",
         "status": "active",
         "tier": "Devoted",

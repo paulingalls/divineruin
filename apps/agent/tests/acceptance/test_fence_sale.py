@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import asyncpg
 import pytest
-from _zhael_fate_fixtures import game_tools
+from _kismet_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _d20
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.first_episode_harness import episode, until

@@ -436,9 +436,9 @@
     }
   },
   {
-    "id": "beastcaller",
+    "id": "beastmaster",
     "veil_ward": null,
-    "name": "Beastcaller",
+    "name": "Beastmaster",
     "category": "primal",
     "description": "You bond with the creatures of this world. Your companion fights beside you, warns you, and adds a second voice to the party. The bond runs deeper than words.",
     "card_description": "Bonds with creatures. Commands animal companions and draws on bestial instinct.",
@@ -641,7 +641,7 @@
     },
     "name": "Paladin",
     "category": "divine",
-    "description": "The sworn champion. Martial prowess meets divine mandate. If you follow Valdris or Zhael, ask what oath you can swear during play.",
+    "description": "The sworn champion. Martial prowess meets divine mandate. If you follow Valdris or Kismet, ask what oath you can swear during play.",
     "card_description": "Sworn champion. Combines martial skill with a divine oath.",
     "primary_attribute": "strength",
     "starting_gold": 15,

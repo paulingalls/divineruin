@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import asyncpg
+from pack_files import edit_plain_words
 
 import ability_persistence
 import character_spells
@@ -19,28 +20,7 @@ from db_mutations_reputation import adjust_player_faction_reputation
 ROOT = Path(__file__).resolve().parents[4]
 
 
-def plan_command(release_path: Path) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, "scripts/content_release.py", "plan", str(release_path)],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-    )
-
-
-def release(content: Path, artifact: Path) -> Path:
-    from content_release import build, write  # type: ignore[import-not-found]
-
-    write(build(content.parent, artifact.stem), artifact)
-    return artifact
-
-
-def read_catalog(content: Path, catalog: str) -> list[dict]:
-    return json.loads((content / f"{catalog}.json").read_text())
-
-
-def write_catalog(content: Path, catalog: str, rows: list[dict] | dict) -> None:
-    (content / f"{catalog}.json").write_text(json.dumps(rows))
+PLAN_LABEL_WORDS = ("plan", "region", "location", "culture")
 
 
 def removable_rows(content: Path) -> dict[str, list[dict]]:
@@ -77,7 +57,32 @@ def removable_rows(content: Path) -> dict[str, list[dict]]:
     }
     for kind, original in originals.items():
         write_catalog(content, kind, [*original, extras[kind]])
+    edit_plain_words(content, *PLAN_LABEL_WORDS)
     return originals
+
+
+def plan_command(release_path: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "scripts/content_release.py", "plan", str(release_path)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+
+
+def release(content: Path, artifact: Path) -> Path:
+    from content_release import build, write  # type: ignore[import-not-found]
+
+    write(build(content.parent, artifact.stem), artifact)
+    return artifact
+
+
+def read_catalog(content: Path, catalog: str) -> list[dict]:
+    return json.loads((content / f"{catalog}.json").read_text())
+
+
+def write_catalog(content: Path, catalog: str, rows: list[dict] | dict) -> None:
+    (content / f"{catalog}.json").write_text(json.dumps(rows))
 
 
 async def snapshot(conn: asyncpg.Connection) -> dict[str, list[dict]]:

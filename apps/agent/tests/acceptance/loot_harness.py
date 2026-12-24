@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
 
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_player_with_pools
 from acceptance.voice_condition_harness import ScenarioModel
 from livekit.agents import Agent, AgentSession
@@ -27,7 +27,7 @@ from session_data import SessionData
 TOWN_LOCATION = town_location()
 
 
-class LootHarness(MawlingHarness):
+class LootHarness(GnasherHarness):
     async def start_loot(
         self,
         creature,

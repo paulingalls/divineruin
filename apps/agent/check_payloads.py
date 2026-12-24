@@ -76,7 +76,7 @@ class SocialCheck(SocialCheckFields):
 
 
 class ForetellSocialCheck(SocialCheckFields):
-    """Reveal a social DC before rolling with Zhael's Foretold Words, once per NPC per session."""
+    """Reveal a social DC before rolling with Kismet's Foretold Words, once per NPC per session."""
 
     kind: Literal["foretell_social"]
 

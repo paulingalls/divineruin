@@ -7,10 +7,10 @@ from copy import deepcopy
 from unittest.mock import patch
 
 import pytest
-from _zhael_fate_fixtures import game_tools
+from _kismet_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy
 from acceptance._catalog_cutover_helpers import started as started
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.npc_schedule_harness import npc_schedule_override
 from acceptance.quick_fingers_harness import FingersFight
 from acceptance.quick_fingers_harness import fingers as fingers
@@ -212,7 +212,7 @@ async def test_dormant_choir_skill_checks(dormant_choir, rolls):
         assert (packet["roll"], packet["total"]) == (result["roll"], result["total"])
 
 
-async def test_dormant_choir_discovery_and_lorekeeper_retry(dormant_choir, rolls):
+async def test_dormant_choir_discovery_and_sage_retry(dormant_choir, rolls):
     session, call = dormant_choir
     await mark_roller(session.player_id, divine_favor=favor("veythar"))
     before = len(published_payloads(session.room))
@@ -254,7 +254,7 @@ async def test_dormant_choir_discovery_and_lorekeeper_retry(dormant_choir, rolls
 async def test_still_search() -> None:
     packets = []
     for active in (False, True):
-        still = MawlingHarness()
+        still = GnasherHarness()
         try:
             await still.prepare((18,), companion=None, location="ashmark_still")
             await mark_roller(still.players[0])
@@ -269,7 +269,7 @@ async def test_still_search() -> None:
 
 @pytest.mark.parametrize("companion", [False, True], ids=["player", "companion"])
 async def test_still_illusion(companion: bool) -> None:
-    still = MawlingHarness()
+    still = GnasherHarness()
     try:
         await still.prepare((18,), companion=None, location="ashmark_still")
         await mark_roller(still.players[0])
@@ -299,7 +299,7 @@ async def test_still_illusion(companion: bool) -> None:
         await still.close()
 
 
-async def restore_fight(fight: MawlingHarness, snapshot: tuple[dict, list[dict | None]]) -> None:
+async def restore_fight(fight: GnasherHarness, snapshot: tuple[dict, list[dict | None]]) -> None:
     state, players = snapshot
     await db_mutations.save_combat_state(state["combat_id"], state)
     restored = await db_mutations.load_combat_state(state["combat_id"])
@@ -310,7 +310,7 @@ async def restore_fight(fight: MawlingHarness, snapshot: tuple[dict, list[dict |
         await fight.pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", player_id, json.dumps(row))
 
 
-async def test_cunning_action_hide(walk: MawlingHarness) -> None:
+async def test_cunning_action_hide(walk: GnasherHarness) -> None:
     actor = walk.players[0]
     await mark_roller(actor, attributes={"dexterity": 10}, proficiencies=[])
     foe = await enter_bandit_fight(walk)

@@ -45,7 +45,7 @@ NAMED_EXPECTATIONS = {
     ("test_item_effects_content.py", "for item_id in DESCRIPTION_ONLY:"),
     (
         "test_thyra_wild_shape.py",
-        "pytest.mark.parametrize('archetype', ['druid', 'beastcaller', 'warden'])",
+        "pytest.mark.parametrize('archetype', ['druid', 'beastmaster', 'warden'])",
     ),
     ("test_travel_content.py", "for loc_id in _TERRAIN_EXEMPLARS:"),
 }

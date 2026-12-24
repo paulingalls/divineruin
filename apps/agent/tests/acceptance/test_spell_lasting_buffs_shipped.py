@@ -47,7 +47,7 @@ async def test_beacon_maximizes_verdant_healing_and_a_consumed_potion(dev_db_poo
 
 
 async def test_beacon_ends_before_song_of_rest_rolls(world, rolls):
-    from _zhael_fate_fixtures import game_tools
+    from _kismet_fate_fixtures import game_tools
     from acceptance.seeds import seed_known_spells
     from test_orenthel_song_of_rest import song_party
 
@@ -69,7 +69,7 @@ async def test_beacon_ends_before_song_of_rest_rolls(world, rolls):
 
 
 async def test_beacon_maximizes_hearthfire_for_its_recipient(world, rolls):
-    from _aelora_hearthfire_fixtures import COMPANION, GIFT, hearth, point
+    from _kindra_hearthfire_fixtures import COMPANION, GIFT, hearth, point
     from _mortaen_threshold_fixtures import active, declare, drain
     from acceptance.seeds import seed_known_spells
     from test_patron_engine_valdris import checkpoint

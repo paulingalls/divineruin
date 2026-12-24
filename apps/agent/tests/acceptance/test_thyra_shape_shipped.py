@@ -2,7 +2,7 @@
 
 import pytest
 from acceptance._wild_shape_harness import ABILITY, SPELL, declare, enter, prepare
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_wild_shape import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_wild_shape import (
     walk as walk,
@@ -16,7 +16,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 @pytest.mark.parametrize("archetype", ["druid", "warden"])
 @pytest.mark.parametrize("reason", ["focus", "stamina", "already in"])
-async def test_ineligible_caster(walk: MawlingHarness, archetype: str, reason: str) -> None:
+async def test_ineligible_caster(walk: GnasherHarness, archetype: str, reason: str) -> None:
     pid = await prepare(
         walk,
         archetype,

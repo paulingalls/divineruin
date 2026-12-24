@@ -48,6 +48,18 @@ Audio duration is the sum of frames sent. The latency boundary starts when the p
 
 ---
 
+### Pack Pronunciation Cost (2026-12-23)
+
+The authored estimate applies the production slash IPA formatter to the Divine Ruin pack at `9585badbaed59a70c1e2a395462da9c246118954`. Inworld bills synthesis input as sent, so the change in character count is also the change in text-to-speech input cost at the same rate. [Inline pronunciation](https://docs.inworld.ai/tts/capabilities/custom-pronunciation.md) · [Inworld billing](https://docs.inworld.ai/portal/billing.md#tts)
+
+| Shipped pack sample | Lines | Plain characters | Synthesis characters | Added cost |
+|---|---:|---:|---:|---:|
+| DM location and hidden element descriptions | 42 | 9,507 | 9,556 | 0.52% |
+| Companion idle chatter | 40 | 2,671 | 2,731 | 2.25% |
+| NPC friendly knowledge | 43 | 3,674 | 3,732 | 1.58% |
+| All character lines | 83 | 6,345 | 6,463 | 1.86% |
+| Pooled sample | 125 | 15,852 | 16,019 | 1.05% |
+
 ## Session Model Assumptions
 
 ### What Happens in a 30-Minute Session

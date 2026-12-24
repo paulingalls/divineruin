@@ -68,7 +68,7 @@ async def check(
 
     Pass one roll object, picked by its kind: "skill" (the player attempts something
     risky), "social" (sway a specific NPC), "foretell_social" (reveal a social DC
-    with Zhael's Foretold Words before the attempt), "discover" (search or examine a visible
+    with Kismet's Foretold Words before the attempt), "discover" (search or examine a visible
     thing), "save" (an effect forces the player to resist), "dice" (a narrative-only
     random moment), or "gather" (forage at the current location). Each kind's fields
     describe themselves. Successful Stealth conceals the acting player. Call another

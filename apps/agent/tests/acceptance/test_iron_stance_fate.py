@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_iron_stance import attack, declare, place_foe, stance
 from acceptance.test_iron_stance import walk as walk
 from acceptance.test_martial_core_kit import enter
@@ -11,23 +11,23 @@ from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import defend
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
-from zhael_fate import FATE
-from zhael_fate_core import LUCKY
+from kismet_fate import FATE
+from kismet_fate_core import LUCKY
 
 pytestmark = pytest.mark.pack_acceptance
 
 
-@pytest.mark.parametrize("walk", [("fragment_shadeling", "greyvale_wilderness_north")], indirect=True)
-async def test_lucky_flip_keeps_flipped_death_save(walk: MawlingHarness, rolls) -> None:
+@pytest.mark.parametrize("walk", [("fragment_shade", "greyvale_wilderness_north")], indirect=True)
+async def test_lucky_flip_keeps_flipped_death_save(walk: GnasherHarness, rolls) -> None:
     actor, ally = walk.players
-    favor = {"patron": "zhael", "level": 40, "max": 100}
+    favor = {"patron": "kismet", "level": 40, "max": 100}
     await walk.pool.execute(
         "UPDATE players SET data = data || $2::jsonb WHERE player_id = $1",
         actor,
         json.dumps({"divine_favor": favor, "patron_gifts": {FATE: {"spent": True}}}),
     )
     await enter(walk)
-    foe = await place_foe(walk, "hollow_shadeling")
+    foe = await place_foe(walk, "hollow_shade")
     state = await walk.reload()
     participant(state, actor).hp_current = 2
     await walk.persist()

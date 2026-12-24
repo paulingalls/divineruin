@@ -4,7 +4,7 @@ from contextlib import AsyncExitStack
 
 import pytest
 from acceptance.catalog_row_corruption import corrupt_row
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from creature_combat_helpers import family_row, row
 from sample_fixtures import published_payloads
 
@@ -40,7 +40,7 @@ async def test_combat_entry_refuses_invalid_seeded_creature(reset_db_pool: str, 
     creature_id = source["id"]
     family = source.get("encounter_family")
     encounter_id = family_template_ids(family)[0] if family else creature_id
-    h = MawlingHarness()
+    h = GnasherHarness()
     try:
         await h.prepare(companion=None)
         count = await h.pool.fetchval("SELECT count(*) FROM combat_instances")

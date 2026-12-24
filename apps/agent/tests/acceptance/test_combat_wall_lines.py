@@ -11,7 +11,7 @@ from acceptance._spatial_helpers import spatial_entry as spatial_entry
 from acceptance._structure_helpers import _move, _refuses, _reload, _save_and_reload, _strike
 from acceptance.test_choir_encounter import search
 from combat.test_spell_damage_lands import prepare_spell, saved_player
-from pack_files import mawling_encounter
+from pack_files import gnasher_encounter
 from voice_condition_fixtures import participant
 
 import character_spells
@@ -44,7 +44,7 @@ def wall(state, x=10):
 async def test_melee_refuses_the_whole_line_and_lands_with_a_clear_line(spatial_entry, x) -> None:
     ctx, _ = await spatial_entry()
     state = ctx.userdata.combat_state
-    player, target = ctx.userdata.player_id, "mawling_1"
+    player, target = ctx.userdata.player_id, "gnasher_1"
     combat_spatial.place(state, player, pos())
     combat_spatial.place(state, target, pos(x + 1))
     wall(state, x)
@@ -68,7 +68,7 @@ async def test_single_spell_refuses_before_spending(spatial_entry, spell) -> Non
     ctx, _ = await spatial_entry(caster_data("mage" if spell.startswith("arcane") else "cleric"), members=2)
     state = ctx.userdata.combat_state
     player = ctx.userdata.player_id
-    target = next(p.id for p in state.participants if p.is_ally and p.id != player) if "heal" in spell else "mawling_1"
+    target = next(p.id for p in state.participants if p.is_ally and p.id != player) if "heal" in spell else "gnasher_1"
     await prepare_spell(ctx, spell)
     await character_spells.record_learned(player, spell, "discovery")
     combat_spatial.place(state, player, pos())
@@ -102,7 +102,7 @@ async def test_fireball_uses_the_anchor_line_and_can_damage_a_wall(spatial_entry
     ctx, _ = await spatial_entry(caster_data())
     state = ctx.userdata.combat_state
     player = ctx.userdata.player_id
-    anchor, blocked = "mawling_1", "mawling_2"
+    anchor, blocked = "gnasher_1", "gnasher_2"
     spell = "arcane_fireball"
     await prepare_spell(ctx, spell)
     await character_spells.record_learned(player, spell, "discovery")
@@ -126,7 +126,7 @@ async def test_fireball_uses_the_anchor_line_and_can_damage_a_wall(spatial_entry
         result = await _resolve_round(ctx)
     cast = next(p["cast"] for p in result["packets"] if p["actor_id"] == player)
     # Centred on walls that meet at the anchor, the blast runs along both of them.
-    reached = {"wall", "hidden_wall", "mawling_1", blocked} if crossing_anchor else {anchor, "wall"}
+    reached = {"wall", "hidden_wall", "gnasher_1", blocked} if crossing_anchor else {anchor, "wall"}
     assert {p["target_id"] for p in cast["damage_results"]} == reached
     saved = await _reload(ctx)
     for target_id in (blocked, "hidden_wall"):
@@ -154,7 +154,7 @@ async def test_melee_reaches_the_nearest_end_of_a_wall(spatial_entry) -> None:
 
 
 async def test_ranged_target_wall_is_exempt_only_from_its_own_segment(spatial_entry) -> None:
-    ctx, _ = await spatial_entry(caster_data("beastcaller"))
+    ctx, _ = await spatial_entry(caster_data("beastmaster"))
     state = ctx.userdata.combat_state
     player = ctx.userdata.player_id
     combat_spatial.place(state, player, pos())
@@ -173,9 +173,9 @@ async def test_ranged_target_wall_is_exempt_only_from_its_own_segment(spatial_en
 
 @pytest.mark.parametrize("action", ["Greataxe", "Shortbow", "arcane_bolt", "shove"])
 async def test_added_wall_wastes_a_ready_allied_delivery(spatial_entry, action) -> None:
-    ctx, _ = await spatial_entry(caster_data({"Shortbow": "beastcaller", "arcane_bolt": "mage"}.get(action, "warrior")))
+    ctx, _ = await spatial_entry(caster_data({"Shortbow": "beastmaster", "arcane_bolt": "mage"}.get(action, "warrior")))
     state = ctx.userdata.combat_state
-    player, target = ctx.userdata.player_id, "mawling_1"
+    player, target = ctx.userdata.player_id, "gnasher_1"
     combat_spatial.place(state, player, pos())
     combat_spatial.place(state, target, pos(15))
     if action == "arcane_bolt":
@@ -243,7 +243,7 @@ async def test_held_shot_checks_line_before_reaction_or_roll(spatial_entry, bloc
 
 
 async def test_multiattack_refuses_the_blocked_child_without_saving_the_clear_one(spatial_entry) -> None:
-    ctx, _ = await spatial_entry(members=2, encounter=mawling_encounter())
+    ctx, _ = await spatial_entry(members=2, encounter=gnasher_encounter())
     state = ctx.userdata.combat_state
     player = ctx.userdata.player_id
     ally = next(p.id for p in state.participants if p.is_ally and p.id != player)

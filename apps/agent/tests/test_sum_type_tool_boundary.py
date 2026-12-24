@@ -35,14 +35,14 @@ from mode_tools import enter_mode
 
 @pytest.mark.parametrize("initiator", ["enemies", "party", None])
 def test_combat_entry_binds_approved_initiators(initiator):
-    bound = _bind(enter_mode, {"mode": "combat", "encounter_id": "ruins_mawling_pair", "initiated_by": initiator})
+    bound = _bind(enter_mode, {"mode": "combat", "encounter_id": "ruins_gnasher_pair", "initiated_by": initiator})
     assert bound["initiated_by"] == initiator
 
 
 @pytest.mark.parametrize("initiator", ["unknown", "", 1, True])
 def test_combat_entry_rejects_invalid_initiators(initiator):
     with pytest.raises(ToolError):
-        _bind(enter_mode, {"mode": "combat", "encounter_id": "ruins_mawling_pair", "initiated_by": initiator})
+        _bind(enter_mode, {"mode": "combat", "encounter_id": "ruins_gnasher_pair", "initiated_by": initiator})
 
 
 @pytest.mark.parametrize("mode", ["combat", "dispatch", "blacksmith"])

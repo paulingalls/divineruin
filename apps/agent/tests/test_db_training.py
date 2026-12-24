@@ -49,12 +49,12 @@ class TestUpsertLearningCycle:
     async def test_variant_table_parametrization_and_completion(self):
         conn = self._row_conn(completed=3, required=3)
         result = await db_training.upsert_learning_cycle(
-            "mentor_variant_learning_progress", "p1", "warrior_cleaving_blow_drathian", 3, conn=conn
+            "mentor_variant_learning_progress", "p1", "warrior_cleaving_blow_dravik", 3, conn=conn
         )
         sql, *params = conn.fetchrow.call_args.args
         assert "INSERT INTO mentor_variant_learning_progress" in sql
         assert "ON CONFLICT (player_id, variant_id) DO UPDATE" in sql
-        assert params == ["p1", "warrior_cleaving_blow_drathian", 3, None, None]
+        assert params == ["p1", "warrior_cleaving_blow_dravik", 3, None, None]
         assert result["completed"] is True
 
     @pytest.mark.asyncio

@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die, _dice_events
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_cleave_and_whirlwind import battlefield
 from acceptance.test_martial_core_kit import declare
 from acceptance.test_opportunity_strike import participant
@@ -22,7 +22,7 @@ import db_queries
 from combat_support import _resolve_attack_packet
 
 FLURRY = "rogue_blade_flurry"
-KELDARAN = "rogue_blade_flurry_keldaran"
+BRANNOCK = "rogue_blade_flurry_brannock"
 WEAPON = {
     "id": "shortsword_basic",
     "name": "Shortsword",
@@ -34,8 +34,8 @@ FACES = (3, 15, 4, 16, 5, 17)
 
 
 @pytest.fixture
-async def rogue(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[MawlingHarness]:
-    walk = MawlingHarness()
+async def rogue(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[GnasherHarness]:
+    walk = GnasherHarness()
     try:
         await walk.prepare(getattr(request, "param", (9,)), companion=None)
         await walk.pool.execute(
@@ -49,7 +49,7 @@ async def rogue(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIter
         await walk.close()
 
 
-async def bandit(walk: MawlingHarness, *, prone: bool = True, hp: int = 100) -> str:
+async def bandit(walk: GnasherHarness, *, prone: bool = True, hp: int = 100) -> str:
     target_id, *_ = await battlefield(walk, FLURRY, (3,))
     state = await walk.reload()
     target = participant(state, target_id)
@@ -69,11 +69,11 @@ def rolls(faces: tuple[int, ...], damage: tuple[int, ...]) -> Iterator[tuple[Mag
         yield d20, dice
 
 
-def attack_events(walk: MawlingHarness) -> list[tuple[int, int]]:
+def attack_events(walk: GnasherHarness) -> list[tuple[int, int]]:
     return [(e["roll"], e["modifier"]) for e in _dice_events(walk.sd.room) if e["roll_type"] == "attack"]
 
 
-async def ordinary_attack(walk: MawlingHarness, target_id: str) -> dict:
+async def ordinary_attack(walk: GnasherHarness, target_id: str) -> dict:
     state = await walk.reload()
     actor = participant(state, walk.players[0])
     weapon = next(action for action in actor.action_pool if action["name"] == WEAPON["name"])
@@ -97,7 +97,7 @@ async def ordinary_attack(walk: MawlingHarness, target_id: str) -> dict:
 
 
 @pytest.mark.parametrize("already_spent", [False, True])
-async def test_three_hits_at_minus_two_each_add_sneak_attack(rogue: MawlingHarness, already_spent: bool) -> None:
+async def test_three_hits_at_minus_two_each_add_sneak_attack(rogue: GnasherHarness, already_spent: bool) -> None:
     actor_id = rogue.players[0]
     target_id = await bandit(rogue)
     if already_spent:
@@ -134,12 +134,12 @@ async def test_three_hits_at_minus_two_each_add_sneak_attack(rogue: MawlingHarne
     assert participant(await rogue.reload(), actor_id).sneak_attack_round == round_number
 
 
-@pytest.mark.parametrize(("action", "cost"), [(FLURRY, (4, 0)), (KELDARAN, (3, 1))])
-async def test_target_falls_on_first_swing(rogue: MawlingHarness, action: str, cost: tuple[int, int]) -> None:
+@pytest.mark.parametrize(("action", "cost"), [(FLURRY, (4, 0)), (BRANNOCK, (3, 1))])
+async def test_target_falls_on_first_swing(rogue: GnasherHarness, action: str, cost: tuple[int, int]) -> None:
     target_id = await bandit(rogue, hp=1)
     actor_id = rogue.players[0]
-    if action == KELDARAN:
-        await activate_variant(rogue, FLURRY, KELDARAN)
+    if action == BRANNOCK:
+        await activate_variant(rogue, FLURRY, BRANNOCK)
     before = await db_queries.get_player(actor_id)
     assert before is not None
     await declare(rogue, action, [target_id])
@@ -153,6 +153,6 @@ async def test_target_falls_on_first_swing(rogue: MawlingHarness, action: str, c
     after = await db_queries.get_player(actor_id)
     assert after is not None
     assert tuple(before[pool]["current"] - after[pool]["current"] for pool in ("stamina", "focus")) == cost
-    if action == KELDARAN:
-        assert result["variant_id"] == KELDARAN
-        assert result["cultural_attribution"] == "Keldaran Holds technique"
+    if action == BRANNOCK:
+        assert result["variant_id"] == BRANNOCK
+        assert result["cultural_attribution"] == "Brannock Holds technique"

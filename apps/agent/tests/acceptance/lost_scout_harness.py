@@ -1,4 +1,4 @@
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from livekit.agents import Agent, AgentSession
 
 import db_mutations
@@ -20,7 +20,7 @@ HALL = "accord_guild_hall"
 REPORT = {"choice_id": "lost_scout_report", "option": "report"}
 
 
-class ScoutHarness(MawlingHarness):
+class ScoutHarness(GnasherHarness):
     async def fresh_session(self):
         await self.session.aclose()
         self.session = AgentSession(llm=self.model, max_tool_steps=5, userdata=self.sd)

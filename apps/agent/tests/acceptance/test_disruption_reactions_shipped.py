@@ -63,7 +63,7 @@ async def test_disruption_save_resumes_once(reset_db_pool, ability, resume):
             assert await hp(fight) == [100, 100]
             assert await focus(fight) == remaining
             if live:
-                args = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"]}
+                args = {"id": "kismet_fates_thread", "offer_id": offer["offer_id"]}
                 assert (await fight.command("activate", args))["reroll"]["die"] == 20
                 final = await fight.command("activate", {**args, "keep": "reroll"})
                 assert "fate_offer" not in final, final.get("fate_offer")

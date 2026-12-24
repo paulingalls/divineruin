@@ -14,7 +14,7 @@ from combat_state import CombatState
 from spell_casting import _resolve_cast
 
 
-def hollow(enemy_id="hollow", creature_id="hollow_mawling"):
+def hollow(enemy_id="hollow", creature_id="hollow_gnasher"):
     rows = json.loads((pack_file("creatures.json")).read_text())
     row = next(r for r in rows if r["id"] == creature_id)
     translated = translate_creature(row, encounter_id="encounter", enemy_id=enemy_id, role="standard")
@@ -24,7 +24,7 @@ def hollow(enemy_id="hollow", creature_id="hollow_mawling"):
     return p
 
 
-def scenario(*, creature_id="hollow_mawling", distance=5):
+def scenario(*, creature_id="hollow_gnasher", distance=5):
     ctx = make_context()
     player = CombatParticipant("player_1", "Caster", "player", 20, 20, 20, 14)
     enemy = hollow(creature_id=creature_id)

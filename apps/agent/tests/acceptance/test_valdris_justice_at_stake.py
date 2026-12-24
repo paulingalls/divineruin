@@ -3,19 +3,19 @@
 from types import SimpleNamespace
 
 import pytest
+from _kismet_fate_fixtures import attack, game_tools
+from _kismet_marshal_rally_fixtures import ability
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, game_tools
-from _zhael_marshal_rally_fixtures import ability
 from acceptance.synergy_discovery import ELEMENT, discover, prepare, roll_check
 from acceptance.test_synergy_context import paired, setup_actor
 from acceptance.test_valdris_oath_breach import dev_db_pool as dev_db_pool
 from acceptance.test_valdris_oath_breach import oath_book, registered, swear
 from sample_fixtures import published_payloads
-from test_aelora_gift import _live_party
 from test_encounter_facts_damage import GOBLIN, dice, fight, goblin_strike
-from test_zhael_fate_sprint_saves import _reroll
+from test_kindra_gift import _live_party
+from test_kismet_fate_sprint_saves import _reroll
 from voice_condition_fixtures import participant
 
 import character_spells
@@ -142,7 +142,7 @@ async def test_held_attack_keeps_offer_math_and_commits_breach_on_settlement(wor
         else:
             await f.round(goblin_strike(GOBLIN, f.hero), faces=(1,))
         participant(f.session.combat_state, GOBLIN).ac = 11
-        await configure(world, "zhael", "warrior", index=1, patron_gifts={"zhael_lucky": {"spent": True}})
+        await configure(world, "kismet", "warrior", index=1, patron_gifts={"kismet_lucky": {"spent": True}})
         lifecycle = _live_party(f.session, f.hero, f.ally)
         try:
             await f.declare(attack(f.hero, GOBLIN))

@@ -22,7 +22,7 @@ async def fragment_player(reset_db_pool):
     contexts = []
 
     async def create(
-        *, location="accord_guild_infirmary", receipt="rider", encounter="fragment_shadeling", archetype="warrior"
+        *, location="accord_guild_infirmary", receipt="rider", encounter="fragment_shade", archetype="warrior"
     ):
         pid = f"fragment_{uuid4().hex}"
         row = build_character_data("Vale", "human", archetype, None, "", created_at=datetime(2026, 11, 1, tzinfo=UTC))

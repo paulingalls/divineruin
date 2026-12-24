@@ -115,7 +115,7 @@
         "required": ["id"],
         "properties": {
           "id": {
-            "const": "vaelti"
+            "const": "fennick"
           }
         }
       },

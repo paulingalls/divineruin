@@ -10,7 +10,7 @@ from acceptance.choir_harness import HOME, ChoirFight
 from acceptance.combat_harness_helpers import isolated_content_cache as isolated_content_cache
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.first_episode_settlement_harness import fragment_player as fragment_player
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import WORKS
 from acceptance.test_architect_fight import fight as fight
 from acceptance.test_lost_scout import scout as scout
@@ -28,7 +28,7 @@ from scene_encounter_registry_catalog import load_scene_encounters
 pytestmark = pytest.mark.pack_acceptance
 
 
-async def test_scene_finish_surfaces_facts_and_its_own_cue(fight: MawlingHarness) -> None:
+async def test_scene_finish_surfaces_facts_and_its_own_cue(fight: GnasherHarness) -> None:
     cue = "The scene is quiet now."
     facts = {"resolved": True}
 
@@ -86,7 +86,7 @@ async def test_entry_prefers_before_family_then_scene_then_after_family(
     module = f"overlapping_{family}_scene"
     write_provider(tmp_path, module, "overlap", owns=f"lambda state: state.location_id == {location!r}")
     monkeypatch.syspath_prepend(str(tmp_path))
-    harness = ChoirFight() if family == "choir" else MawlingHarness()
+    harness = ChoirFight() if family == "choir" else GnasherHarness()
     try:
         if isinstance(harness, ChoirFight):
             await harness.setup()
@@ -158,7 +158,7 @@ async def test_dispatch_refuses_two_owners_of_the_entered_fight(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    fight = MawlingHarness()
+    fight = GnasherHarness()
     monkeypatch.syspath_prepend(str(tmp_path))
     manifest = {"first_scene": "first_scene_provider", "second_scene": "second_scene_provider"}
     for key, module in manifest.items():

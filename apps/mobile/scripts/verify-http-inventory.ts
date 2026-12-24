@@ -1,3 +1,4 @@
+import { expoStartEnv } from "./expo-start-env";
 import { SQL } from "bun";
 import { resolve } from "node:path";
 import { withOwnedProcesses, type OwnedProcesses } from "./native-transport-processes";
@@ -249,7 +250,7 @@ if (import.meta.main)
         const metroPort = await port();
         scope.spawn(["bun", "expo", "start", "--dev-client", "--port", String(metroPort)], {
           cwd: `${root}/apps/mobile`,
-          env: nativeEnv,
+          env: { ...nativeEnv, ...expoStartEnv },
         });
         await ready(scope, `http://127.0.0.1:${metroPort}/status`);
         await proxy.run(scope, backend.DATABASE_URL, async (file, route, after) => {

@@ -7,12 +7,12 @@ from typing import cast
 from unittest.mock import patch
 
 import pytest
-from _aelora_hearthfire_fixtures import GIFT as HEARTHFIRE
-from _aelora_hearthfire_fixtures import move
-from _zhael_fate_fixtures import defend, game_tools
-from _zhael_fate_skills_fixtures import SKILL
-from _zhael_unravel_fixtures import activate, declare_solo, opening, patch_player
-from _zhael_unravel_fixtures import unravel as unravel
+from _kindra_hearthfire_fixtures import GIFT as HEARTHFIRE
+from _kindra_hearthfire_fixtures import move
+from _kismet_fate_fixtures import defend, game_tools
+from _kismet_fate_skills_fixtures import SKILL
+from _kismet_unravel_fixtures import activate, declare_solo, opening, patch_player
+from _kismet_unravel_fixtures import unravel as unravel
 from acceptance import test_departed_member_leaves_fight as departure
 from acceptance._capstone_helpers import _d20
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
@@ -48,7 +48,7 @@ from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_
 from acceptance.test_spell_natures_grasp import GRASP
 from combat._round_checkpoint_helpers import Fight
 from livekit import rtc
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 import db_mutations
 from check_tools import check
@@ -131,7 +131,7 @@ async def test_later_caster_departure_keeps_the_current_approach_save(reset_db_p
         host, *reactors = fight.players
         first, later = sorted(reactors)
         mover = fight.enemies[0]
-        await set_favor(fight, "zhael", 40)
+        await set_favor(fight, "kismet", 40)
         state = await fight.reload()
         require_spatial(state)["positions"].update({mover: pos(35), host: pos(5), first: pos(0, 5), later: pos(0, -5)})
         await fight.persist()
@@ -230,7 +230,7 @@ async def test_guest_hearthfire_retains_its_source_dc_after_departure(reset_db_p
     async with defense_fight("mage") as fight:
         host, guest = fight.players
         mover, lookout = fight.enemies
-        await patch_player_record(guest, divine_favor={"patron": "aelora", "level": 75, "max": 100})
+        await patch_player_record(guest, divine_favor={"patron": "kindra", "level": 75, "max": 100})
         await reload_session(fight)
         state = await fight.reload()
         source = state.get_participant(guest)
@@ -269,7 +269,7 @@ async def test_guest_hearthfire_retains_its_source_dc_after_departure(reset_db_p
 
 async def test_rewind_freezes_the_departed_source_in_a_live_hearthfire_checkpoint(unravel: Fight, rolls) -> None:
     _, guest = unravel.ids
-    await patch_player(unravel, guest, divine_favor={"patron": "aelora", "level": 75, "max": 100})
+    await patch_player(unravel, guest, divine_favor={"patron": "kindra", "level": 75, "max": 100})
     await opening(unravel, 0)
     state = unravel.session.combat_state
     source = state.get_participant(guest)
@@ -298,7 +298,7 @@ async def test_rewind_freezes_the_departed_source_in_a_live_hearthfire_checkpoin
         await unravel.call("resolve_phase")
         result = await unravel.call("resolve_phase")
     offer = result["fate_offer"]
-    result = await unravel.call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")
+    result = await unravel.call("activate", id="kismet_fates_thread", offer_id=offer["offer_id"], keep="original")
     [receipt] = [entry for packet in result["packets"] for entry in packet.get("zone_entries", [])]
     assert (receipt["source_id"], receipt["dc"], receipt["success"]) == (guest, dc, False)
     assert require_spatial(unravel.session.combat_state)["positions"][mover]["x"] == pytest.approx(center + 15)

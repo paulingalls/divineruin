@@ -26,7 +26,7 @@ Additional topics: Cosmology: The Veil, the Wellspring, the Sundering, the Hollo
 | About This Document | 3-18 | Purpose of the lore bible, related documents, implementation note |
 | The Core Mystery | 19-24 | A god broke the world trying to save it |
 | The Cosmology of Aethos | 25-299 | The Veil, Wellspring, Sundering, and Hollow |
-| Veythar, the Lorekeeper | 300-548 | The guilty god: Resonance Lattice, Attenuation Spheres, Invocation |
+| Veythar, the Sage | 300-548 | The guilty god: Resonance Lattice, Attenuation Spheres, Invocation |
 | The Layers of the Mystery | 549-565 | The mystery's reveal layers, from the breach to Veythar's guilt, and player reactions |
 | The Deep Future — The Wellspring Question | 566-581 | Endgame choice: reach for the Wellspring or seal the Veil |
 | The Pantheon of Aethos | 582-804 | Full profiles: domains, personalities, game governance |
@@ -203,7 +203,7 @@ Additional topics: Colors: Foundation, text, accent tokens (12 colors with hex);
 
 ---
 
-## cost_model.md (287 lines)
+## cost_model.md (299 lines)
 
 Per-session cost breakdowns, subscriber economics.
 
@@ -212,16 +212,16 @@ Additional topics: TTS Evaluation: Provider comparison: Inworld, Cartesia, Chatt
 | Section | Lines | What's There |
 |---|---|---|
 | Purpose | 3-10 | Can a $15–20/month subscription cover voice AI costs? Yes, after the Inworld switch |
-| Pricing Inputs (February 2026) | 11-50 | Base rates (Feb 2026) and Deepgram keyterm add-on (Dec 2026) |
-| Session Model Assumptions | 51-83 | Solo vs party: speaking time, exchanges, output chars |
-| Per-Session Cost Breakdown | 84-123 | Solo $0.411, party per player $0.141 (Haiku, self-hosted) |
-| Monthly Subscriber Economics | 124-156 | Heavy/moderate/light x solo/party margins |
-| Cost Distribution | 157-174 | TTS 51%, STT 18%, LLM 16%, transport 15% |
-| Optimization Paths | 175-208 | TTS Mini, caching, model tiering, self-host |
-| Projections at Scale | 209-238 | 10K subs: 84% margin. 100K: 89% |
-| Comparison: What Traditional MMOs Spend | 239-246 | AI compute costs more per session; content production costs far less |
-| Risks and Uncertainties | 247-264 | TTS vendor concentration, session length creep, pricing trends, background costs |
-| Verdict | 265-287 | Unit economics are strong at $17.50/month; TTS provider evaluation summary |
+| Pricing Inputs (February 2026) | 11-62 | Base rates (Feb 2026) and Deepgram keyterm add-on (Dec 2026) |
+| Session Model Assumptions | 63-95 | Solo vs party: speaking time, exchanges, output chars |
+| Per-Session Cost Breakdown | 96-135 | Solo $0.411, party per player $0.141 (Haiku, self-hosted) |
+| Monthly Subscriber Economics | 136-168 | Heavy/moderate/light x solo/party margins |
+| Cost Distribution | 169-186 | TTS 51%, STT 18%, LLM 16%, transport 15% |
+| Optimization Paths | 187-220 | TTS Mini, caching, model tiering, self-host |
+| Projections at Scale | 221-250 | 10K subs: 84% margin. 100K: 89% |
+| Comparison: What Traditional MMOs Spend | 251-258 | AI compute costs more per session; content production costs far less |
+| Risks and Uncertainties | 259-276 | TTS vendor concentration, session length creep, pricing trends, background costs |
+| Verdict | 277-299 | Unit economics are strong at $17.50/month; TTS provider evaluation summary |
 
 ---
 
@@ -353,10 +353,10 @@ Narrative fiction piece. Demonstrates Hollow creature taxonomy in action and the
 
 | Section | Lines | What's There |
 |---|---|---|
-| Day One | 7-74 | Kael Thornridge's squad holds Greyhaven: shadelings → mawlings → hollowed knight → veilrender |
-| Day Seven | 75-130 | The shadelings came first. |
-| Day Fifteen | 131-166 | The mawlings arrived on Day Twelve. |
-| Day Twenty-Three | 167-200 | The market-square deadfall trap destroys eight mawlings at a cost |
+| Day One | 7-74 | Kael Thornridge's squad holds Greyhaven: shades → gnashers → hollowed knight → riftbreaker |
+| Day Seven | 75-130 | The shades came first. |
+| Day Fifteen | 131-166 | The gnashers arrived on Day Twelve. |
+| Day Twenty-Three | 167-200 | The market-square deadfall trap destroys eight gnashers at a cost |
 | Day Thirty-One | 201-234 | Jorin died on Day Twenty-Eight. |
 | Day Thirty-Seven | 235-282 | The hollowed knight appeared on Day Thirty-Five. |
 | Day Forty | 283-326 | They didn't make it to Day Forty-One. |
@@ -408,7 +408,7 @@ Worktree bootstrap design brief and measured implementation outcome.
 
 ---
 
-## world_data_simulation.md (1052 lines)
+## world_data_simulation.md (1072 lines)
 
 DB schemas, JSON entity formats, world sim rules, content style guide.
 
@@ -418,11 +418,11 @@ Additional topics: Authoring a Location: required fields, terrain/region_type ru
 |---|---|---|
 | Purpose | 3-10 | Content authoring format, world simulation rules, and data model; sparse data, DM narrates |
 | Content Authoring Format | 11-540 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
-| Content Style Guide | 541-700 | Write for the ear, description limits, NPC content, Hollow wrongness |
-| World Simulation Rules | 701-915 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
-| Data Model | 916-1011 | PostgreSQL + Redis: 10 content tables, 12 state tables, 5 Redis patterns |
-| MVP Content Scope | 1012-1040 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
-| Cross-References | 1041-1052 | Where these schemas and rules connect to the other design docs |
+| Content Style Guide | 541-720 | Write for the ear, description limits, NPC content, Hollow wrongness |
+| World Simulation Rules | 721-935 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
+| Data Model | 936-1031 | PostgreSQL + Redis: 10 content tables, 12 state tables, 5 Redis patterns |
+| MVP Content Scope | 1032-1060 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
+| Cross-References | 1061-1072 | Where these schemas and rules connect to the other design docs |
 
 ---
 
@@ -553,7 +553,7 @@ Creature stat blocks, Hollow and natural creatures, materials, encounters.
 | Section | Lines | What's There |
 |---|---|---|
 | Creature Stat Block Schema | 9-145 | Universal template: attributes, attacks, passives, hollow fields, loot_table_id amendment |
-| Hollow Creatures | 146-641 | 9 Hollow entities (Shadeling through The Architect), special mechanics |
+| Hollow Creatures | 146-641 | 9 Hollow entities (Shade through The Architect), special mechanics |
 | Natural Creatures | 642-1217 | 19 creatures across 6 regions plus multi-region, Tier 1-3 |
 | Material Catalog Summary | 1218-1264 | Material values and crafting uses for all creature drops |
 | Encounter Building Guidelines | 1265-1456 | Tier-based scaling, solo player math, companion effectiveness |
@@ -735,16 +735,16 @@ NPC schemas, role archetypes, mentors, settlements, companions.
 | Architecture | 11-22 | Each divine patron provides four mechanical layers. Any archetype can follow any god, but certain combinations have enhanced effects (Layer 4). |
 | Divine Favor Tiers | 23-39 | Favor thresholds and mechanical effects |
 | Oath mechanics | 40-116 | Engine-defined oath breach, justice contexts, session suppression and shared patron rules |
-| Veythar, the Lorekeeper | 117-150 | Knowledge and arcane arts; Lorekeeper's Insight, Arcane Amplification, favor tiers, archetype resonance |
+| Veythar, the Sage | 117-150 | Knowledge and arcane arts; Sage's Insight, Arcane Amplification, favor tiers, archetype resonance |
 | Kaelen, the Ironhand | 151-178 | War and valor; Iron Resolve, Martial Focus, favor tiers, archetype resonance |
-| Aelora, the Hearthkeeper | 179-206 | Civilization and crafting; Hearthkeeper's Bond, Shared Burden, favor tiers, archetype resonance |
+| Kindra, the Builder | 179-206 | Civilization and crafting; Builder's Bond, Shared Burden, favor tiers, archetype resonance |
 | Thyra, the Wildmother | 207-243 | Nature and seasons; Nature's Pulse, Veil Grounding, favor tiers, archetype resonance |
 | Syrath, the Veilwatcher | 244-272 | Shadows and secrets; Shadow Veil, Hidden Casting, favor tiers, archetype resonance |
 | Orenthel, the Dawnbringer | 273-300 | Light and healing; Dawn's Resilience, Purifying Light, favor tiers, archetype resonance |
 | Valdris, the Scalebearer | 301-328 | Justice and truth; Weight of Truth, Ordered Magic, favor tiers, archetype resonance |
 | Mortaen, the Threshold | 329-356 | Death and transition; Death's Awareness, Threshold Magic, favor tiers, archetype resonance |
 | Nythera, the Tidecaller | 357-386 | Sea and exploration; Horizon Sense, Boundary Walker, favor tiers, archetype resonance |
-| Zhael, the Fatespinner | 387-414 | Fate and luck; Fate's Thread, Pattern Weaving, favor tiers, archetype resonance |
+| Kismet, the Fatespinner | 387-414 | Fate and luck; Fate's Thread, Pattern Weaving, favor tiers, archetype resonance |
 | The Unbound Path (No Patron) | 415-461 | Self-sourced magic; Veil Clarity, Raw Channeling, self-reliance milestones, endgame relevance |
 | Patron System Summary | 462-476 | Patron system mechanics and cross-patron comparison. |
 

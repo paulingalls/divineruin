@@ -16,7 +16,7 @@ from acceptance._guardian_intercept_fixtures import INTERCEPT as INTERCEPT
 from acceptance._guardian_intercept_fixtures import SWORD as SWORD
 from acceptance._guardian_intercept_fixtures import pools as pools
 from acceptance._guardian_intercept_fixtures import tool_receipt as tool_receipt
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_opportunity_strike import participant, stamina
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
 
@@ -27,7 +27,7 @@ import db_queries
 @pytest.fixture
 async def fight(
     reset_db_pool: str, scenario: str, request: pytest.FixtureRequest, rolls
-) -> AsyncIterator[MawlingHarness]:
+) -> AsyncIterator[GnasherHarness]:
     async with intercept_fight(scenario, rolls, immediate=getattr(request, "param", False)) as harness:
         yield harness
 
@@ -42,7 +42,7 @@ async def fight(
     + [pytest.param(scenario, True, True, id=f"{scenario}-immediate") for scenario in ("critical", "prepared")],
     indirect=["fight"],
 )
-async def test_hit(fight: MawlingHarness, scenario: str, intercept: bool) -> None:
+async def test_hit(fight: GnasherHarness, scenario: str, intercept: bool) -> None:
     guardian, ally, _ = fight.players
     before = await pools(fight)
     start = await stamina(guardian)
@@ -92,7 +92,7 @@ async def wear(actor: str) -> dict[str, int]:
 
 
 @pytest.mark.parametrize("scenario", ["shield"])
-async def test_spent_shield_wears_its_owner(fight: MawlingHarness) -> None:
+async def test_spent_shield_wears_its_owner(fight: GnasherHarness) -> None:
     guardian, ally, _ = fight.players
     window = await opening(fight)
     assert {INTERCEPT, SHIELD} <= {r["id"] for r in window["reactions"]}
@@ -109,7 +109,7 @@ async def test_spent_shield_wears_its_owner(fight: MawlingHarness) -> None:
 
 
 @pytest.mark.parametrize("scenario", ["concentration"])
-async def test_intercepted_hit_tests_guardian_concentration(fight: MawlingHarness) -> None:
+async def test_intercepted_hit_tests_guardian_concentration(fight: GnasherHarness) -> None:
     guardian, ally, _ = fight.players
     await opening(fight)
     assert not (await activate(fight, guardian)).is_error

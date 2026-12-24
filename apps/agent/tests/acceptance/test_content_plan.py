@@ -13,6 +13,7 @@ from acceptance._seed_snapshot import production_mode, seed_content
 # isort: split
 import seed_policy  # type: ignore[import-not-found]
 from acceptance.content_plan_state import (
+    PLAN_LABEL_WORDS,
     ROOT,
     PlanState,
     catalog_lines,
@@ -25,7 +26,7 @@ from acceptance.content_plan_state import (
     write_catalog,
 )
 from acceptance.quest_edit_walk import quest_pack_fixture, quest_walk_fixture  # noqa: F401
-from pack_files import scratch_pack
+from pack_files import edit_plain_words, scratch_pack
 
 from db_mutations_gathering import deplete_node_quantity, mark_node_discovered
 
@@ -51,6 +52,7 @@ async def test_plan_matches_production_seed(
     await seed_content.main()
     for kind, original in originals.items():
         write_catalog(content, kind, original)
+    edit_plain_words(content, remove=PLAN_LABEL_WORDS)
     items = read_catalog(content, "items")
     item = items[0]
     item["weight"] = int(item["weight"])
@@ -198,6 +200,7 @@ async def test_unretired_npc_and_location_omissions_block_other_removals(
     await seed_content.main()
     for kind, rows in originals.items():
         write_catalog(content, kind, rows)
+    edit_plain_words(content, remove=PLAN_LABEL_WORDS)
     write_catalog(content, "npcs", npcs)
     write_catalog(content, "voice_registry", voices)
     artifact = release(content, tmp_path / "retire-voice.json")

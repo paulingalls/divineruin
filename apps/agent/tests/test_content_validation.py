@@ -184,8 +184,8 @@ class TestLootAndCurrencyContent:
         rows = [(enc["id"], enemy) for enc in encounters for enemy in enc.get("enemies", [])]
         assert rows
         named = {
-            "Shadeling": 1,
-            "Mawling": 2,
+            "Shade": 1,
+            "Gnasher": 2,
             "Hollowed Knight": 3,
             "Cult Fanatic": 1,
             "The Choir": 4,

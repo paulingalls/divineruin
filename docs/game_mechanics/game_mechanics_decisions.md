@@ -30,13 +30,13 @@
 
 11. **Resonance is DM-narrated, not shown on HUD.** Reason: voice-first philosophy. The player feels their Resonance state through fiction — the DM describes the Veil shuddering, the magic looking wrong, the creeping attention from beyond. This preserves immersion and makes the Elari racial trait and Arcana skill investment meaningful as information channels.
 
-12. **Every race has a unique Resonance interaction.** Reason: race selection should matter mechanically beyond starting attributes. The Elari's passive Veil-sense, the Human's faster Resonance decay, the Korath's earth-grounding, the Vaelti's Hollow Echo warning, the Draethar's fire purge, and the Thessyn's long-term adaptation all create distinct gameplay experiences for casters of different races.
+12. **Every race has a unique Resonance interaction.** Reason: race selection should matter mechanically beyond starting attributes. The Elari's passive Veil-sense, the Human's faster Resonance decay, the Korath's earth-grounding, the Fennick's Hollow Echo warning, the Draethar's fire purge, and the Thessyn's long-term adaptation all create distinct gameplay experiences for casters of different races.
 
 13. **Four-layer divine patron system (gift, resonance modifier, favor abilities, archetype synergy).** Reason: 10 gods × 18 archetypes = 180 combinations. Designing each individually is impractical and impossible for the DM LLM to track. The four-layer system composes cleanly: every follower gets Layers 1–3, Layer 4 enhances specific archetype categories. No god is the "best" choice for any archetype — each creates a distinct playstyle identity.
 
 14. **The Unbound path as a mechanically viable no-patron option.** Reason: "no patron" must not be a trap. The Unbound trade divine safety nets for unmediated Veil awareness (exact Resonance numbers), voluntary Resonance control (+3 on demand), and unique endgame relevance (no divine filter coloring their perception of the Wellspring). Hardest early game, most rewarding late game — the choice for players who trust themselves more than any god.
 
-15. **Crafting as the 20th skill, using higher of INT or WIS.** Reason: supports the Artificer archetype, connects to Aelora's and Thyra's domains, and directly powers the async crafting loop. Using max(INT, WIS) allows both analytical crafters (Artificer studying material science) and intuitive crafters (Druid shaping living wood) without locking the skill to one playstyle.
+15. **Crafting as the 20th skill, using higher of INT or WIS.** Reason: supports the Artificer archetype, connects to Kindra's and Thyra's domains, and directly powers the async crafting loop. Using max(INT, WIS) allows both analytical crafters (Artificer studying material science) and intuitive crafters (Druid shaping living wood) without locking the skill to one playstyle.
 
 16. **Crafting skill (competence/ceiling) is distinct from async crafting activity (time/opportunity).** Reason: if they blur together, one loses its identity. The skill determines *what you can make and how good it is*. The async activity provides *hours of labor*. They feed each other: async crafting sessions increment the Crafting skill counter, naturally advancing the player toward Expert through use.
 
@@ -58,7 +58,7 @@
 
 45. **Initiative determines resolution priority, not turn order.** Reason: there are no turns. Everyone acts in the same phase. Initiative decides who goes first when it matters — killing before being killed, buffing before attacking, healing before the next blow. High initiative is still valuable (your action lands first) without creating the dead-time problem of turn-based combat.
 
-46. **Reactions are voice interrupts during enemy narration.** Reason: the DM creates reaction windows by pausing mid-narration ("The mawling lunges—"). The player shouts "I block!" in real conversational time. This is the most voice-native combat mechanic in the game — reactions happen at the speed of speech, not at the speed of state-machine processing. The engine holds enemy damage until the reaction window closes.
+46. **Reactions are voice interrupts during enemy narration.** Reason: the DM creates reaction windows by pausing mid-narration ("The gnasher lunges—"). The player shouts "I block!" in real conversational time. This is the most voice-native combat mechanic in the game — reactions happen at the speed of speech, not at the speed of state-machine processing. The engine holds enemy damage until the reaction window closes.
 
 47. **Character creation is 5 narrative choices; everything else is auto-computed.** Reason: a voice-first game cannot present 18 archetypes, 6 races, 6 attributes, 10 gods, equipment lists, and skill selections as sequential menus. The player makes 3-4 meaningful narrative choices (race, archetype, attributes, patron); the system derives culture, starting region, equipment, starting spells, and companion from those choices. The player discovers their culture and backstory through play, not through a pre-game form.
 
@@ -98,7 +98,7 @@
 
 31. **Role archetypes are templates, not fixed stat blocks.** Reason: the world needs hundreds of NPCs. Templates let the world simulation instantiate "a blacksmith" at any settlement with appropriate stats, inventory, and personality tags without hand-authoring each one. Tier 1 NPCs override template defaults with authored personality.
 
-32. **Mentors are distributed geographically and culturally.** Reason: training a martial variant should require traveling to the mentor's location, building relationship, and completing requirements. This turns "learn a fighting style" into 2-3 sessions of organic content (exploration, social engagement, possibly a quest). The mentor's culture gives the variant its story — "Steppe Wind" means something because you learned it from a Drathian war captain.
+32. **Mentors are distributed geographically and culturally.** Reason: training a martial variant should require traveling to the mentor's location, building relationship, and completing requirements. This turns "learn a fighting style" into 2-3 sessions of organic content (exploration, social engagement, possibly a quest). The mentor's culture gives the variant its story — "Steppe Wind" means something because you learned it from a Dravik war captain.
 
 33. **Settlement templates define minimum role populations by size.** Reason: when the world simulation populates a new settlement, it needs to know what NPCs to create. A hamlet has no blacksmith (players must travel to a village). A city has multiple merchants of each type. This creates geographic incentive — players return to cities for services and venture to wilderness for materials.
 
@@ -122,7 +122,7 @@
 
 37. **Recipes must be learned, not inherent.** Reason: if any crafter can make anything they have materials for, there's no progression incentive and no discovery reward. Finding a schematic in a dungeon should feel exciting. Learning a recipe from an NPC should feel earned. The recipe library IS the crafter's progression, the same way the spell library is the Mage's.
 
-38. **Experimentation allows crafting without recipes at higher DC.** Reason: voice-first play means players will say creative things the system didn't predict. "Can I mix cave wyrm acid with this Hollow residue?" deserves a real answer, not "you don't have a recipe for that." Experimentation channels creativity through the deterministic engine: valid combination + passed check = new recipe discovered.
+38. **Experimentation allows crafting without recipes at higher DC.** Reason: voice-first play means players will say creative things the system didn't predict. "Can I mix cave drake acid with this Hollow residue?" deserves a real answer, not "you don't have a recipe for that." Experimentation channels creativity through the deterministic engine: valid combination + passed check = new recipe discovered.
 
 39. **Four quality outcomes (Exceptional/Success/Partial/Failure) instead of binary.** Reason: crafting should feel like combat — tension in the roll, gradation in the result. An Exceptional outcome is the crafting equivalent of a critical hit. A Partial success is the equivalent of "you hit but they're still standing." Failure consuming materials is the cost of attempting, the same way a failed spell still costs Focus.
 
@@ -150,7 +150,7 @@
 
 ## Racial Traits & Level Progression (Decisions 62-63)
 
-62. **Humans and Thessyn get flexible attribute bonuses; other races get fixed.** Reason: Humans (+1 to any two) and Thessyn (+1 to any three, max +1 each) represent adaptability — the defining trait of both races. Elari (+2 INT, +1 WIS), Korath (+2 CON, +1 STR), Vaelti (+2 DEX, +1 WIS), and Draethar (+2 STR, +1 CHA) have fixed bonuses that reinforce their biological identity. Fixed bonuses create natural archetype affinities (Elari lean Mage, Korath lean Guardian) without preventing any combination — a Korath Mage is viable, just not optimized. Flexible races can optimize any archetype, which is their racial advantage.
+62. **Humans and Thessyn get flexible attribute bonuses; other races get fixed.** Reason: Humans (+1 to any two) and Thessyn (+1 to any three, max +1 each) represent adaptability — the defining trait of both races. Elari (+2 INT, +1 WIS), Korath (+2 CON, +1 STR), Fennick (+2 DEX, +1 WIS), and Draethar (+2 STR, +1 CHA) have fixed bonuses that reinforce their biological identity. Fixed bonuses create natural archetype affinities (Elari lean Mage, Korath lean Guardian) without preventing any combination — a Korath Mage is viable, just not optimized. Flexible races can optimize any archetype, which is their racial advantage.
 
 63. **Thessyn Deep Adaptation is a long-term evolving trait, not a static bonus.** Reason: Thessyn are defined by environmental attunement — their bodies literally change over time. A static racial ability would betray that identity. Instead, Thessyn gain adaptations based on where they spend time (10 sessions per adaptation, max 3, newest replaces oldest). This is the most mechanically complex racial trait and the most narratively rewarding — the DM narrates physical changes as they occur, making the Thessyn's body a record of their journey through Aethos. A Thessyn who spent 30 sessions moving between three regions has three different adaptations that tell their story.
 
@@ -301,7 +301,7 @@
 
 119. **Seasonal economic events are authored content with calendar triggers, not procedural.** Reason: seasonal events should feel cultural and intentional — Lantern Festival is a real festival that real NPCs celebrate, not a random discount event. Procedural generation would make seasons feel artificial. Authored content gives each season a distinct character that players can learn, anticipate, and engage with. The cost is that seasonal content must be authored and rotated, but this is a content-team responsibility, not engineering complexity.
 
-120. **The player must never see the inflation control system directly.** Reason: economic dashboards, "inflation indicators," or any UI that exposes the macro-economic state would break the worldbuilding. The player should experience economic shifts as Mortaen's tribute demands, Aelindra's blessings, the approach of Forge Day, the deepening of the Long Dark — narrative phenomena, not statistical readouts. This is voice-first design extended to the economy: the world responds, the DM narrates, the player feels.
+120. **The player must never see the inflation control system directly.** Reason: economic dashboards, "inflation indicators," or any UI that exposes the macro-economic state would break the worldbuilding. The player should experience economic shifts as Mortaen's tribute demands, Alindra's blessings, the approach of Forge Day, the deepening of the Long Dark — narrative phenomena, not statistical readouts. This is voice-first design extended to the economy: the world responds, the DM narrates, the player feels.
 
 121. **Wealth variance from player choice is not a bug.** Reason: hoarders, spenders, and crafters will naturally land at different wealth levels. The curve targets are *typical experience targets*, not constraints. The economy should produce different experiences for different play styles — that's a feature. Inflation controls target *aggregate* drift, not individual deviation. A player choosing to hoard wealth shouldn't be penalized; they just have nothing exciting to spend it on until endgame sinks unlock.
 
@@ -331,10 +331,10 @@
 
     | terrain | example regions | resonance_base | is_natural | is_earth_or_stone |
     |---|---|---|---|---|
-    | `ancient_forest` | deep Thornveld, sacred groves | 0.1 | yes | yes |
-    | `forest` | Thornveld woodland | 0.2 | yes | yes |
-    | `grassland` | Drathian Steppe, plains | 0.2 | yes | yes |
-    | `mountain` | Keldaran Holds | 0.2 | yes | yes |
+    | `ancient_forest` | deep Thornwall, sacred groves | 0.1 | yes | yes |
+    | `forest` | Thornwall woodland | 0.2 | yes | yes |
+    | `grassland` | Dravik Steppe, plains | 0.2 | yes | yes |
+    | `mountain` | Brannock Holds | 0.2 | yes | yes |
     | `coast` | Sunward Coast shoreline | 0.2 | yes | no |
     | `wetland` | Sunward Wetlands, marsh | 0.2 | yes | no |
     | `underground` | Umbral Deep, caves | 0.2 | yes | yes |

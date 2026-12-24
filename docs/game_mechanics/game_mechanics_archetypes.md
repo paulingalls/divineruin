@@ -575,7 +575,7 @@ Bards are the only archetype that can choose electives from **any** source catal
 | Level | Name | Effect |
 |---|---|---|
 | 1 | Magical Tinkering | Imbue a tiny object with one property (light, recorded message, odor/sound, static visual). Up to INT mod objects |
-| 3 | Tool Expertise | Crafting checks gain double proficiency bonus. Async crafting 25% faster (stacks with Aelora) |
+| 3 | Tool Expertise | Crafting checks gain double proficiency bonus. Async crafting 25% faster (stacks with Kindra) |
 | 9 | Flash of Genius | When you or ally makes check or save: add INT mod as reaction. INT mod times per long rest |
 
 #### Core Spells & Abilities (every Artificer, always prepared)
@@ -665,7 +665,7 @@ Bards are the only archetype that can choose electives from **any** source catal
 
 ---
 
-### Beastcaller (Primal)
+### Beastmaster (Primal)
 
 > *Bonds with creatures of Aethos. Your companion is your second voice.*
 
@@ -685,7 +685,7 @@ Bards are the only archetype that can choose electives from **any** source catal
 | 3 | Pack Tactics | When you and companion attack same target same round, both attacks have advantage |
 | 9 | Shared Resilience | When you or companion saves, the other can use reaction to grant advantage on the save |
 
-#### Core Spells & Abilities (every Beastcaller, always prepared)
+#### Core Spells & Abilities (every Beastmaster, always prepared)
 
 | Level | Name | Cost | Type | Why Core |
 |---|---|---|---|---|
@@ -840,7 +840,7 @@ Bards are the only archetype that can choose electives from **any** source catal
 **Resource:** Focus-primary — Focus: `8 + WIS mod + level` (L1: ~11, L20: ~30). Stamina (secondary): `4 + CON mod` (flat)
 **Recovery:** Focus: half on short rest, full on long rest. Stamina: full on short rest
 **Save Proficiencies:** WIS, CHA
-**Ability model:** 5 core spells + Divine electives. See Divine Spell Catalog. Oracle can serve Zhael AND another patron — dual allegiance unique to this archetype.
+**Ability model:** 5 core spells + Divine electives. See Divine Spell Catalog. Oracle can serve Kismet AND another patron — dual allegiance unique to this archetype.
 **Magic source:** Divine (Resonance rate: Focus cost × 0.3)
 
 #### Passive Abilities
@@ -1320,9 +1320,9 @@ If you train that technique **with a specific NPC mentor**, you learn a **style 
 
 | Variant Name | Mentor Culture | Added Effect |
 |---|---|---|
-| *Steppe Wind* | Drathian Clans | After the blow, move 5 ft without provoking reactions. Nomad fighting style: never stop moving. |
-| *Stone Splitter* | Keldaran Holds | Against targets in heavy armor, ignore 2 AC. Mountain-dwellers adapted to armored foes. |
-| *Thornveld Sweep* | Thornwardens | In natural terrain, both targets must DEX save or fall prone. Forest fighters use the land. |
+| *Steppe Wind* | Dravik Clans | After the blow, move 5 ft without provoking reactions. Nomad fighting style: never stop moving. |
+| *Stone Splitter* | Brannock Holds | Against targets in heavy armor, ignore 2 AC. Mountain-dwellers adapted to armored foes. |
+| *Thornwall Sweep* | Thornwardens | In natural terrain, both targets must DEX save or fall prone. Forest fighters use the land. |
 | *Tide Breaker* | Tidecallers | On a ship or near water, attack hits up to 3 targets (instead of 2). Sea-fighters swing wide. |
 
 ### Mentor System Integration
@@ -1352,7 +1352,7 @@ Mentor-variant techniques display their attribution:
 
 > **Cleaving Blow** — *Steppe Wind variant*
 > 4 Stamina · Single attack hits 2 adjacent enemies + 5 ft reposition
-> *Trained under War Captain Dreva, Drathian Steppe*
+> *Trained under War Captain Dreva, Dravik Steppe*
 
 The attribution line is the martial equivalent of a named weapon — players take pride in where they learned their fighting style.
 

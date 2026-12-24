@@ -10,8 +10,8 @@ from pathlib import Path
 import asyncpg
 import httpx
 import pytest
+from _kismet_fate_fixtures import game_tools
 from _training_cycle_fixtures import training_location
-from _zhael_fate_fixtures import game_tools
 from acceptance._server import start_server
 from acceptance.content_plan_state import catalog_lines, snapshot
 from acceptance.release_pickup_editions import (

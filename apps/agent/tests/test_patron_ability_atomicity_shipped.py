@@ -7,14 +7,14 @@ import pytest
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
 from livekit.agents.llm import ToolError
-from test_zhael_fate import LUCKY, SPENT, dice_events, lucky_projection, lucky_save_setup, open_lucky_save
+from test_kismet_fate import LUCKY, SPENT, dice_events, lucky_projection, lucky_save_setup, open_lucky_save
 
 import patron_gift_tools
 
-# Zhael's Lucky and Kaelen's Battle Cry settlement.
+# Kismet's Lucky and Kaelen's Battle Cry settlement.
 pytestmark = pytest.mark.pack_acceptance
 
-LIBRARY = "veythar_lorekeepers_library"
+LIBRARY = "veythar_sages_library"
 
 
 async def test_concurrent_lucky_calls_apply_one_flip(world):

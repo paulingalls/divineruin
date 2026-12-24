@@ -7,7 +7,7 @@ UNBOUND_ALONE_BONUS = 1
 NATURES_PULSE_SKILLS = frozenset({"perception", "survival"})
 KNOWLEDGE_SKILLS = frozenset({"arcana", "history", "investigation", "nature", "religion"})
 SYRATH_SHADOW_VEIL = "syrath_shadow_veil"
-VEYTHAR_INSIGHT = "veythar_lorekeepers_insight"
+VEYTHAR_INSIGHT = "veythar_sages_insight"
 
 
 def veythar_gift(player: dict) -> dict | None:
@@ -41,12 +41,12 @@ def skill_gift(
     favor = player.get("divine_favor") or {}
     if not ally_present and favor.get("patron") in (None, "none"):
         return UNBOUND_ALONE_BONUS, False, None
-    if ally_present and favor.get("patron") == "aelora":
-        gift = next(row["layer_1_gift"] for row in load_gods() if row["god_id"] == "aelora")
+    if ally_present and favor.get("patron") == "kindra":
+        gift = next(row["layer_1_gift"] for row in load_gods() if row["god_id"] == "kindra")
         if gift["mechanics"]["requires"] != "ally_present":
-            raise ValueError(f"Aelora's gift requires {gift['mechanics']['requires']!r}, not a present ally")
+            raise ValueError(f"Kindra's gift requires {gift['mechanics']['requires']!r}, not a present ally")
         if gift["status"] == "active":
-            adjustment = int(ally_present >= 2 and has_engine_synergy(player, "aelora_common_bond"))
+            adjustment = int(ally_present >= 2 and has_engine_synergy(player, "kindra_common_bond"))
             return gift["mechanics"]["amount"] + adjustment, False, gift["name"]
     if skill in NATURES_PULSE_SKILLS and (gift := thyra_gift(favor)):
         if natural_terrain:

@@ -8,7 +8,7 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import fresh_session, pos
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import enter, weapon_attack
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_retreat import retreat
@@ -28,7 +28,7 @@ STANCE = "warrior_iron_stance"
 
 @pytest.fixture
 async def walk(reset_db_pool: str, request: pytest.FixtureRequest):
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     try:
         encounter, location = getattr(request, "param", ("bandit_ambush", WILDS_LOCATION))
         await harness.prepare((8, 8), companion=None, location=location)
@@ -51,7 +51,7 @@ def stance(actor: str, *targets: str) -> dict:
 
 
 @pytest.mark.parametrize("explicit_self", [False, True])
-async def test_declare_iron_stance(walk: MawlingHarness, explicit_self: bool) -> None:
+async def test_declare_iron_stance(walk: GnasherHarness, explicit_self: bool) -> None:
     await enter(walk)
     actor, ally = walk.players
     assert (await discovered(walk, STANCE))["id"] == STANCE
@@ -84,7 +84,7 @@ async def test_declare_iron_stance(walk: MawlingHarness, explicit_self: bool) ->
     )
 
 
-async def declare(walk: MawlingHarness, *actions: dict, error: bool = False):
+async def declare(walk: GnasherHarness, *actions: dict, error: bool = False):
     return await walk.command("declare_phase", {"declarations": list(actions)}, error=error)
 
 
@@ -97,7 +97,7 @@ def ability(actor: str, action: str, *targets: str) -> dict:
 
 
 @pytest.mark.parametrize("refusal", ["ally", "foe", "many", "unowned", "stamina"])
-async def test_refused_stance_leaves_state_unchanged(walk: MawlingHarness, refusal: str) -> None:
+async def test_refused_stance_leaves_state_unchanged(walk: GnasherHarness, refusal: str) -> None:
     actor, ally = walk.players
     if refusal == "unowned":
         await walk.pool.execute("DELETE FROM character_abilities WHERE player_id=$1 AND ability_id=$2", actor, STANCE)
@@ -118,7 +118,7 @@ async def test_refused_stance_leaves_state_unchanged(walk: MawlingHarness, refus
         assert await walk.snapshot() == before
 
 
-async def place_foe(walk: MawlingHarness, species: str) -> str:
+async def place_foe(walk: GnasherHarness, species: str) -> str:
     state = await walk.reload()
     foe = next(p for p in state.participants if p.creature_id == species)
     combat_spatial.place(state, walk.players[0], pos(3))
@@ -128,7 +128,7 @@ async def place_foe(walk: MawlingHarness, species: str) -> str:
 
 
 @pytest.mark.parametrize("next_action", ["move", "retreat", "defend"])
-async def test_stance_survives_until_own_packet(walk: MawlingHarness, next_action: str) -> None:
+async def test_stance_survives_until_own_packet(walk: GnasherHarness, next_action: str) -> None:
     await enter(walk)
     actor, ally = walk.players
     foe = await place_foe(walk, "bandit_captain")
@@ -177,11 +177,11 @@ async def test_stance_survives_until_own_packet(walk: MawlingHarness, next_actio
 
 
 @pytest.mark.parametrize(("stanced", "faces"), [(False, [1]), (True, [1, 20]), (True, [20, 1])])
-@pytest.mark.parametrize("walk", [("fragment_shadeling", WILDS_LOCATION)], indirect=True)
-async def test_necrotic_hit_and_death_save(walk: MawlingHarness, stanced: bool, faces: list[int]) -> None:
+@pytest.mark.parametrize("walk", [("fragment_shade", WILDS_LOCATION)], indirect=True)
+async def test_necrotic_hit_and_death_save(walk: GnasherHarness, stanced: bool, faces: list[int]) -> None:
     await enter(walk)
     actor = walk.players[0]
-    foe = await place_foe(walk, "hollow_shadeling")
+    foe = await place_foe(walk, "hollow_shade")
     state = await walk.reload()
     participant(state, actor).hp_current = 4
     await walk.persist()
@@ -202,7 +202,7 @@ async def test_necrotic_hit_and_death_save(walk: MawlingHarness, stanced: bool, 
 
 
 @pytest.mark.parametrize("walk", [("cult_cell", WILDS_LOCATION)], indirect=True)
-async def test_reloaded_stance_advantages_hostile_and_wrap_wisdom_saves(walk: MawlingHarness) -> None:
+async def test_reloaded_stance_advantages_hostile_and_wrap_wisdom_saves(walk: GnasherHarness) -> None:
     await enter(walk)
     actor = walk.players[0]
     foe = await place_foe(walk, "cult_leader")
@@ -220,18 +220,18 @@ async def test_reloaded_stance_advantages_hostile_and_wrap_wisdom_saves(walk: Ma
     assert await condition_types(walk, actor) == {"iron_stance"}
 
 
-async def test_petrified_resistance_does_not_stack_with_catalog_affinity(walk: MawlingHarness) -> None:
+async def test_petrified_resistance_does_not_stack_with_catalog_affinity(walk: GnasherHarness) -> None:
     actor, ally = walk.players
     walk.encounter_id = f"iron_stance_{uuid4().hex}"
     walk.owns_template = True
     template = {
         "id": walk.encounter_id,
         "recommended_party_level": 8,
-        "enemies": [{"id": "treant", "creature_id": "corrupted_treant", "role": "standard"}],
+        "enemies": [{"id": "barkwalker", "creature_id": "corrupted_barkwalker", "role": "standard"}],
         "scene_placement": {
             "party_start": pos(0),
             "companion_start": pos(0),
-            "actors": {"treant": pos(3)},
+            "actors": {"barkwalker": pos(3)},
             "locations": {},
             "zones": {},
         },
@@ -246,12 +246,12 @@ async def test_petrified_resistance_does_not_stack_with_catalog_affinity(walk: M
     )
     await enter(walk)
     state = await walk.reload()
-    treant = participant(state, "treant")
-    assert "piercing" in treant.damage_affinities["resistant"]
-    treant.conditions = conditions.apply_condition(treant.conditions, "petrified")
-    before = treant.hp_current
+    barkwalker = participant(state, "barkwalker")
+    assert "piercing" in barkwalker.damage_affinities["resistant"]
+    barkwalker.conditions = conditions.apply_condition(barkwalker.conditions, "petrified")
+    before = barkwalker.hp_current
     await walk.persist()
-    await declare(walk, attack(actor, "treant", "Spear"), attack(ally, "treant", "Longsword"))
+    await declare(walk, attack(actor, "barkwalker", "Spear"), attack(ally, "barkwalker", "Longsword"))
     with (
         patch("check_resolution.dice_roll", return_value=_d20(19)),
         patch("check_resolution_attack.dice_roll", return_value=_damage_die(10)),
@@ -260,4 +260,4 @@ async def test_petrified_resistance_does_not_stack_with_catalog_affinity(walk: M
     for wielder, damage_type in [(actor, "piercing"), (ally, "slashing")]:
         result = receipt(packets, wielder)
         assert (result["damage_type"], result["damage"]) == (damage_type, 5)
-    assert participant(await walk.reload(), "treant").hp_current == before - 10
+    assert participant(await walk.reload(), "barkwalker").hp_current == before - 10

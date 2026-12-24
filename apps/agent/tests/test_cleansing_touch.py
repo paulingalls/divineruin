@@ -27,7 +27,7 @@ COMPONENT = {"id": CLEANSING, "resonance_removed": 1}
 
 def test_authored_cleansing_touch() -> None:
     god = next(god for god in load_gods() if god["god_id"] == "orenthel")
-    for archetype in ("druid", "beastcaller"):
+    for archetype in ("druid", "beastmaster"):
         assert god["layer_4_synergy_matrix"][archetype] == {
             "type": "unexpected",
             "name": "Cleansing Touch",
@@ -128,7 +128,7 @@ SCENARIOS = {
             for combat in (False, True)
             for self_cast in (False, True)
         ]
-        + [(cleanses, False, "beastcaller", False, 2)],
+        + [(cleanses, False, "beastmaster", False, 2)],
     ),
 }
 
@@ -203,8 +203,8 @@ async def test_zero_resonance_needs_no_write(walk: ItemHealWalk, combat: bool, l
     await assert_hp(walk, combat, {ally: 11})
 
 
-async def test_beastcaller_heals_companion_without_cleansing(walk: ItemHealWalk) -> None:
-    await prepare(walk, archetype="beastcaller")
+async def test_beastmaster_heals_companion_without_cleansing(walk: ItemHealWalk) -> None:
+    await prepare(walk, archetype="beastmaster")
     ally = await walk.add_player()
     await set_resonance(walk, ally, 3)
     await walk.fight(companion=True)

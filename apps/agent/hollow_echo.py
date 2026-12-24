@@ -77,11 +77,11 @@ def resolve_hollow_echo(
 ) -> HollowEchoResult:
     """Resolve a Hollow Echo for a d20 roll at the given post-cast Resonance.
 
-    advantage_roll is the second d20 for Vaelti Hyper-awareness (spec magic.md:246-252):
+    advantage_roll is the second d20 for Fennick Hyper-awareness (spec magic.md:246-252):
     when supplied, the base roll is max(d20_roll, advantage_roll) — advantage takes the higher
     roll, which maps to a milder band (the same "shift milder" direction as ward_bonus). The
     engine never rolls; the caller supplies both rolls (story-006 rolls the second only for a
-    Vaelti, gated on the echo_save_advantage racial modifier). When None, the single d20_roll
+    Fennick, gated on the echo_save_advantage racial modifier). When None, the single d20_roll
     is used unchanged.
 
     Adds the Veil Ward bonus (ward_bonus, +4 while a ward is active — spec magic.md:198,

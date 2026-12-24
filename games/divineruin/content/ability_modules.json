@@ -1,11 +1,11 @@
 {
-  "aelora_hearthfire": "aelora_hearthfire_registration",
+  "kindra_hearthfire": "kindra_hearthfire_registration",
   "thyra_seasons": "thyra_seasons_registration",
   "veythar_wellspring": "veythar_wellspring_registration",
-  "thyra_thornwall": "thyra_thornwall_registration",
+  "thyra_bramble_wall": "thyra_bramble_wall_registration",
   "draethar_inner_fire": "draethar_inner_fire_registration",
   "wild_shape": "wild_shape_registration",
-  "zhael_fate": "zhael_fate_registration",
-  "zhael_foretold_words": "zhael_foretold_registration",
-  "zhael_unravel_fate": "zhael_unravel_registration"
+  "kismet_fate": "kismet_fate_registration",
+  "kismet_foretold_words": "kismet_foretold_registration",
+  "kismet_unravel_fate": "kismet_unravel_registration"
 }

@@ -5,14 +5,14 @@ from unittest.mock import patch
 
 import asyncpg
 import pytest
+from _kismet_fate_fixtures import defend, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import defend, game_tools
 from acceptance._capstone_helpers import _d20, _damage_die
 from combat.test_spell_damage_lands import load_combat
 from combat.test_synergy_crit_edges import dice_events, fight, saved_hp
 from combat.test_synergy_spell_edges import authored_clause, configure_caster, declare
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant
 
 import db
@@ -51,7 +51,7 @@ async def cast_at_location(
     if revisited:
         await db_mutations.upsert_map_progress(host, location, [], conn=world.pool)
     if held:
-        await configure(world, "zhael", "mage", index=1, patron_gifts={"zhael_lucky": {"spent": True}})
+        await configure(world, "kismet", "mage", index=1, patron_gifts={"kismet_lucky": {"spent": True}})
     lifecycle = _live_party(session, host, guest) if held else None
     try:
         async with fight(world, ac=15, ally=held) as state:
@@ -72,7 +72,7 @@ async def cast_at_location(
                     session.combat_state = await load_combat(state.combat_id)
                     with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
                         result = await call(
-                            "activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original"
+                            "activate", id="kismet_fates_thread", offer_id=offer["offer_id"], keep="original"
                         )
             packet = next(p for p in result["packets"] if p["actor_id"] == host)
             cast = packet["cast"] if spell else {}

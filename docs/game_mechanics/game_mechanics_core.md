@@ -28,7 +28,7 @@
 | Travel and Exploration (3 travel modes, encounters, navigation, exhaustion, camping) | `_combat` | **LOCKED** |
 | Gathering and Resource Discovery (skill-gated gathering, regional tables, fixed nodes, discovery) | `_combat` | **LOCKED** |
 | Character Creation (5-step flow, standard array, starting equipment, auto-derived culture) | `_core` | **LOCKED** |
-| Archetype Profiles (18 of 18) | `_archetypes` | **LOCKED** — Warrior, Mage, Druid, Cleric, Rogue, Bard, Guardian, Skirmisher, Artificer, Seeker, Beastcaller, Warden, Paladin, Oracle, Spy, Whisper, Diplomat, Marshal |
+| Archetype Profiles (18 of 18) | `_archetypes` | **LOCKED** — Warrior, Mage, Druid, Cleric, Rogue, Bard, Guardian, Skirmisher, Artificer, Seeker, Beastmaster, Warden, Paladin, Oracle, Spy, Whisper, Diplomat, Marshal |
 | Core + Elective Ability Model | `_archetypes` | **LOCKED** |
 | Spell Acquisition (Three-Track) | `_archetypes` | **LOCKED** |
 | Martial Mentor-Style System | `_archetypes` | **LOCKED** |
@@ -528,7 +528,7 @@ def calculate_hp(level: int, hp_base: int, hp_growth: int, con_mod: int) -> int:
 | Category | Archetypes | Base HP | Growth/Level | L1 (CON +1) | L10 (CON +1) | L20 (CON +1) |
 |---|---|---|---|---|---|---|
 | **Martial** | Warrior, Guardian, Skirmisher | 12 | 5 | 13 | 67 | 127 |
-| **Primal / Divine / Marshal** | Druid, Beastcaller, Warden, Cleric, Paladin, Oracle, Marshal | 10 | 4 | 11 | 56 | 106 |
+| **Primal / Divine / Marshal** | Druid, Beastmaster, Warden, Cleric, Paladin, Oracle, Marshal | 10 | 4 | 11 | 56 | 106 |
 | **Arcane / Shadow / Support** | Mage, Artificer, Seeker, Rogue, Spy, Whisper, Bard, Diplomat | 8 | 3 | 9 | 45 | 85 |
 
 ### HP Ranges at Key Levels (CON +0 to +5)
@@ -582,7 +582,7 @@ Fuels magical and mental active abilities.
 |---|---|---|---|
 | **Stamina-only** | Full pool, grows with level | None | Warrior, Guardian, Skirmisher, Rogue, Spy |
 | **Focus-only** | None | Full pool, grows with level | Mage, Artificer, Seeker, Whisper |
-| **Focus-primary** | Small flat pool (~4+CON) | Full pool, grows with level | Druid, Cleric, Beastcaller, Warden, Paladin, Oracle |
+| **Focus-primary** | Small flat pool (~4+CON) | Full pool, grows with level | Druid, Cleric, Beastmaster, Warden, Paladin, Oracle |
 | **Split** | Half pool, grows at half rate | Half pool, grows at half rate | Bard, Diplomat, Marshal |
 
 ---
@@ -872,7 +872,7 @@ The companion encounters a fork in the road and checks in. Same structure as Tra
 
 Every errand completion delivers a narrated scene. This is the companion's moment — they're telling you what happened, in character, with personality.
 
-**Kael returns from a scout:** *"The northern road is worse than we thought. The barricade's holding but barely. I ran into someone at the crossroads — an Aelindran woman asking questions about the ruins. She wouldn't give her name."* Decision: Investigate the tracks next session / Send Kael to follow her.
+**Kael returns from a scout:** *"The northern road is worse than we thought. The barricade's holding but barely. I ran into someone at the crossroads — an Alindra woman asking questions about the ruins. She wouldn't give her name."* Decision: Investigate the tracks next session / Send Kael to follow her.
 
 **Lira returns from a social errand:** *"The merchant's cousin left town two days ago. But his neighbor — she knows something. She got nervous when I mentioned the ruins. She'll talk, but only to you. And only at the tavern, after dark."* Decision: Meet the contact next session / Send Lira to press for more.
 
@@ -948,7 +948,7 @@ The DM narrates the player into consciousness through sensory details:
 
 > *"You open your eyes. The world sharpens around you. What do you see when you look at your hands?"*
 
-The player is offered descriptions — not stat blocks — that convey the feel of each race: the warmth of dense Draethar hands, the tingle of Elari awareness, the mineral solidity of Korath skin, the Vaelti nerve-alive nimbleness, the Thessyn sense of adaptability, the Human steady determination. The DM elaborates on whatever interests the player. Choice confirmed through conversation.
+The player is offered descriptions — not stat blocks — that convey the feel of each race: the warmth of dense Draethar hands, the tingle of Elari awareness, the mineral solidity of Korath skin, the Fennick nerve-alive nimbleness, the Thessyn sense of adaptability, the Human steady determination. The DM elaborates on whatever interests the player. Choice confirmed through conversation.
 
 Each race provides: +2 to one attribute, +1 to another, one non-Resonance racial ability, and a Resonance trait (defined in `game_mechanics_magic.md`). Race stat blocks are detailed in the Racial Traits section below.
 
@@ -983,7 +983,7 @@ The DM guides based on archetype: "As a Warrior, strength and constitution serve
 
 > *"Do you pray? And if so, who answers?"*
 
-The DM briefly introduces gods relevant to the player's archetype and background. A Warrior hears about Kaelen (courage), Valdris (justice), Thyra (fury). A Mage hears about Veythar (knowledge), Aelora (craft), Zhael (fate). The player chooses one — or chooses Unbound (no patron).
+The DM briefly introduces gods relevant to the player's archetype and background. A Warrior hears about Kaelen (courage), Valdris (justice), Thyra (fury). A Mage hears about Veythar (knowledge), Kindra (craft), Kismet (fate). The player chooses one — or chooses Unbound (no patron).
 
 **Deferred choice:** The player can say "I don't know yet." Mechanically: they start as Unbound with a flag `patron_deferred: true`. They gain the Unbound passive (Veil Clarity — know exact Resonance number) but can switch to any patron later through a narrative commitment scene. Once committed, the Unbound passive is replaced by the patron's Layer 1 gift. This can only happen once — you can defer, then commit, but you can't switch patrons after committing.
 
@@ -999,7 +999,7 @@ The player names their character. The DM acknowledges it with weight — this is
 
 These are computed automatically from the player's narrative choices:
 
-**Culture and starting region** — Auto-derived from race + archetype + patron. The system selects the most narratively coherent starting culture and region. A Drathian Warrior of Kaelen → Drathian Steppe. An Elari Seeker of Veythar → Aelindran Diaspora in the Accord. A Human Cleric of Orenthel → Sunward Accord. For ambiguous combinations, defaults to the Sunward Accord (most cosmopolitan, any combination works). The player experiences their culture through play, not through a creation menu.
+**Culture and starting region** — Auto-derived from race + archetype + patron. The system selects the most narratively coherent starting culture and region. A Dravik Warrior of Kaelen → Dravik Steppe. An Elari Seeker of Veythar → Alindra Diaspora in the Accord. A Human Cleric of Orenthel → Sunward Accord. For ambiguous combinations, defaults to the Sunward Accord (most cosmopolitan, any combination works). The player experiences their culture through play, not through a creation menu.
 
 **Starting equipment** — Assigned automatically from archetype category. No shopping at creation.
 
@@ -1007,7 +1007,7 @@ These are computed automatically from the player's narrative choices:
 |---|---|---|---|---|
 | Martial (Warrior, Guardian, Skirmisher) | Chain shirt + shield OR chain mail | Longsword + shield OR greatsword | Explorer's pack (backpack, bedroll, rations ×5, torch ×3, rope, waterskin) | 10 sp |
 | Arcane (Mage, Artificer, Seeker) | None (robes) | Staff OR dagger + light crossbow | Scholar's pack (backpack, ink, quill, parchment, arcane focus, rations ×3) | 10 sp |
-| Primal (Druid, Beastcaller, Warden) | Hide armor | Staff + shield (non-metal) OR scimitar | Explorer's pack + herbalism kit | 10 sp |
+| Primal (Druid, Beastmaster, Warden) | Hide armor | Staff + shield (non-metal) OR scimitar | Explorer's pack + herbalism kit | 10 sp |
 | Divine (Cleric, Paladin, Oracle) | Chain shirt + shield (Cleric/Paladin) OR leather (Oracle) | Mace OR warhammer (Cleric/Paladin). Staff (Oracle) | Priest's pack (backpack, holy symbol, prayer beads, rations ×5, healer's kit) | 10 sp |
 | Shadow (Rogue, Spy, Whisper) | Leather armor | Short sword + daggers ×2 OR rapier | Burglar's pack (backpack, thieves' tools, dark cloak, rations ×3) | 10 sp |
 | Support — Social (Bard, Diplomat) | Leather armor | Rapier OR longsword (Bard). Dagger only (Diplomat) | Entertainer's pack (instrument or writing kit, fine clothes, rations ×3) | 15 sp |
@@ -1059,13 +1059,13 @@ Each race provides attribute bonuses (applied after standard array assignment), 
 **Racial ability — Stoneblood Endurance.** Resistance to poison damage. Advantage on saves vs Poisoned condition. When you take the Defend declaration in combat, gain +3 AC instead of +2 (your body is harder to damage when braced).
 **Resonance trait — Earth-Anchored:** -1 Resonance from all Primal spells. Underground: -2. Korath Druids and Wardens underground are the safest casters in Aethos.
 
-#### Vaelti
+#### Fennick
 
 > *Slight, quick, with senses sharper than any other race. Hyper-awareness evolved in dangerous environments.*
 
 **Attributes:** +2 DEX, +1 WIS
-**Speed:** 35 ft (Vaelti are fast) | **Size:** Medium (slight build)
-**Racial ability — Keen Senses.** Advantage on all Perception checks. Cannot be surprised unless magically compelled (Vaelti senses catch everything). In voice play: the DM gives Vaelti players extra ambient audio information — approaching footsteps, hidden breathing, distant sounds others miss.
+**Speed:** 35 ft (Fennick are fast) | **Size:** Medium (slight build)
+**Racial ability — Keen Senses.** Advantage on all Perception checks. Cannot be surprised unless magically compelled (Fennick senses catch everything). In voice play: the DM gives Fennick players extra ambient audio information — approaching footsteps, hidden breathing, distant sounds others miss.
 **Resonance trait — Hyper-Awareness:** 1-round advance warning before Hollow Echo effects manifest. Advantage on saves against Hollow Echo. The party's early warning system against Overreach consequences.
 
 #### Draethar
@@ -1095,7 +1095,7 @@ Each race provides attribute bonuses (applied after standard array assignment), 
 
 Thessyn can hold up to 3 adaptations. A 4th replaces the oldest. The DM narrates the shift: "Your fingers have grown longer since your months in the archives."
 
-**Resonance trait — Deep Adaptation (Evolving).** Resonance behavior shifts with environment. In a region for 5+ sessions: -1 Resonance for spells aligned with that region's dominant magic source. A Thessyn Mage who lives in the Thornveld gradually attunes to Primal energy, reducing Primal Resonance even though they cast Arcane.
+**Resonance trait — Deep Adaptation (Evolving).** Resonance behavior shifts with environment. In a region for 5+ sessions: -1 Resonance for spells aligned with that region's dominant magic source. A Thessyn Mage who lives in the Thornwall gradually attunes to Primal energy, reducing Primal Resonance even though they cast Arcane.
 
 ---
 

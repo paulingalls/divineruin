@@ -17,9 +17,9 @@ pytestmark = pytest.mark.pack_acceptance
 @pytest.mark.parametrize(
     "encounter_id,level,policy",
     [
-        ("hollowmoth_swarm", 3, "basic"),
+        ("dustwing_swarm", 3, "basic"),
         ("hollow_weaver_ambush", 10, "basic"),
-        ("hollow_mawling_pack", 10, "caster"),
+        ("hollow_gnasher_pack", 10, "caster"),
     ],
 )
 async def test_hollow_troops_balance(dev_db_pool, monkeypatch, encounter_id, level, policy):
@@ -28,10 +28,10 @@ async def test_hollow_troops_balance(dev_db_pool, monkeypatch, encounter_id, lev
     templates = json.loads((pack_file("encounter_templates.json")).read_text())
     template = next(t for t in templates if t["id"] == encounter_id)
     assert template["recommended_party_level"] == level
-    if encounter_id == "hollow_mawling_pack":
+    if encounter_id == "hollow_gnasher_pack":
         assert template["difficulty"] == "moderate"
         assert [(r["creature_id"], r["role"]) for r in template["enemies"]] == [
-            ("hollow_mawling", "standard"),
+            ("hollow_gnasher", "standard"),
         ]
     victories, standing = await win_counts(dev_db_pool, encounter_id=encounter_id, player_level=level, policy=policy)
     assert set(victories) == set(standing) == set(ARCHETYPES)

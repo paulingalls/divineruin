@@ -3,7 +3,7 @@ import dataclasses
 import logging
 
 import pytest
-from adult_mawling_fixture import adult_encounter
+from adult_gnasher_fixture import adult_encounter
 from archetype_abilities_config_fixture import load_fixture_config
 from combat._helpers import _activate, _ctx_at_resolution, _resolve_deps
 from combat._reaction_helpers import _drain, _pause_at, _reaction_packet
@@ -25,18 +25,18 @@ def _grab() -> dict:
         for encounter in _CATALOG
         for enemy in encounter["enemies"]
         for action in enemy["action_pool"]
-        if enemy["id"] == "mawling_1" and action["name"] == "Lunge"
+        if enemy["id"] == "gnasher_1" and action["name"] == "Lunge"
     )
 
 
-def _state(enemy_id: str = "mawling_1"):
+def _state(enemy_id: str = "gnasher_1"):
     state = _ctx_at_resolution(player_hp=25, enemy_hp=18).userdata.combat_state
     enemy = state.get_participant("goblin_scout_1")
     player = state.get_participant("player_1")
     assert enemy is not None and player is not None
     enemy.id = enemy_id
     place_actors(state)
-    enemy.name = "Mawling"
+    enemy.name = "Gnasher"
     enemy.action_pool = [_grab()]
     state.initiative_order = ["player_1", enemy.id]
     state.pending_declarations = {
@@ -53,7 +53,7 @@ async def test_slippery_prevents_the_grapple_but_not_its_damage():
     deps = _resolve_deps(damage=2)
     packets: list[dict] = []
 
-    await _pause_at(ctx, deps, actor_id="mawling_1", stage=reaction_windows.POST_ROLL, packets=packets)
+    await _pause_at(ctx, deps, actor_id="gnasher_1", stage=reaction_windows.POST_ROLL, packets=packets)
     await _activate(ctx, "rogue_slippery", player_class="rogue")
     await _drain(ctx, deps, packets)
 
@@ -83,40 +83,40 @@ async def test_slippery_blocks_a_second_grab_without_removing_the_existing_one()
     state = _state()
     player = state.get_participant("player_1")
     assert player is not None
-    state.participants.append(dataclasses.replace(state.get_participant("mawling_1"), id="mawling_0"))
+    state.participants.append(dataclasses.replace(state.get_participant("gnasher_1"), id="gnasher_0"))
     place_actors(state)
-    player.conditions = conditions.apply_condition([], "grappled", source="mawling_0")
+    player.conditions = conditions.apply_condition([], "grappled", source="gnasher_0")
     ctx = _ctx_at_resolution(state=state)
     deps = _resolve_deps(damage=2)
     packets: list[dict] = []
 
-    await _pause_at(ctx, deps, actor_id="mawling_1", stage=reaction_windows.POST_ROLL, packets=packets)
+    await _pause_at(ctx, deps, actor_id="gnasher_1", stage=reaction_windows.POST_ROLL, packets=packets)
     await _activate(ctx, "rogue_slippery", player_class="rogue")
     await _drain(ctx, deps, packets)
 
     player = ctx.userdata.combat_state.get_participant("player_1")
     assert (
-        next(condition for condition in player.conditions if condition["type"] == "grappled")["source"] == "mawling_0"
+        next(condition for condition in player.conditions if condition["type"] == "grappled")["source"] == "gnasher_0"
     )
 
 
 @pytest.mark.asyncio
 async def test_slippery_reports_surviving_grappler_when_second_grab_is_blocked():
-    state = _state(enemy_id="mawling_2")
+    state = _state(enemy_id="gnasher_2")
     state.participants.append(
         CombatParticipant(
-            id="mawling_1", name="Mawling One", type="enemy", initiative=8, hp_current=18, hp_max=18, ac=12
+            id="gnasher_1", name="Gnasher One", type="enemy", initiative=8, hp_current=18, hp_max=18, ac=12
         )
     )
     place_actors(state)
     player = state.get_participant("player_1")
     assert player is not None
-    player.conditions = conditions.apply_condition([], "grappled", source="mawling_1")
+    player.conditions = conditions.apply_condition([], "grappled", source="gnasher_1")
     ctx = _ctx_at_resolution(state=state)
     deps = _resolve_deps(damage=2)
     packets: list[dict] = []
 
-    await _pause_at(ctx, deps, actor_id="mawling_2", stage=reaction_windows.POST_ROLL, packets=packets)
+    await _pause_at(ctx, deps, actor_id="gnasher_2", stage=reaction_windows.POST_ROLL, packets=packets)
     await _activate(ctx, "rogue_slippery", player_class="rogue")
     await _drain(ctx, deps, packets)
 
@@ -125,16 +125,16 @@ async def test_slippery_reports_surviving_grappler_when_second_grab_is_blocked()
     assert player.hp_current == 23
     grapples = [condition for condition in player.conditions if condition["type"] == "grappled"]
     assert len(grapples) == 1
-    assert grapples[0]["source"] == "mawling_1"
+    assert grapples[0]["source"] == "gnasher_1"
     packet = _reaction_packet(packets)
     assert packet["mechanical_effect"] == "grapple_blocked_still_held"
-    assert packet["grappler_id"] == "mawling_1"
+    assert packet["grappler_id"] == "gnasher_1"
 
 
 @pytest.mark.asyncio
 async def test_slippery_on_a_sourceless_grapple_is_loud_but_does_not_wedge_combat(caplog):
     """A source-less grapple is valid persisted input. Raising outside the pump's narrow catch would wedge every retry."""
-    state = _state(enemy_id="mawling_2")
+    state = _state(enemy_id="gnasher_2")
     player = state.get_participant("player_1")
     assert player is not None
     player.conditions = conditions.apply_condition([], "grappled")
@@ -142,7 +142,7 @@ async def test_slippery_on_a_sourceless_grapple_is_loud_but_does_not_wedge_comba
     deps = _resolve_deps(damage=2)
     packets: list[dict] = []
 
-    await _pause_at(ctx, deps, actor_id="mawling_2", stage=reaction_windows.POST_ROLL, packets=packets)
+    await _pause_at(ctx, deps, actor_id="gnasher_2", stage=reaction_windows.POST_ROLL, packets=packets)
     await _activate(ctx, "rogue_slippery", player_class="rogue")
     with caplog.at_level(logging.ERROR, logger="divineruin.tools"):
         await _drain(ctx, deps, packets)
@@ -172,19 +172,19 @@ def test_combat_prompt_explains_slippery_still_held_packet():
 def test_a_bystanders_malformed_spend_does_not_block_the_targets_grapple():
     state = _state()
     state.participants.append(
-        CombatParticipant(id="player_2", name="Bram", type="player", initiative=10, hp_current=20, hp_max=20, ac=14)
+        CombatParticipant(id="player_2", name="Hugo", type="player", initiative=10, hp_current=20, hp_max=20, ac=14)
     )
     place_actors(state)
     head = {
         "seq": 4,
-        "actor_id": "mawling_1",
+        "actor_id": "gnasher_1",
         "declaration": {"type": "attack", "action": "Lunge", "target_id": "player_1"},
     }
     window = reaction_windows.open_window_for(
         round_number=1,
         seq=4,
         stage=reaction_windows.POST_ROLL,
-        actor_id="mawling_1",
+        actor_id="gnasher_1",
         target_id="player_1",
         action_kind="attack",
         triggers=("on_condition_imposed",),

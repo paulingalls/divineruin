@@ -143,7 +143,7 @@ class TestVariantRouting:
         variants_mod.get_ability_variant = MagicMock(return_value=variant)
 
         ctx, result = await _call(
-            "warrior_cleaving_blow_keldaran",
+            "warrior_cleaving_blow_brannock",
             target_id="orc_1",
             spells_mod=spells_mod,
             abilities_mod=abilities_mod,
@@ -155,7 +155,7 @@ class TestVariantRouting:
         fns["request_ability"].assert_awaited_once_with(
             ctx,
             "warrior_cleaving_blow",
-            variant_id="warrior_cleaving_blow_keldaran",
+            variant_id="warrior_cleaving_blow_brannock",
             target_id="orc_1",
             target_ids=None,
         )
@@ -164,7 +164,7 @@ class TestVariantRouting:
         # The mocked test above proves the dispatch shape but would stay green if the real
         # catalog never held the id, so pin the content->routing link with nothing injected:
         # the conftest fixture loads mentor_variants.json the way startup loads the DB.
-        variant = ability_variants.get_ability_variant("warrior_cleaving_blow_keldaran")
+        variant = ability_variants.get_ability_variant("warrior_cleaving_blow_brannock")
         kinds = {
             id_: _resolve_kind(
                 id_,

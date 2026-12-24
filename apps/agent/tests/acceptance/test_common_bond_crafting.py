@@ -7,14 +7,14 @@ from unittest.mock import patch
 import asyncpg
 import httpx
 import pytest
+from _kismet_fate_fixtures import game_tools
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt
 from acceptance.craft_blessing_walk import BLESSED_BOUNDS, ODD_RECIPE, character_home, post_craft
 from acceptance.craft_blessing_walk import blessing_recipe_cache as blessing_recipe_cache
 from acceptance.craft_blessing_walk import crafting_server as crafting_server
 from sample_fixtures import make_context, published_payloads
-from test_patron_engine_aelora_craft import BLESSING, assert_creation, create, poll, set_patron
+from test_patron_engine_kindra_craft import BLESSING, assert_creation, create, poll, set_patron
 
 import db
 import db_activity_queries
@@ -31,14 +31,14 @@ from patron_favor import get_patron_tier
 from quality_outcomes import get_quality_outcomes
 from recipes import get_recipe
 
-# Exercises Aelora's authored Common Bond and Craft Blessing.
+# Exercises Kindra's authored Common Bond and Craft Blessing.
 pytestmark = pytest.mark.pack_acceptance
 
-CLAUSE = "aelora_common_bond_crafting"
+CLAUSE = "kindra_common_bond_crafting"
 RECEIPT = {"id": CLAUSE, "name": "Common Bond", "bonus": 1}
 ARCHETYPES = ("artificer", "bard", "diplomat")
 RECIPE = "wooden_club"
-EXCLUDED = [("aelora", "rogue"), ("thyra", "artificer")]
+EXCLUDED = [("kindra", "rogue"), ("thyra", "artificer")]
 
 
 @pytest.fixture
@@ -83,7 +83,7 @@ async def live_check(world: SimpleNamespace, patron: str, archetype: str, skill:
 
 async def common_bond(world: SimpleNamespace, archetype: str) -> None:
     baseline = await live_check(world, "thyra", archetype, "crafting")
-    result = await live_check(world, "aelora", archetype, "crafting")
+    result = await live_check(world, "kindra", archetype, "crafting")
     assert result["roll"] == baseline["roll"] == 13
     for field in ("total", "modifier", "margin"):
         assert result[field] == baseline[field] + 1
@@ -103,7 +103,7 @@ async def test_live_crafting(world: SimpleNamespace, archetype: str) -> None:
 
 @pytest.mark.parametrize("archetype,skill,total", [("rogue", "crafting", 15), ("artificer", "arcana", 13)])
 async def test_live_exclusions(world: SimpleNamespace, archetype: str, skill: str, total: int) -> None:
-    result = await live_check(world, "aelora", archetype, skill)
+    result = await live_check(world, "kindra", archetype, skill)
     assert result["total"] == total and "crafting_synergy" not in result
 
 
@@ -122,8 +122,8 @@ async def stock(world: SimpleNamespace, *, known: bool, recipe_id: str = RECIPE,
 @pytest.mark.parametrize(
     "patron,archetype,seed,total,eligible",
     [
-        ("aelora", "artificer", 7, 12, True),
-        ("aelora", "artificer", 15, 8, True),
+        ("kindra", "artificer", 7, 12, True),
+        ("kindra", "artificer", 15, 8, True),
         *((patron, archetype, 7, 11, False) for patron, archetype in EXCLUDED),
     ],
 )
@@ -175,12 +175,12 @@ async def queue(world: SimpleNamespace, server: dict[str, str], via: str) -> dic
 @pytest.mark.parametrize(
     "via,queued,settled,seed,tier,roll",
     [
-        ("agent", "aelora", "aelora", 15, "success", 7),
-        ("rest", "aelora", "thyra", 15, "partial", 7),
-        ("rest", "thyra", "aelora", 15, "success", 7),
-        ("agent", "aelora", "aelora", 7, "success", 11),
-        ("agent", "thyra", "aelora", 31, "failure", 1),
-        ("agent", "aelora", "thyra", 15, "partial", 7),
+        ("agent", "kindra", "kindra", 15, "success", 7),
+        ("rest", "kindra", "thyra", 15, "partial", 7),
+        ("rest", "thyra", "kindra", 15, "success", 7),
+        ("agent", "kindra", "kindra", 7, "success", 11),
+        ("agent", "thyra", "kindra", 31, "failure", 1),
+        ("agent", "kindra", "thyra", 15, "partial", 7),
     ],
 )
 async def test_async_crafting(
@@ -199,13 +199,13 @@ async def test_async_crafting(
 
     outcome, prompt, _ = await poll(world, activity, seed)
     ctx = outcome["narrative_context"]
-    eligible = settled == "aelora"
+    eligible = settled == "kindra"
     assert (outcome["tier"], ctx["roll"], ctx["total"], ctx["dc"]) == (tier, roll, roll + int(eligible), 8)
     assert ctx.get("common_bond") == (RECEIPT if eligible else None)
     assert ("Common Bond" in prompt) == eligible
     assert outcome["crafted_item_id"] == (None if tier == "failure" else "club_wooden")
     assert "common_bond" not in activity["parameters"]
-    if queued == "aelora" and eligible and seed == 15:
+    if queued == "kindra" and eligible and seed == 15:
         saved = await db_activity_queries.get_activity(activity["id"])
         assert saved is not None
         assert [option["id"] for option in saved["decision_options"]] == ["keep", "sell"]
@@ -250,7 +250,7 @@ async def test_craft_blessing_reads_the_same_stored_tier(
         async with write_transaction(world.pool) as conn:
             await patch_player(
                 player_id,
-                {"name": "Vale", "location_id": location, "divine_favor": {"patron": "aelora", "level": 24, "max": 61}},
+                {"name": "Vale", "location_id": location, "divine_favor": {"patron": "kindra", "level": 24, "max": 61}},
                 conn=conn,
             )
         await update_divine_favor(player_id, 25, last_served_at="2026-09-23T00:00:00+00:00", conn=world.pool)

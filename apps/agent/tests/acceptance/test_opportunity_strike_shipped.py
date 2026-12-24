@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_entomb import favor
 from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import (
@@ -24,7 +24,7 @@ from combat_spatial import require_spatial
 pytestmark = pytest.mark.pack_acceptance
 
 
-async def test_reaction_and_hostile_fate_rolls_resume_once(fight: MawlingHarness) -> None:
+async def test_reaction_and_hostile_fate_rolls_resume_once(fight: GnasherHarness) -> None:
     warrior, target = fight.players
     await favor(fight)
     with (

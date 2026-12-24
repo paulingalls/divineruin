@@ -3,9 +3,9 @@
 import json
 
 import pytest
-from _zhael_fate_fixtures import attack, defend
+from _kismet_fate_fixtures import attack, defend
 from acceptance._capstone_helpers import _enemy
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import WORKS, enter, pos
 from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
 from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
@@ -29,7 +29,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 @pytest.fixture
 async def archers(reset_db_pool, request):
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     try:
         await harness.prepare((20, 20, 20), companion=None, location=WORKS)
         item = json.loads(await harness.pool.fetchval("SELECT data FROM items WHERE id='shortbow_common'"))
@@ -352,7 +352,7 @@ async def test_held_wall_strike_resumes_once(archers, rolls, case, monkeypatch):
         await use_area_attack(archers, monkeypatch, spell_id)
     spell = await teach(archers, spell_id) if spell_id else None
     pools = await caster_pools(actor)
-    await set_favor(archers, "zhael", 40)
+    await set_favor(archers, "kismet", 40)
     if spell is None:
         await declare(archers, bow(actor, owner))
     else:
@@ -381,7 +381,8 @@ async def test_held_wall_strike_resumes_once(archers, rolls, case, monkeypatch):
     if miss:
         with rolls({}):
             resumed = await archers.command(
-                "activate", {"id": "zhael_fates_thread", "offer_id": held["fate_offer"]["offer_id"], "keep": "original"}
+                "activate",
+                {"id": "kismet_fates_thread", "offer_id": held["fate_offer"]["offer_id"], "keep": "original"},
             )
     else:
         with rolls({}):

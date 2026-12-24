@@ -85,11 +85,11 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         rows = json.loads(path.read_text())
         rows[0]["level"] = "8"
         path.write_text(json.dumps(rows))
-        expected = "hollow_shadeling: /level:"
+        expected = "hollow_shade: /level:"
     elif kind in ("seed_unregistered_rejection", "check_unregistered_rejection"):
         path = pack / "creatures.json"
         creatures = json.loads(path.read_text())
-        creature = next(row for row in creatures if row["id"] == "hollow_shadeling")
+        creature = next(row for row in creatures if row["id"] == "hollow_shade")
         creature["actives"] = [shipped_rejection()]
         assert row_errors("creatures", creature) == []
         path.write_text(json.dumps(creatures))
@@ -101,11 +101,11 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
     elif kind == "creature_condition":
         path = pack / "creatures.json"
         rows = json.loads(path.read_text())
-        creature = next(row for row in rows if row["id"] == "hollow_veilrender")
+        creature = next(row for row in rows if row["id"] == "hollow_riftbreaker")
         creature["attacks"][1]["applies_condition"] = "unimplemented_condition"
         path.write_text(json.dumps(rows))
         expected = (
-            "creatures.json: hollow_veilrender: /attacks/1/applies_condition: 'unimplemented_condition' is not one of"
+            "creatures.json: hollow_riftbreaker: /attacks/1/applies_condition: 'unimplemented_condition' is not one of"
         )
     elif kind == "npc_schedule":
         path = pack / "npcs.json"
@@ -298,14 +298,14 @@ def test_valid_seed_commits_creatures_and_map(fresh_migrated_db, monkeypatch, ca
             await conn.close()
 
     assert asyncio.run(seeded_creature_ids()) >= {
-        "hollow_shadeling",
-        "hollow_hollowmoth",
+        "hollow_shade",
+        "hollow_dustwing",
         "grey_wolf",
         "wild_boar",
         "giant_spider",
         "bandit",
-        "thornveld_stalker",
-        "corrupted_treant",
+        "thornwall_stalker",
+        "corrupted_barkwalker",
     }
     assert counts["player_map_progress"] > 0
 

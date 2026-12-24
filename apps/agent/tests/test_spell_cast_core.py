@@ -283,7 +283,9 @@ def test_effect_packet(
             "spell_attack_bonus": {"id": "nythera_saltwind_casting", "name": "Saltwind Casting", "bonus": 2},
         }
     )
-    facts = CastEffectFacts(ward_active=ward, suppress_resonance_changed=suppress, riders=riders, vaelti_advantage=True)
+    facts = CastEffectFacts(
+        ward_active=ward, suppress_resonance_changed=suppress, riders=riders, fennick_advantage=True
+    )
     assert echo_roll_count(plan, facts) == 0
     result = cast_effects(plan, spell, facts, ())
     assert result.packet == {
@@ -302,31 +304,31 @@ def test_effect_packet(
 
 
 @pytest.mark.parametrize(
-    "total, ward, vaelti, choice, rolls, bands",
+    "total, ward, fennick, choice, rolls, bands",
     [
         pytest.param(9, False, False, False, (1,), ("breach",), id="breach"),
         pytest.param(9, False, False, False, (12,), ("veil_scar",), id="unwarded"),
         pytest.param(9, True, False, False, (12,), ("whisper",), id="warded"),
         pytest.param(12, True, False, False, (12,), ("veil_scar",), id="high-warded"),
         pytest.param(15, True, False, False, (12,), ("sympathetic",), id="highest-warded"),
-        pytest.param(9, False, True, False, (1, 18), ("nothing",), id="vaelti-second"),
-        pytest.param(9, False, True, False, (18, 1), ("nothing",), id="vaelti-first"),
-        pytest.param(9, False, False, True, (1, 18), ("breach", "nothing"), id="zhael"),
-        pytest.param(9, False, True, True, (18, 1), ("nothing", "breach"), id="vaelti-and-zhael"),
+        pytest.param(9, False, True, False, (1, 18), ("nothing",), id="fennick-second"),
+        pytest.param(9, False, True, False, (18, 1), ("nothing",), id="fennick-first"),
+        pytest.param(9, False, False, True, (1, 18), ("breach", "nothing"), id="kismet"),
+        pytest.param(9, False, True, True, (18, 1), ("nothing", "breach"), id="fennick-and-kismet"),
     ],
 )
 def test_effect_echo(
-    total: int, ward: bool, vaelti: bool, choice: bool, rolls: tuple[int, ...], bands: tuple[str, ...]
+    total: int, ward: bool, fennick: bool, choice: bool, rolls: tuple[int, ...], bands: tuple[str, ...]
 ) -> None:
     plan = cast_cost(SPELL, focus=10, resonance=total - 3, patron_adjusted_generation=3, in_combat=True)
     rows = ({"kind": "echo_roll_choice", "value": 2},) if choice else ()
-    facts = CastEffectFacts(ward_active=ward, vaelti_advantage=vaelti, patron_rows=rows)
+    facts = CastEffectFacts(ward_active=ward, fennick_advantage=fennick, patron_rows=rows)
     assert echo_roll_count(plan, facts) == len(rolls)
     result = cast_effects(plan, SPELL, facts, rolls)
     assert tuple(echo.band for echo in result.echo_candidates) == bands
     events = [E.PLAY_SOUND, E.RESONANCE_CHANGED]
-    if vaelti:
-        events.append(E.VAELTI_ECHO_WARNING)
+    if fennick:
+        events.append(E.FENNICK_ECHO_WARNING)
     if choice:
         assert "hollow_echo" not in result.packet
     else:

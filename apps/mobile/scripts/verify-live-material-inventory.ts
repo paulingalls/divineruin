@@ -1,3 +1,4 @@
+import { expoStartEnv } from "./expo-start-env";
 import { resolve } from "node:path";
 import { OwnedProcesses, withOwnedProcesses } from "./native-transport-processes";
 import { createRealOwnedSimulatorDeps, resolveOwnedSimulator } from "./owned-simulator";
@@ -269,6 +270,7 @@ export function realLiveMaterialDeps(preparedEnv?: Record<string, string>): Live
             RESEND_API_KEY: "",
             NODE_ENV: "development",
             CI: "1",
+            ...(kind === "metro" ? expoStartEnv : {}),
           }),
         },
       ),

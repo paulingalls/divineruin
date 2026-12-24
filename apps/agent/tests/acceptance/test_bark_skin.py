@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_guardian_intercept import BANDIT, INTERCEPT, SWORD, pools, tool_receipt
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
@@ -18,19 +18,19 @@ import db_mutations_concentration
 import db_queries
 from declarations import DEFEND_AC_BONUS
 
-TREANT = "treant"
+BARKWALKER = "barkwalker"
 SLAM = "Slam"
 SPELL = "arcane_fly"
 LIBRARY_BARK_SKIN = "primal_bark_skin"
 
 
 @pytest.fixture
-async def fight(reset_db_pool: str, scenario: str) -> AsyncIterator[MawlingHarness]:
-    harness = MawlingHarness()
+async def fight(reset_db_pool: str, scenario: str) -> AsyncIterator[GnasherHarness]:
+    harness = GnasherHarness()
     try:
         await harness.prepare((6, 6), companion=None)
         target, ally = harness.players
-        archetypes = {"druid": "druid", "library_reload": "beastcaller"}
+        archetypes = {"druid": "druid", "library_reload": "beastmaster"}
         classes = (archetypes.get(scenario, "warden"), "guardian" if scenario == "intercept" else "mage")
         for actor, archetype in zip(harness.players, classes, strict=True):
             await harness.pool.execute(
@@ -44,7 +44,7 @@ async def fight(reset_db_pool: str, scenario: str) -> AsyncIterator[MawlingHarne
             await harness.pool.execute(
                 "UPDATE players SET data=jsonb_set(data,'{divine_favor}',$2::jsonb) WHERE player_id=$1",
                 target,
-                '{"patron":"zhael","level":0,"max":100,"last_whisper_level":0}',
+                '{"patron":"kismet","level":0,"max":100,"last_whisper_level":0}',
             )
             harness.sd.concentration.spell_id = SPELL
             await db_mutations_concentration.update_player_concentration(target, SPELL, conn=harness.pool)
@@ -59,12 +59,12 @@ async def fight(reset_db_pool: str, scenario: str) -> AsyncIterator[MawlingHarne
             "recommended_party_level": 6,
             "enemies": [
                 {"id": BANDIT, "creature_id": BANDIT, "role": "standard"},
-                {"id": TREANT, "creature_id": "corrupted_treant", "role": "standard"},
+                {"id": BARKWALKER, "creature_id": "corrupted_barkwalker", "role": "standard"},
             ],
             "scene_placement": {
                 "party_start": pos(0),
                 "companion_start": pos(0),
-                "actors": {BANDIT: pos(-5), TREANT: pos(0, 5)},
+                "actors": {BANDIT: pos(-5), BARKWALKER: pos(0, 5)},
                 "zones": {},
                 "locations": {},
             },
@@ -85,18 +85,18 @@ async def fight(reset_db_pool: str, scenario: str) -> AsyncIterator[MawlingHarne
             defender.hp_current = 3
             sword = next(action for action in participant(state, BANDIT).action_pool if action["name"] == SWORD)
             sword["bonus_damage"] = {"dice": "1d6", "damage_type": "necrotic"}
-        for actor, initiative in ((BANDIT, 30), (TREANT, 29)):
+        for actor, initiative in ((BANDIT, 30), (BARKWALKER, 29)):
             participant(state, actor).initiative = initiative
-        state.initiative_order = [BANDIT, TREANT, target, ally]
+        state.initiative_order = [BANDIT, BARKWALKER, target, ally]
         await harness.persist()
         yield harness
     finally:
         await harness.close()
 
 
-async def declare(fight: MawlingHarness, *attackers: str) -> None:
+async def declare(fight: GnasherHarness, *attackers: str) -> None:
     target = fight.players[0]
-    actions = {BANDIT: SWORD, TREANT: SLAM}
+    actions = {BANDIT: SWORD, BARKWALKER: SLAM}
     await fight.command(
         "declare_phase",
         {
@@ -104,13 +104,13 @@ async def declare(fight: MawlingHarness, *attackers: str) -> None:
                 strike(actor, target, actions[actor])
                 if actor in attackers
                 else {"reshape": [], "kind": "defend", "actor_id": actor}
-                for actor in [BANDIT, TREANT, *fight.players]
+                for actor in [BANDIT, BARKWALKER, *fight.players]
             ]
         },
     )
 
 
-def attack_face(fight: MawlingHarness, actor: str, margin: int) -> tuple[int, int, int]:
+def attack_face(fight: GnasherHarness, actor: str, margin: int) -> tuple[int, int, int]:
     state = fight.sd.combat_state
     assert state is not None
     ac = participant(state, fight.players[0]).ac + DEFEND_AC_BONUS
@@ -119,13 +119,13 @@ def attack_face(fight: MawlingHarness, actor: str, margin: int) -> tuple[int, in
     return ac + margin - action["to_hit"], ac + margin, ac
 
 
-async def keep_original(fight: MawlingHarness, offer: dict) -> dict:
+async def keep_original(fight: GnasherHarness, offer: dict) -> dict:
     return await fight.command(
-        "activate", {"id": "zhael_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
+        "activate", {"id": "kismet_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
     )
 
 
-async def opening(fight: MawlingHarness, expected_roll: tuple[int, int, int]) -> tuple[dict, dict]:
+async def opening(fight: GnasherHarness, expected_roll: tuple[int, int, int]) -> tuple[dict, dict]:
     for _ in range(4):
         result = await fight.command("resolve_phase", {})
         if "fate_offer" in result:
@@ -143,13 +143,13 @@ async def opening(fight: MawlingHarness, expected_roll: tuple[int, int, int]) ->
     raise AssertionError("no post-roll hit window")
 
 
-async def focus(fight: MawlingHarness) -> int:
+async def focus(fight: GnasherHarness) -> int:
     row = await db_queries.get_player(fight.players[0])
     assert row is not None
     return row["focus"]["current"]
 
 
-async def spend(fight: MawlingHarness, window: dict, archetype: str = "warden") -> str:
+async def spend(fight: GnasherHarness, window: dict, archetype: str = "warden") -> str:
     (ability_id,) = [r["id"] for r in window["reactions"] if r["id"] == f"{archetype}_bark_skin"]
     before = await focus(fight)
     await fight.command("activate", {"id": ability_id})
@@ -170,7 +170,7 @@ def effect(packets: list[dict], ability_id: str) -> str | None:
 
 
 @pytest.mark.parametrize(("scenario", "margin"), [("lethal", 0), ("plain", 1), ("druid", 1), ("intercept", 1)])
-async def test_turn_hit(fight: MawlingHarness, scenario: str, margin: int) -> None:
+async def test_turn_hit(fight: GnasherHarness, scenario: str, margin: int) -> None:
     before = await pools(fight)
     expected = attack_face(fight, BANDIT, margin)
     face, total, ac = expected

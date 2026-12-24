@@ -7,7 +7,7 @@ from acceptance.combat_harness_helpers import fresh_session
 from acceptance.combat_harness_helpers import isolated_content_cache as isolated_content_cache
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos as pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from livekit.agents import Agent, AgentSession
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
@@ -35,7 +35,7 @@ STILL = "ashmark_still"
 WORKS = "ashmark_architect_works"
 
 
-async def enter(harness: MawlingHarness, expected_template: str = "hollow_architect"):
+async def enter(harness: GnasherHarness, expected_template: str = "hollow_architect"):
     scene = await harness.command(enter_location.id, {"location_id": WORKS})
     entry = scene["architect"]
     assert entry["encounter_id"] == expected_template
@@ -49,7 +49,7 @@ async def enter(harness: MawlingHarness, expected_template: str = "hollow_archit
 
 @pytest.mark.parametrize("levels,warns", [((16, 16), True), ((17, 17), True), ((17, 18), False), ((18, 18), False)])
 async def test_works_entry(reset_db_pool, rolls, levels, warns):
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     try:
         await harness.prepare(levels, companion=None, location=STILL, tools=(move_player,))
         scene = await harness.command(enter_location.id, {"location_id": STILL})
@@ -76,7 +76,7 @@ async def test_works_entry(reset_db_pool, rolls, levels, warns):
         await harness.close()
 
 
-async def reopen(harness: MawlingHarness):
+async def reopen(harness: GnasherHarness):
     await harness.session.aclose()
     if harness.sd.background is not None:
         await harness.sd.background.stop()
@@ -89,7 +89,7 @@ async def reopen(harness: MawlingHarness):
 
 @pytest.fixture
 async def fight(reset_db_pool):
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     try:
         await harness.prepare((20,), companion=None, location=WORKS)
         await enter(harness)
@@ -326,7 +326,7 @@ async def setup_held_attack(fight, action):
     await fight.pool.execute(
         "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
         player,
-        '{"divine_favor":{"patron":"zhael","level":40,"max":100}}',
+        '{"divine_favor":{"patron":"kismet","level":40,"max":100}}',
     )
     await update_player_concentration(player, "divine_bless")
     fight.sd.concentration.spell_id = "divine_bless"
@@ -443,7 +443,7 @@ async def test_geometry_strike_uses_position_after_pre_roll_window(fight, rolls,
 async def test_slam_landing_leaves_same_side_ally_a_clear_heal(reset_db_pool):
     from acceptance.seeds import seed_known_spells
 
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     try:
         await harness.prepare((20, 20), companion=None, location=WORKS)
         patient, healer = harness.players

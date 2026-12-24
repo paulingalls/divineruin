@@ -5,54 +5,1414 @@
   "navigation_exit_example": "Not \"north: guild_hall\" but \"The road continues north toward the guild hall.\"",
   "navigation_blocked_example": "\"The inner door is sealed — you feel a ward humming beneath the stone\" not \"requires veythar_seal_mark.discovered.\"",
   "travel_example": "Example: player says \"go to Millhaven\" from Market Square — call move_player to the south road with a brief road sentence, then call move_player to Millhaven with the full arrival scene.",
-  "spoken_names": [
-    "Greyvale",
-    "Torin",
-    "Guildmaster Torin",
-    "Ashmark",
-    "Keldaran",
-    "Greyvale Ruins",
-    "Greyvale Ruins Exterior",
-    "Millhaven",
-    "Thornveld",
-    "Sunward Coast",
-    "Drathian Steppe",
-    "Veythar",
-    "Kaelen",
-    "Aelora",
-    "Syrath",
-    "Mortaen",
-    "Thyra",
-    "Valdris",
-    "Nythera",
-    "Orenthel",
-    "Zhael",
-    "Kael",
-    "Lira",
-    "Tam",
-    "Sable",
-    "Yanna",
-    "Emris",
-    "Grimjaw",
-    "Neris",
-    "Maren",
-    "Nella",
-    "Bryn",
-    "Selene",
-    "Aldric",
-    "Nyx",
-    "Theron",
-    "Dara",
-    "Hessa",
-    "Doran",
-    "Senna",
-    "Marek"
-  ],
   "ambient_idle_chatter": [
     "A faint breeze stirs dust motes in the lamplight. Nothing stirs.",
     "Somewhere down the hall, someone drops a tankard. Then silence.",
     "Candlelight flickers across old maps pinned to the wall.",
     "A distant bell marks the hour. The guild hall settles deeper into silence.",
     "The floorboards creak as the building breathes in the wind."
+  ],
+  "names": [
+    {
+      "name": "Veythar",
+      "say": "VAY-thar",
+      "hint": true,
+      "ipa": "ˈveɪθɑːr",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "a8aff8a0686fcb40"
+    },
+    {
+      "name": "Kaelen",
+      "say": "KAY-len",
+      "hint": true,
+      "ipa": "ˈkeɪlən",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "c4a89e0814d3ae6e"
+    },
+    {
+      "name": "Kindra",
+      "say": "KIN-druh",
+      "hint": true,
+      "ipa": "ˈkɪndrə",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "67ff1c8edc289bb0"
+    },
+    {
+      "name": "Syrath",
+      "say": "SEER-ath",
+      "hint": true,
+      "ipa": "ˈsɪəræθ",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "b2db413d271a7069"
+    },
+    {
+      "name": "Mortaen",
+      "say": "mor-TAYN",
+      "hint": true,
+      "ipa": "mɔːrˈteɪn",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "d5d12519dd1577e7"
+    },
+    {
+      "name": "Thyra",
+      "say": "THIGH-ruh",
+      "hint": true,
+      "ipa": "ˈθaɪrə",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "c3b097292bcda026"
+    },
+    {
+      "name": "Valdris",
+      "say": "VAL-driss",
+      "hint": true,
+      "ipa": "ˈvældrɪs",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "369c56960560a3dd"
+    },
+    {
+      "name": "Nythera",
+      "say": "nigh-THEER-uh",
+      "hint": true,
+      "ipa": "naɪˈθɪərə",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "e6cde6d83155e826"
+    },
+    {
+      "name": "Orenthel",
+      "say": "OR-en-thel",
+      "hint": true,
+      "ipa": "ˈɔːrənθɛl",
+      "heard": [
+        11,
+        12
+      ],
+      "heard_for": "2fec901f0ac29fda"
+    },
+    {
+      "name": "Kismet",
+      "say": "KIZ-met",
+      "hint": false,
+      "ipa": "ˈkɪzmɛt",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "df24a84624aec1a2"
+    },
+    {
+      "name": "Ironhand",
+      "say": "EYE-urn-hand",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "6a825c81a430ad38"
+    },
+    {
+      "name": "Veilwatcher",
+      "say": "VAYL-wotch-er",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "5ce6d66b0d21db2d"
+    },
+    {
+      "name": "Wildmother",
+      "say": "WYLD-muth-er",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "ba1d5b8cc618fa84"
+    },
+    {
+      "name": "Scalebearer",
+      "say": "SKAYL-bair-er",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "0de9cd85526e8368"
+    },
+    {
+      "name": "Tidecaller",
+      "say": "TYD-kaw-ler",
+      "hint": true,
+      "heard": [
+        11,
+        12
+      ],
+      "heard_for": "c14f34222333321d"
+    },
+    {
+      "name": "Dawnbringer",
+      "say": "DAWN-bring-er",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "bcfd73a6381328d8"
+    },
+    {
+      "name": "Fatespinner",
+      "say": "FAYT-spin-er",
+      "hint": false,
+      "heard": [
+        10,
+        12
+      ],
+      "heard_for": "3fce217057574869"
+    },
+    {
+      "name": "Draethar",
+      "say": "DRAY-thar",
+      "hint": true,
+      "ipa": "ˈdreɪθɑːr",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "64f9135fef56b01b"
+    },
+    {
+      "name": "Elari",
+      "say": "eh-LAR-ee",
+      "hint": true,
+      "ipa": "ɛˈlɑːri",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "b503be8083bd4c6e"
+    },
+    {
+      "name": "Korath",
+      "say": "KOR-ath",
+      "hint": true,
+      "ipa": "ˈkɔːræθ",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "dc5767bb69668e5d"
+    },
+    {
+      "name": "Thessyn",
+      "say": "THESS-in",
+      "hint": true,
+      "ipa": "ˈθɛsɪn",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "eef1867ec653f682"
+    },
+    {
+      "name": "Fennick",
+      "say": "FEN-ik",
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "664cc331e39a4917"
+    },
+    {
+      "name": "Dravik",
+      "say": "DRAV-ik",
+      "hint": true,
+      "ipa": "ˈdrævɪk",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "aae01d264e2ebe94"
+    },
+    {
+      "name": "Thornwarden",
+      "say": "THORN-war-den",
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "b776c4d77e7a747d"
+    },
+    {
+      "name": "Dawnsworn",
+      "say": "DAWN-sworn",
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "64f8f38276ba2dfe"
+    },
+    {
+      "name": "Thornwatch",
+      "say": "THORN-wotch",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "b71082d8f59e0f79"
+    },
+    {
+      "name": "Aethos",
+      "say": "AY-thoss",
+      "hint": true,
+      "ipa": "ˈeɪθɒs",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "9db9b1dc4df8db90"
+    },
+    {
+      "name": "Greyvale",
+      "say": "GRAY-vayl",
+      "hint": true,
+      "ipa": "ˈɡreɪveɪl",
+      "heard": [
+        11,
+        12
+      ],
+      "heard_for": "b2816bd925d58ac6"
+    },
+    {
+      "name": "Thornwall",
+      "say": "THORN-wall",
+      "hint": false,
+      "heard": [
+        10,
+        12
+      ],
+      "heard_for": "a5da66e70360c60e"
+    },
+    {
+      "name": "Ashmark",
+      "say": "ASH-mark",
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "dc70985bd500137e"
+    },
+    {
+      "name": "Millhaven",
+      "say": "MILL-hay-ven",
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "ffdb5d0f0ac09720"
+    },
+    {
+      "name": "Greyhaven",
+      "say": "GRAY-hay-ven",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "10f2c2e7e5651b8c"
+    },
+    {
+      "name": "Ironpeak",
+      "say": "EYE-urn-peek",
+      "hint": true,
+      "heard": [
+        10,
+        12
+      ],
+      "heard_for": "e81e73c6f23f2ef0"
+    },
+    {
+      "name": "Kael",
+      "say": "KAYL",
+      "hint": true,
+      "ipa": "keɪl",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "f810430ec297c947"
+    },
+    {
+      "name": "Lira",
+      "say": "LEER-uh",
+      "hint": true,
+      "ipa": "ˈlɪərə",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "ef1ec81f07b1ff8b"
+    },
+    {
+      "name": "Tam",
+      "say": "TAM",
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "8d29e8039efb5d9d"
+    },
+    {
+      "name": "Sable",
+      "say": "SAY-bul",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "45f2c701776dcd1e"
+    },
+    {
+      "name": "Torin",
+      "say": "TOR-in",
+      "hint": true,
+      "ipa": "ˈtɔːrɪn",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "ce1b0e1dd3834fef"
+    },
+    {
+      "name": "Yanna",
+      "say": "YAH-nuh",
+      "hint": true,
+      "ipa": "ˈjɑːnə",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "fb40179d7c2fbcf6"
+    },
+    {
+      "name": "Emris",
+      "say": "EM-riss",
+      "hint": true,
+      "ipa": "ˈɛmrɪs",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "0be8eccac7236318"
+    },
+    {
+      "name": "Maren",
+      "say": "MAIR-en",
+      "hint": true,
+      "ipa": "ˈmɛərən",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "67cda207621f8250"
+    },
+    {
+      "name": "Neris",
+      "say": "NAIR-iss",
+      "hint": true,
+      "ipa": "ˈnɛərɪs",
+      "heard": [
+        11,
+        12
+      ],
+      "heard_for": "de220814ced5cc5c"
+    },
+    {
+      "name": "Grimjaw",
+      "say": "GRIM-jaw",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "59f163891400c6d3"
+    },
+    {
+      "name": "Bryn",
+      "say": "BRIN",
+      "hint": true,
+      "ipa": "brɪn",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "d5277ed3cd304a2d"
+    },
+    {
+      "name": "Selene",
+      "say": "seh-LEEN",
+      "hint": true,
+      "ipa": "səˈliːn",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "3b113e7ac143bac5"
+    },
+    {
+      "name": "Aldric",
+      "say": "ALL-drick",
+      "hint": true,
+      "ipa": "ˈɔːldrɪk",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "b010672103406fe4"
+    },
+    {
+      "name": "Nyx",
+      "say": "NIX",
+      "hint": true,
+      "ipa": "nɪks",
+      "heard": [
+        10,
+        12
+      ],
+      "heard_for": "67ecfab011bbff94"
+    },
+    {
+      "name": "Theron",
+      "say": "THAIR-on",
+      "hint": true,
+      "ipa": "ˈθɛərɒn",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "047eafa4884d0310"
+    },
+    {
+      "name": "Dara",
+      "say": "DAR-uh",
+      "hint": false,
+      "ipa": "ˈdɑːrə",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "13a9ca4492a5c03d"
+    },
+    {
+      "name": "Hessa",
+      "say": "HESS-uh",
+      "hint": true,
+      "ipa": "ˈhɛsə",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "bb5d0ccdc78068dd"
+    },
+    {
+      "name": "Doran",
+      "say": "DOR-an",
+      "hint": true,
+      "ipa": "ˈdɔːræn",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "15c94f5e16b6d787"
+    },
+    {
+      "name": "Senna",
+      "say": "SEN-uh",
+      "hint": true,
+      "ipa": "ˈsɛnə",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "ce09fe6488830fbb"
+    },
+    {
+      "name": "Marek",
+      "say": "MAR-ek",
+      "hint": true,
+      "ipa": "ˈmɑːrɛk",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "f8f500ed4763e11d"
+    },
+    {
+      "name": "Nella",
+      "say": "NEL-uh",
+      "hint": true,
+      "ipa": "ˈnɛlə",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "4dc46a4711b39f55"
+    },
+    {
+      "name": "Ressa",
+      "say": "RESS-uh",
+      "hint": true,
+      "ipa": "ˈrɛsə",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "cc5413080cb615e2"
+    },
+    {
+      "name": "Corrow",
+      "say": "KOR-oh",
+      "hint": true,
+      "ipa": "ˈkɔːroʊ",
+      "heard": [
+        10,
+        12
+      ],
+      "heard_for": "6fb61578de971c69"
+    },
+    {
+      "name": "Corvell",
+      "say": "kor-VEL",
+      "hint": true,
+      "ipa": "kɔːrˈvɛl",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "49a842e60ea1aaeb"
+    },
+    {
+      "name": "Voss",
+      "say": "VOSS",
+      "hint": true,
+      "ipa": "vɒs",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "d71c89a77dd7cd70"
+    },
+    {
+      "name": "Stormhand",
+      "say": "STORM-hand",
+      "hint": false,
+      "heard": [
+        10,
+        12
+      ],
+      "heard_for": "24d5bdcca5a3a51a"
+    },
+    {
+      "name": "Ironvein",
+      "say": "EYE-urn-vayn",
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "3b60929f8320d9ec"
+    },
+    {
+      "name": "Rootwarden",
+      "say": "ROOT-war-den",
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "3b03e1a47c3c4ca3"
+    },
+    {
+      "name": "Dustwing",
+      "say": "DUST-wing",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "8ee34762a354fae4"
+    },
+    {
+      "name": "Gnasher",
+      "say": "NASH-er",
+      "hint": true,
+      "heard": [
+        11,
+        12
+      ],
+      "heard_for": "2d7db5c75e04e7fa"
+    },
+    {
+      "name": "Riftbreaker",
+      "say": "RIFT-bray-ker",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "15ca959ddddb6732"
+    },
+    {
+      "name": "Voidmaw",
+      "say": "VOYD-maw",
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "fdd64bf278e7b323"
+    },
+    {
+      "name": "Razorwing",
+      "say": "RAY-zer-wing",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "e034af89de255ce7"
+    },
+    {
+      "name": "Barkwalker",
+      "say": "BARK-waw-ker",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "fe8b0b36c3cab517"
+    },
+    {
+      "name": "Drake",
+      "say": "DRAYK",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "1ddffb5e3f9269d1"
+    },
+    {
+      "name": "Deepstone",
+      "say": "DEEP-stohn",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "68bc1e102e29d5a8"
+    },
+    {
+      "name": "Stillheart",
+      "say": "STILL-hart",
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "710c8d10c7a39856"
+    },
+    {
+      "name": "Drakefang",
+      "say": "DRAYK-fang",
+      "hint": false,
+      "heard": [
+        11,
+        12
+      ],
+      "heard_for": "4ec7c4910408d06d"
+    },
+    {
+      "name": "Warblade",
+      "say": "WAR-blayd",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "1ea8c6187367a842"
+    },
+    {
+      "name": "Sageroot",
+      "say": "SAYJ-root",
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "7745aedd4333e8c1"
+    },
+    {
+      "name": "Voidfall",
+      "say": "VOYD-fall",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "20f4cc4778b4aad6"
+    },
+    {
+      "name": "Beastmaster",
+      "say": "BEEST-mass-ter",
+      "hint": false,
+      "heard": [
+        10,
+        12
+      ],
+      "heard_for": "580f98023a428963"
+    },
+    {
+      "name": "Artificer",
+      "say": "ar-TIF-iss-er",
+      "hint": false,
+      "ipa": "ɑːrˈtɪfɪsər",
+      "heard": [
+        10,
+        12
+      ],
+      "heard_for": "82f6f925f7cbab09"
+    },
+    {
+      "name": "Alden",
+      "say": "ALL-den",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "cc43e9a479b99792"
+    },
+    {
+      "name": "Ashby",
+      "say": "ASH-bee",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "724cb392785d3d3a"
+    },
+    {
+      "name": "Dunmore",
+      "say": "DUN-mor",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "70e604b484c71d89"
+    },
+    {
+      "name": "Edrin",
+      "say": "ED-rin",
+      "hint": false,
+      "ipa": "ˈɛdrɪn",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "7d62cbd5ae6e9957"
+    },
+    {
+      "name": "Holloway",
+      "say": "HOLL-oh-way",
+      "hint": false,
+      "heard": [
+        10,
+        12
+      ],
+      "heard_for": "8d3937f951f0dc99"
+    },
+    {
+      "name": "Larkin",
+      "say": "LAR-kin",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "e3ecfeeac87be24a"
+    },
+    {
+      "name": "Pella",
+      "say": "PEL-uh",
+      "hint": false,
+      "ipa": "ˈpɛlə",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "1e18c1f653403c97"
+    },
+    {
+      "name": "Yara",
+      "say": "YAR-uh",
+      "hint": false,
+      "ipa": "ˈjɑːrə",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "3a22487031208d1a"
+    },
+    {
+      "name": "Corin",
+      "say": "KOR-in",
+      "hint": false,
+      "ipa": "ˈkɔːrɪn",
+      "heard": [
+        10,
+        12
+      ],
+      "heard_for": "b78cd82f7fc73246"
+    },
+    {
+      "name": "Dessa",
+      "say": "DESS-uh",
+      "hint": false,
+      "ipa": "ˈdɛsə",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "57ae6a0a8cde546a"
+    },
+    {
+      "name": "Quill",
+      "say": "KWILL",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "bd122ebbd0e18b1a"
+    },
+    {
+      "name": "Pike",
+      "say": "PYK",
+      "hint": false,
+      "heard": [
+        11,
+        12
+      ],
+      "heard_for": "d0c64cc4863d45a9"
+    },
+    {
+      "name": "Thatch",
+      "say": "THATCH",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "1c1aedc77c11efa3"
+    },
+    {
+      "name": "Vance",
+      "say": "VANSS",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "cf1f62adbb3b2661"
+    },
+    {
+      "name": "Wick",
+      "say": "WIK",
+      "hint": false,
+      "heard": [
+        11,
+        12
+      ],
+      "heard_for": "93eb590c8e485ce6"
+    },
+    {
+      "name": "Thornwardens",
+      "say": "THORN-war-denz",
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "c0471fe3fbd3723d"
+    },
+    {
+      "name": "Tidecallers",
+      "say": "TYD-kaw-lerz",
+      "hint": true,
+      "heard": [
+        11,
+        12
+      ],
+      "heard_for": "6d6ccf6065167e8b"
+    },
+    {
+      "name": "Martha",
+      "say": "MAR-thuh",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "0979c91539bc10a9"
+    },
+    {
+      "name": "Clara",
+      "say": "KLAIR-uh",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "a9fce62f2a7dac30"
+    },
+    {
+      "name": "Walter",
+      "say": "WALL-ter",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "44ff053eaa44fbf5"
+    },
+    {
+      "name": "Agnes",
+      "say": "AG-ness",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "1cb56419d503cd3d"
+    },
+    {
+      "name": "Edwin",
+      "say": "ED-win",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "8daf54aba972e5e9"
+    },
+    {
+      "name": "Nora",
+      "say": "NOR-uh",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "7be82f82fd4b016c"
+    },
+    {
+      "name": "Oscar",
+      "say": "OSS-ker",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "638c30ef548f5620"
+    },
+    {
+      "name": "Simon",
+      "say": "SY-mun",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "b699204a222c12bc"
+    },
+    {
+      "name": "Rosa",
+      "say": "ROH-zuh",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "a7b6738243d4863c"
+    },
+    {
+      "name": "Hugo",
+      "say": "HYOO-go",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "d8fcccd275512e5f"
+    },
+    {
+      "name": "Felix",
+      "say": "FEE-liks",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "fa06625df0c9eace"
+    },
+    {
+      "name": "Lucas",
+      "say": "LOO-kus",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "6868aaece3283464"
+    },
+    {
+      "name": "Victor",
+      "say": "VIK-ter",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "4a2f9e662affe044"
+    },
+    {
+      "name": "Stella",
+      "say": "STEL-uh",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "9bdd97baf0a37faa"
+    },
+    {
+      "name": "Lisa",
+      "say": "LEE-suh",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "88c23245962cd6f2"
+    },
+    {
+      "name": "Oliver",
+      "say": "OL-ih-ver",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "5c0543fa599c18db"
+    },
+    {
+      "name": "Brooks",
+      "say": "BROOKS",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "60f065de7abe9f7d"
+    },
+    {
+      "name": "Fletcher",
+      "say": "FLETCH-er",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "4c8e27123870f983"
+    },
+    {
+      "name": "Mason",
+      "say": "MAY-sun",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "6ff4e818512a5aa1"
+    },
+    {
+      "name": "Cooper",
+      "say": "KOO-per",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "cc516e2b734df339"
+    },
+    {
+      "name": "Turner",
+      "say": "TURN-er",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "5bc0a412b38975ea"
+    },
+    {
+      "name": "Harper",
+      "say": "HAR-per",
+      "hint": false,
+      "heard": [
+        11,
+        12
+      ],
+      "heard_for": "83937b58a1f18fa3"
+    },
+    {
+      "name": "Parker",
+      "say": "PAR-ker",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "4eec15b6909192e4"
+    },
+    {
+      "name": "Baker",
+      "say": "BAY-ker",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "1b65361c241c1dc9"
+    },
+    {
+      "name": "Brannock",
+      "say": "BRAN-uk",
+      "hint": true,
+      "heard": [
+        11,
+        12
+      ],
+      "heard_for": "b683f9825d490a8b"
+    },
+    {
+      "name": "Saltborn",
+      "say": "SALT-born",
+      "hint": true,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "af845a7f28eb9a61"
+    },
+    {
+      "name": "Alindra",
+      "say": "ay-LIN-druh",
+      "hint": true,
+      "ipa": "eɪˈlɪndrə",
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "3f06963c6b6d9b5f"
+    },
+    {
+      "name": "Shade",
+      "say": "SHAYD",
+      "hint": false,
+      "heard": [
+        11,
+        12
+      ],
+      "heard_for": "7e69ea6878cd4939"
+    },
+    {
+      "name": "Sage",
+      "say": "SAYJ",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "277b4965191a149d"
+    },
+    {
+      "name": "Builder",
+      "say": "BIL-der",
+      "hint": false,
+      "heard": [
+        6,
+        6
+      ],
+      "heard_for": "85ae7b46633366e9"
+    }
+  ],
+  "plain_words": [
+    "accord",
+    "architect",
+    "archivist",
+    "authority",
+    "bandit",
+    "bard",
+    "bear",
+    "bison",
+    "boar",
+    "bosun",
+    "breach",
+    "captain",
+    "cartwright",
+    "cave",
+    "chamber",
+    "choir",
+    "clans",
+    "cleric",
+    "coast",
+    "corrupted",
+    "crawler",
+    "cult",
+    "cultist",
+    "diaspora",
+    "diplomat",
+    "dire",
+    "dockside",
+    "druid",
+    "eel",
+    "elder",
+    "entrance",
+    "exterior",
+    "fanatic",
+    "farmhouse",
+    "forge",
+    "front",
+    "giant",
+    "golem",
+    "grey",
+    "grove",
+    "growth",
+    "guardian",
+    "guild",
+    "guildmaster",
+    "hall",
+    "hearthstone",
+    "holds",
+    "hollow",
+    "hollowed",
+    "human",
+    "independent",
+    "infirmary",
+    "inn",
+    "inner",
+    "investigator",
+    "kindred",
+    "knight",
+    "leader",
+    "lost",
+    "lurker",
+    "mage",
+    "market",
+    "marsh",
+    "marshal",
+    "master",
+    "mountains",
+    "northern",
+    "of",
+    "old",
+    "oracle",
+    "paladin",
+    "pass",
+    "quarter",
+    "quarters",
+    "reed",
+    "rider",
+    "road",
+    "rock",
+    "rogue",
+    "row",
+    "ruins",
+    "saltmarsh",
+    "scout",
+    "seeker",
+    "sergeant",
+    "shore",
+    "skirmisher",
+    "soldier",
+    "south",
+    "southern",
+    "spider",
+    "spy",
+    "square",
+    "stalker",
+    "steppe",
+    "still",
+    "study",
+    "sunward",
+    "surface",
+    "tavern",
+    "temple",
+    "the",
+    "threshold",
+    "thunderbird",
+    "tidal",
+    "training",
+    "troll",
+    "umbral",
+    "underground",
+    "viper",
+    "voices",
+    "war",
+    "warden",
+    "warleader",
+    "warrior",
+    "weaver",
+    "whisper",
+    "wild",
+    "wisp",
+    "wolf",
+    "works",
+    "wounded",
+    "young"
   ]
 }

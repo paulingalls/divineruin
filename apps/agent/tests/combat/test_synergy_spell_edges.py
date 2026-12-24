@@ -3,14 +3,14 @@
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import attack, defend, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, defend, game_tools
 from acceptance._capstone_helpers import _d20, _damage_die
 from combat.test_spell_damage_lands import load_combat, minimum_roll
 from combat.test_synergy_crit_edges import dice_events, fight, saved_hp
 from creature_combat_helpers import participant as creature_participant
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant
 
 import character_spells
@@ -20,7 +20,7 @@ from combat_turn import declare_phase, resolve_phase
 from creature_combat_loader import load_creature_enemy
 from query_tools import query_info
 
-# Veythar, Mortaen and Zhael provide these spell effects.
+# Veythar, Mortaen and Kismet provide these spell effects.
 pytestmark = pytest.mark.pack_acceptance
 
 MYSTERIES = "veythar_simplest_mysteries"
@@ -104,7 +104,7 @@ async def mortaen_attack(
     session = world.ctx.userdata
     await configure_caster(world, patron, archetype, spell)
     if held:
-        await configure(world, "zhael", "mage", index=1, patron_gifts={"zhael_lucky": {"spent": True}})
+        await configure(world, "kismet", "mage", index=1, patron_gifts={"kismet_lucky": {"spent": True}})
     lifecycle = _live_party(session, host, guest) if held else None
     try:
         async with fight(world, ac=10, ally=held) as state:
@@ -123,7 +123,7 @@ async def mortaen_attack(
                     assert lifecycle is not None
                     with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
                         result = await call(
-                            "activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original"
+                            "activate", id="kismet_fates_thread", offer_id=offer["offer_id"], keep="original"
                         )
                 packet = next(p for p in result["packets"] if p["actor_id"] == host)
                 result = packet["cast"]["damage_result"] if spell else packet
@@ -161,23 +161,23 @@ async def test_ashen_formula_fate_hold(world):
     await mortaen_attack(world, "undead", 2, held=True)
 
 
-async def sacred_flame(world, patron, *, veilrender=False):
+async def sacred_flame(world, patron, *, riftbreaker=False):
     await configure_caster(world, patron, "cleric", FLAME)
     async with fight(world, ac=10) as state:
         foe = participant(state, "foe")
         foe.damage_affinities = {"resistant": ["necrotic"]}
-        if veilrender:
+        if riftbreaker:
             boss = await load_creature_enemy(
-                "hollow_veilrender", encounter_id=state.combat_id, enemy_id="foe", role="standard"
+                "hollow_riftbreaker", encounter_id=state.combat_id, enemy_id="foe", role="standard"
             )
             state.participants[1] = creature_participant(boss)
             state.participants[1].hp_current = 100
-            participant(state, world.ids[0]).veilrender_turn_round = state.round_number
+            participant(state, world.ids[0]).riftbreaker_turn_round = state.round_number
         call = await declare(world, state, FLAME)
         with patch("check_resolution.dice_roll", return_value=_d20(1)), patch("dice.roll", return_value=_damage_die(5)):
             result = await call("resolve_phase")
         cast = result["packets"][0]["cast"]
-        if veilrender:
+        if riftbreaker:
             assert [entry["target_id"] for entry in cast["absorbed"]] == ["foe"]
             assert "damage_result" not in cast
             saved = await load_combat(state.combat_id)
@@ -201,7 +201,7 @@ async def mortaen_mercy(world):
 
 
 async def test_necrotic_flame_is_absorbed(world):
-    await sacred_flame(world, "mortaen", veilrender=True)
+    await sacred_flame(world, "mortaen", riftbreaker=True)
 
 
 SCENARIOS = {

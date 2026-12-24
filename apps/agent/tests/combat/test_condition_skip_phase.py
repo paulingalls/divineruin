@@ -37,7 +37,7 @@ def _blocked_roster() -> CombatState:
         [
             CombatParticipant(
                 id="companion_1",
-                name="Bram",
+                name="Hugo",
                 type="companion",
                 initiative=13,
                 hp_current=20,
@@ -76,7 +76,7 @@ def _blocked_roster() -> CombatState:
     ("actor_id", "action", "target_id", "name", "condition"),
     [
         ("player_1", "Longsword", "able_1", "Kael", "stunned"),
-        ("companion_1", "Hammer", "able_1", "Bram", "paralyzed"),
+        ("companion_1", "Hammer", "able_1", "Hugo", "paralyzed"),
         ("goblin_scout_1", "Scimitar", "player_1", "Goblin Scout", "incapacitated"),
         ("echo_1", "Claw", "player_1", "Hollow Kael", "petrified"),
     ],

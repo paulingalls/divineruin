@@ -12,7 +12,7 @@
 
 All magic in Aethos flows from the same ultimate origin — the **Wellspring**, the raw creative energy the Architects used to forge the world. But magic reaches practitioners through three fundamentally different channels. These are not flavor categories. They interact differently with the Veil, respond differently to the Hollow, and create different risks.
 
-> **Before the Sundering:** The Veil was intact. It functioned like perfectly insulated shielding between Aethos and the Wellspring's residual energy beyond. Casters pulled from residue safely contained inside the barrier. No ripples escaped. No Resonance accumulated. Magic was reliable, predictable, and safe — studied like physics at Aelindra.
+> **Before the Sundering:** The Veil was intact. It functioned like perfectly insulated shielding between Aethos and the Wellspring's residual energy beyond. Casters pulled from residue safely contained inside the barrier. No ripples escaped. No Resonance accumulated. Magic was reliable, predictable, and safe — studied like physics at Alindra.
 >
 > **After the Sundering:** The Veil is cracked. When a caster reaches for energy, some of that reach leaks through the cracks. The Hollow — which fills available space like water fills a crack — notices. That leaking disturbance is **Resonance**.
 >
@@ -26,7 +26,7 @@ All magic in Aethos flows from the same ultimate origin — the **Wellspring**, 
 
 **How it works:** Arcane casters reach into the world's structure and pull residual creative energy into patterns. They don't pray or commune — they manipulate the world's underlying magical substrate.
 
-**Why Veythar governs it:** The Lorekeeper understood the Wellspring better than any other god. Arcane magic is applied Wellspring theory.
+**Why Veythar governs it:** The Sage understood the Wellspring better than any other god. Arcane magic is applied Wellspring theory.
 
 **Resonance interaction:** **Highest rate.** Arcane casting makes direct contact with ambient energy entangled with the Veil. Every spell sends ripples through the cracks.
 
@@ -62,7 +62,7 @@ All magic in Aethos flows from the same ultimate origin — the **Wellspring**, 
 
 **Source:** The world's own immune response. Aethos is alive — its ecosystems actively resist the Hollow.
 
-**How it works:** Primal casters don't reach for energy or channel a god. They listen to the world's protective response and amplify it. The Thornveld resists the Hollow; a Druid channels that resistance into power.
+**How it works:** Primal casters don't reach for energy or channel a god. They listen to the world's protective response and amplify it. The Thornwall resists the Hollow; a Druid channels that resistance into power.
 
 **Why it's geographically dependent:** Primal magic draws from the health of the local environment. In ancient, uncorrupted nature: abundant power, minimal Resonance. In cities: diminished, normal Resonance. Near the Hollow: the land is fighting for its life, and drawing on it further strains both the land and the caster.
 
@@ -83,7 +83,7 @@ All magic in Aethos flows from the same ultimate origin — the **Wellspring**, 
 
 **Overreach flavor:** Nature recoil — plants wither, animals flee, the ground shudders, the land is exhausted by the caster's demands.
 
-**Archetypes:** Druid, Beastcaller, Warden
+**Archetypes:** Druid, Beastmaster, Warden
 
 #### The Bard Exception
 
@@ -243,13 +243,13 @@ Every race has a unique, mechanically distinct relationship with Resonance and t
 
 **Narrative:** Humans don't sense the Veil, but their magic recovers from disturbance faster — the same adaptability that defines the race in everything else.
 
-#### Vaelti — Hyper-awareness (Passive)
+#### Fennick — Hyper-awareness (Passive)
 
-**Mechanic:** When a Hollow Echo is rolled, the Vaelti gets a **1-round advance warning** before the effect manifests. Advantage on saves against Hollow Echo effects.
+**Mechanic:** When a Hollow Echo is rolled, the Fennick gets a **1-round advance warning** before the effect manifests. Advantage on saves against Hollow Echo effects.
 
-**Practical effect:** The Vaelti is the party's early warning system against Overreach consequences. "Something is coming through" gives the party one round to prepare — reposition, ready defenses, brace.
+**Practical effect:** The Fennick is the party's early warning system against Overreach consequences. "Something is coming through" gives the party one round to prepare — reposition, ready defenses, brace.
 
-**Narrative:** The Vaelti's sharp senses catch the ripple before the wave. When the Mage's Overreach triggers a Breach, the Vaelti shouts warning a heartbeat before the creatures appear.
+**Narrative:** The Fennick's sharp senses catch the ripple before the wave. When the Mage's Overreach triggers a Breach, the Fennick shouts warning a heartbeat before the creatures appear.
 
 #### Korath — Earth-anchored (Passive)
 

@@ -5,8 +5,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import defend, game_tools
 from _patron_engine_fixtures import configure
-from _zhael_fate_fixtures import defend, game_tools
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.turn_undead_harness import TURN, TurnFight
@@ -82,7 +82,7 @@ def frightened(fight: TurnFight, actor_id: str) -> dict | None:
 
 
 async def test_turn_saves_and_flight(fight: TurnFight) -> None:
-    await fight.enter({"maw": ("hollow_mawling", 30), "skeleton": ("undead", 4)})
+    await fight.enter({"maw": ("hollow_gnasher", 30), "skeleton": ("undead", 4)})
     before = await fight.player()
     multi = fight.composite([fight.caster, fight.caster])
     with patch("check_resolution.dice_roll", return_value=_d20(2)):

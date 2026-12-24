@@ -3,12 +3,12 @@ from functools import partial
 
 import asyncpg
 import pytest
+from _kismet_fate_fixtures import game_tools
 from _training_cycle_fixtures import reach_midpoint, start_program, training_location
-from _zhael_fate_fixtures import game_tools
 from acceptance.seeds import seed_player
 from livekit.agents import AgentSession
 from sample_fixtures import make_context
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 from background_process import BackgroundProcess
 from crafting_tools import _query_available_workspaces_impl

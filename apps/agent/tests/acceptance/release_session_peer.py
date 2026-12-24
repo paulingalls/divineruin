@@ -78,7 +78,7 @@ async def release_session(
 
 
 async def serve(server: dict[str, str], folder: Path, *, location: str, preserve: bool, player_id: str | None) -> None:
-    from _zhael_fate_fixtures import game_tools
+    from _kismet_fate_fixtures import game_tools
     from acceptance.first_episode_harness import episode, prepare_persisted_player, until
     from acceptance.test_leave_summary import join_end, send
     from aethos_clock_fixture import dial_instant

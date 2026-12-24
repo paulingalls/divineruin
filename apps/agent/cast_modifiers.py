@@ -102,7 +102,7 @@ def resolve_overreach_echo(
     choice_count: int,
 ) -> tuple[HollowEchoResult, ...]:
     ward_bonus = WARD_ECHO_BONUS if ward_active else 0
-    # Zhael's choice preserves both candidates even when the caster has Vaelti advantage.
+    # Kismet's choice preserves both candidates even when the caster has Fennick advantage.
     if choice_count == 2:
         return tuple(resolve_hollow_echo(roll, effective_resonance, ward_bonus=ward_bonus) for roll in rolls)
     advantage_roll = rolls[1] if len(rolls) == 2 else None

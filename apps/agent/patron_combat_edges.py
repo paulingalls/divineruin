@@ -7,10 +7,10 @@ import asyncpg
 from livekit.agents.llm import ToolError
 
 import ability_persistence
-import aelora_hearthfire
 import combat_spatial
+import kindra_hearthfire
 import temp_hp
-import thyra_thornwall
+import thyra_bramble_wall
 from archetypes import get_archetype_chassis
 from combat_down import is_terminally_down
 from combat_participant import CombatParticipant
@@ -26,16 +26,16 @@ VEILSTEP = "syrath_veilstep"
 THRESHOLD_WALK = "mortaen_threshold_walk"
 WILDMOTHERS_WRATH = "thyra_wildmothers_wrath"
 SCALES_VERDICT = "valdris_the_scales_verdict"
-COMMUNITY_SHIELD = "aelora_community_shield"
+COMMUNITY_SHIELD = "kindra_community_shield"
 PARTIAL_ROUND_GIFTS = {
-    aelora_hearthfire.GIFT: "Hearthfire",
-    thyra_thornwall.GIFT: "Thornwall",
+    kindra_hearthfire.GIFT: "Hearthfire",
+    thyra_bramble_wall.GIFT: "Bramble Wall",
     VEILSTEP: "Veilstep",
     THRESHOLD_WALK: "Threshold Walk",
     WILDMOTHERS_WRATH: "Wildmother's Wrath",
     COMMUNITY_SHIELD: "Community Shield",
     SCALES_VERDICT: "The Scale's Verdict",
-    "zhael_unravel_fate": "Unravel Fate",
+    "kismet_unravel_fate": "Unravel Fate",
 }
 VEILSTEP_RANGE_FT = 60
 BATTLE_CRY = "kaelen_battle_cry_of_the_ironhand"
@@ -246,11 +246,11 @@ async def reward_worthy_foe(state: CombatState, target: CombatParticipant, *, qu
     )
 
 
-DESTINATION_GIFTS = {VEILSTEP, thyra_thornwall.GIFT}
+DESTINATION_GIFTS = {VEILSTEP, thyra_bramble_wall.GIFT}
 
 ACTIVE_GIFTS = {
-    aelora_hearthfire.GIFT: aelora_hearthfire.place,
-    thyra_thornwall.GIFT: thyra_thornwall.thornwall,
+    kindra_hearthfire.GIFT: kindra_hearthfire.place,
+    thyra_bramble_wall.GIFT: thyra_bramble_wall.bramble_wall,
     BATTLE_CRY: battle_cry,
     JUDGMENT: kaelens_judgment,
     MARK_OF_JUSTICE_GIFT: mark_of_justice,

@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_entomb import favor
 from acceptance.test_martial_core_kit import adjacent_foe, declare, enter, weapon_attack
 from acceptance.test_martial_core_kit import rogue as rogue
@@ -20,8 +20,8 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("bash", [False, True], ids=["devastating_attack", "bash_save"])
-async def test_martial_roll_reloads_without_rolling_or_charging_again(warriors: MawlingHarness, bash: bool) -> None:
-    from _zhael_marshal_rally_fixtures import pending
+async def test_martial_roll_reloads_without_rolling_or_charging_again(warriors: GnasherHarness, bash: bool) -> None:
+    from _kismet_marshal_rally_fixtures import pending
 
     actor = warriors.players[0]
     await enter(warriors)
@@ -88,13 +88,13 @@ async def test_martial_roll_reloads_without_rolling_or_charging_again(warriors: 
     assert target is not None and target.hp_current == (95 if bash else 91)
 
 
-async def test_cunning_hide_reloads_after_the_attack(rogue: MawlingHarness) -> None:
+async def test_cunning_hide_reloads_after_the_attack(rogue: GnasherHarness) -> None:
     actor = rogue.players[0]
     await enter(rogue)
     foe = await adjacent_foe(rogue)
     await favor(rogue)
     await rogue.pool.execute(
-        """UPDATE players SET data = data || '{"patron_gifts":{"zhael_fates_thread":{"spent":true}}}'
+        """UPDATE players SET data = data || '{"patron_gifts":{"kismet_fates_thread":{"spent":true}}}'
         WHERE player_id = $1""",
         actor,
     )

@@ -11,7 +11,7 @@ from patron_synergy import has_engine_synergy
 from workspace import SettlementSize, whole_silver
 
 SALE_DISPOSITIONS = ("unfriendly", "neutral", "friendly", "trusted")
-FENCE_PRICE_SYNERGY = "aelora_fence_prices"
+FENCE_PRICE_SYNERGY = "kindra_fence_prices"
 
 
 ECONOMY_SIZES = (*tuple(SettlementSize), "capital")

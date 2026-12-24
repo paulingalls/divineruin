@@ -6,6 +6,7 @@ import socket
 import subprocess
 import time
 
+from content_names import tokens
 from content_release import build, write
 from deploy_smoke_agent import WORLD_RUNNING, content_receipts, image_checks, world_receipt
 from deploy_smoke_images import image_sources
@@ -43,7 +44,10 @@ def run(h, override, bucket):
         ("unbound", revise_unbound),
         (
             "prompt_world",
-            lambda row: row.update(title="Deployment smoke authored title"),
+            lambda row: row.update(
+                title="Deployment smoke authored title",
+                plain_words=list(dict.fromkeys([*row["plain_words"], *tokens(REVIEW_LOCATION)])),
+            ),
         ),
         ("action_sounds", lambda rows: revise_sound(rows, "ACTION_TRAVEL")),
         ("combat_sounds", lambda rows: revise_sound(rows, "SOUND_COMBAT_START")),

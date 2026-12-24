@@ -34,12 +34,12 @@ export const ONBOARDING_BATCH: BatchEntry[] = [
   {
     templateId: "race_portrait",
     vars: {
-      race_name: "Vaelti",
+      race_name: "Fennick",
       physical_features:
         "Slight and quick, with senses sharper than any other race. Impossible to surprise.",
     },
-    label: "Race: Vaelti",
-    assetId: "race_vaelti",
+    label: "Race: Fennick",
+    assetId: "race_fennick",
   },
   {
     templateId: "race_portrait",
@@ -129,12 +129,12 @@ export const ONBOARDING_BATCH: BatchEntry[] = [
   {
     templateId: "class_illustration",
     vars: {
-      class_name: "Beastcaller",
+      class_name: "Beastmaster",
       class_fantasy:
         "Bonds with creatures. Commands animal companions and draws on bestial instinct.",
     },
-    label: "Class: Beastcaller",
-    assetId: "class_beastcaller",
+    label: "Class: Beastmaster",
+    assetId: "class_beastmaster",
   },
   {
     templateId: "class_illustration",

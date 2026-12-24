@@ -9,15 +9,14 @@ from unittest.mock import patch
 import pytest
 from acceptance._livekit_client import wait_for_audio_track
 from acceptance.first_episode_harness import episode, prepare_persisted_player, until
-from acceptance.multiplayer_voice.test_guest_leaves import ToneTTS
+from acceptance.recording_synthesis import recording_synthesis
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
 from livekit import rtc
-from pack_files import scratch_pack
+from pack_files import edit_plain_words, scratch_pack
 
 import db
 import prompt_world
-from base_agent import _make_tts
 from exploration_agent import ExplorationAgent
 from voices import DEFAULT_VOICE, EMOTION_RATES, VOICES
 
@@ -61,34 +60,13 @@ async def test_seeded_speaker_is_advertised_and_heard(
         }
     )
     npcs_path.write_text(json.dumps(npcs))
+    edit_plain_words(pack, "pack", "speaker")
 
     monkeypatch.setenv("INWORLD_API_KEY", "test-key")
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     await reset_db_globals()
     role_keys = {row["voice_id"] for row in json.loads((pack / "role_archetypes.json").read_text())}
-    constructs: list[tuple[str, float, str, str, float]] = []
-    spoken: list[str] = []
-    fragments: list[str] = []
-    tts_node = ExplorationAgent.tts_node
-
-    class RecordingTone(ToneTTS):
-        def synthesize(self, text, **kwargs):
-            spoken.append(text)
-            return super().synthesize(text, **kwargs)
-
-    def make_tts(*, voice: str, speaking_rate: float) -> ToneTTS:
-        actual = _make_tts(voice=voice, speaking_rate=speaking_rate)
-        constructs.append((voice, speaking_rate, actual.model, actual._opts.voice, actual._opts.speaking_rate))
-        return RecordingTone()
-
-    async def observe_tts_input(agent, chunks, settings):
-        async def observed():
-            async for chunk in chunks:
-                fragments.append(chunk)
-                yield chunk
-
-        async for frame in tts_node(agent, observed(), settings):
-            yield frame
+    constructs, spoken, fragments, make_tts, observe_tts_input = recording_synthesis()
 
     try:
         await seed_content.main()

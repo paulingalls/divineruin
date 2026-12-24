@@ -6,7 +6,7 @@ then two more sessions, without the DM having to improvise the plot.
 This file tracks the story path only. Mechanics phases stay in their own files.
 Design change from `mvp_spec.md` Session 1 (human 2026-11-15): the disruption
 happens to the player. The rider carries a Veil fragment out of the Greyvale;
-where it rests, sound thins and one shadeling condenses. The first fight, the
+where it rests, sound thins and one shade condenses. The first fight, the
 mystery object and the call to action are one beat, in session 1.
 
 ## Session 1 — The Fragment (Accord of Tides)
@@ -15,7 +15,7 @@ mystery object and the call to action are one beat, in session 1.
 - [x] A player who gives only a calling and a name gets a complete character
 - [x] Onboarding hands off to play once the companion has been met
 - [x] The rider arrives once for every new player, after onboarding
-- [x] The fragment fight runs from `fragment_shadeling` in a contained Accord location
+- [x] The fragment fight runs from `fragment_shade` in a contained Accord location
 - [x] When the fight ends, the player holds `greyvale_veil_fragment` and `greyvale_anomaly` has started through the quest path
 - [x] Session 1 pays less than 75 XP, so the player reaches Millhaven at level 1
 - [x] A patron whisper is waiting in catch-up after session 1
@@ -36,7 +36,7 @@ Shipped in v0.37.0 (divineruin2 clone, sprint `greyvale-millhaven`). The fight's
 Owner: divineruin clone (taken over from divineruin2, 2026-11-16).
 
 - [x] Finding the journal fragment puts the item in the inventory
-- [x] The ruins have a fight attached and tuned for a level-2 player — `ruins_mawling_pair` (young mawlings), 16/20-seed bar per archetype at level 2 by both counts (`apps/agent/tests/combat/test_ruins_fight_balance.py`)
+- [x] The ruins have a fight attached and tuned for a level-2 player — `ruins_gnasher_pair` (young gnashers), 16/20-seed bar per archetype at level 2 by both counts (`apps/agent/tests/combat/test_ruins_fight_balance.py`)
 - [x] The inner chamber holds the discovery — `test_greyvale_arc_walk.py`
 - [x] The artifact choice is applied and persists
 - [x] Emris can be reached, and the reveal closes the arc on a cliffhanger — Emris outline in `test_greyvale_arc_walk.py` (met at `accord_dockside` and `emris_study`; quest closes once, the player's patron whispers, none for Unbound)

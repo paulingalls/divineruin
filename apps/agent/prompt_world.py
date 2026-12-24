@@ -1,10 +1,11 @@
 """Materialize pack-owned prompt strings once the startup catalogs are admitted."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
+from spoken_names import build_pronunciation_formatter
 from world_schema import validate_world_row
 
 CATALOG_TABLE = "prompt_world"
@@ -20,7 +21,8 @@ class PromptBundle:
     blacksmith: str
     merchant: str
     onboarding: str
-    spoken_names: tuple[str, ...]
+    recognition_hints: tuple[str, ...]
+    pronounce: Callable[[str], str]
 
 
 _bundle: PromptBundle | None = None
@@ -82,7 +84,8 @@ def install_prompt_world(row: dict[str, Any]) -> None:
         blacksmith=render_blacksmith(title),
         merchant=render_merchant(title),
         onboarding=render_onboarding(row["short_title"]),
-        spoken_names=tuple(row["spoken_names"]),
+        pronounce=build_pronunciation_formatter(row["names"]),
+        recognition_hints=tuple(name["name"] for name in row["names"] if name["hint"]),
     )
 
 

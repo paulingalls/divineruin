@@ -1025,7 +1025,7 @@ The player's companion and key story characters. Deep personality, relationship 
 **Tier 4: God-Agents (Autonomous)**
 The ten gods of Aethos. These are fully autonomous agents with life loops, running continuously in the background. They:
 - Monitor world state across all active sessions
-- Make strategic decisions about their domain (Kaelen positions forces, Aelora adjusts trade routes, Syrath investigates)
+- Make strategic decisions about their domain (Kaelen positions forces, Kindra adjusts trade routes, Syrath investigates)
 - React to player discoveries and actions at scale
 - Generate quests and interventions for their followers
 - Interact with other god-agents (alliance, disagreement, tension)

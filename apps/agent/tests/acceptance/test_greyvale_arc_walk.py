@@ -206,7 +206,7 @@ def finish_lines(harness):
         assert set(combat_lines) == {2, 4}
         for index, encounter, location in [
             (2, "hollow_patrol_greyvale", "greyvale_wilderness_north"),
-            (4, "ruins_mawling_pair", "greyvale_ruins_entrance"),
+            (4, "ruins_gnasher_pair", "greyvale_ruins_entrance"),
         ]:
             assert encounter in combat_lines[index]
             await enter_surfaced_combat(arc, combat_lines[index], index, location)
@@ -250,7 +250,7 @@ def first_blood_exclusion(harness, case):
     from acceptance.first_blood_walk import FirstBloodWalk
 
     options = {
-        "wrong": {"encounter": "shadeling_cluster"},
+        "wrong": {"encounter": "shade_cluster"},
         "defeat": {"outcome": "defeat"},
         "fled": {"outcome": "fled"},
         "deescalated": {"outcome": "deescalated"},

@@ -13,7 +13,7 @@ import pytest
 from acceptance._capstone_helpers import _d20
 from acceptance.combat_harness_helpers import strike
 from acceptance.defensive_reactions_harness import defense_fight, player_row
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_bark_skin import keep_original
 from acceptance.test_guardian_intercept import SWORD, tool_receipt
 from acceptance.test_martial_core_kit import weapon_attack
@@ -21,7 +21,7 @@ from acceptance.test_paladin_oath_swear import patch_player
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_spell_bless_lifecycle import leave
 from acceptance.test_valdris_party_yield import ability_action
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 import ability_persistence
 import db_mutations
@@ -40,7 +40,7 @@ def assert_departed(state: CombatState, guest: str) -> None:
     assert guest not in state.spatial["speeds"]
 
 
-async def depart_guest(fight: MawlingHarness, guest: str) -> None:
+async def depart_guest(fight: GnasherHarness, guest: str) -> None:
     previous_owner = fight.sd.multiplayer_owner
     lifecycle = _live_party(fight.sd, *fight.players)
     try:
@@ -54,7 +54,7 @@ async def depart_guest(fight: MawlingHarness, guest: str) -> None:
 
 def team(
     classes: tuple[str, ...] = ("warrior", "guardian"), **options: Any
-) -> Callable[[], AbstractAsyncContextManager[MawlingHarness]]:
+) -> Callable[[], AbstractAsyncContextManager[GnasherHarness]]:
     first, second, *extra = classes
     return partial(defense_fight, first, ally_archetype=second, extra_archetypes=tuple(extra), **options)
 
@@ -64,7 +64,7 @@ def swing(actor: str, target: str) -> dict:
 
 
 class Run:
-    def __init__(self, fight: MawlingHarness, leaver: int) -> None:
+    def __init__(self, fight: GnasherHarness, leaver: int) -> None:
         self.fight = fight
         self.players = list(fight.players)
         self.guest = self.players[leaver]
@@ -137,7 +137,7 @@ async def finish(run: Run) -> None:
 @dataclass(frozen=True)
 class Row:
     id: str
-    fight: Callable[[], AbstractAsyncContextManager[MawlingHarness]]
+    fight: Callable[[], AbstractAsyncContextManager[GnasherHarness]]
     prepare: Callable[[Run], Awaitable[None]]
     leaver: int = GUEST
     settle: Callable[[Run], Awaitable[None]] = finish
@@ -289,7 +289,7 @@ async def settle_unrelated_leaver(run: Run) -> None:
 
 
 async def swear(run: Run) -> None:
-    await patch_player(run.guest, **{"class": "paladin", "divine_favor": {"patron": "zhael", "level": 90, "max": 100}})
+    await patch_player(run.guest, **{"class": "paladin", "divine_favor": {"patron": "kismet", "level": 90, "max": 100}})
     choice = json.loads((await tool_receipt(run.fight, run.guest, "query_info", {"kind": "combat"})).output)
     pledge = {"choice_id": choice["oath_choice"]["choice_id"], "option": "timed", "objective_kind": "defeat_target"}
     pledge.update(target_id=run.enemies[0], last_round=4)

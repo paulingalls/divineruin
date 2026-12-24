@@ -177,6 +177,7 @@ def runtime_inputs(inventory, runtime):
                 ACCEPTANCE + "test_epoch_guard.py",
                 ACCEPTANCE + "test_seed_voice_replacement.py",
                 ACCEPTANCE + "test_pack_voice_session.py",
+                ACCEPTANCE + "test_spoken_pronunciation.py",
                 ACCEPTANCE + "test_creature_catalog.py",
                 ACCEPTANCE + "test_fixture_pack.py",
                 ACCEPTANCE + "test_seed_content_cache.py",

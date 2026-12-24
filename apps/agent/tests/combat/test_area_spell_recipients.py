@@ -302,7 +302,7 @@ async def test_absorption_keeps_other_deliveries_without_refill(spell_fight, spe
 
     ctx = spell_fight
     await prepare_spell(ctx, spell_id)
-    row = next(r for r in catalog() if r["id"] == "hollow_veilrender")
+    row = next(r for r in catalog() if r["id"] == "hollow_riftbreaker")
     boss = enemy_participant(translate_creature(row, encounter_id="absorb", enemy_id="foe", role="standard"))
     boss.hp_current = 70
     ctx.userdata.combat_state.participants[1] = boss
@@ -386,7 +386,7 @@ async def test_mixed_component_area_preserves_death_affinities_and_concentration
 
 
 async def test_first_dart_reduced_to_no_dice_lands_zero(spell_fight):
-    from _zhael_fate_fixtures import game_tools
+    from _kismet_fate_fixtures import game_tools
 
     from activate_tools import activate
 

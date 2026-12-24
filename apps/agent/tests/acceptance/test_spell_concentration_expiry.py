@@ -7,9 +7,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import game_tools
+from _kismet_unravel_fixtures import patch_player
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import game_tools
-from _zhael_unravel_fixtures import patch_player
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
 from acceptance.seeds import seed_known_spells, seed_player_with_pools
 from acceptance.test_spell_bless_lifecycle import BLESS, context, ooc_player, save_total
@@ -19,7 +19,7 @@ from combat._round_checkpoint_helpers import mock_combat_agent_factory as mock_c
 from combat.test_spell_damage_lands import saved_player
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 import db
 import db_mutations_concentration

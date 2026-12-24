@@ -39,7 +39,7 @@ def _offer(actor: str, player: dict, state: CombatState | None, book: OathBook) 
             "scope": "player",
             "term_descriptions": {"justice": list(JUSTICE_TERMS.values())},
         }
-    if patron != "zhael":
+    if patron != "kismet":
         raise ToolError("Your patron offers no registered oath.")
     if state is None:
         raise ToolError("Swear a timed oath during combat.")
@@ -143,7 +143,7 @@ async def select(
                 {
                     **fields,
                     "kind": "timed",
-                    "patron": "zhael",
+                    "patron": "kismet",
                     "combat_id": current["combat_id"],
                     "round_number": current["round_number"],
                     "last_round": last_round,

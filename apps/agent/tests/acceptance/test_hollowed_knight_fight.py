@@ -9,7 +9,7 @@ from unittest.mock import patch
 import asyncpg
 import pytest
 from acceptance._catalog_cutover_helpers import assert_strength
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from livekit.agents import Agent
 from pack_files import pack_file
 from sample_fixtures import published_payloads
@@ -41,7 +41,7 @@ def mock_combat_agent_factory():
     return None
 
 
-class KnightFight(MawlingHarness):
+class KnightFight(GnasherHarness):
     async def start_knight(self):
         self.template = next(
             r
@@ -132,7 +132,7 @@ class KnightFight(MawlingHarness):
         self.packets.extend(packets)
         for packet in packets:
             if (
-                packet.get("actor_id", "").startswith("mawling_")
+                packet.get("actor_id", "").startswith("gnasher_")
                 and "attack_total" in packet
                 and packet["attack_total"] - packet["roll"] == 7
             ):
@@ -180,7 +180,7 @@ class KnightFight(MawlingHarness):
                 else:
                     assert knight.is_dead and knight.hollow_death_resolved
                     assert any(
-                        p.type == "enemy" and not p.is_fallen for p in state.participants if p.id.startswith("mawling_")
+                        p.type == "enemy" and not p.is_fallen for p in state.participants if p.id.startswith("gnasher_")
                     )
         return result
 

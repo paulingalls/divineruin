@@ -37,7 +37,7 @@ KIND_ITEMS = {
         "stalker_pelt": "hide",
         "bison_hide": "hide",
         "viper_skin": "hide",
-        "cave_wyrm_scales": "scale",
+        "cave_drake_scales": "scale",
         "lurker_hide": "hide",
         "eel_skin": "hide",
         "dire_bear_hide": "hide",
@@ -54,13 +54,13 @@ KIND_ITEMS = {
     "plant": {"ironwood_bark": "wood"},
     "venom": {"venom_sac": "monster_part", "viper_venom": "reagent"},
     "gland": {
-        "wyrm_acid_gland": "monster_part",
+        "drake_acid_gland": "monster_part",
         "lightning_gland": "monster_part",
         "paralytic_gland": "monster_part",
         "lightning_gland_large": "monster_part",
     },
     "rare_organ": {"dire_bear_heart": "monster_part", "troll_blood": "monster_part"},
-    "rare_gem": {"thornveld_amber": "gem", "cave_gemstone": "gem"},
+    "rare_gem": {"thornwall_amber": "gem", "cave_gemstone": "gem"},
     "construct_part": {
         "golem_core": "arcane",
         "forged_steel": "metal",
@@ -142,7 +142,7 @@ def test_harvest_kinds_match_spec_and_category(catalog):
 
 
 def test_cave_gemstone_uses_survival_expert(catalog):
-    drops = catalog["loot_tables"]["loot_cave_wyrm"]["drops"]
+    drops = catalog["loot_tables"]["loot_cave_drake"]["drops"]
     cave = next(drop for drop in drops if drop["item_id"] == "cave_gemstone")
     assert cave["requires"] == [{"skill": "survival", "tier": "expert"}]
 
@@ -186,12 +186,12 @@ def mock_combat_agent_factory():
 
 
 CATEGORY_VICTORIES = [
-    ("hollow", "hollow_shadeling", 1, {"hollow_residue_t1": 1}, 0),
+    ("hollow", "hollow_shade", 1, {"hollow_residue_t1": 1}, 0),
     ("beast", "grey_wolf", 9, {"wolf_pelt": 1, "wolf_fangs": 4, "wolf_meat": 2}, 0),
     ("humanoid", "bandit", 9, {"leather_armor_basic": 1, "shortsword_basic": 1}, 4),
     ("construct", "war_golem", 9, {"golem_core": 1, "enchanted_stone": 7, "forged_steel": 2}, 0),
     ("undead", "schema_undead", 9, {"healing_salve": 1}, 0),
-    ("elemental", "corrupted_treant", 9, {"ironwood_bark": 4}, 0),
+    ("elemental", "corrupted_barkwalker", 9, {"ironwood_bark": 4}, 0),
 ]
 
 

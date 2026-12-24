@@ -2,7 +2,7 @@ import json
 from copy import deepcopy
 
 import pytest
-from _zhael_fate_fixtures import attack, defend
+from _kismet_fate_fixtures import attack, defend
 from combat._round_checkpoint_helpers import ORDINARY, Fight, checkpoint_fight, mock_combat_agent_factory  # noqa: F401
 
 import db_mutations
@@ -35,7 +35,7 @@ async def test_registered_wrap_keeps_the_last_two_starts(fight: Fight) -> None:
     first = (await fight.row())["round_checkpoints"][0]
     host, guest = fight.ids
     state = fight.session.combat_state
-    foe = state.get_participant("mawling_1")
+    foe = state.get_participant("gnasher_1")
     state.spatial["positions"][host] = state.spatial["positions"][foe.id].copy()
     await fight.declare(
         attack(host, foe.id, state.get_participant(host).action_pool[0]["name"]),

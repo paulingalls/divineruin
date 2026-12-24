@@ -555,21 +555,21 @@
       ],
       "tier_3_items": [
         {
-          "item_id": "drathian_ceremonial_blade",
+          "item_id": "dravik_ceremonial_blade",
           "settlements": ["city", "capital"],
           "presence_chance": 1,
           "restock_check": "weekly",
           "rotation_group": "exotic_features"
         },
         {
-          "item_id": "keldaran_mining_tool",
+          "item_id": "brannock_mining_tool",
           "settlements": ["city", "capital"],
           "presence_chance": 1,
           "restock_check": "weekly",
           "rotation_group": "exotic_features"
         },
         {
-          "item_id": "aelindran_star_chart",
+          "item_id": "alindra_star_chart",
           "settlements": ["city", "capital"],
           "presence_chance": 1,
           "restock_check": "weekly",
@@ -755,7 +755,7 @@
     "traveling_merchant": "general_supplies",
     "grimjaw_blacksmith": "weapons_armor_basic",
     "temple_warden_selene": "temple_supplies",
-    "aelora_guildmaster_dara": "general_supplies",
+    "kindra_guildmaster_dara": "general_supplies",
     "dockside_fence_nella": "dockside_fence_buyback"
   },
   "role_bindings": {
@@ -825,17 +825,17 @@
       "rarity": "rare",
       "type": "material"
     },
-    "drathian_ceremonial_blade": {
+    "dravik_ceremonial_blade": {
       "value_base": 220,
       "rarity": "rare",
       "type": "weapon"
     },
-    "keldaran_mining_tool": {
+    "brannock_mining_tool": {
       "value_base": 90,
       "rarity": "rare",
       "type": "tool"
     },
-    "aelindran_star_chart": {
+    "alindra_star_chart": {
       "value_base": 100,
       "rarity": "rare",
       "type": "equipment"
@@ -1022,7 +1022,7 @@
         "Smelling salts (remove unconscious from 0 HP, single-use)": "smelling_salts",
         "Common reagents (alchemy materials)": "alchemical_reagents",
         "Greater Healing Potion (4d4+4 HP)": "healing_potion_standard",
-        "Specialty antidotes (Hollow toxin, Mawling venom)": "specialty_antidote"
+        "Specialty antidotes (Hollow toxin, Gnasher venom)": "specialty_antidote"
       },
       "exotic_goods": {
         "Imported food / spices": "imported_spices",
@@ -1063,16 +1063,16 @@
           "masterwork_hand_crossbow"
         ],
         "Exotic feature item examples": [
-          "drathian_ceremonial_blade",
-          "keldaran_mining_tool",
-          "aelindran_star_chart",
+          "dravik_ceremonial_blade",
+          "brannock_mining_tool",
+          "alindra_star_chart",
           "sealed_temple_reliquary"
         ]
       }
     },
     "choices": [
       "Four Tier 2 columns. Unavailable sizes are [0, 0].",
-      "Cities and capitals share Tier 3 availability. Keldaran Holds use city rules in the stock matrix.",
+      "Cities and capitals share Tier 3 availability. Brannock Holds use city rules in the stock matrix.",
       "Stolen weapons await fencing. Custom-mixed potions are commissions.",
       "Specialty antidote uses towns and cities without a border qualifier, with a weekly 25% check.",
       "Half plate uses the weekly table cadence. Jeweler Tier 3 checks weekly.",
@@ -1247,7 +1247,7 @@
       "pool": "weapons_armor_quality",
       "path": ["tier_3_items", 0, "settlements"],
       "remove": false,
-      "value": ["keldaran_hold"],
+      "value": ["brannock_hold"],
       "diagnostic": ".tier_3_items[0].settlements"
     },
     {

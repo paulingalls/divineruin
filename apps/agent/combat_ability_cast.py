@@ -6,11 +6,11 @@ from typing import TYPE_CHECKING
 import ability_participant_registry
 import combat_enhancers
 import combat_hollow_resonance
+import combat_riftbreaker
 import combat_spell_condition
 import combat_spell_damage
 import combat_spell_heal
 import combat_turn_undead
-import combat_veilrender
 import combat_voice_rules
 import combat_yield
 import concealment
@@ -101,7 +101,7 @@ async def _resolve_ability_packet(
         return {"actor_id": attacker.id, "resolved": False, "reason": blocked_reason(wall)}
     if has_deliveries:
         # Area recipients are frozen once, then each distinct recipient may redirect the spell (the
-        # Choir's shield). A Zhael-held redirect save resumes here without re-selecting or re-rolling.
+        # Choir's shield). A Kismet-held redirect save resumes here without re-selecting or re-rolling.
         selected = steps.get("selected")
         if selected is None:
             try:
@@ -210,11 +210,11 @@ async def _resolve_ability_packet(
                 result=result,
                 conn=conn,
             )
-        # Veilrender Absorb Magic heals once per cast, so its landing is frozen with the cast packet.
+        # Riftbreaker Absorb Magic heals once per cast, so its landing is frozen with the cast packet.
         if deliveries is not None:
             effective_ids = list(dict.fromkeys(d["target_id"] for d in deliveries))
             landing = (
-                combat_veilrender.absorb_spell(
+                combat_riftbreaker.absorb_spell(
                     state, attacker, replace(decl, target_id=None, target_ids=effective_ids), cast_packet
                 )
                 if effective_ids
@@ -222,7 +222,7 @@ async def _resolve_ability_packet(
             )
         else:
             landing = (
-                combat_veilrender.absorb_spell(state, attacker, landing_intent, cast_packet)
+                combat_riftbreaker.absorb_spell(state, attacker, landing_intent, cast_packet)
                 if landing_intent is not None
                 else None
             )

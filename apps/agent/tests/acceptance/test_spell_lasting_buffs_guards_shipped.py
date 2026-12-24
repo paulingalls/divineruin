@@ -56,7 +56,7 @@ async def test_held_hollow_attack_keeps_original_mode_and_damage(spell_fight, sp
     ctx = spell_fight
     caster = ctx.userdata.player_id
     ally = await add_player(ctx, "warrior")
-    foe = await set_foe(ctx, "hollow_mawling")
+    foe = await set_foe(ctx, "hollow_gnasher")
     state = ctx.userdata.combat_state
     target = participant(state, ally)
     target.hp_current = target.hp_max = 28
@@ -67,7 +67,7 @@ async def test_held_hollow_attack_keeps_original_mode_and_damage(spell_fight, sp
     await (await db.get_pool()).execute(
         "UPDATE players SET data=jsonb_set(data,'{divine_favor}',$2::jsonb) WHERE player_id=$1",
         caster,
-        '{"patron":"zhael","level":40,"max":100}',
+        '{"patron":"kismet","level":40,"max":100}',
     )
     await combat_turn.declare_phase(ctx, [cast_spell(caster, spell, ally), attack(foe.id, "Claw", ally)])
     with rolls({20: [19] if spell == WARD else [19, 5]}):
@@ -82,7 +82,9 @@ async def test_held_hollow_attack_keeps_original_mode_and_damage(spell_fight, sp
     assert participant(state, ally).hp_current == (await saved_player(ally))["hp"]["current"] == 28
     with rolls({1: [1] * 12} if spell == WARD else {}):
         async with ctx.userdata.fate_lock:
-            resumed = json.loads(await activate(ctx, "zhael_fates_thread", offer_id=offer["offer_id"], keep="original"))
+            resumed = json.loads(
+                await activate(ctx, "kismet_fates_thread", offer_id=offer["offer_id"], keep="original")
+            )
     result = swing(resumed["packets"], foe.id)
     expected = (19, True, 6) if spell == WARD else (5, False, 0)
     assert (result["roll"], result["hit"], result.get("damage", 0)) == expected

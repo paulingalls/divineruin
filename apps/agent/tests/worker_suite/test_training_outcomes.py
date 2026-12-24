@@ -122,7 +122,7 @@ SAMPLE_VARIANT_ACTIVITY = {
     "activity_type": "technique_mentor_variant",
     "state": "running_second_half",
     "data": {
-        "variant_id": "warrior_cleaving_blow_drathian",
+        "variant_id": "warrior_cleaving_blow_dravik",
         "ability_id": "warrior_cleaving_blow",
         "mentor_id": "guildmaster_torin",
         "decision_id": "power",
@@ -194,10 +194,10 @@ class TestMentorVariantCompletion:
         # advance was passed the activity_id (idempotency) + cycles_required 3.
         assert mock_advance.await_args is not None
         assert mock_advance.await_args.kwargs["activity_id"] == "train_var999"
-        mock_unlock.assert_awaited_once_with("player_1", "warrior_cleaving_blow_drathian", midpoint_decision_id="power")
-        mock_delete.assert_awaited_once_with("player_1", "warrior_cleaving_blow_drathian")
+        mock_unlock.assert_awaited_once_with("player_1", "warrior_cleaving_blow_dravik", midpoint_decision_id="power")
+        mock_delete.assert_awaited_once_with("player_1", "warrior_cleaving_blow_dravik")
         # The unlocked variant becomes the activatable one for its base technique (data.ability_id).
-        mock_activate.assert_awaited_once_with("player_1", "warrior_cleaving_blow", "warrior_cleaving_blow_drathian")
+        mock_activate.assert_awaited_once_with("player_1", "warrior_cleaving_blow", "warrior_cleaving_blow_dravik")
 
     @pytest.mark.asyncio
     async def test_narration_failure_preserves_progress_for_idempotent_retry(self):
@@ -253,7 +253,7 @@ class TestMentorVariantCompletion:
         mock_unlock.assert_awaited_once()
         # set_active_variant also runs pre-narration; it is idempotent (ON CONFLICT DO UPDATE),
         # so a retry re-running it is harmless. It must have run exactly once on this attempt.
-        mock_activate.assert_awaited_once_with("player_1", "warrior_cleaving_blow", "warrior_cleaving_blow_drathian")
+        mock_activate.assert_awaited_once_with("player_1", "warrior_cleaving_blow", "warrior_cleaving_blow_dravik")
 
     @pytest.mark.asyncio
     async def test_intermediate_cycle_does_not_unlock(self):
@@ -323,15 +323,15 @@ class TestMentorVariantCompletion:
             patch(
                 "async_worker_training.ability_persistence.get_active_variant",
                 new_callable=AsyncMock,
-                return_value="warrior_cleaving_blow_keldaran",  # a prior, different active variant
+                return_value="warrior_cleaving_blow_brannock",  # a prior, different active variant
             ),
             patch(
                 "async_worker_training.ability_variants.get_ability_variant",
-                return_value=SimpleNamespace(cultural_attribution="Keldaran Holds technique"),
+                return_value=SimpleNamespace(cultural_attribution="Brannock Holds technique"),
             ),
         ):
             count = await advance_training_cycles()
 
         assert count == 1
         outcome = mock_narration.call_args[0][0]
-        assert outcome["narrative_context"]["replaced_cultural_attribution"] == "Keldaran Holds technique"
+        assert outcome["narrative_context"]["replaced_cultural_attribution"] == "Brannock Holds technique"

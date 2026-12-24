@@ -26,7 +26,7 @@
       "town": { "general": 75, "specialist": 150, "exotic": 200, "black_market": 100 },
       "city": { "general": 200, "specialist": 400, "exotic": 600, "black_market": 300 },
       "capital": { "general": 500, "specialist": 1000, "exotic": 1500, "black_market": 800 },
-      "keldaran_hold": { "general": 200, "specialist": 400, "exotic": 600, "black_market": 300 }
+      "brannock_hold": { "general": 200, "specialist": 400, "exotic": 600, "black_market": 300 }
     },
     "merchant_gold_personality_multipliers": {
       "prosperous": 1.5,

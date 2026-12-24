@@ -9,7 +9,7 @@ from random import Random, getstate, seed, setstate
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.voice_condition_harness import ScenarioModel
 from asyncpg import Connection
 from livekit.agents import Agent, AgentSession
@@ -88,7 +88,7 @@ def enemy_declaration(actor: str, action: Payload, target: str) -> Payload:
     }
 
 
-class ChoirFight(MawlingHarness):
+class ChoirFight(GnasherHarness):
     async def setup(self, classes: tuple[str, ...] = ("cleric", "mage", "mage", "skirmisher")) -> None:
         await self.prepare((1,) * len(classes), companion=None, location=HOME, tools=(activate,))
         for pid, archetype in zip(self.players, classes, strict=True):

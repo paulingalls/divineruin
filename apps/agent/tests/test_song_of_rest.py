@@ -5,9 +5,9 @@ import random
 from contextlib import asynccontextmanager
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from livekit.agents.llm import ToolError
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 import abilities
 import ability_persistence
@@ -30,7 +30,7 @@ SEED = 7
 def party(dev_db_pool, monkeypatch):
     @asynccontextmanager
     async def prepare(*classes: str, owned: tuple[int, ...] = (0,), focus_max: int = 12):
-        walk = await MawlingHarness().prepare((4,) * len(classes), companion=None, location=INN, tools=[rest, activate])
+        walk = await GnasherHarness().prepare((4,) * len(classes), companion=None, location=INN, tools=[rest, activate])
         ids = sorted(walk.players)
         walk.players[:] = reversed(ids)
         walk.sd.party.members.sort(key=lambda member: member.player_id, reverse=True)
@@ -72,7 +72,7 @@ def party(dev_db_pool, monkeypatch):
     return prepare
 
 
-async def update(walk: MawlingHarness, player_id: str, **fields: object) -> None:
+async def update(walk: GnasherHarness, player_id: str, **fields: object) -> None:
     await walk.pool.execute(
         "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1", player_id, json.dumps(fields)
     )
@@ -84,14 +84,14 @@ async def row(player_id: str, **kwargs) -> dict:
     return player
 
 
-async def snapshot(walk: MawlingHarness) -> tuple[list[dict], list[int]]:
+async def snapshot(walk: GnasherHarness) -> tuple[list[dict], list[int]]:
     return (
         [await row(pid) for pid in walk.players],
         [walk.sd.member_state(pid).resonance.current for pid in walk.players],
     )
 
 
-async def take_rest(walk: MawlingHarness, kind: str = "short", *, song: bool = True, error: bool = False):
+async def take_rest(walk: GnasherHarness, kind: str = "short", *, song: bool = True, error: bool = False):
     return await walk.command("rest", {"rest_type": kind, "use_song_of_rest": song}, error=error)
 
 

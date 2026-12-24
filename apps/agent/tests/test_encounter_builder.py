@@ -140,7 +140,7 @@ def test_sable_factor_controls_budget_and_damage():
 
 
 def test_mountain_requires_both_memberships():
-    environment = {"region": "keldaran_mountains", "terrain": "mountain"}
+    environment = {"region": "brannock_mountains", "terrain": "mountain"}
     members = party()
     check(build_encounter(CATALOG, 2, members, environment, "standard", Random(0)), CATALOG, 2, members, environment)
     eligible = row(20, regions=["sunward_coast"], terrains=["mountain"])

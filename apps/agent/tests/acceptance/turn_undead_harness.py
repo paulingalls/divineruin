@@ -6,7 +6,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_player_with_pools
 from pack_files import selected_combat_world
 from sample_fixtures import published_payloads
@@ -24,7 +24,7 @@ def pos(x: float) -> dict:
     return {"x": x, "y": 0, "z": 0}
 
 
-class TurnFight(MawlingHarness):
+class TurnFight(GnasherHarness):
     async def ready(
         self,
         level: int,

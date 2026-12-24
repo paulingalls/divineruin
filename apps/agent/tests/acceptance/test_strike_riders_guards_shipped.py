@@ -3,7 +3,7 @@
 import pytest
 from acceptance._enemy_opportunity_helpers import declare
 from acceptance._strike_riders_fixtures import study_refuses_nonstanding_foes
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_entomb import favor
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_opportunity_strike import participant
@@ -11,20 +11,20 @@ from acceptance.test_self_buff_electives import discovered, receipt, stamina
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_strike_riders import CRIPPLING, STUDY, enter_ambush, marker, restart, rolls, study
 from acceptance.test_strike_riders import rogue as rogue
-from acceptance.test_strike_riders_guards import DRATHIAN, KELDARAN, activate_variant
+from acceptance.test_strike_riders_guards import BRANNOCK, DRAVIK, activate_variant
 from weapon_fixtures import DAGGER
 
 import db_queries
-from thyra_thornwall import GIFT
+from thyra_bramble_wall import GIFT
 
 pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("ability", [CRIPPLING, STUDY])
-async def test_fate_pause_and_reload_finishes_once(rogue: MawlingHarness, ability: str) -> None:
+async def test_fate_pause_and_reload_finishes_once(rogue: GnasherHarness, ability: str) -> None:
     actor = rogue.players[0]
     await favor(rogue)
-    variant = KELDARAN if ability == CRIPPLING else DRATHIAN
+    variant = BRANNOCK if ability == CRIPPLING else DRAVIK
     await activate_variant(rogue, ability, variant)
     foe, _ = await enter_ambush(rogue)
     stamina_before = await stamina(actor)
@@ -71,5 +71,5 @@ async def test_fate_pause_and_reload_finishes_once(rogue: MawlingHarness, abilit
     assert await stamina(actor) == balance - (2 if ability == CRIPPLING else 0)
 
 
-async def test_study_refuses_a_wall(rogue: MawlingHarness) -> None:
+async def test_study_refuses_a_wall(rogue: GnasherHarness) -> None:
     await study_refuses_nonstanding_foes(rogue, "structure", wall_kind=GIFT)

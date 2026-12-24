@@ -8,8 +8,8 @@ from unittest.mock import AsyncMock, patch
 
 import asyncpg
 import pytest
+from _kismet_fate_fixtures import game_tools
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import game_tools
 from sample_fixtures import CONTENT_ROOT, FIXED_NOW, make_context, make_mock_room, published_payloads
 
 import db
@@ -56,8 +56,8 @@ async def test_only_shipped_sanctuaries_are_tagged(dev_db_pool: asyncpg.Pool) ->
     with patch.object(db, "_cache_get", AsyncMock(return_value=None)), patch.object(db, "_cache_set", AsyncMock()):
         locations = await db_content_queries.get_all_locations(conn=dev_db_pool)
         assert {
-            "thornveld_old_growth_grove",
-            "keldaran_southern_pass",
+            "thornwall_old_growth_grove",
+            "brannock_southern_pass",
             "sunward_tidal_shore",
         } <= locations.keys()
         assert {key for key, row in locations.items() if "sanctuary" in row["tags"]} == {TEMPLE, GUILD}
@@ -103,7 +103,7 @@ async def start_at_sanctuary(
         ):
             async with location_tags(world.pool, location, override):
                 projection = await call("query_info", kind="patron")
-                _, result = await call("enter_mode", mode="combat", encounter_id="ruins_mawling_pair", **initiator)
+                _, result = await call("enter_mode", mode="combat", encounter_id="ruins_gnasher_pair", **initiator)
 
         saved = await db_mutations.load_combat_state(result["combat_id"])
         assert saved is not None and session.combat_state is not None

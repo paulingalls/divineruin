@@ -35,6 +35,7 @@ from game_events import publish_game_event
 from patron_passives import effective_hp
 from racial_resonance import get_race
 from session_data import SessionData
+from world_cultures import culture_name
 
 logger = logging.getLogger("divineruin.creation")
 
@@ -320,7 +321,7 @@ async def finalize_character(context: RunContext) -> str | tuple:
 
     # Build summary for DM narration
     cultures = infer_culture(cs.race, cs.class_choice, deity_id)
-    culture_name = cultures[0].replace("_", " ").title() if cultures else "unknown"
+    culture = culture_name(cultures[0]) if cultures else "unknown"
     deity_name = get_deities()[deity_id].name if deity_id and deity_id in get_deities() else "no patron"
     race_name = get_race(cs.race).creation_name
     class_name = chassis.name
@@ -331,7 +332,7 @@ async def finalize_character(context: RunContext) -> str | tuple:
             "race": race_name,
             "class": class_name,
             "deity": deity_name,
-            "culture": culture_name,
+            "culture": culture,
             "location": character_data["location_id"],
             "hp": effective_hp(character_data),
             "ac": character_data["ac"],
@@ -353,7 +354,7 @@ async def finalize_character(context: RunContext) -> str | tuple:
         role="system",
         content=(
             f"Player created a {race_name} {class_name} named {cs.name}, "
-            f"devoted to {deity_name}. Culture: {culture_name}. "
+            f"devoted to {deity_name}. Culture: {culture}. "
             f"Backstory: {cs.backstory or 'none provided'}."
         ),
     )

@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import weapon_attack
 from pack_files import wilds_location
 from sample_fixtures import published_payloads
@@ -27,7 +27,7 @@ POCKET = [
 ]
 
 
-class FingersFight(MawlingHarness):
+class FingersFight(GnasherHarness):
     actor: str
     foe: str
     weapon: str

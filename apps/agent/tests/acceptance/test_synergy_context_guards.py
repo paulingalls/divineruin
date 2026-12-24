@@ -5,9 +5,9 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from _kismet_fate_fixtures import game_tools
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import game_tools
 from acceptance.synergy_discovery import (
     ELEMENT,
     LOCATION,
@@ -34,14 +34,14 @@ from acceptance.test_synergy_context import (
     setup_actor,
 )
 from acceptance.test_synergy_context import dev_db_pool as dev_db_pool
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 import db_content_queries
 import patron_synergy
 from activate_tools import activate
 from check_tools import check
+from kismet_fate import FATE
 from patron_gifts import VEYTHAR_INSIGHT
-from zhael_fate import FATE
 
 # Checks eligibility and exclusions for the shipped patron clauses.
 pytestmark = pytest.mark.pack_acceptance
@@ -64,10 +64,10 @@ def rejected(tag: str, clause: Clause | None = None) -> dict:
 @pytest.mark.parametrize(
     "patron,archetype,kind,skill,tag,held",
     [
-        pytest.param("aelora", "warrior", "skill", "religion", SHARED[0], None, id="class"),
-        pytest.param("aelora", "cleric", "skill", "persuasion", CIVIC[0], None, id="tag"),
-        pytest.param("aelora", "cleric", "skill", "arcana", SHARED[0], SHARED, id="skill"),
-        pytest.param("aelora", "paladin", "social", "deception", CIVIC[0], CIVIC, id="social-skill"),
+        pytest.param("kindra", "warrior", "skill", "religion", SHARED[0], None, id="class"),
+        pytest.param("kindra", "cleric", "skill", "persuasion", CIVIC[0], None, id="tag"),
+        pytest.param("kindra", "cleric", "skill", "arcana", SHARED[0], SHARED, id="skill"),
+        pytest.param("kindra", "paladin", "social", "deception", CIVIC[0], CIVIC, id="social-skill"),
         pytest.param("veythar", "cleric", "skill", "religion", SHARED[0], None, id="patron"),
         pytest.param("none", "cleric", "skill", "religion", SHARED[0], None, id="unbound"),
         pytest.param("valdris", "mage", "skill", "arcana", MEASURE[0], None, id="valdris-unheld"),
@@ -94,10 +94,10 @@ async def test_ineligible_context_leaves_total_unchanged(world, patron, archetyp
     ids=["pending", "narrated", "unrestricted", "authored-bonus"],
 )
 async def test_clauses_obey_catalog_eligibility(world, monkeypatch, field, value, skill, bonus):
-    await setup_actor(world, "aelora", "cleric")
+    await setup_actor(world, "kindra", "cleric")
     catalog = deepcopy(patron_synergy.load_gods())
-    aelora = next(god for god in catalog if god["god_id"] == "aelora")
-    aelora["layer_4_synergy_matrix"]["cleric"]["clauses"][0][field] = value
+    kindra = next(god for god in catalog if god["god_id"] == "kindra")
+    kindra["layer_4_synergy_matrix"]["cleric"]["clauses"][0][field] = value
     monkeypatch.setattr(patron_synergy, "load_gods", lambda: catalog)
     baseline, result = await paired(world, "skill", skill, SHARED[0])
     assert result["total"] == baseline["total"] + bonus
@@ -105,7 +105,7 @@ async def test_clauses_obey_catalog_eligibility(world, monkeypatch, field, value
 
 
 async def test_eligible_context_stays_absent_on_tier_auto_failure(world):
-    await setup_actor(world, "aelora", "paladin")
+    await setup_actor(world, "kindra", "paladin")
     call = game_tools(world.ctx.userdata, check)
     result = await call("check", roll={**payload("social", "persuasion", CIVIC[0]), "difficulty": "extreme"})
     assert (result["outcome"], result["roll"], result["total"]) == ("failure", 0, 0)
@@ -239,7 +239,7 @@ async def test_insight_skill_reroll_excludes_hidden_knowledge(world: SimpleNames
 async def test_fate_settles_hidden_knowledge_for_guest(
     world: SimpleNamespace, keep: str, faces: tuple[int, int]
 ) -> None:
-    await prepare(world, "mage", patron="zhael")
+    await prepare(world, "mage", patron="kismet")
     await prepare(world, "rogue", index=1)
     session = world.ctx.userdata
     host, guest = world.ids

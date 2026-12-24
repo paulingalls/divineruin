@@ -2,14 +2,14 @@ from contextlib import asynccontextmanager
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import defend, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import defend, game_tools
 from acceptance._capstone_helpers import _d20, _damage_die
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant
 
 import character_spells
@@ -27,7 +27,7 @@ from query_tools import query_info
 pytestmark = pytest.mark.pack_acceptance
 
 GIFT = "valdris_mark_of_justice"
-TARGET = "mawling_1"
+TARGET = "gnasher_1"
 FLAME = "divine_sacred_flame"
 CHARGE = "warrior_unstoppable_charge"
 MARK = "mark_of_justice"
@@ -65,7 +65,7 @@ async def fight(world, *, action=FLAME, second_follower=False, favor=40, spent=F
         else:
             await character_spells.record_learned(actor, FLAME, "training", is_prepared=True, conn=world.pool)
     call = game_tools(session, query_info, activate, enter_mode, declare_phase, resolve_phase, end_combat)
-    await call("enter_mode", mode="combat", encounter_id="ruins_mawling_pair")
+    await call("enter_mode", mode="combat", encounter_id="ruins_gnasher_pair")
     try:
         yield call
     finally:
@@ -182,7 +182,7 @@ async def immediate(world, action, second_follower=False, expiry=False):
             assert await db_mutations.load_combat_state(first.combat_id, conn=world.pool) is None
             for index in range(2):
                 assert all(c["type"] != MARK for c in (await row(world, index)).get("conditions", []))
-            await call("enter_mode", mode="combat", encounter_id="ruins_mawling_pair")
+            await call("enter_mode", mode="combat", encounter_id="ruins_gnasher_pair")
             state = await reload_state(world)
             assert state.combat_id != first.combat_id
             assert participant(state, TARGET).creature_id == creature_id

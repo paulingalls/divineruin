@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_entomb import favor
 from acceptance.test_self_buff_electives import receipt, stamina
 from acceptance.test_still_anchors import fresh_session
@@ -19,7 +19,7 @@ import conditions
 pytestmark = pytest.mark.pack_acceptance
 
 
-async def test_war_cry_keeps_finalized_recipients_across_two_reloads(fight: MawlingHarness) -> None:
+async def test_war_cry_keeps_finalized_recipients_across_two_reloads(fight: GnasherHarness) -> None:
     actor = fight.players[0]
     state = await fight.reload()
     first, second, third, deafened = bandits(state)
@@ -42,7 +42,7 @@ async def test_war_cry_keeps_finalized_recipients_across_two_reloads(fight: Mawl
         assert not frightened(await fight.reload(), WAR_CRY)
 
         response = await fight.command(
-            "activate", {"id": "zhael_fates_thread", "offer_id": pending["offer_id"], "keep": "original"}
+            "activate", {"id": "kismet_fates_thread", "offer_id": pending["offer_id"], "keep": "original"}
         )
         assert response["fate_offer"]["roller_id"] == second.id
         saved = await fight.reload()

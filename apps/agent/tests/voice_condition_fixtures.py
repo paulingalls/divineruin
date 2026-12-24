@@ -63,7 +63,7 @@ def _make_group_state(*, tags_a=("pragmatic",), tags_b=("suspicious",), enemy_a_
                 ),
                 CombatParticipant(
                     id="enemy_a",
-                    name="Mawling A",
+                    name="Gnasher A",
                     type="enemy",
                     initiative=12,
                     hp_current=18,
@@ -75,7 +75,7 @@ def _make_group_state(*, tags_a=("pragmatic",), tags_b=("suspicious",), enemy_a_
                 ),
                 CombatParticipant(
                     id="enemy_b",
-                    name="Mawling B",
+                    name="Gnasher B",
                     type="enemy",
                     initiative=10,
                     hp_current=18,

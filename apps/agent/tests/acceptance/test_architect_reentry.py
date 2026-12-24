@@ -5,7 +5,7 @@ import json
 import pytest
 from acceptance.encounter_owner_fixtures import alternate_owner_pack as alternate_owner_pack
 from acceptance.encounter_owner_fixtures import alternate_owner_seed as alternate_owner_seed
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import WORKS, attack, enter, pos, reopen
 from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
 from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
@@ -22,7 +22,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 @pytest.fixture
 async def fight(reset_db_pool):
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     try:
         await harness.prepare((20, 20), companion=None, location=WORKS)
         await enter(harness)

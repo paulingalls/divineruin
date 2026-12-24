@@ -7,8 +7,8 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from _kismet_fate_fixtures import game_tools
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import game_tools
 from acceptance.test_valdris_sanctuary import AWARD as LAWFUL_COMMAND
 from acceptance.test_valdris_sanctuary import TEMPLE
 from acceptance.test_valdris_sanctuary import dev_db_pool as dev_db_pool
@@ -25,9 +25,9 @@ pytestmark = pytest.mark.pack_acceptance
 CLAUSE = "nythera_first_order"
 LANDFALL = {"id": CLAUSE, "name": "Landfall Orders", "bonus": 1}
 PROFILE = json.loads((CONTENT_ROOT / "packages/shared/fixtures/god_profiles.json").read_text())["first_order"]
-ENCOUNTER = "ruins_mawling_pair"
+ENCOUNTER = "ruins_gnasher_pair"
 COMPANION = "companion_kael"
-ENEMIES = ("mawling_1", "mawling_2")
+ENEMIES = ("gnasher_1", "gnasher_2")
 
 
 @asynccontextmanager

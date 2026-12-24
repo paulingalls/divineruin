@@ -1,6 +1,6 @@
 import pytest
-from _zhael_fate_fixtures import defend
-from _zhael_unravel_fixtures import durable, favor, patch_player, unravel_fight
+from _kismet_fate_fixtures import defend
+from _kismet_unravel_fixtures import durable, favor, patch_player, unravel_fight
 from acceptance.seeds import seed_known_spells
 from combat._round_checkpoint_helpers import Fight
 
@@ -64,7 +64,7 @@ async def wild_kinship_on_shift(world, archetype: str, index: int) -> None:
     }
 
 
-@pytest.mark.parametrize("archetype", ["druid", "beastcaller", "warden"])
+@pytest.mark.parametrize("archetype", ["druid", "beastmaster", "warden"])
 def test_catalog_pins_the_thyra_wild_shape_clause(archetype: str) -> None:
     row = get_archetype_synergy(archetype, "thyra")
     assert row is not None and row["type"] == "natural" and row["name"] == "Wild Kinship"
@@ -94,6 +94,6 @@ SCENARIOS = {
     CLAUSE: (
         "patron_synergy:wild_shape_bonus",
         wild_kinship_on_shift,
-        [("druid", 0), ("beastcaller", 0), ("warden", 0), ("druid", 1)],
+        [("druid", 0), ("beastmaster", 0), ("warden", 0), ("druid", 1)],
     ),
 }

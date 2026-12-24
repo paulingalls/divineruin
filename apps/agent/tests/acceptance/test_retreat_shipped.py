@@ -3,7 +3,7 @@
 import pytest
 from acceptance._enemy_opportunity_helpers import declare, resolve_allies
 from acceptance._enemy_opportunity_helpers import fight as fight
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_retreat import SINGLE, retreat
@@ -15,7 +15,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("fight", [SINGLE], indirect=True)
-async def test_choir_pull_consumes_the_retreat(fight: MawlingHarness) -> None:
+async def test_choir_pull_consumes_the_retreat(fight: GnasherHarness) -> None:
     mover = fight.players[0]
     participant(await fight.reload(), mover).conditions = [
         {"type": "charmed", "choir_melody": True, "source": "bandit"}

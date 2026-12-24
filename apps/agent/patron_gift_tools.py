@@ -28,7 +28,7 @@ def gift_state(player):
         return {"spent": False, "pending": None}
     state = namespace[VEYTHAR_INSIGHT]
     if not isinstance(state, dict) or set(state) != {"spent", "pending"} or type(state["spent"]) is not bool:
-        raise ValueError("Malformed Lorekeeper's Insight state")
+        raise ValueError("Malformed Sage's Insight state")
     pending = state["pending"]
     if pending is not None:
         if (
@@ -39,17 +39,17 @@ def gift_state(player):
             or not isinstance(pending.get("location_id"), str)
             or type(pending.get("hearing_only")) is not bool
         ):
-            raise ValueError("Malformed Lorekeeper's Insight pending check")
+            raise ValueError("Malformed Sage's Insight pending check")
         fields = ("difficulty", "context_description") if pending["kind"] == "skill" else ("target",)
         if any(not isinstance(pending.get(key), str) for key in fields):
-            raise ValueError("Malformed Lorekeeper's Insight check context")
+            raise ValueError("Malformed Sage's Insight check context")
         if pending["kind"] == "discover" and (
             "element_id" not in pending
             or (pending["element_id"] is not None and not isinstance(pending["element_id"], str))
         ):
-            raise ValueError("Malformed Lorekeeper's Insight discovery context")
+            raise ValueError("Malformed Sage's Insight discovery context")
     if state["spent"] and pending is not None:
-        raise ValueError("Spent Lorekeeper's Insight has a pending check")
+        raise ValueError("Spent Sage's Insight has a pending check")
     return state
 
 
@@ -122,13 +122,13 @@ async def activate_insight(context):
         # Quest locks precede player locks even if a concurrent check replaces the offer kind.
         player = await lock_discovery_rows(session, conn=conn)
         if veythar_gift(player) is None:
-            raise ToolError("Lorekeeper's Insight requires an active Veythar gift.")
+            raise ToolError("Sage's Insight requires an active Veythar gift.")
         state = gift_state(player)
         if state["spent"]:
-            raise ToolError("Lorekeeper's Insight is spent. Take a short rest to restore it.")
+            raise ToolError("Sage's Insight is spent. Take a short rest to restore it.")
         pending = state["pending"]
         if pending is None:
-            raise ToolError("Lorekeeper's Insight has no failed check to reroll.")
+            raise ToolError("Sage's Insight has no failed check to reroll.")
         session.validate_acting_player(session.acting_player_id)
         await write_state(
             session.acting_player_id, {"spent": True, "pending": None}, gift_id=VEYTHAR_INSIGHT, conn=conn

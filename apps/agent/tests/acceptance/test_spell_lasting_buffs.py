@@ -170,11 +170,11 @@ async def test_beacon_at_death_saves_and_combat_healing(spell_fight, rolls):
         assert participant(state, pid).hp_current == (await saved_player(pid))["hp"]["current"]
 
 
-async def test_protection_changes_mawling_attacks_and_hollow_saves_only(spell_fight):
+async def test_protection_changes_gnasher_attacks_and_hollow_saves_only(spell_fight):
     ctx = spell_fight
     caster = ctx.userdata.player_id
     ally, control = [await add_player(ctx, "warrior") for _ in range(2)]
-    maw = await set_foe(ctx, "hollow_mawling", foe_id="maw")
+    maw = await set_foe(ctx, "hollow_gnasher", foe_id="maw")
     bandit = await set_foe(ctx)
     state = ctx.userdata.combat_state
     for pid in (ally, control):

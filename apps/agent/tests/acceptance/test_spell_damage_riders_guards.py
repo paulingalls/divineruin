@@ -104,13 +104,13 @@ async def test_judgment_and_power_word_stun_preserve_the_con_resave(spell_fight,
     assert [condition["source"] for condition in participant(next_round, "foe").conditions] == [STUN]
 
 
-async def test_stunned_veilrender_cannot_absorb(spell_fight, rolls):
+async def test_stunned_riftbreaker_cannot_absorb(spell_fight, rolls):
     ctx = spell_fight
     caster = ctx.userdata.player_id
     await prepare_spell(ctx, JUDGMENT)
     mage = await add_player(ctx, "mage", ("arcane_magic_missile",))
     participant(ctx.userdata.combat_state, caster).initiative = 20
-    await rider_foe(ctx, "hollow_veilrender", hp=70)
+    await rider_foe(ctx, "hollow_riftbreaker", hp=70)
     await combat_turn.declare_phase(
         ctx, [cast_spell(caster, JUDGMENT), cast_spell(mage, "arcane_magic_missile"), defend("foe")]
     )

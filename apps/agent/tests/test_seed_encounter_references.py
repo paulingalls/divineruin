@@ -30,13 +30,13 @@ def snapshot():
 )
 def test_catalog_movement_areas(snapshot, valid, areas):
     encounters = snapshot["encounter_templates.json"]
-    index = next(i for i, row in enumerate(encounters) if row["id"] == "ruins_mawling_pair")
+    index = next(i for i, row in enumerate(encounters) if row["id"] == "ruins_gnasher_pair")
     encounters[index] = add_movement_areas(encounters[index], areas)
     errors, _ = validate_rows(snapshot, check_assets=False)
     if valid:
         assert errors == []
     else:
-        prefix = "encounter_templates.json: ruins_mawling_pair: "
+        prefix = "encounter_templates.json: ruins_gnasher_pair: "
         diagnostics = (
             prefix + "/scene_placement/movement_areas",
             prefix + "scene: A rectangular section needs positive x and y dimensions at one height",

@@ -2,11 +2,12 @@
 
 import json
 import re
+from collections.abc import Iterator
 from functools import cache
 from pathlib import Path
 from typing import Any, cast
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, validators
 from jsonschema.exceptions import ValidationError
 from referencing import Registry, Resource
 from referencing.exceptions import NoSuchResource
@@ -73,12 +74,29 @@ def _schema_node(filename: str, path: tuple[str, ...]) -> dict:
 _SCHEMA_REGISTRY = Registry(retrieve=_retrieve_schema)
 
 
+def _unique_spelling(_: Any, field: str, entries: Any, _schema: Any) -> Iterator[ValidationError]:
+    if not isinstance(entries, list):
+        return
+    seen: set[str] = set()
+    for index, entry in enumerate(entries):
+        value = entry.get(field) if isinstance(entry, dict) else None
+        if not isinstance(value, str):
+            continue
+        spelling = value.strip().casefold()
+        if spelling in seen:
+            yield ValidationError(f"duplicate {field} {value!r}", path=[index, field])
+        seen.add(spelling)
+
+
+_SchemaValidator = validators.extend(Draft202012Validator, {"uniqueSpelling": _unique_spelling})
+
+
 @cache
 def schema_validator(filename: str, definition: str | None = None) -> Draft202012Validator:
     schema = _read_schema(filename)
     if definition is not None:
         schema = {"$defs": schema["$defs"], "$ref": f"#/$defs/{definition}"}
-    return Draft202012Validator({"$id": _SCHEMA_BASE + filename, **schema}, registry=_SCHEMA_REGISTRY)
+    return _SchemaValidator({"$id": _SCHEMA_BASE + filename, **schema}, registry=_SCHEMA_REGISTRY)
 
 
 def _pointer(parts: list) -> str:

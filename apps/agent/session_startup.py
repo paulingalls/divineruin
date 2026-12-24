@@ -79,7 +79,7 @@ def _observe_through_current_agent(session: AgentSession) -> Callable[[tuple[stt
 
 
 def make_stt() -> deepgram.STT:
-    return deepgram.STT(model="nova-3", language="en", keyterm=list(prompts().spoken_names))
+    return deepgram.STT(model="nova-3", language="en", keyterm=list(prompts().recognition_hints))
 
 
 async def start_gameplay_session(

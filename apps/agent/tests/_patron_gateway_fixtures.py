@@ -1,11 +1,11 @@
 import json
 from copy import deepcopy
 
+from _kismet_fate_fixtures import game_tools
 from _patron_engine_fixtures import configure
-from _zhael_fate_fixtures import game_tools
 from acceptance.seeds import seed_player_with_pools
 from sample_fixtures import published_payloads
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 import still_charm
 from exploration_agent import ExplorationAgent

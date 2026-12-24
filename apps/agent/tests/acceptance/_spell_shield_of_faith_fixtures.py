@@ -6,7 +6,7 @@ from acceptance._guardian_intercept_fixtures import BANDIT, tool_receipt
 from acceptance._opportunity_strike_fixtures import participant
 from acceptance.combat_harness_helpers import pos
 from acceptance.counter_reactions_harness import WEAPON
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_spell_reaction_offers import FAITH, pin_swords, resources
 
 from combat_spatial import require_spatial
@@ -16,7 +16,7 @@ SWORD_TO_HIT = 6
 
 
 @asynccontextmanager
-async def faith_fight(*, fate: bool = False, skirmisher: bool = False) -> AsyncIterator[MawlingHarness]:
+async def faith_fight(*, fate: bool = False, skirmisher: bool = False) -> AsyncIterator[GnasherHarness]:
     archetype, gear = ("skirmisher", WEAPON) if skirmisher else ("warden", None)
     async with defense.defense_fight(
         archetype,
@@ -35,7 +35,7 @@ async def faith_fight(*, fate: bool = False, skirmisher: bool = False) -> AsyncI
         yield fight
 
 
-async def cast(fight: MawlingHarness, actor: str, ability: str = FAITH, *, already_open: bool = False) -> list[dict]:
+async def cast(fight: GnasherHarness, actor: str, ability: str = FAITH, *, already_open: bool = False) -> list[dict]:
     focus, resonance = await resources(fight, actor)
     if not already_open:
         packets = await defense.spend(fight, ability, stage="post_roll", actor=actor, cost=2)
@@ -48,7 +48,7 @@ async def cast(fight: MawlingHarness, actor: str, ability: str = FAITH, *, alrea
     return packets
 
 
-async def refuse(fight: MawlingHarness, actor: str, window: dict | None, *, already_offered: bool = False) -> None:
+async def refuse(fight: GnasherHarness, actor: str, window: dict | None, *, already_offered: bool = False) -> None:
     before = await resources(fight, actor)
     receipt = await tool_receipt(fight, actor, "activate", {"id": FAITH})
     assert receipt.is_error and await resources(fight, actor) == before, receipt.output
@@ -67,13 +67,13 @@ def assert_attack(packets: list[dict], actor: str, ac: int, hit: bool, damage: i
     return packet
 
 
-async def resolve(fight: MawlingHarness, packets: list[dict]) -> dict:
+async def resolve(fight: GnasherHarness, packets: list[dict]) -> dict:
     result = await fight.command("resolve_phase", {})
     packets.extend(result["packets"])
     return result
 
 
-async def hit_window(fight: MawlingHarness, packets: list[dict], striker: str) -> dict | None:
+async def hit_window(fight: GnasherHarness, packets: list[dict], striker: str) -> dict | None:
     round_number = (await fight.reload()).round_number
     for _ in range(6):
         result = await resolve(fight, packets)

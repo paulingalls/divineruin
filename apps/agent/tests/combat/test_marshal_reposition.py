@@ -3,12 +3,12 @@
 import json
 
 import pytest
-from acceptance.mawling_harness import WILDS_LOCATION
+from acceptance.gnasher_harness import WILDS_LOCATION
 from combat.test_marshal_orders import REPOSITION, enter
 from combat.test_marshal_orders import marshal as marshal
 from combat.test_marshal_orders import mock_combat_agent_factory as mock_combat_agent_factory
 from livekit.agents.llm import ToolContext
-from test_patron_engine_thyra_thornwall import move
+from test_patron_engine_thyra_bramble_wall import move
 from voice_condition_fixtures import participant, spatial_record
 
 import combat_structures
@@ -24,7 +24,7 @@ def point(x: float, y: float = 0) -> dict[str, float]:
 async def battlefield(marshal, *, patrons=(), encounter: str = ""):
     location = {
         **dict.fromkeys(family_template_ids("architect"), "ashmark_architect_works"),
-        "hollow_veilrender_boss": "ashmark_corrupted_front",
+        "hollow_riftbreaker_boss": "ashmark_corrupted_front",
     }.get(encounter, WILDS_LOCATION)
     harness = await marshal(2, location=location)
     for index, patron in enumerate(patrons):

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { expoStartEnv } from "../apps/mobile/scripts/expo-start-env.js";
 import {
   API_PORT,
   APP_PORT,
@@ -96,6 +97,7 @@ const mobileWebServer = {
     EXPO_PUBLIC_API_URL: API_ORIGIN,
     // File changes can clear Expo's SSR module registry during a render.
     CI: "1",
+    ...expoStartEnv,
   },
 };
 

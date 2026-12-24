@@ -14,7 +14,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 @pytest.mark.parametrize("archetype", ["cleric", "oracle"])
 async def test_valdris_turn_dc_after_reload(fight: TurnFight, archetype: str) -> None:
-    await fight.enter({"maw": ("hollow_mawling", 12), "skeleton": ("undead", 4)}, archetype=archetype, patron="valdris")
+    await fight.enter({"maw": ("hollow_gnasher", 12), "skeleton": ("undead", 4)}, archetype=archetype, patron="valdris")
     await fight.declare_turn(cast=True)
     declared = fight.sd.combat_state
     assert await fight.reload() is not declared
@@ -44,14 +44,14 @@ async def test_second_recipient_resumes_through_fate(fight: TurnFight) -> None:
         first = (await fight.command("resolve_phase", {}))["fate_offer"]
         assert first["roller_id"] == "first"
         next_result = await fight.command(
-            "activate", {"id": "zhael_fates_thread", "offer_id": first["offer_id"], "keep": "original"}
+            "activate", {"id": "kismet_fates_thread", "offer_id": first["offer_id"], "keep": "original"}
         )
         second = next_result["fate_offer"]
         assert second["roller_id"] == "second" and second["die"] == 3
         await fight.reload()
         previous = frightened(fight, "first")
         assert previous is not None and frightened(fight, "second") is None
-        args = {"id": "zhael_fates_thread", "offer_id": second["offer_id"]}
+        args = {"id": "kismet_fates_thread", "offer_id": second["offer_id"]}
         shown = await fight.command("activate", args)
         assert shown["reroll"]["die"] == 20
         resolved = await fight.command("activate", {**args, "keep": "reroll"})
