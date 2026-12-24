@@ -168,7 +168,11 @@ async def test_combat_cache_controls_both_halves(world, monkeypatch):
     ctx.userdata.combat_state = CombatState(
         combat_id="combat", participants=[], initiative_order=[], location_id="combat_forest", terrain="forest"
     )
-    monkeypatch.setattr(db_content_queries, "get_location", AsyncMock(return_value={"name": "City", "terrain": "city"}))
+    monkeypatch.setattr(
+        db_content_queries,
+        "get_location",
+        AsyncMock(return_value={"id": "combat_forest", "name": "City", "terrain": "city"}),
+    )
     terrain_read.side_effect = AssertionError("Combat must use cached terrain")
     result, count = await skill_roll(ctx)
     assert (result["roll"], count, result.get("gift_name")) == (18, 2, "Nature's Pulse")

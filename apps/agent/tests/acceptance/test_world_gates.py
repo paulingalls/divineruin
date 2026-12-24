@@ -30,6 +30,7 @@ import event_types as E
 from db_mutations_reputation import adjust_player_faction_reputation
 from movement_tools import move_player
 from participant_lifecycle import _setup_party_join
+from query_tools import query_info
 from scene_tools import enter_location
 from session_hydration import admit_player_places
 from travel_tools import travel
@@ -56,7 +57,7 @@ async def world(reset_db_pool, local_release, monkeypatch):
     pool = await db.get_pool()
     await seed_player(pool, player_id=player, location_id=QUAY)
     context = make_context(player, location_id=QUAY, room=make_mock_room())
-    tools = game_tools(context.userdata, move_player, travel, enter_location)
+    tools = game_tools(context.userdata, move_player, travel, enter_location, query_info)
     yield pool, player, context.userdata, tools
     await (await db.get_pool()).execute("DELETE FROM public.players WHERE player_id = $1", player)
 
@@ -178,6 +179,8 @@ async def test_second_hop_place_gate_controls_media_and_current_directions(world
     )
     try:
         catalog = await db_content_queries.get_all_locations()
+        remote = await call("query_info", kind="location", target_id=WOOD)
+        assert remote["id"] == WOOD and not {"requires", "blocked_hint", "open_hint"} & remote.keys()
         media = await db_exit_queries.load_media_prefetch(QUAY, catalog, (player,))
         assert WOOD not in media
         assert bed not in media
@@ -206,7 +209,11 @@ async def test_both_gates_must_open_before_either_opening_is_described(world, mo
     door = "A beam still braces the door."
     unbarred = "The beam lifts with a scrape."
     origin = await gate(pool, QUAY, {"item": ITEM}, direction="road", blocked_hint=door, open_hint=unbarred)
+    yard = "fixture_training_yard"
+    yard_open = "The training bell rings. The yard opens."
+    original_yard = await gate(pool, yard, {"player_flag": "first_episode_whisper_sent"}, open_hint=yard_open)
     try:
+        assert (await call("move_player", destination_id=yard))["message"] == CLOSED
         assert (await call("move_player", destination_id=ROAD))["message"] == CLOSED
         await db_mutations.set_player_flag(player, FLAG, True)
         assert (await call("move_player", destination_id=ROAD))["message"] == door
@@ -224,8 +231,11 @@ async def test_both_gates_must_open_before_either_opening_is_described(world, mo
         scene = await call("enter_location", location_id=QUAY)
         assert set(scene["gate_openings"]["lines"]) == {OPEN, unbarred}
         assert "gate_openings" not in await call("enter_location", location_id=QUAY)
+        await db_mutations.set_player_flag(player, "first_episode_whisper_sent", True)
+        assert (await call("enter_location", location_id=QUAY))["gate_openings"]["lines"] == [yard_open]
         assert session.location_id == QUAY
     finally:
+        await restore(pool, original_yard)
         await restore(pool, origin)
         await restore(pool, location)
 
@@ -251,7 +261,16 @@ async def test_nested_leaves_need_present_holders_and_refusals_follow_each_playe
         await db_mutations.add_inventory_item(guest, ITEM, 1, tainted=False)
         lifecycle._on_disconnected(participant)
         assert (await call("move_player", destination_id=ROAD))["message"] == CLOSED
+        lifecycle._on_connected(participant)
+        assert await lifecycle.authorize(guest) is not None
+        crossed = await call("move_player", destination_id=ROAD)
+        assert crossed["location"]["id"] == ROAD and crossed["gate_openings"]["lines"] == [OPEN]
+        assert (await call("move_player", destination_id=QUAY))["location"]["id"] == QUAY
 
+        await db_mutations.remove_inventory_item(guest, ITEM)
+        assert (await call("move_player", destination_id=ROAD))["message"] == CLOSED
+        await db_mutations.add_inventory_item(guest, ITEM, 1, tainted=False)
+        lifecycle._on_disconnected(participant)
         await db_mutations.add_inventory_item(host, ITEM, 1, tainted=False)
         host_receipt = await call("move_player", destination_id=ROAD)
         assert host_receipt["gate_openings"]["lines"] == [OPEN]
