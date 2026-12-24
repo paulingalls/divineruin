@@ -8,7 +8,7 @@ import { characterStore } from "@/stores/character-store";
 import { panelStore } from "@/stores/panel-store";
 import { portraitStore } from "@/stores/portrait-store";
 import { extractExitConnections } from "./game-event-parsing";
-import { bindSessionMedia } from "@/media/media-source";
+import { bindSessionMedia, prefetchSessionMedia } from "@/media/media-source";
 
 export function handleSessionInit(event: SessionInit): void {
   const { character, location, companion, portraits } = event;
@@ -62,6 +62,8 @@ export function handleSessionInit(event: SessionInit): void {
       timeOfDay: event.world_state.time,
     });
   }
+
+  prefetchSessionMedia(location === null ? [] : (event.media_prefetch ?? []));
 
   const panel = panelStore.getState();
   panel.setCharacterDetail({

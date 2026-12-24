@@ -2,7 +2,7 @@ import { handlePatronAbilitiesUpdated } from "./patron-abilities";
 import { playSfx } from "./sfx-player";
 import { hapticDiceRoll, hapticItemAcquired, hapticLevelUp } from "./haptics";
 import { overrideMusicState } from "./music-player";
-import { bindSessionMedia } from "@/media/media-source";
+import { bindSessionMedia, prefetchSessionMedia } from "@/media/media-source";
 import * as E from "./event-types";
 import Constants from "expo-constants";
 import { getApiBase, resolveApiUrl } from "@/utils/base-url";
@@ -115,6 +115,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
         ambientSounds: event.ambient_sounds,
         timeOfDay: event.time_of_day,
       });
+      prefetchSessionMedia(event.media_prefetch ?? []);
       characterStore.getState().updateLocation(event.new_location, event.location_name);
       panelStore.getState().mergeMapLocations(mapAdmittedLocations(event.map_locations));
       panelStore.getState().addVisitedLocation(event.new_location, event.connections);

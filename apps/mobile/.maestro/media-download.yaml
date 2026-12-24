@@ -14,20 +14,5 @@ appId: com.divineruin.app
     text: "Open"
     optional: true
 - extendedWaitUntil:
-    visible: "Restart media app"
-    timeout: 140000
-- stopApp
-- openLink: ${APP_LAUNCH_URL}
-- extendedWaitUntil:
-    visible: "Continue|Listen to the dark|⚙.*"
-    timeout: 60000
-- tapOn:
-    text: "Continue"
-    optional: true
-- openLink: ${MEDIA_ROUTE}
-- tapOn:
-    text: "Open"
-    optional: true
-- extendedWaitUntil:
-    visible: "Media journey complete"
+    visible: ${MEDIA_DONE}
     timeout: 140000

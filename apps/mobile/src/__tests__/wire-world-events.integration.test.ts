@@ -9,6 +9,7 @@ import { sessionStore } from "@/stores/session-store";
 import { transcriptStore } from "@/stores/transcript-store";
 import { expect, jest, spyOn, test } from "bun:test";
 import { _getMusicState, _resetForTesting } from "@/audio/music-player";
+import * as files from "@/media/media-cache";
 import { bindMediaRelease } from "@/media/media-catalog";
 import { serveMedia, settleMedia } from "./soundscape-test-media";
 import { releaseAllPlayers } from "@/audio/sfx-player";
@@ -25,6 +26,7 @@ import {
 const world = runPython("wire_world_event_packets") as {
   playerId: string;
   packets: string[];
+  prefetch: { playerId: string; raw: string; release_id: string };
   location: {
     name: string;
     atmosphere: string;
@@ -447,3 +449,37 @@ for (const { definition, path, value, message } of edits) {
     }
   });
 }
+
+test("a validated Python arrival offers noncurrent art to the file cache", async () => {
+  const { playerId, raw, release_id } = world.prefetch;
+  const sha256 = "b".repeat(64);
+  const art = {
+    id: "fixture_quay",
+    kind: "location_art",
+    sha256,
+    url: `https://wire.test/${sha256}.png`,
+  };
+  const fetchCatalog = serveMedia([art]);
+  const replace = spyOn(files, "replaceMediaPrefetch");
+  jest.useFakeTimers();
+  try {
+    startReplay(playerId);
+    bindMediaRelease(release_id);
+    replay(raw);
+    await settleMedia();
+    expect(replace).toHaveBeenLastCalledWith([art]);
+    expect(sessionStore.getState().locationContext?.locationId).toBe("fixture_path");
+    const count = replace.mock.calls.length;
+    expectReceiptRefusal(
+      "location_changed",
+      JSON.stringify({ ...JSON.parse(raw), media_prefetch: [17] }),
+      "wire/events/world.schema.json#/$defs/locationChanged: /media_prefetch/0: must be string",
+    );
+    expect(replace).toHaveBeenCalledTimes(count);
+  } finally {
+    bindMediaRelease();
+    replace.mockRestore();
+    fetchCatalog.mockRestore();
+    jest.useRealTimers();
+  }
+});

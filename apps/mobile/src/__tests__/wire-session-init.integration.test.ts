@@ -6,6 +6,7 @@ import { characterStore } from "@/stores/character-store";
 import { panelStore } from "@/stores/panel-store";
 import { portraitStore } from "@/stores/portrait-store";
 import { sessionStore } from "@/stores/session-store";
+import * as files from "@/media/media-cache";
 import { bindMediaRelease, mediaRelease } from "@/media/media-catalog";
 import {
   expectReceiptRefusal,
@@ -31,6 +32,14 @@ test("the real creation cue selects its pin before hydration supplies the author
   const init = capture("creation_init");
   authStore.setState({ playerId: init.character.player_id, token: "wire-creation-token" });
   const requests: { url: string; auth: string | null }[] = [];
+  const sha256 = "c".repeat(64);
+  const loop = {
+    id: "dungeon_ancient_hum",
+    kind: "soundscape",
+    sha256,
+    url: `https://wire.test/${sha256}.mp3`,
+  };
+  const replace = spyOn(files, "replaceMediaPrefetch");
   const fetchCatalog = spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(
       (input: RequestInfo | URL, options?: RequestInit) => {
@@ -38,7 +47,7 @@ test("the real creation cue selects its pin before hydration supplies the author
           url: input instanceof Request ? input.url : String(input),
           auth: new Headers(options?.headers).get("authorization"),
         });
-        return Promise.resolve(Response.json({ media: [] }));
+        return Promise.resolve(Response.json({ media: [loop] }));
       },
       { preconnect: fetch.preconnect },
     ),
@@ -70,9 +79,19 @@ test("the real creation cue selects its pin before hydration supplies the author
     await settleMedia();
     expect(mediaRelease()).toBe(release);
     expect(release?.beds).toMatchObject({ dungeon_ancient_hum: "wind_ruins" });
+    expect(init.location?.ambient_sounds).not.toBe(loop.id);
+    expect(replace).toHaveBeenLastCalledWith([loop]);
+    const count = replace.mock.calls.length;
+    expectReceiptRefusal(
+      "session_init",
+      JSON.stringify({ ...init, media_prefetch: [17] }),
+      "wire/events/session.schema.json#/$defs/sessionInit: /media_prefetch/0: must be string",
+    );
+    expect(replace).toHaveBeenCalledTimes(count);
     expect(requests).toHaveLength(1);
   } finally {
     bindMediaRelease();
+    replace.mockRestore();
     fetchCatalog.mockRestore();
     resetStores();
   }

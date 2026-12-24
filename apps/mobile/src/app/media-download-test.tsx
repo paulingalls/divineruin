@@ -96,6 +96,7 @@ export default function MediaDownloadTest() {
           runtime,
           generation: Number(generation),
           inCombat: sessionStore.getState().inCombat,
+          locationId: sessionStore.getState().locationContext?.locationId,
           pictures: pictures.current.splice(0),
           cache: developmentMediaCacheState(),
           events: events.splice(0),
