@@ -188,6 +188,7 @@
     "seeded-data": [
       "scripts/content_release.py",
       "scripts/content_check.py",
+      "scripts/content_names.py",
       "scripts/game_pack.py",
       "scripts/content_agent_catalogs.py",
       "scripts/content_audio.py",
@@ -331,6 +332,7 @@
     ],
     "stack-shared": [
       "scripts/content_check.py",
+      "scripts/content_names.py",
       "scripts/content_world_rows.py",
       "scripts/game_pack.py",
       "scripts/content_agent_catalogs.py",

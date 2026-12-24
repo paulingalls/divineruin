@@ -5,14 +5,291 @@
   "navigation_exit_example": "Say \"The bell hums east, up the path.\"",
   "navigation_blocked_example": "Say \"The tide is too high to pass under the quay.\"",
   "travel_example": "Example: the player asks to reach the cave from the quay. Call move_player to the path and say \"Boots scuff dry stalks. The bell grows louder.\" Then call move_player to the cave and narrate the arrival.",
-  "spoken_names": [
-    "Brindle",
-    "Rook",
-    "Bell Cave"
-  ],
   "ambient_idle_chatter": [
     "Water slaps the pilings. The sound comes back from under the quay.",
     "A mooring rope creaks. The air smells of kelp.",
     "The tide rattles loose shells against the steps."
+  ],
+  "names": [
+    {
+      "name": "Brindle",
+      "say": "BRIN-duhl",
+      "hint": true
+    },
+    {
+      "name": "Rook",
+      "say": "rook",
+      "hint": true
+    },
+    {
+      "name": "Kaelen",
+      "say": "KAY-len",
+      "hint": false
+    },
+    {
+      "name": "Closewood",
+      "say": "KLOHS-wood",
+      "hint": false
+    },
+    {
+      "name": "Deepstone",
+      "say": "DEEP-stohn",
+      "hint": false
+    },
+    {
+      "name": "Ebb",
+      "say": "eb",
+      "hint": false
+    },
+    {
+      "name": "Hob",
+      "say": "hob",
+      "hint": false
+    },
+    {
+      "name": "Kite",
+      "say": "kyte",
+      "hint": false
+    },
+    {
+      "name": "Kesh",
+      "say": "kesh",
+      "hint": false
+    },
+    {
+      "name": "Lumen",
+      "say": "LOO-men",
+      "hint": false
+    },
+    {
+      "name": "Miri",
+      "say": "MEER-ee",
+      "hint": false
+    },
+    {
+      "name": "Neri",
+      "say": "NEH-ree",
+      "hint": false
+    },
+    {
+      "name": "Ollo",
+      "say": "OL-oh",
+      "hint": false
+    },
+    {
+      "name": "Pim",
+      "say": "pim",
+      "hint": false
+    },
+    {
+      "name": "Pip",
+      "say": "pip",
+      "hint": false
+    },
+    {
+      "name": "Razorwing",
+      "say": "RAY-zur-wing",
+      "hint": false
+    },
+    {
+      "name": "Rill",
+      "say": "ril",
+      "hint": false
+    },
+    {
+      "name": "Tavi",
+      "say": "TAH-vee",
+      "hint": false
+    },
+    {
+      "name": "Tidemenders",
+      "say": "TYDE-men-durz",
+      "hint": false
+    },
+    {
+      "name": "Umi",
+      "say": "OO-mee",
+      "hint": false
+    },
+    {
+      "name": "Venn",
+      "say": "ven",
+      "hint": false
+    },
+    {
+      "name": "Wickline",
+      "say": "WIK-lyne",
+      "hint": false
+    },
+    {
+      "name": "Wickwarden",
+      "say": "WIK-wor-den",
+      "hint": false
+    },
+    {
+      "name": "Ashmark",
+      "say": "ASH-mark",
+      "hint": false
+    },
+    {
+      "name": "Draethar",
+      "say": "DRAY-thar",
+      "hint": false,
+      "ipa": "ˈdreɪθɑːr"
+    },
+    {
+      "name": "Elari",
+      "say": "eh-LAR-ee",
+      "hint": false,
+      "ipa": "ɛˈlɑːri"
+    },
+    {
+      "name": "Hollowmoth",
+      "say": "HOLL-oh-moth",
+      "hint": false
+    },
+    {
+      "name": "Korath",
+      "say": "KOR-ath",
+      "hint": false,
+      "ipa": "ˈkɔːræθ"
+    },
+    {
+      "name": "Mawling",
+      "say": "MAW-ling",
+      "hint": false
+    },
+    {
+      "name": "Shadeling",
+      "say": "SHAYD-ling",
+      "hint": false
+    },
+    {
+      "name": "Thessyn",
+      "say": "THESS-in",
+      "hint": false,
+      "ipa": "ˈθɛsɪn"
+    },
+    {
+      "name": "Thornveld",
+      "say": "THORN-veld",
+      "hint": false,
+      "ipa": "ˈθɔːrnvɛld"
+    },
+    {
+      "name": "Treant",
+      "say": "TREE-ent",
+      "hint": false,
+      "ipa": "ˈtriːənt"
+    },
+    {
+      "name": "Vaelti",
+      "say": "VAYL-tee",
+      "hint": false,
+      "ipa": "ˈveɪlti"
+    },
+    {
+      "name": "Veilrender",
+      "say": "VAYL-ren-der",
+      "hint": false
+    }
+  ],
+  "plain_words": [
+    "aid",
+    "architect",
+    "artificer",
+    "bandit",
+    "bard",
+    "bear",
+    "beastcaller",
+    "bell",
+    "bison",
+    "boar",
+    "brass",
+    "breakwater",
+    "capstan",
+    "captain",
+    "cave",
+    "cellar",
+    "choir",
+    "clapper",
+    "cleric",
+    "corrupted",
+    "crag",
+    "crags",
+    "cult",
+    "cultist",
+    "diplomat",
+    "dire",
+    "druid",
+    "east",
+    "exchange",
+    "fallow",
+    "fanatic",
+    "far",
+    "fen",
+    "fixture",
+    "giant",
+    "golem",
+    "grey",
+    "guardian",
+    "hollow",
+    "hollowed",
+    "house",
+    "human",
+    "inn",
+    "isle",
+    "knight",
+    "lamplighters",
+    "lane",
+    "lantern",
+    "leader",
+    "lime",
+    "mage",
+    "marshal",
+    "menders",
+    "netter",
+    "oracle",
+    "paladin",
+    "pass",
+    "path",
+    "quay",
+    "quiet",
+    "rivet",
+    "road",
+    "rock",
+    "rogue",
+    "room",
+    "scout",
+    "seeker",
+    "sergeant",
+    "shed",
+    "skirmisher",
+    "soldier",
+    "spider",
+    "spindle",
+    "spy",
+    "stalker",
+    "stall",
+    "steppe",
+    "supply",
+    "tallow",
+    "the",
+    "thunderbird",
+    "tide",
+    "turning",
+    "viper",
+    "war",
+    "warden",
+    "warrior",
+    "watch",
+    "weaver",
+    "whisper",
+    "wild",
+    "windlass",
+    "wisp",
+    "wolf",
+    "yard",
+    "young"
   ]
 }

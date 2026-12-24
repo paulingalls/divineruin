@@ -10,6 +10,7 @@ import pytest
 from acceptance.catalog_row_corruption import corrupt_row
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
+from acceptance.pack_recognizers import session_keyterms
 from acceptance.seeds import _set_race
 from acceptance.still_action_exemplar import shipped_rejection
 from acceptance.test_creature_catalog import seed_content
@@ -178,6 +179,10 @@ asyncio.run(check_startup())
     output, _ = await child.communicate()
     if child.returncode != 0:
         pytest.fail(output.decode().replace(reset_db_pool, "<database URL>"), pytrace=False)
+
+
+async def test_selected_pack_recognizers_use_hints(fixture_pack: object, monkeypatch: pytest.MonkeyPatch) -> None:
+    await session_keyterms(monkeypatch)
 
 
 async def test_selected_pack_reaches_runtime_catalogs(fixture_pack: object) -> None:

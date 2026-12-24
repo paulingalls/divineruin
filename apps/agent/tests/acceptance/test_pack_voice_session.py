@@ -13,7 +13,7 @@ from acceptance.multiplayer_voice.test_guest_leaves import ToneTTS
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
 from livekit import rtc
-from pack_files import scratch_pack
+from pack_files import edit_plain_words, scratch_pack
 
 import db
 import prompt_world
@@ -61,6 +61,7 @@ async def test_seeded_speaker_is_advertised_and_heard(
         }
     )
     npcs_path.write_text(json.dumps(npcs))
+    edit_plain_words(pack, "pack", "speaker")
 
     monkeypatch.setenv("INWORLD_API_KEY", "test-key")
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)

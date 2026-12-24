@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import asyncpg
+from pack_files import edit_plain_words
 
 import ability_persistence
 import character_spells
@@ -17,6 +18,47 @@ from db_mutations_companion import insert_companion_relationship_if_absent
 from db_mutations_reputation import adjust_player_faction_reputation
 
 ROOT = Path(__file__).resolve().parents[4]
+
+
+PLAN_LABEL_WORDS = ("plan", "region", "location", "culture")
+
+
+def removable_rows(content: Path) -> dict[str, list[dict]]:
+    originals = {
+        kind: read_catalog(content, kind)
+        for kind in (
+            "action_sounds",
+            "combat_sounds",
+            "cultures",
+            "regions",
+            "voice_registry",
+            "locations",
+        )
+    }
+    extras = {
+        "action_sounds": dict(originals["action_sounds"][0], id="action_plan_probe", export="ACTION_PLAN_PROBE"),
+        "combat_sounds": dict(originals["combat_sounds"][0], id="combat_plan_probe", export="SOUND_PLAN_PROBE"),
+        "cultures": dict(originals["cultures"][0], id="fixture_plan_culture", tie_order=900),
+        "regions": dict(originals["regions"][0], id="fixture_plan_region", name="Plan Region"),
+        "voice_registry": dict(
+            originals["voice_registry"][0],
+            character_id="PLAN_PROBE",
+            voice_id="PLAN_PROBE",
+            inworld_voice="PlanProbe",
+            prompt_order=900,
+        ),
+        "locations": dict(
+            originals["locations"][0],
+            id="fixture_plan_location",
+            exits={},
+            name="Plan Location",
+            map_position=dict(originals["locations"][0]["map_position"], x=97),
+        ),
+    }
+    for kind, original in originals.items():
+        write_catalog(content, kind, [*original, extras[kind]])
+    edit_plain_words(content, *PLAN_LABEL_WORDS)
+    return originals
 
 
 def plan_command(release_path: Path) -> subprocess.CompletedProcess[str]:

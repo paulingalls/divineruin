@@ -20,7 +20,7 @@ class PromptBundle:
     blacksmith: str
     merchant: str
     onboarding: str
-    spoken_names: tuple[str, ...]
+    recognition_hints: tuple[str, ...]
 
 
 _bundle: PromptBundle | None = None
@@ -82,7 +82,7 @@ def install_prompt_world(row: dict[str, Any]) -> None:
         blacksmith=render_blacksmith(title),
         merchant=render_merchant(title),
         onboarding=render_onboarding(row["short_title"]),
-        spoken_names=tuple(row["spoken_names"]),
+        recognition_hints=tuple(name["name"] for name in row["names"] if name["hint"]),
     )
 
 

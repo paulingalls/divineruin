@@ -108,9 +108,18 @@ def row_errors(kind: str, row: Any, *, definition: str | None = None, prefix: tu
 
 
 def schema_row_errors(validator: Draft202012Validator, row: Any, prefix: tuple[str, ...] = ()) -> list[str]:
-    return list(
+    errors = list(
         dict.fromkeys(message for error in validator.iter_errors(row) for message in schema_diagnostics(error, prefix))
     )
+    if not errors and DRAFT202012.id_of(validator.schema) == _SCHEMA_BASE + "prompt_world.schema.json":
+        seen: set[str] = set()
+        for index, entry in enumerate(row["names"]):
+            name = entry["name"]
+            spelling = name.strip().casefold()
+            if spelling in seen:
+                errors.append(f"{_pointer([*prefix, 'names', index, 'name'])}: duplicate name {name!r}")
+            seen.add(spelling)
+    return errors
 
 
 def validate_wire(filename: str, payload: object, *, identity: str | None = None) -> None:

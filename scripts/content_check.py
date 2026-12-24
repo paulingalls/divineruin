@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from content_audio import AUDIO_CATALOGS, check_ambience, validate_audio
+from content_names import check_names
 from game_pack import ROOT, game_pack_dir
 
 sys.path.insert(0, str(ROOT / "apps" / "agent"))
@@ -474,6 +475,8 @@ def check_tree(pack_dir: Path) -> tuple[Snapshot, list[str], list[str]]:
     if not rows:
         load_errors.append(f"{pack_dir / 'content'}: no usable pack files")
     errors, notices = validate_rows(rows)
+    if not load_errors and not errors:
+        check_names(rows, errors, notices)
     return rows, [*load_errors, *errors], notices
 
 
