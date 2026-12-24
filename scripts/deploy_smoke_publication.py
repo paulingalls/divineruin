@@ -160,18 +160,22 @@ def exercise(h, bucket, pack, override, configure, deploy, snapshot, serving, re
 
     bucket.policy()
     headers = ("Content-Type: image/png", f"Cache-Control: {CACHE_CONTROL}")
-    for fault in ("cache", "body"):
+    for fault in ("type", "cache", "body"):
         keys = candidate(fault)
         key = min(keys)
         source, data = keys[key]
-        bucket.request(
-            "PUT",
-            key,
-            data=data if fault == "cache" else b"wrong bytes",
-            headers=headers[:1] if fault == "cache" else headers,
-        )
+        stored_headers = {
+            "type": ("Content-Type: application/octet-stream", headers[1]),
+            "cache": headers[:1],
+            "body": headers,
+        }[fault]
+        bucket.request("PUT", key, data=b"wrong bytes" if fault == "body" else data, headers=stored_headers)
         versions = bucket.versions()
-        error = "wrong public Cache-Control" if fault == "cache" else "public bytes do not match SHA-256"
+        error = {
+            "type": "wrong public Content-Type",
+            "cache": "wrong public Cache-Control",
+            "body": "public bytes do not match SHA-256",
+        }[fault]
         invoke(artifact, f"{source} ({key}): {error}")
         unchanged()
         assert bucket.versions() == versions
@@ -180,6 +184,8 @@ def exercise(h, bucket, pack, override, configure, deploy, snapshot, serving, re
     invoke(artifact)
     for key, (_, data) in new.items():
         bucket.read(key, data)
+    applied_keys = {entry["row"]["data"]["sha256"] + ".png" for entry in snapshot()["location_art"]}
+    assert new.keys() <= applied_keys
     after = json.loads(h.bun(RELEASE_STATE))
     assert after[:-1] == receipts and after[-1]["hash"] == envelope["hash"]
     assert serving() == containers

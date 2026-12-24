@@ -7,7 +7,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 from uuid import uuid4
 from xml.etree import ElementTree
@@ -138,12 +138,20 @@ def smoke_bucket(tmp: Path, env: dict[str, str]) -> Iterator[SmokeBucket]:
         timeout=120,
     )
     try:
-        for _ in range(60):
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
             try:
                 with urlopen(bucket.endpoint + "/health", timeout=1):
                     break
-            except URLError:
-                time.sleep(0.25)
+            except HTTPError as error:
+                if error.code != 503:
+                    raise
+            except URLError as error:
+                if not isinstance(error.reason, (ConnectionError, TimeoutError)):
+                    raise
+            except (ConnectionError, TimeoutError):
+                pass
+            time.sleep(0.25)
         else:
             raise RuntimeError("RustFS did not become ready")
         bucket.request("PUT", retries=4)

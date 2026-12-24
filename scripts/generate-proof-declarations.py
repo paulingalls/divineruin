@@ -223,9 +223,7 @@ def e2e_tasks():
                 *(["apps/agent/.venv"] if python_helpers else []),
             ],
             "inputs": inputs,
-            "keyed": [
-                *([SHARED_KEY] if part == "home-character" else []),
-            ],
+            "keyed": [media_asset_keys(SHIPPED)] if project == "chromium" else [],
         }
     return tasks
 
@@ -312,8 +310,7 @@ def main():
         p for suffix in (".ts", ".tsx", ".json") for p in tracked("packages/shared", suffix=suffix) if p not in data
     )
     tasks = e2e_tasks()
-    tasks["e2e:home-character"]["keyed"] = [*shared_key, media_asset_keys(SHIPPED)]
-    tasks["e2e:chromium"]["keyed"] = [media_asset_keys(SHIPPED)]
+    tasks["e2e:home-character"]["keyed"] += shared_key
     e2e = {
         name: [
             item["imports-of"]
@@ -460,9 +457,10 @@ def main():
             selected_content = set()
         tasks[name]["keyed"] += sorted(selected_content | SHARED_INPUTS)
     runtime_sources = assign_runtime(tasks, inventory, resolved["runtime"])
+    runtime_keys = runtime_sources - set(shared_key) - content - SHARED_INPUTS - restored
+    runtime_keys = {path for path in runtime_keys if not path.startswith((f"{SHIPPED}/media/", f"{FIXTURE}/media/"))}
     for name in tasks.keys() - acceptance.keys():
-        # Restore only contribution: the original inputs still decide delivery.
-        tasks[name]["keyed"] += sorted(runtime_sources - set(shared_key) - content - SHARED_INPUTS - restored)
+        tasks[name]["keyed"] += sorted(runtime_keys)
     audit_nonempty(
         tasks,
         {p for p in sources if p.startswith("apps/agent/tests/")} | NON_PYTHON | data,
@@ -487,7 +485,7 @@ def main():
     include_migrate_image(tasks["agent-acceptance:test_release_pickup"], unkeyed, SHARED_KEY)
     # Proof drains earlier tasks and releases their providers before admitting a solo task.
     native = tasks.pop("native-maestro")
-    native["keyed"] = [*sorted(unkeyed - fixture_content), SHARED_KEY]
+    native["keyed"] = [*sorted(unkeyed - fixture_content), SHARED_KEY, f"{SHIPPED}/media/**"]
     tasks["native-maestro"] = native
     output = {
         "unkeyed": sorted(unkeyed),
