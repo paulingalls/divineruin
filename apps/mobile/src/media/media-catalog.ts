@@ -1,3 +1,4 @@
+import type { MixingSettings } from "@/audio/mixing";
 import { API_BASE, authHeaders } from "@/utils/api";
 import { readMediaCatalog, saveMediaCatalog } from "./media-cache";
 import { retryDelay } from "./media-retry";
@@ -15,12 +16,7 @@ export type MediaRow = {
     max_interval: number;
     volume_scale: number;
   }[];
-  mixing?: {
-    level?: number;
-    duck?: number;
-    dropout?: { interval_ms: number; length_ms: number };
-    drift?: { depth: number; period_ms: number };
-  };
+  mixing?: MixingSettings;
 };
 
 type Binding = {
