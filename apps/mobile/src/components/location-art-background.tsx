@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from "react-native-reanimated";
@@ -32,8 +32,6 @@ function PictureLayer({
   const [failed, setFailed] = useState(false);
   const opacity = useSharedValue(0);
 
-  useLayoutEffect(() => picture.retain(), [picture]);
-
   useEffect(() => {
     opacity.value = withTiming(loaded && current && !failed ? ART_OPACITY : 0, { duration });
   }, [loaded, current, failed, opacity, duration]);
@@ -58,7 +56,7 @@ function PictureLayer({
 export function LocationArtBackground({ onDisplay }: { onDisplay?: (uri: string) => void } = {}) {
   const locationId = useStore(sessionStore, (s) => s.locationContext?.locationId ?? "");
   const timeOfDay = useStore(sessionStore, (s) => s.locationContext?.timeOfDay ?? "");
-  const picture = useLocationArt(locationId);
+  const picture = useLocationArt(locationId, CROSSFADE_DURATION);
   const [frames, setFrames] = useState<{
     current: Frame | null;
     outgoing: Frame | null;
