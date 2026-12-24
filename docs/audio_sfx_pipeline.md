@@ -528,8 +528,9 @@ produces `.wav`. Both drop straight into `apps/mobile/assets/sounds/` as-is.
   for an existing file. Run `uv run --project scripts python scripts/media_rows.py refresh`
   after adding or replacing a file. When refresh reports changed bytes, verify
   that `generation` and `provenance` describe the new take. The command reads
-  the file's bytes and uses local
-  `ffprobe` for MP3 duration. Run `bun scripts/generate-media-registry.ts` from
+  the file's bytes and uses local `ffprobe` for MP3 duration. If the fixture
+  pack uses the same file, run refresh again with `GAME_PACK_DIR=games/fixture`.
+  Run `bun scripts/generate-media-registry.ts` from
   the repository root and commit the generated modules with the rows.
 - **`sound_id` is additive JSONB** (per the seeding note below) — adding it to
   `games/divineruin/content/spells.json` needs no SQL migration, only a re-seed.
