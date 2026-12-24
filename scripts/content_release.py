@@ -145,15 +145,6 @@ def selected_release(production: bool) -> tuple[ContentRelease, str]:
     return release, operator
 
 
-PRIVATE_MEDIA_ENV = (
-    "MEDIA_S3_BUCKET",
-    "MEDIA_S3_ENDPOINT",
-    "MEDIA_S3_REGION",
-    "MEDIA_S3_ACCESS_KEY_ID",
-    "MEDIA_S3_SECRET_ACCESS_KEY",
-)
-
-
 def publish(release: ContentRelease) -> None:
     sources = {
         object_key(catalog, row): f"{catalog}.json: {row['id']}: {row['asset']}"
@@ -182,8 +173,8 @@ async def apply(*, migrate: bool) -> None:
         os.environ["CONTENT_RELEASE"] = "/app/content-release.json"
     selection = selected_release(production=True)
     publish(selection[0])
-    for name in PRIVATE_MEDIA_ENV:
-        os.environ.pop(name, None)
+    for name in [key for key in os.environ if key.startswith("MEDIA_S3_")]:
+        del os.environ[name]
     if migrate:
         result = subprocess.run(["bun", "--no-env-file", "run", "scripts/migrate.ts"], check=False)
         if result.returncode:
