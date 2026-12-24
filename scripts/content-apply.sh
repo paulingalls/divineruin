@@ -19,6 +19,12 @@ shift
 
 : "${DEPLOY_ENV_FILE:?supply an operator env file}"
 export DEPLOY_ENV_FILE
+publish_env=()
+if ! $preview; then
+    : "${MEDIA_PUBLISH_ENV_FILE:?supply a separate media publisher env file}"
+    [[ -r "$MEDIA_PUBLISH_ENV_FILE" ]] || { echo "Media publisher env file is unreadable" >&2; exit 1; }
+    publish_env=(--env-from-file "$MEDIA_PUBLISH_ENV_FILE")
+fi
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 compose=(docker compose -f "$root/deploy/compose.yml" "$@")
 image="$("${compose[@]}" config --images migrate)"
@@ -45,7 +51,7 @@ for container in $containers; do
 done
 
 mount=/app/operator-content-release.json
-command=(scripts/.venv/bin/python scripts/seed_content.py)
+command=(scripts/.venv/bin/python scripts/content_release.py apply)
 if $preview; then
     command=(scripts/.venv/bin/python scripts/content_release.py plan "$mount")
 fi
@@ -54,7 +60,7 @@ export CONTENT_APPLIED_BY
 
 # Remove the build definition so Compose cannot build even if the image disappears after inspection.
 exec "${compose[@]}" -f - run --rm --no-deps -T --pull never \
-    --volume "$artifact:$mount:ro" -e "CONTENT_RELEASE=$mount" -e CONTENT_APPLIED_BY \
+    ${publish_env[@]+"${publish_env[@]}"} --volume "$artifact:$mount:ro" -e "CONTENT_RELEASE=$mount" -e CONTENT_APPLIED_BY \
     migrate "${command[@]}" <<YAML
 services:
   migrate:

@@ -24,7 +24,7 @@ from proof_catalog_selection import (
     include_migrate_image,
     select_content,
 )
-from proof_content_sql import content_validation_tasks
+from proof_content_sql import content_validation_tasks, media_asset_keys
 from proof_coverage_map import COLLECTOR, OUTPUT_ENV, load_map
 from proof_family_selection import (
     E2E_PYTHON,
@@ -182,6 +182,7 @@ def e2e_tasks():
                 {"imports-of": "e2e/global-setup.ts"},
                 "apps/mobile/src/**",
                 "apps/mobile/assets/**",
+                f"{SHIPPED}/media/**",
                 "apps/mobile/app.json",
                 "apps/mobile/package.json",
                 "apps/mobile/tsconfig.json",
@@ -311,7 +312,8 @@ def main():
         p for suffix in (".ts", ".tsx", ".json") for p in tracked("packages/shared", suffix=suffix) if p not in data
     )
     tasks = e2e_tasks()
-    tasks["e2e:home-character"]["keyed"] = list(shared_key)
+    tasks["e2e:home-character"]["keyed"] = [*shared_key, media_asset_keys(SHIPPED)]
+    tasks["e2e:chromium"]["keyed"] = [media_asset_keys(SHIPPED)]
     e2e = {
         name: [
             item["imports-of"]
@@ -382,7 +384,7 @@ def main():
         name,
         task,
     ) in bun_tasks.items():  # Retain full Bun keys under the root unkeyed policy.
-        tasks[name] = {**task, "keyed": [*sorted(restored), SHARED_KEY]}
+        tasks[name] = {**task, "keyed": [*sorted(restored), SHARED_KEY, *task.get("keyed", [])]}
         if "scripts/bun-pack-test.ts" in task["run"]:
             tasks[name]["inputs"] = [*task["inputs"], *BUN_TEST_INPUTS]
         if "apps/agent/.venv" in task.get("links", []):

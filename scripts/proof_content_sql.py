@@ -15,16 +15,15 @@ MEDIA_ASSET_GLOBS = (
     "apps/mobile/assets/sounds/**",
     "apps/mobile/assets/images/locations/**",
 )
-MEDIA_ASSET_KEYS = (
-    "{"
-    + ",".join(
-        (
-            content_path(SHIPPED, "{audio_manifest,location_art}.json"),
-            *MEDIA_ASSET_GLOBS,
-        )
+
+
+def media_asset_keys(pack: str) -> str:
+    return (
+        "{"
+        + ",".join((content_path(pack, "{audio_manifest,location_art}.json"), f"{pack}/media/**", *MEDIA_ASSET_GLOBS))
+        + "}"
     )
-    + "}"
-)
+
 
 SQL_READ = re.compile(r"\b(?:FROM|JOIN)\s+(?:public\.)?([a-z_]+)", re.IGNORECASE)
 
@@ -147,6 +146,7 @@ def content_check_task(checker, pack, registration_inputs):
         "inputs": [
             content_path(pack, "**"),
             "$content-check",
+            f"{pack}/media/**",
             *sources,
             *identity_inputs,
         ],
@@ -154,7 +154,7 @@ def content_check_task(checker, pack, registration_inputs):
             content_path(pack, "*.json"),
             "schema/vocabulary.schema.json",
             "schema/wire/events/world.schema.json",
-            *(MEDIA_ASSET_GLOBS if pack == FIXTURE else (MEDIA_ASSET_KEYS,)),
+            media_asset_keys(pack),
             *sources,
             *identity_inputs,
         ],

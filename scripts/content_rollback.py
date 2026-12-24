@@ -4,11 +4,15 @@ import json
 import os
 from collections import defaultdict
 from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import urlopen
 
 import asyncpg
 from content_check import Snapshot, validate_rows
 from content_release import ContentRelease, checked_release, verify_receipt
 from content_world_rows import WORLD_SCHEMAS
+from game_pack import ROOT, game_pack_dir
+from media_rows import MEDIA, MediaFiles, asset_path, byte_facts, object_key
 from world_content_references import RETIRABLE_CATALOGS, RequiredRow
 
 from content_retirement import is_retired
@@ -16,7 +20,7 @@ from quest_stage_reseed import describe_quest_stage_edit, live_quest_refusals, p
 from release_pin import latest_content_release
 
 RowKey = tuple[str, str]
-DEPLOYED_MEDIA = frozenset({"audio_manifest.json", "location_art.json"})
+MEDIA_CATALOGS = frozenset(f"{catalog}.json" for catalog in MEDIA)
 
 
 async def stored_release(conn: asyncpg.Connection, release_id: int) -> ContentRelease:
@@ -58,38 +62,75 @@ async def protected_quests(conn: asyncpg.Connection, old: Snapshot, current: Sna
     return reasons
 
 
+def upgrade_receipt(old: Snapshot, current: Snapshot) -> Snapshot:
+    catalogs = current | old
+    for filename in MEDIA_CATALOGS:
+        previous = {row["id"]: row for row in old.get(filename, []) if row.get("delivery") == "remote"}
+        rows = []
+        for row in current.get(filename, []):
+            target = previous.pop(row["id"], row)
+            rows.append(target if row.get("delivery") == "remote" else row)
+        catalogs[filename] = [*rows, *previous.values()]
+
+    by_id = {row["id"]: row for row in current["locations.json"]}
+    catalogs["locations.json"] = [
+        {
+            **{
+                field: by_id.get(row["id"], {})[field]
+                for field in ("ambient_sounds", "ambient_sounds_night")
+                if field not in row and field in by_id.get(row["id"], {})
+            },
+            **row,
+        }
+        for row in old["locations.json"]
+    ]
+    return catalogs
+
+
+def retained_remote(pack: Path, catalog: str, row: dict) -> bytes:
+    local = asset_path(ROOT, pack, catalog, row)
+    if local.is_file():
+        data = local.read_bytes()
+        if byte_facts(data) == {"sha256": row["sha256"], "size_bytes": row["size_bytes"]}:
+            return data
+    base = os.environ.get("MEDIA_BASE_URL", "").rstrip("/")
+    url = urlsplit(base)
+    if (
+        url.scheme not in ("http", "https")
+        or not url.hostname
+        or url.username
+        or url.password
+        or url.query
+        or url.fragment
+    ):
+        raise ValueError(f"{row['asset']!r}: set MEDIA_BASE_URL to retrieve retained media")
+    key = object_key(catalog, row)
+    with urlopen(f"{base}/{key}", timeout=30) as reply:
+        return reply.read(row["size_bytes"] + 1)
+
+
 class RollbackCatalogs:
     def __init__(self, old: Snapshot, current: Snapshot, quests: dict[str, list[str]]) -> None:
-        # These rows describe the files in the deployed build.
-        self.catalogs = current | {name: rows for name, rows in old.items() if name not in DEPLOYED_MEDIA}
+        self.catalogs = upgrade_receipt(old, current)
         self.added: set[RowKey] = set()
         self.pending_retirement: set[RowKey] = set()
         self.reasons: dict[RowKey, str] = {}
         self.positions: dict[RowKey, int] = {}
         self.current: dict[RowKey, dict] = {}
-        old_locations = old["locations.json"]
+        old_locations = self.catalogs["locations.json"]
         # Validation needs a well-formed mark while deciding which places can retire.
         # The real successor is admitted only after that decision.
         trial_successor = next((row["id"] for row in old_locations if not is_retired(row)), old_locations[0]["id"])
         for filename, (_, identity) in WORLD_SCHEMAS.items():
-            if identity is None or filename in DEPLOYED_MEDIA:
+            if identity is None or filename in MEDIA_CATALOGS:
                 continue
             kind = filename.removesuffix(".json")
             current_rows = {row[identity]: row for row in current.get(filename, [])}
             self.current.update({(kind, row_id): row for row_id, row in current_rows.items()})
-            old_rows = {row[identity]: row for row in old.get(filename, [])}
+            old_rows = {row[identity]: row for row in self.catalogs.get(filename, [])}
             rows = self.catalogs[filename] = []
             for row_id, row in old_rows.items():
                 key = (kind, row_id)
-                if kind == "locations" and row_id in current_rows:
-                    row = {
-                        **{
-                            field: current_rows[row_id][field]
-                            for field in ("ambient_sounds", "ambient_sounds_night")
-                            if field in current_rows[row_id] and field not in row
-                        },
-                        **row,
-                    }
                 if kind == "quests" and row_id in quests:
                     row = current_rows[row_id]
                     self.reasons[key] = "; ".join(quests[row_id])
@@ -116,7 +157,7 @@ class RollbackCatalogs:
     def retain_dependencies(self) -> None:
         while True:
             requirements: list[RequiredRow] = []
-            validate_rows(self.catalogs, requirements=requirements)
+            validate_rows(self.catalogs, check_assets=False, requirements=requirements)
             changed = False
             for requirement in requirements:
                 target = requirement.target
@@ -210,9 +251,14 @@ async def compose(target: int, output: Path, successors: list[str]) -> tuple[Con
             candidate = RollbackCatalogs(old.catalogs, current.catalogs, quests)
             candidate.retain_dependencies()
             notices = await candidate.set_successors(conn, mappings)
-            release = checked_release(
-                old.version + "+rollback", candidate.catalogs, source=str(output), composed_against=newest
-            )
-            return release, [*candidate.describe_retained_rows(), *notices]
     finally:
         await conn.close()
+    pack = game_pack_dir()
+    release = checked_release(
+        old.version + "+rollback",
+        candidate.catalogs,
+        source=str(output),
+        composed_against=newest,
+        media=MediaFiles(pack, lambda catalog, row: retained_remote(pack, catalog, row)),
+    )
+    return release, [*candidate.describe_retained_rows(), *notices]

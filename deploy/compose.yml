@@ -14,6 +14,7 @@ services:
       args: [RELEASE_VERSION]
     env_file:
       - ${DEPLOY_ENV_FILE:?supply an operator env file}
+    # The operator passes write credentials only to the one-off run.
     environment:
       SEED_PRODUCTION: "1"
       CONTENT_APPLIED_BY:

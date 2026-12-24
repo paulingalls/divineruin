@@ -28,6 +28,7 @@
       "inputs": ["**"],
       "keyed": [
         "games/divineruin/content/{audio_manifest,location_art}.json",
+        "games/divineruin/media/**",
         "apps/mobile/assets/sounds/**",
         "apps/mobile/assets/images/locations/**"
       ],
@@ -163,7 +164,7 @@
       "apps/mobile/bunfig.toml",
       "apps/mobile/test-preload.ts",
       "apps/mobile/src/generated/media.ts",
-      "{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}",
+      "{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**,games/divineruin/media/**}",
       "apps/agent/uv.lock",
       "apps/agent/pyproject.toml",
       "apps/agent/.python-version",
@@ -193,6 +194,7 @@
       "scripts/.python-version"
     ],
     "seeded-data": [
+      "games/divineruin/media/**",
       "scripts/content_release.py",
       "scripts/content_check.py",
       "scripts/game_pack.py",
@@ -339,6 +341,7 @@
       "apps/agent/gathering_state_fields.py"
     ],
     "stack-shared": [
+      "games/{divineruin,fixture}/media/**",
       "scripts/content_check.py",
       "scripts/content_world_rows.py",
       "scripts/game_pack.py",
@@ -418,6 +421,7 @@
       "scripts/proof-families.json",
       "games/fixture/**",
       "games/divineruin/content/*.json",
+      "games/divineruin/media/**",
       "schema/**/*.json",
       "e2e/fixtures/*.py",
       "e2e/fixtures/*.ts",
@@ -429,6 +433,8 @@
       "packages/shared/src/wire/generated/*.js",
       "scripts/worktree-common.sh",
       "scripts/content-apply.sh",
+      "scripts/publish-media.ts",
+      "scripts/migrate.ts",
       "scripts/ensure-db.ts",
       "scripts/proof_runtime_inputs.py",
       "scripts/migrations/*.sql",
@@ -496,7 +502,7 @@
     "e2e": 1
   },
   "unkeyed": [
-    "{games/divineruin/content/{audio_manifest,location_art}.json,apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}",
+    "{games/divineruin/content/{audio_manifest,location_art}.json,apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**,games/{divineruin,fixture}/media/**}",
     "packages/shared/**/*.{ts,tsx,json}"
   ]
 }

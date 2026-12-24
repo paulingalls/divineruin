@@ -8,7 +8,8 @@ from copy import deepcopy
 from functools import cache
 from pathlib import Path, PurePosixPath
 
-from proof_content_sql import MEDIA_ASSET_KEYS
+from pack_selection import file_pack
+from proof_content_sql import media_asset_keys
 from proof_family_selection import first_reader
 from proof_source_cache import source_ast, source_text
 
@@ -92,7 +93,9 @@ def target_bindings(call, tree):
     names = {n.id for expression in expressions for n in ast.walk(expression) if isinstance(n, ast.Name)}
     bindings = set()
     pending = list(names)
-    assignments = [n for n in ast.walk(tree) if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign))]
+    assignments = [
+        n for n in ast.walk(tree) if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and n.value is not None
+    ]
     while pending:
         name = pending.pop()
         for node in assignments:
@@ -310,12 +313,16 @@ def runtime_inputs(inventory, runtime):
         readers.setdefault(path, set()).add(ACCEPTANCE + "test_pack_selection.py")
     media = {
         str(p)
-        for root in ("apps/mobile/assets", "apps/audio", "assets")
+        for root in ("apps/mobile/assets", "apps/audio", "assets", "games/divineruin/media", "games/fixture/media")
         for p in Path(root).rglob("*")
         if p.is_file() and not any(x.startswith(".") for x in p.parts)
     }
     for path in media:
         modules = readers.setdefault(path, set())
+        if path.startswith("games/divineruin/media/sounds/"):
+            modules.add(ACCEPTANCE + "test_m22_audio_completeness_capstone.py")
+            if path.startswith("games/divineruin/media/sounds/soundscapes/"):
+                modules.add(ACCEPTANCE + "test_every_place_sounds.py")
         if path.startswith("apps/mobile/assets/sounds/"):
             modules.add(ACCEPTANCE + "test_m22_audio_completeness_capstone.py")
             if Path(path).parent == Path("apps/mobile/assets/sounds"):
@@ -383,5 +390,5 @@ def assign_runtime(tasks, inventory, runtime):
             tasks[task]["inputs"].append(path)
     for task, meta in inventory.items():
         if meta["family"] == "catalog-seeding":
-            tasks[task]["keyed"].append(MEDIA_ASSET_KEYS)
+            tasks[task]["keyed"].append(media_asset_keys(file_pack(Path(meta["path"]))))
     return set(readers) | migrations.keys()

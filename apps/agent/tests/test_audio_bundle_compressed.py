@@ -14,6 +14,7 @@ from spells import SPELL_SOUND_KEYS
 
 _APPS_DIR = Path(__file__).resolve().parents[2]
 _SOUNDS_DIR = _APPS_DIR / "mobile" / "assets" / "sounds"
+_PACK_SOUNDS = [_APPS_DIR.parent / "games" / pack / "media/sounds" for pack in ("divineruin", "fixture")]
 _AUDIO_SRC_DIR = _APPS_DIR / "audio" / "spell_sfx"
 
 # transcode_to_mp3 encodes 128k nominal (~132kbps actual); the hand-sourced
@@ -24,7 +25,7 @@ _PIPELINE_SAMPLE_RATE = 44_100
 
 
 def test_no_wav_files_in_bundled_sounds_dir() -> None:
-    wavs = sorted(_SOUNDS_DIR.glob("**/*.wav"))
+    wavs = sorted(path for root in [_SOUNDS_DIR, *_PACK_SOUNDS] for path in root.rglob("*.wav"))
     assert not wavs, f"uncompressed .wav found in bundled sounds dir: {wavs}"
 
 
@@ -92,25 +93,34 @@ def _probe(path: Path) -> tuple[int, int]:
     return sample_rate, bit_rate
 
 
-_FAMILY_DIRS = sorted(bundled_stems_by_dir(_SOUNDS_DIR).keys())
+_FAMILY_DIRS = [
+    (root.name if root == _SOUNDS_DIR else root.parents[1].name, root, family, stems)
+    for root in [_SOUNDS_DIR, *_PACK_SOUNDS]
+    for family, stems in sorted(bundled_stems_by_dir(root).items())
+]
 
 
-@pytest.mark.parametrize("family_dir", _FAMILY_DIRS)
-def test_bundled_family_stems_match_pipeline_transcode_signature(family_dir: str) -> None:
+@pytest.mark.parametrize(
+    ("label", "root", "family_dir", "stems"),
+    _FAMILY_DIRS,
+    ids=[f"{label}/{family}" for label, _, family, _ in _FAMILY_DIRS],
+)
+def test_family_stems_match_pipeline_transcode_signature(
+    label: str, root: Path, family_dir: str, stems: frozenset[str]
+) -> None:
     """Missing ffprobe must fail rather than silently skip audio validation."""
     if shutil.which("ffprobe") is None:
         pytest.fail(
             "ffprobe (ffmpeg) is required to enforce the transcode-signature provenance guard — "
             "install it (brew install ffmpeg); skipping would silently drop enforcement"
         )
-    base = _SOUNDS_DIR if family_dir == "." else _SOUNDS_DIR / family_dir
-    stems = bundled_stems_by_dir(_SOUNDS_DIR)[family_dir]
+    base = root / family_dir
     for key in sorted(stems):
         path = base / f"{key}.mp3"
         assert path.exists(), f"missing bundled stem: {path}"
         sample_rate, bit_rate = _probe(path)
-        assert sample_rate == _PIPELINE_SAMPLE_RATE, f"{family_dir}/{key}: sample_rate {sample_rate}"
+        assert sample_rate == _PIPELINE_SAMPLE_RATE, f"{label}/{family_dir}/{key}: sample_rate {sample_rate}"
         assert bit_rate <= _PIPELINE_MAX_BITRATE, (
-            f"{family_dir}/{key}: bit_rate {bit_rate} exceeds the transcode_to_mp3 ceiling — "
+            f"{label}/{family_dir}/{key}: bit_rate {bit_rate} exceeds the transcode_to_mp3 ceiling — "
             "looks hand-sourced, not SA3-pipeline output"
         )

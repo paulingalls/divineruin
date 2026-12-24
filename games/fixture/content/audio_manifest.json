@@ -15,7 +15,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "bird_call_03",
@@ -33,7 +34,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "branch_crack",
@@ -51,7 +53,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "critical_hit_sting",
@@ -69,7 +72,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "discovery_chime",
@@ -87,7 +91,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "door_creak",
@@ -105,12 +110,13 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "dungeon_ancient_hum",
     "kind": "soundscape",
-    "asset": "apps/mobile/assets/sounds/soundscapes/dungeon_ancient_hum.mp3",
+    "asset": "media/sounds/soundscapes/dungeon_ancient_hum.mp3",
     "textures": [
       {
         "texture_id": "water_drip",
@@ -137,7 +143,9 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "remote",
+    "bed": "wind_ruins"
   },
   {
     "id": "fail_sting",
@@ -155,7 +163,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "footstep_stone",
@@ -173,7 +182,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "god_whisper_stinger",
@@ -191,12 +201,13 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "harbor_quiet",
     "kind": "soundscape",
-    "asset": "apps/mobile/assets/sounds/soundscapes/harbor_quiet.mp3",
+    "asset": "media/sounds/soundscapes/harbor_quiet.mp3",
     "textures": [
       {
         "texture_id": "water_drip",
@@ -229,7 +240,9 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "remote",
+    "bed": "wind_ruins"
   },
   {
     "id": "heartbeat_low_hp",
@@ -247,7 +260,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "hit_taken",
@@ -265,7 +279,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "item_pickup",
@@ -283,7 +298,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "level_up_sting",
@@ -301,7 +317,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "menu_close",
@@ -319,7 +336,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "notification",
@@ -337,7 +355,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "quest_sting",
@@ -355,7 +374,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "shield_block",
@@ -373,7 +393,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "spell_arcane_force",
@@ -391,7 +412,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "spell_cast",
@@ -409,7 +431,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "spell_fire",
@@ -427,7 +450,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "spell_generic",
@@ -445,7 +469,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "spell_heal",
@@ -463,7 +488,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "spell_ice",
@@ -481,7 +507,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "spell_nature",
@@ -499,7 +526,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "spell_radiant",
@@ -517,7 +545,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "success_sting",
@@ -535,7 +564,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "sword_clash",
@@ -553,7 +583,8 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "water_drip",
@@ -571,7 +602,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "weapon_miss",
@@ -589,7 +621,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "wind_gust",
@@ -607,7 +640,8 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "delivery": "bundled"
   },
   {
     "id": "wind_ruins",
@@ -645,6 +679,7 @@
         "cfg_scale": 1
       },
       "recorded": true
-    }
+    },
+    "delivery": "bundled"
   }
 ]

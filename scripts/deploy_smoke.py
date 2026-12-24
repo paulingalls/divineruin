@@ -13,6 +13,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from contextlib import ExitStack
 
 import deploy_smoke_config as config_smoke
 import deploy_smoke_server as server_smoke
@@ -25,6 +26,7 @@ if mode == "media":
     import deploy_smoke_media as media_smoke
 if mode == "migrate":
     import deploy_smoke_migrate as migrate_smoke
+    from deploy_smoke_bucket import smoke_bucket
 
 root = pathlib.Path.cwd()
 run_id = uuid.uuid4().hex[:12]
@@ -188,7 +190,7 @@ def stop(child):
             child.wait()
 
 
-def main():
+def main(resources):
     global created_db, compose_started, sentinel
     authorize()
     upstreams = {}
@@ -249,6 +251,10 @@ def main():
     }
     if mode in ("agent", "migrate", "media"):
         settings.update(agent_smoke.environment())
+    if mode == "migrate":
+        bucket = resources.enter_context(smoke_bucket(tmp, env))
+        bucket.install(env, settings)
+        private_values.extend(bucket.private.values())
     private_values.extend(settings[k] for k in ("DATABASE_URL", "REDIS_URL", "JWT_SECRET", "INTERNAL_SECRET"))
     (tmp / "runtime.env").write_text("".join(k + "=" + v + "\n" for k, v in settings.items()))
     os.chmod(tmp / "runtime.env", 0o600)
@@ -338,7 +344,7 @@ def main():
     if mode == "media":
         media_smoke.run(sys.modules[__name__], images, settings)
     elif mode == "migrate":
-        migrate_smoke.run(sys.modules[__name__], override)
+        migrate_smoke.run(sys.modules[__name__], override, bucket)
     elif mode == "agent":
         agent_smoke.run(sys.modules[__name__], proxy, image)
     else:
@@ -380,7 +386,8 @@ signal.signal(signal.SIGTERM, interrupt)
 signal.signal(signal.SIGINT, interrupt)
 failed = False
 try:
-    main()
+    with ExitStack() as resources:
+        main(resources)
 except Exception as error:
     traceback.print_exc(file=log)
     print(f"smoke failed: {error}", flush=True)

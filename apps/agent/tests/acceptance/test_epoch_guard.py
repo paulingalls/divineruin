@@ -132,6 +132,7 @@ async def test_concurrent_first_production_seeds_commit_one_epoch(fresh_migrated
     second = {**first, "epoch": "2026-01-02T00:00:00-05:00"}
     other_content = content.parents[1] / "other-pack" / "content"
     shutil.copytree(content, other_content)
+    shutil.copytree(content.parent / "media", other_content.parent / "media")
     write_clock(other_content, second)
 
     conn = await asyncpg.connect(dsn)

@@ -11,7 +11,7 @@ const mobile = join(root, "apps/mobile");
 if (process.env[CHILD]) {
   const { mockPlayers } = await import("./audio-player.mock");
   const texture = "apps/mobile/assets/sounds/textures/water_drip.mp3";
-  const bed = "apps/mobile/assets/sounds/soundscapes/scratch_bed.mp3";
+  const bed = "media/sounds/soundscapes/scratch_bed.mp3";
   test("a generated scratch row starts a loop and applies authored ducking, texture gain and silence", async () => {
     const scratch = await mkdtemp(join(await realpath(tmpdir()), "media-playback-"));
     try {
@@ -29,11 +29,11 @@ if (process.env[CHILD]) {
       if (!originalBed?.asset || !originalTexture)
         throw new Error("Fixture needs a bed and a texture");
       for (const [from, to] of [
-        [originalBed.asset, bed],
-        [texture, texture],
+        [resolve(dirname(packFile("audio_manifest.json")), "..", originalBed.asset), bed],
+        [join(root, texture), texture],
       ] as const) {
         await mkdir(dirname(join(scratch, to)), { recursive: true });
-        await Bun.write(join(scratch, to), Bun.file(join(root, from)));
+        await Bun.write(join(scratch, to), Bun.file(from));
       }
       await Bun.write(
         join(pack, "audio_manifest.json"),

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from game_pack import ROOT, game_pack_dir
-from media_rows import validate_media
+from media_rows import MediaFiles, validate_media
 
 sys.path.insert(0, str(ROOT / "apps" / "agent"))
 
@@ -431,6 +431,7 @@ def validate_rows(
     *,
     root: Path = ROOT,
     check_assets: bool = True,
+    media: MediaFiles | None = None,
     requirements: list[RequiredRow] | None = None,
 ) -> tuple[list[str], list[str]]:
     check = ReferenceCheck(rows, requirements)
@@ -453,7 +454,7 @@ def validate_rows(
     unplayable: set[str] = set()
     if check_assets:
         check_catalog_parsers(rows, check.indexes, root, check.error)
-        unplayable = validate_media(root, check.indexes, check.error)
+        unplayable = validate_media(root, check.indexes, check.error, media or MediaFiles(game_pack_dir()))
     check.locations(unplayable)
     check.cultures()
     check.starting_kits()
@@ -466,11 +467,11 @@ def validate_rows(
     return check.errors, check.notices
 
 
-def check_tree(pack_dir: Path) -> tuple[Snapshot, list[str], list[str]]:
+def check_tree(pack_dir: Path, *, media: MediaFiles | None = None) -> tuple[Snapshot, list[str], list[str]]:
     rows, load_errors = load_tree(pack_dir / "content")
     if not rows:
         load_errors.append(f"{pack_dir / 'content'}: no usable pack files")
-    errors, notices = validate_rows(rows)
+    errors, notices = validate_rows(rows, media=media or MediaFiles(pack_dir))
     return rows, [*load_errors, *errors], notices
 
 

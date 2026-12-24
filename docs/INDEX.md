@@ -171,7 +171,7 @@ Investigation of Stable Audio 3 noise-only outputs and the resolved production p
 
 ---
 
-## audio_sfx_pipeline.md (558 lines)
+## audio_sfx_pipeline.md (554 lines)
 
 Sound-effect generation, asset keys, regeneration, and integration guidance.
 
@@ -183,7 +183,7 @@ Sound-effect generation, asset keys, regeneration, and integration guidance.
 | 3. Recommendation | 171-252 | Quality gates the choice; bake-off and SA3-medium spike findings |
 | 4. Keying Scheme (FROZEN CONTRACT for stories 002/003) | 253-395 | sound_id keyed by effect family; 7-key MVP palette; all 87 spells mapped |
 | 5. Regenerate Recipe | 396-514 | Recommended Stable Audio path, ElevenLabs secondary, procedural fallback |
-| 6. Integration Notes for Stories 002/003 | 515-558 | Asset SSOT location, bundling, family coverage matrix |
+| 6. Integration Notes for Stories 002/003 | 515-554 | Asset SSOT location, bundling, family coverage matrix |
 
 ---
 
@@ -408,7 +408,7 @@ Worktree bootstrap design brief and measured implementation outcome.
 
 ---
 
-## world_data_simulation.md (1051 lines)
+## world_data_simulation.md (1052 lines)
 
 DB schemas, JSON entity formats, world sim rules, content style guide.
 
@@ -417,12 +417,12 @@ Additional topics: Authoring a Location: required fields, terrain/region_type ru
 | Section | Lines | What's There |
 |---|---|---|
 | Purpose | 3-10 | Content authoring format, world simulation rules, and data model; sparse data, DM narrates |
-| Content Authoring Format | 11-539 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
-| Content Style Guide | 540-699 | Write for the ear, description limits, NPC content, Hollow wrongness |
-| World Simulation Rules | 700-914 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
-| Data Model | 915-1010 | PostgreSQL + Redis: 10 content tables, 12 state tables, 5 Redis patterns |
-| MVP Content Scope | 1011-1039 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
-| Cross-References | 1040-1051 | Where these schemas and rules connect to the other design docs |
+| Content Authoring Format | 11-540 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
+| Content Style Guide | 541-700 | Write for the ear, description limits, NPC content, Hollow wrongness |
+| World Simulation Rules | 701-915 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
+| Data Model | 916-1011 | PostgreSQL + Redis: 10 content tables, 12 state tables, 5 Redis patterns |
+| MVP Content Scope | 1012-1040 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
+| Cross-References | 1041-1052 | Where these schemas and rules connect to the other design docs |
 
 ---
 
@@ -836,7 +836,7 @@ Additional topics: When to use: The "reverted N times" worker warning + why the 
 
 ---
 
-## ops/production-deployment-architecture.md (192 lines)
+## ops/production-deployment-architecture.md (212 lines)
 
 Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, all-managed** — managed Postgres + Valkey, LiveKit Cloud, DO Spaces for assets; server, voice agent, activity worker and world scheduler as containers. Local infra maps to this target on unique dev ports (Postgres 55432, Valkey 56379). Resolves the AWS/GCP-vs-DO and LiveKit Cloud-vs-self-hosted contradictions.
 
@@ -850,10 +850,10 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 | Migrations & seed on deploy | 67-91 | migrate.ts + seed_content.py as deploy steps |
 | Roll back a content release | 92-136 |  |
 | Stop writers for one-way releases | 137-152 | Writer shutdown before migration, reseed and restore |
-| Asset storage | 153-156 | Defers to the object-storage migration spec (DO Spaces) |
-| Contradictions this doc resolves | 157-164 | Provider, LiveKit hosting, cost-model follow-up |
-| Finding process errors | 165-187 |  |
-| Open follow-ups | 188-192 | cost_model recompute, asset migration, Dockerfiles |
+| Asset storage | 153-176 | Defers to the object-storage migration spec (DO Spaces) |
+| Contradictions this doc resolves | 177-184 | Provider, LiveKit hosting, cost-model follow-up |
+| Finding process errors | 185-207 |  |
+| Open follow-ups | 208-212 | cost_model recompute, asset migration, Dockerfiles |
 
 ---
 

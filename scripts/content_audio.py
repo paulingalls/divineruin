@@ -23,9 +23,14 @@ def media_references(indexes: dict, report: Callable[[str, str, str, str], None]
     manifest = indexes["audio_manifest"]
     if manifest is None:
         return
-    textures = {identity for identity, row in manifest.items() if row["kind"] == "texture"}
-    sfx = {identity for identity, row in manifest.items() if row["kind"] == "sfx"}
+    bundled = {identity: row["kind"] for identity, row in manifest.items() if row["delivery"] == "bundled"}
+    textures = {identity for identity, kind in bundled.items() if kind == "texture"}
+    sfx = {identity for identity, kind in bundled.items() if kind == "sfx"}
     for identity, row in manifest.items():
+        if row["delivery"] == "remote" and row["kind"] in ("sfx", "texture"):
+            report("audio_manifest", identity, "/delivery", f"{row['kind']} must be bundled")
+        if "bed" in row and bundled.get(row["bed"]) != "soundscape":
+            report("audio_manifest", identity, "/bed", f"unknown bundled soundscape {row['bed']!r}")
         mixing = row.get("mixing")
         if mixing is not None:
             dropout = mixing.get("dropout")

@@ -130,7 +130,7 @@ The first-share offers, default race and calling patrons come from the seeded cr
 
 - [x] An audio manifest in content maps every soundscape, music, texture and SFX id to a file and hash. `content check` fails on an id with no asset. The two silent ids are fixed.
 - [ ] The app fetches soundscapes, music and location art from object storage, caches them on device and prefetches a region's set on approach. A place never goes silent while a file downloads: a bundled bed plays until the real one arrives.
-- [ ] Latency-critical sounds (dice, UI, core combat hits) stay bundled.
+- [x] Latency-critical sounds (dice, UI, core combat hits) stay bundled. Content validation also requires bundled textures, alias targets and fallback beds.
 - [x] An NPC's voice is a content row. Adding a voiced NPC touches no code and no env var.
 - [x] Every location has day and night ambience that resolves, and the session's time of day comes from the world clock (M11.1), so night is audible.
 - [x] Soundscape and music generation is a script with the prompt stored beside the asset id, so any loop can be regenerated or matched.

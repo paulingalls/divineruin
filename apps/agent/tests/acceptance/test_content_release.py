@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import subprocess
 import sys
@@ -154,6 +155,40 @@ async def test_seed_refuses_edited_artifact_before_connect(
         assert f"expected {artifact['hash']}, actual {actual}" in diagnostic
 
 
+@pytest.mark.parametrize("fault", ["missing", "altered", "bundled"])
+async def test_seed_refuses_bad_artifact_bytes_before_connect(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], fault: str
+) -> None:
+    from content_release import build, digest, write  # type: ignore[import-not-found]
+
+    path = tmp_path / "release.json"
+    write(build(pack_file("").parent, "media-test"), path)
+    envelope = json.loads(path.read_text())
+    if fault == "bundled":
+        row = next(row for row in envelope["catalogs"]["audio_manifest.json"] if row["id"] == "wind_ruins")
+        row["sha256"] = "0" * 64
+        envelope["hash"] = digest(envelope["catalogs"])
+        expected = "audio_manifest.json: wind_ruins: /sha256:"
+    else:
+        row = envelope["catalogs"]["location_art.json"][0]
+        key = row["sha256"] + ".png"
+        if fault == "missing":
+            del envelope["media"][key]
+            expected = f"{row['asset']!r}: missing or invalid artifact media {key}"
+        else:
+            data = base64.b64decode(envelope["media"][key])
+            envelope["media"][key] = base64.b64encode(bytes([data[0] ^ 1]) + data[1:]).decode()
+            expected = "location_art.json: fixture_quay: /sha256:"
+    path.write_text(json.dumps(envelope))
+    monkeypatch.setenv("CONTENT_RELEASE", str(path))
+    monkeypatch.setenv("DATABASE_URL", "postgresql://localhost:5432/content-release")
+    monkeypatch.setattr(seed_content.asyncpg, "connect", unexpected_connect)
+    with pytest.raises(SystemExit) as refusal:
+        await seed_content.main()
+    assert refusal.value.code == 1
+    assert expected in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("variable", ["RELEASE_VERSION", "CONTENT_APPLIED_BY"])
 @pytest.mark.parametrize("value", [None, "  "], ids=["missing", "blank"])
 async def test_production_requires_metadata_before_connect(
@@ -196,6 +231,8 @@ async def test_production_applies_artifact_and_appends_each_receipt(
     path = tmp_path / "release.json"
     write(release, path)
     edit_location(content, "Description from disk")
+    picture = release.catalogs["location_art.json"][0]
+    (content.parent / picture["asset"]).write_bytes(b"Different checkout data")
     monkeypatch.setenv("DATABASE_URL", dsn)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
     monkeypatch.setenv("CONTENT_RELEASE", str(path))
@@ -207,6 +244,10 @@ async def test_production_applies_artifact_and_appends_each_receipt(
         after = await conn.fetchval("SELECT clock_timestamp()")
         assert await conn.fetchval("SELECT data->>'description' FROM locations WHERE id = $1", location_id) == (
             "Description from the release"
+        )
+        assert (
+            await conn.fetchval("SELECT data->>'sha256' FROM location_art WHERE id = $1", picture["id"])
+            == (picture["sha256"])
         )
         (first,) = await history(conn)
         assert (first["version"], first["hash"], first["applied_by"]) == (

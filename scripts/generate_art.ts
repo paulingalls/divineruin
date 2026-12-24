@@ -7,6 +7,8 @@
  *   bun run scripts/generate_art.ts --batch mvp
  */
 
+import { resolve } from "path";
+import { gamePackDir, packFile } from "./game-pack.cjs";
 import { TRACKED_IMAGE_DIR } from "../apps/server/src/image-dir.ts";
 import { generateImage, computeAssetId, getAssetPath } from "../apps/server/src/image-gen.ts";
 import { PROMPT_TEMPLATES } from "../apps/server/src/image-prompt-templates.ts";
@@ -94,29 +96,44 @@ async function runBatch(batchName: string) {
   console.log(`Total time: ${totalElapsed}s`);
   console.log(`Est. cost: ~$${(generated * 0.04).toFixed(2)} (at ~$0.04/image)`);
 
-  // Copy assets to mobile bundle directories
-  const mobileBase = `${import.meta.dir}/../apps/mobile/assets/images`;
-  await copyBatchAssets("locationId", `${mobileBase}/locations`, "location");
-  await copyBatchAssets("marketingId", `${mobileBase}/marketing`, "marketing");
+  const root = resolve(import.meta.dir, "..");
+  const mobileBase = resolve(root, "apps/mobile/assets/images");
+  const art = (await Bun.file(packFile("location_art.json")).json()) as {
+    id: string;
+    delivery: "bundled" | "remote";
+    asset: string;
+  }[];
+  const paths = new Map(
+    art.map((row) => [
+      row.id,
+      resolve(row.delivery === "remote" ? gamePackDir() : root, row.asset),
+    ]),
+  );
+  paths.set("loading_abstract", resolve(mobileBase, "locations/loading_abstract.png"));
+  await copyBatchAssets("locationId", (id) => paths.get(id), "location");
+  await copyBatchAssets(
+    "marketingId",
+    (id) => resolve(mobileBase, "marketing", `${id}.png`),
+    "marketing",
+  );
 }
 
 async function copyBatchAssets(
   filterKey: "locationId" | "marketingId",
-  destDir: string,
+  destination: (id: string) => string | undefined,
   label: string,
 ) {
-  await Bun.$`mkdir -p ${destDir}`;
-
   const entries = MVP_BATCH.filter((e) => e[filterKey]);
   let copied = 0;
 
-  console.log(`\nCopying ${entries.length} ${label} assets to mobile bundle...`);
+  console.log(`\nCopying ${entries.length} ${label} assets to their catalog destinations...`);
 
   for (const entry of entries) {
     const assetId = entry.assetId ?? computeAssetId(entry.templateId, entry.vars);
     const srcPath = getAssetPath(assetId, TRACKED_IMAGE_DIR);
     const destName = entry[filterKey]!;
-    const dest = `${destDir}/${destName}.png`;
+    const dest = destination(destName);
+    if (!dest) throw new Error(`Missing location art catalog row for ${destName}`);
     const src = Bun.file(srcPath);
     if (await src.exists()) {
       await Bun.write(dest, src);
