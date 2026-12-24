@@ -114,9 +114,8 @@ def run(h, override):
         return result
 
     def runtime_image(image):
-        # BuildKit can refresh attestations on an otherwise identical rebuild.
-        info = h.inspect(image)
-        return info["RootFS"], info["Config"]
+        # A cold build can produce different layer digests from identical inputs.
+        return h.inspect(image)["Config"]
 
     def snapshot():
         state = json.loads(

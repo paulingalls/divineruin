@@ -376,14 +376,26 @@ def interrupt(signum, frame):
     raise RuntimeError("smoke interrupted")
 
 
+def redact(content):
+    for secret in private_values:
+        if secret:
+            content = content.replace(secret, "[redacted]")
+    return content
+
+
+def report_failure(phase, error):
+    detail = "".join(traceback.format_exception(error))
+    log.write(detail)
+    print(f"{phase} failed:\n{redact(detail)}", end="", flush=True)
+
+
 signal.signal(signal.SIGTERM, interrupt)
 signal.signal(signal.SIGINT, interrupt)
 failed = False
 try:
     main()
 except Exception as error:
-    traceback.print_exc(file=log)
-    print(f"smoke failed: {error}", flush=True)
+    report_failure("smoke", error)
     failed = True
 finally:
     actions = [lambda child=child: stop(child) for child in children]
@@ -410,17 +422,14 @@ finally:
         try:
             action()
         except Exception as error:
-            print(f"cleanup failed: {error}", flush=True)
+            report_failure("cleanup", error)
             failed = True
     log.close()
     if failed:
         destination = root / "flake-artifacts" / project
         destination.mkdir(parents=True, exist_ok=True)
         content = (tmp / "run.log").read_text(errors="replace")
-        for secret in private_values:
-            if secret:
-                content = content.replace(secret, "[redacted]")
-        (destination / "smoke.log").write_text(content)
+        (destination / "smoke.log").write_text(redact(content))
         print("log: " + str(destination / "smoke.log"), flush=True)
     shutil.rmtree(tmp)
 raise SystemExit(1 if failed else 0)
