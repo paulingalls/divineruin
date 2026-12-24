@@ -8,6 +8,9 @@ from pack_files import pack_file
 
 from economy_pricing import parse_economy_pricing
 from inventory_pools import bound_inventory_pools, parse_inventory_pools
+from market_phase import Occurrence
+from market_prices import match_market
+from purchase_pricing import purchase_price
 from sale_pricing import merchant_gold_allocation, quote_sale
 
 # Certifies shared sale vectors and merchant allocations against authored pools.
@@ -124,3 +127,41 @@ def test_brannock_hold_gold_matches_city(pool_id, traits):
     assert merchant_gold_allocation(pools[pool_id], hold, pricing, location_id="hold") == merchant_gold_allocation(
         pools[pool_id], city, pricing, location_id="city"
     )
+
+
+def test_surplus_unit_payout_cannot_exceed_basket_charge() -> None:
+    pricing = parse_economy_pricing(authored("pricing.json")[0])
+    items = authored("items.json")
+    pools = parse_inventory_pools(catalog_rows(authored("inventory_pools.json")), catalog_rows(items))
+    bedroll = next(item for item in items if item["id"] == "bedroll")
+    for day, factors in ((1, (0.5,)), (1, (0.85,)), (1, (0.95,)), (3, (0.5,)), (1, (0.5, 2)), (1, (0.5, 3))):
+        occurrences = [
+            Occurrence(f"event_{idx}", "market_region", 1, 1, 3, {"multipliers": {"travel": factor}})
+            for idx, factor in enumerate(factors)
+        ]
+        market = match_market(bedroll["economic_tags"], occurrences, day)
+        for disposition in pricing["sale_disposition_multipliers"]:
+            for base in range(1, 21):
+                quote = quote_sale(
+                    {**bedroll, "value_base": base},
+                    pricing,
+                    kind="merchant",
+                    disposition=disposition,
+                    pool=pools["general_supplies"],
+                    pools=pools,
+                    market_multiplier=market.multiplier,
+                    has_surplus=market.has_surplus,
+                )
+                for traits in ((), ("frontier",)):
+                    for quantity in range(1, 6):
+                        charge = purchase_price(
+                            base, quantity, disposition, traits, pricing=pricing, market_multiplier=market.multiplier
+                        )
+                        assert quantity * quote["price_sp"] <= charge, (
+                            day,
+                            factors,
+                            disposition,
+                            base,
+                            traits,
+                            quantity,
+                        )

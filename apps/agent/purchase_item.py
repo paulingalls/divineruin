@@ -81,6 +81,7 @@ async def purchase_item(
             balance_sp=balance_sp,
             pricing=visit.pricing,
             traveling=visit.slot is not None,
+            market_multiplier=visit.market_for(item).multiplier,
         )
         if not isinstance(quote, PurchaseQuote):
             return receipt(visit, {"status": "refused", **request, "reason": quote})

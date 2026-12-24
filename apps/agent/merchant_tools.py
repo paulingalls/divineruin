@@ -29,6 +29,8 @@ from db_errors import db_tool
 from game_events import publish_game_event
 from inventory_pools import InventoryPool
 from inventory_refresh import inventory_payload
+from market_phase import Occurrence
+from market_prices import MarketPrice, match_market
 from merchant_purse import require_visit_feature
 from sale_pricing import economy_size, economy_traits, merchant_gold_allocation
 from session_data import SessionData
@@ -46,10 +48,14 @@ class MerchantVisit:
     traits: tuple[str, ...]
     merchant: db_mutations_merchant.LockedMerchant
     player_id: str
+    market_events: tuple[Occurrence, ...]
     slot: traveling_merchant.Opening | None = None
     feature: tuple[traveling_merchant.FeatureItem, str] | None = None
     rumors: tuple[traveling_merchant.Rumor, ...] = ()
     currency: tuple[str, dict] | None = None
+
+    def market_for(self, item: dict) -> MarketPrice:
+        return match_market(item.get("economic_tags", ()), self.market_events, self.merchant.today)
 
     async def eligible_rumors(
         self, rumors: tuple[traveling_merchant.Rumor, ...]
@@ -132,6 +138,16 @@ async def merchant_visit(
                 conn=conn,
                 cart=cart,
             )
+            region = parse_str(location_data.get("region"), f"{location_ctx}.region")
+            market_rows = await conn.fetch(
+                """
+                SELECT event_id, region_id, start_day, active_days, recovery_days, data
+                FROM public.market_events WHERE region_id = $1
+                ORDER BY event_id, start_day
+                """,
+                region,
+            )
+            market_events = tuple(Occurrence.from_row(row) for row in market_rows)
             stock_pool = pool
             visit_feature = None
             if cart is not None:
@@ -164,6 +180,7 @@ async def merchant_visit(
                 traits,
                 merchant,
                 player_id,
+                market_events,
                 slot,
                 visit_feature,
                 rumors=itinerary.rumors if itinerary else (),
