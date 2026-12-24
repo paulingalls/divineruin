@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { SQL } from "bun";
 
 export interface ReleaseContext {
+  id: string | null;
   query: () => SQL;
   catalogs: Map<symbol, unknown>;
 }

@@ -64,7 +64,7 @@
     ]
   },
   "bun-server": {
-    "run": "bun scripts/bun-pack-test.ts bun --env-file=../../.env test --cwd apps/server --path-ignore-patterns='**/{db,rate-limit.integration,rate-limit-failure,rate-limit-atomicity,signin-allowlist.integration,purification.integration,inventory-taint.integration,locations-load.integration,session-rooms.integration,session-recap.integration,invite-store}.test.ts'",
+    "run": "bun scripts/bun-pack-test.ts bun --env-file=../../.env test --cwd apps/server --path-ignore-patterns='**/{db,rate-limit.integration,rate-limit-failure,rate-limit-atomicity,signin-allowlist.integration,purification.integration,inventory-taint.integration,locations-load.integration,session-rooms.integration,session-recap.integration,media-catalog.integration,invite-store}.test.ts'",
     "sets": ["commit", "land", "bun", "bun-server"],
     "links": ["node_modules", ".env"],
     "inputs": [
@@ -981,6 +981,31 @@
       "$seeded-data",
       "$stack",
       "scripts/proof-db-clone.ts"
+    ],
+    "needs": ["bun-stack"]
+  },
+  "server-media-catalog": {
+    "run": "uv sync --project scripts --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun --env-file=../../.env test --cwd apps/server src/media-catalog.integration.test.ts",
+    "sets": ["land", "bun", "bun-server"],
+    "links": ["node_modules", ".env", "scripts/.venv"],
+    "inputs": [
+      "$bun-config",
+      "apps/server/package.json",
+      "apps/server/tsconfig.json",
+      "apps/server/bunfig.toml",
+      { "imports-of": "apps/server/src/media-catalog.integration.test.ts" },
+      { "imports-of": "apps/server/src/index.ts" },
+      "$seeded-data",
+      "$stack",
+      "scripts/proof-db-clone.ts",
+      { "imports-of": "scripts/seed_catalogs.ts" },
+      "games/divineruin/media/sounds/music/wonder.mp3",
+      "apps/mobile/assets/images/locations/loading_abstract.png"
+    ],
+    "keyed": [
+      "games/divineruin/media/sounds/music/wonder.mp3",
+      "apps/mobile/assets/images/locations/loading_abstract.png",
+      "games/fixture/media/**"
     ],
     "needs": ["bun-stack"]
   },

@@ -4,14 +4,15 @@ const contentTypes = new Map([
 ]);
 
 export function mediaContentType(key: string): string {
-  const type = contentTypes.get(key.slice(key.lastIndexOf(".") + 1));
+  const type = contentTypes.get(key.split(".")[1] ?? "");
   if (!type) throw new Error("unsupported media extension");
   return type;
 }
 
 export function parseMediaBaseUrl(value: string): URL {
-  const url = new URL(value);
+  const url = URL.parse(value);
   if (
+    !url ||
     !["http:", "https:"].includes(url.protocol) ||
     url.username ||
     url.password ||

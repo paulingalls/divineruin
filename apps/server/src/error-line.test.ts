@@ -14,6 +14,7 @@ const env = {
       .map((k) => [k, "synthetic"]),
   ),
   MEDIA_DIR: "/tmp/synthetic-media",
+  MEDIA_BASE_URL: "https://media.example.invalid/releases",
 };
 async function child(script: string, values: Record<string, string> = env, entry = false) {
   const proc = Bun.spawn(

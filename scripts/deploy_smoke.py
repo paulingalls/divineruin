@@ -243,6 +243,7 @@ def main(resources):
         "NODE_ENV": "production",
         "PORT": "3001",
         "MEDIA_DIR": "/var/lib/divineruin/media",
+        "MEDIA_BASE_URL": "https://media.smoke.invalid/releases/assets",
         "LIVEKIT_URL": "ws://127.0.0.1:1",
         "LIVEKIT_API_KEY": "smoke-LIVEKIT_API_KEY-01234567890123456789012345678901",
         "LIVEKIT_API_SECRET": "smoke-LIVEKIT_API_SECRET-01234567890123456789012345678901",

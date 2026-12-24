@@ -336,6 +336,11 @@ async def main(*, selection: tuple[ContentRelease, str] | None = None) -> None:
             except ContentSchemaError as error:
                 print(f"Validation FAILED: {error}")
                 sys.exit(1)
+            if not production:
+                await conn.executemany(
+                    "INSERT INTO public.local_release_media (key, data) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING",
+                    release.media.items(),
+                )
             await release_snapshot.record(conn, release, operator)
         if production:
             from seed_catalogs import invalidate_content_cache

@@ -51,7 +51,7 @@ The only thing that changes between local and prod for the application code is *
 
 All runtime config flows through environment variables. `.env.example` covers local development; `deploy/env.production.example` lists migrate, server, agent, worker and world settings with consumers, requirements and defaults. Only operator-filled values have active blank assignments: optional and Compose-supplied variables stay commented because an empty env-file value overrides code defaults. Keep the filled file outside version control with restricted permissions, or use platform-managed secrets.
 
-With `NODE_ENV=production`, the server validates configuration once before route imports or I/O. It reports every absent, empty or whitespace-only required value together: `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `INTERNAL_SECRET`, `CORS_ORIGIN`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `MEDIA_DIR`. It refuses `EMAIL_TRANSPORT=mock` even with a key. Media must also be absolute and writable. The image start command forces production; development transport selection remains unchanged.
+With `NODE_ENV=production`, the server validates configuration once before route imports or I/O. It reports every absent, empty or whitespace-only required value together: `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `INTERNAL_SECRET`, `CORS_ORIGIN`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `MEDIA_DIR`, `MEDIA_BASE_URL`. It refuses `EMAIL_TRANSPORT=mock` even with a key. `MEDIA_DIR` must also be absolute and writable. `MEDIA_BASE_URL` must be an HTTP(S) prefix without credentials, a query or a fragment. The image start command forces production; development transport selection remains unchanged.
 
 The agent validates voice/session dependencies eagerly; production agent and worker also validate their server, database, cache, internal secret, Anthropic and Inworld dependencies before registration or polling. World uses the same production environment and database/cache preflight, and validates the seeded world clock. All three Python services require a `content_releases` row. World introduces no new environment variable. `ANTHROPIC_API_KEY` remains required independently of `GAMEPLAY_LLM` for background work. The default gameplay provider is `openai-luna` (`OPENAI_API_KEY`); `anthropic` is the explicit rollback. Compose supplies `AGENT_ENV`, `SERVER_URL`, `MEDIA_DIR` and migrate's `SEED_PRODUCTION`. Mobile's `EXPO_PUBLIC_API_URL` is a separate build input.
 
@@ -153,7 +153,9 @@ back to an image that predates `world_loop_worker.py`. For catalogs, see
 ## Asset storage
 
 Set `MEDIA_BASE_URL` to the public media prefix in the shared deployment env
-file. Give the S3-compatible bucket a public-read object policy. Export
+file. The authenticated `GET /api/media` response uses that prefix for the live
+release. A client carrying a session release id uses `?release_id=<id>` to
+request the pinned catalog. Give the S3-compatible bucket a public-read object policy. Export
 `MEDIA_PUBLISH_ENV_FILE` in the operator shell with the path to a separate file
 containing `MEDIA_S3_BUCKET`, `MEDIA_S3_ENDPOINT`, `MEDIA_S3_REGION`,
 `MEDIA_S3_ACCESS_KEY_ID` and `MEDIA_S3_SECRET_ACCESS_KEY`. The operator submits
@@ -163,13 +165,20 @@ listing, object reads and conditional object writes.
 `deploy-up.sh` publishes before migration and seed. `content-apply.sh` publishes
 before seed. Each checks the artifact bytes, skips existing object keys, and
 verifies a public GET at each hash with its MIME type and one-year immutable
-cache policy. Retain old keys for rollback. Preview validates the artifact and
+cache policy. Retain old keys for pinned sessions and rollback. Preview validates the artifact and
 reads the database without requiring the publisher env file.
 
 Before a manual production seed, publish the artifact with
 `uv run --frozen --project scripts python scripts/content_release.py publish /absolute/private/release.json`
 using the publisher settings in the command environment. Use the same artifact
 for `CONTENT_RELEASE` when seeding.
+
+In development with `MEDIA_BASE_URL` unset, the server serves the hashed remote
+objects at `/media/<key>`. Run `bun run migrate` and `bun run seed` before
+replacing pack files in an existing development checkout. Each local seed
+keeps one copy of the validated bytes per object key in Postgres, so earlier
+applied catalogs stay readable after an update. Production seeds store the
+catalogs and leave object storage to the publisher.
 
 Expo still packages release sounds and pictures during the delivery cutover.
 Generated portraits and narration use the serving media volume.
