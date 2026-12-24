@@ -1,3 +1,4 @@
+import { DEBUG_SFX, DEBUG_SOUNDSCAPES } from "../../../../apps/server/src/generated/media-ids";
 import { packAcceptanceFile, packFile } from "../../../../packages/shared/fixtures/pack-file";
 import { expect, test } from "bun:test";
 import { resolveLocationArt } from "@/constants/location-art-registry";
@@ -57,6 +58,8 @@ test("bundled media rows resolve to their files and playback settings", () => {
   const sourceById = new Map(rows.map((row) => [row.id, source(row.asset)]));
   const sfx = new Map(rows.filter(({ kind }) => kind === "sfx").map(({ id }) => [id, id]));
   for (const { id, asset } of aliases) sfx.set(id, asset);
+  expect([...DEBUG_SFX].sort()).toEqual([...sfx.keys()].sort());
+  expect([...DEBUG_SOUNDSCAPES].sort()).toEqual([...idsByKind.soundscape].sort());
   expect([...knownSoundNames()].sort()).toEqual([...sfx.keys()].sort());
   for (const [id, asset] of sfx) expect(lookupSound(id)).toEqual(sourceById.get(asset)!);
   for (const row of rows) {
