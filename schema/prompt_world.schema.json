@@ -36,6 +36,7 @@
     },
     "names": {
       "type": "array",
+      "uniqueSpelling": "name",
       "minItems": 1,
       "items": {
         "type": "object",
@@ -111,6 +112,5 @@
     "travel_example",
     "ambient_idle_chatter"
   ],
-  "additionalProperties": false,
-  "$id": "https://schemas.divineruin.invalid/prompt_world.schema.json"
+  "additionalProperties": false
 }
