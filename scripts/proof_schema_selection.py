@@ -13,6 +13,14 @@ from proof_source_cache import source_ast, source_text
 SCHEMA_BASE = "https://schemas.divineruin.invalid/"
 CATALOG_SOURCE = "scripts/content_world_rows.py"
 KIND_CALLS = {"validate_world_row", "row_errors", "WorldRowCatalog"}
+FILENAME_CALLS = {
+    "schema_enum",
+    "schema_const",
+    "schema_pattern",
+    "schema_definitions",
+    "schema_validator",
+    "validate_wire",
+}
 DYNAMIC_KINDS = {
     ("apps/agent/combat_sound_content.py", "catalog"),
     ("apps/agent/world_row_catalog.py", "self.kind"),
@@ -97,13 +105,16 @@ def python_schema_names(path):
         call = node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", None)
         if call == "check_vocabulary_keys":
             yield "schema/vocabulary.schema.json"
-        if call in KIND_CALLS:
-            argument = node.args[0] if node.args else next((kw.value for kw in node.keywords if kw.arg == "kind"), None)
-            kind = constants.get(argument.id) if isinstance(argument, ast.Name) else literal_string(argument)
-            if kind:
-                yield schema_path(kind + ".schema.json")
+        if call in KIND_CALLS | FILENAME_CALLS:
+            keyword = "kind" if call in KIND_CALLS else "filename"
+            argument = (
+                node.args[0] if node.args else next((kw.value for kw in node.keywords if kw.arg == keyword), None)
+            )
+            name = constants.get(argument.id) if isinstance(argument, ast.Name) else literal_string(argument)
+            if name:
+                yield schema_path(name + ".schema.json" if call in KIND_CALLS else name)
             elif "/tests/" not in path and (path, ast.unparse(argument) if argument else "") not in DYNAMIC_KINDS:
-                raise ValueError(f"{path}:{node.lineno}: dynamic schema kind in {call}")
+                raise ValueError(f"{path}:{node.lineno}: dynamic schema {keyword} in {call}")
 
 
 def typescript_schema_names(path):
@@ -175,6 +186,9 @@ def assign_schemas(tasks, inventory, content, e2e_sources, unkeyed):
     for task, paths in selected.items():
         tasks[task]["inputs"] += sorted(paths - {entry for entry in tasks[task]["inputs"] if isinstance(entry, str)})
         tasks[task]["keyed"] += sorted((paths & unkeyed) - set(tasks[task]["keyed"]))
+
+
+def audit_schemas(tasks, inventory, content, e2e_sources, unkeyed):
     for task, paths in schema_assignments(tasks, inventory, content, e2e_sources).items():
         for field, required in (("inputs", paths), ("keyed", paths & unkeyed)):
             if missing := required - {entry for entry in tasks[task][field] if isinstance(entry, str)}:

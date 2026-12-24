@@ -59,7 +59,7 @@ from proof_runtime_inputs import (
     assign_runtime,
     calls,
 )
-from proof_schema_selection import assign_schemas
+from proof_schema_selection import assign_schemas, audit_schemas
 from proof_source_cache import source_ast, source_text
 
 ROOTS = ["apps/agent", "apps/agent/tests", "scripts"]
@@ -422,6 +422,7 @@ def main():
         "keyed": ["scripts/doc_index.py"],
     }
     unkeyed = restored | content | SHARED_INPUTS | runtime_sources
+    audit_schemas(tasks, inventory, content_assignments, e2e_sources, runtime_schemas)
     include_migrate_image(tasks["agent-acceptance:test_release_pickup"], unkeyed, SHARED_KEY)
     # Proof drains earlier tasks and releases their providers before admitting a solo task.
     native = {name: tasks.pop(name) for name in ("native-maestro", "native-microphone")}
