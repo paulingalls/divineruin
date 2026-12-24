@@ -37,6 +37,7 @@ test("finished and stopped textures release once, including past their safety de
   spyOn(Math, "random").mockReturnValue(0);
   startTextures("harbor_quiet");
   jest.advanceTimersByTime(60000);
+  expect(mockPlayers[0].removeCalls).toBe(1);
   const live = mockPlayers.filter(({ removed }) => !removed);
   expect(live.length).toBeGreaterThanOrEqual(2);
   live[0].finish();
