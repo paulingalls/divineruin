@@ -42,7 +42,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "not": { "pattern": "[.!?…–—\"“”<>\\[\\]]" }
           },
           "say": {
             "type": "string",
@@ -50,7 +51,7 @@
           },
           "ipa": {
             "type": "string",
-            "pattern": "\\S"
+            "pattern": "^[^\\s/]+(?![\\s\\S])"
           },
           "hint": {
             "type": "boolean"
@@ -66,7 +67,16 @@
           }
         },
         "required": ["name", "say", "hint"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "dependentSchemas": {
+          "ipa": {
+            "properties": {
+              "name": {
+                "pattern": "^\\S+(?![\\s\\S])"
+              }
+            }
+          }
+        }
       },
       "contains": {
         "type": "object",

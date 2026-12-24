@@ -31,8 +31,9 @@ def _load_env(path: str) -> None:
 _load_env(os.path.join(os.path.dirname(__file__), "..", ".env"))
 
 from db import close_all  # noqa: E402
+from production_preflight import load_catalogs  # noqa: E402
 from tts_prerender import synthesize_with_pauses  # noqa: E402
-from voices import get_voice_config, load_voices  # noqa: E402
+from voices import get_voice_config  # noqa: E402
 
 AUDIO_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "assets", "audio"))
 
@@ -67,7 +68,7 @@ PROLOGUE_TEXT = (
 
 async def main() -> None:
     try:
-        await load_voices()
+        await load_catalogs("worker")
     finally:
         await close_all()
     voice_cfg = get_voice_config("DM_NARRATOR", "calm")
@@ -79,9 +80,8 @@ async def main() -> None:
 
     await synthesize_with_pauses(
         PROLOGUE_TEXT,
-        voice_cfg.voice,
+        voice_cfg,
         output_path,
-        speaking_rate=voice_cfg.speaking_rate,
     )
 
     file_size = os.path.getsize(output_path)

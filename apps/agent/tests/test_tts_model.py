@@ -1,14 +1,10 @@
-import base64
-import json
 from unittest.mock import patch
 
 import aiohttp
 import pytest
-from aiohttp import web
-from aiohttp.test_utils import TestServer
 from livekit.plugins import inworld
+from tts_http_capture import inworld_requests as inworld_requests
 
-import tts_prerender
 from base_agent import _make_tts
 from tts_prerender import inworld_tts
 
@@ -24,40 +20,20 @@ def test_livekit_default_voice_uses_tts2_and_preserves_defaults():
 
 
 @pytest.mark.asyncio
-async def test_rest_request_uses_tts2_and_preserves_voice_rate_and_format(monkeypatch):
+async def test_rest_request_uses_tts2_and_preserves_voice_rate_and_format(inworld_requests):
     """A real aiohttp server exercises the vendor NDJSON response contract without inventing it."""
-    received: dict[str, object] = {}
+    async with aiohttp.ClientSession() as session:
+        audio = await inworld_tts(
+            "A test line.",
+            "rest-voice",
+            speaking_rate=0.87,
+            session=session,
+        )
 
-    async def handler(request: web.Request) -> web.StreamResponse:
-        received["body"] = await request.json()
-        received["authorization"] = request.headers["Authorization"]
-        response = web.StreamResponse()
-        await response.prepare(request)
-        encoded = base64.b64encode(b"audio").decode()
-        await response.write(json.dumps({"result": {"audioContent": encoded}}).encode() + b"\n")
-        await response.write_eof()
-        return response
-
-    app = web.Application()
-    app.router.add_post("/tts/v1/voice:stream", handler)
-    server = TestServer(app)
-    await server.start_server()
-    monkeypatch.setattr(tts_prerender, "INWORLD_BASE_URL", str(server.make_url("")).rstrip("/"))
-    monkeypatch.setenv("INWORLD_API_KEY", "test-key")
-    try:
-        async with aiohttp.ClientSession() as session:
-            audio = await inworld_tts(
-                "A test line.",
-                "rest-voice",
-                speaking_rate=0.87,
-                session=session,
-            )
-    finally:
-        await server.close()
-
+    ((body, authorization),) = inworld_requests
     assert audio == b"audio"
-    assert received["authorization"] == "Basic test-key"
-    assert received["body"] == {
+    assert authorization == "Basic test-key"
+    assert body == {
         "text": "A test line.",
         "voiceId": "rest-voice",
         "modelId": "inworld-tts-2",
