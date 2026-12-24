@@ -43,10 +43,6 @@ function clearPostCombatTimer(): void {
   }
 }
 
-function isOneShot(musicState: MusicState): boolean {
-  return musicState === "wonder" || musicState === "hollow_dissolution";
-}
-
 function fadeOutCurrent(durationMs: number): void {
   mixer.fadeOut(durationMs, () => {
     currentMusicState = "silence";
@@ -75,7 +71,7 @@ export function transitionToMusic(newState: MusicState): void {
   }
 
   // Save previous state for one-shots
-  if (isOneShot(newState)) {
+  if (!entry.loop) {
     previousMusicState = mixer.state === "fadingOut" ? "silence" : currentMusicState;
   }
 
@@ -83,7 +79,7 @@ export function transitionToMusic(newState: MusicState): void {
   currentMusicState = newState;
 
   // Schedule return from one-shot
-  if (isOneShot(newState)) {
+  if (!entry.loop) {
     oneShotTimer = setTimeout(() => {
       oneShotTimer = null;
       if (currentMusicState !== newState) return;

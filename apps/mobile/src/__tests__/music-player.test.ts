@@ -1,4 +1,5 @@
 import { test, expect, beforeEach, afterEach, jest } from "bun:test";
+import { lookupMusic } from "@/audio/music-registry";
 import { sessionStore } from "@/stores/session-store";
 
 import { mockPlayers } from "./audio-player.mock";
@@ -162,17 +163,23 @@ test("a one-shot that interrupts a fade to silence returns to silence", () => {
   expect(mockPlayers).toHaveLength(2);
 });
 
-test("wonder one-shot returns to previous state after duration", () => {
-  transitionToMusic("exploration");
-  expect(_getMusicState()).toBe("exploration");
+test("a track authored as a one-shot returns to the previous track", () => {
+  jest.useFakeTimers();
+  const entry = lookupMusic("sorrow")!;
+  const originalLoop = entry.loop;
+  entry.loop = false;
+  try {
+    transitionToMusic("exploration");
+    transitionToMusic("sorrow");
+    expect(mockPlayers[1].loop).toBe(false);
 
-  transitionToMusic("wonder");
-  expect(_getMusicState()).toBe("wonder");
-  expect(mockPlayers.length).toBe(2); // exploration + wonder
+    jest.advanceTimersByTime(entry.durationMs);
 
-  // Wonder entry has 30s duration - too long to wait in test
-  // Just verify it set up correctly
-  expect(mockPlayers[1].loop).toBe(false);
+    expect(_getMusicState()).toBe("exploration");
+    expect(mockPlayers[2].playCalls).toBe(1);
+  } finally {
+    entry.loop = originalLoop;
+  }
 });
 
 test("combat interrupts one-shot", () => {
