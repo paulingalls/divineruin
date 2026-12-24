@@ -180,7 +180,9 @@ keeps one copy of the validated bytes per object key in Postgres, so earlier
 applied catalogs stay readable after an update. Production seeds store the
 catalogs and leave object storage to the publisher.
 
-Expo still packages release sounds and pictures during the delivery cutover.
+The app packages effects, textures, the title track, three fallback soundscapes
+and the loading picture. Remote soundscapes, music and location art use the
+media base URL.
 Generated portraits and narration use the serving media volume.
 
 ## Contradictions this doc resolves
