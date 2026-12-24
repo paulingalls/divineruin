@@ -85,7 +85,7 @@ async def test_wall_movement(spatial_entry: Any, origin: dict, destination: dict
 async def test_enemy_walks_around_wall(spatial_entry: Any) -> None:
     ctx, _ = await spatial_entry()
     state = ctx.userdata.combat_state
-    actor_id = "mawling_1"
+    actor_id = "gnasher_1"
     combat_spatial.place(state, actor_id, pos())
     add_wall(state, "far_wall", "Outlying Wall", pos(10, 30), pos(10, 40))
     add_wall(state, WALL, NAME, END, START)
@@ -212,7 +212,7 @@ async def test_attacks_damage_hold_and_destroy_wall(spatial_entry: Any) -> None:
     wall = (await _reload(ctx)).get_participant(target)
     assert wall is not None and wall.hp_current == 30
 
-    await declare_phase(ctx, [strike, DefendDecl(reshape=[], kind="defend", actor_id="mawling_1")])
+    await declare_phase(ctx, [strike, DefendDecl(reshape=[], kind="defend", actor_id="gnasher_1")])
     with (
         patch("check_resolution.dice_roll", return_value=_d20(15)),
         patch("check_resolution_attack.dice_roll", return_value=_damage_die(7)),
@@ -220,12 +220,12 @@ async def test_attacks_damage_hold_and_destroy_wall(spatial_entry: Any) -> None:
         pause = json.loads(await resolve_phase(ctx))
     assert any(p.get("target") == NAME and p["damage"] == 10 for p in pause["packets"]), pause["packets"]
     before = ctx.userdata.combat_state
-    assert [action["actor_id"] for action in before.held_actions] == ["mawling_1"]
+    assert [action["actor_id"] for action in before.held_actions] == ["gnasher_1"]
     assert before.spatial["structures"] == {WALL: {"start": START, "end": END}, "far_wall": other_wall}
     assert before.get_participant(target).hp_current == 20
     assert (await _reload(ctx)).to_dict() == before.to_dict()
     resumed = await _resolve_round(ctx)
-    assert any(p["actor_id"] == "mawling_1" for p in resumed["packets"])
+    assert any(p["actor_id"] == "gnasher_1" for p in resumed["packets"])
     await _refuses(ctx, denied_move, refusal)
     await _move_and_resolve(ctx, player, pos(5, 1))
     await _move_and_resolve(ctx, player, pos(5))
@@ -271,26 +271,26 @@ async def test_combat_facts_show_each_wall_and_its_pairs(spatial_entry) -> None:
     state = ctx.userdata.combat_state
     player = ctx.userdata.player_id
     combat_spatial.place(state, player, pos())
-    combat_spatial.place(state, "mawling_1", pos(20))
-    combat_spatial.place(state, "mawling_2", pos(0, 30))
+    combat_spatial.place(state, "gnasher_1", pos(20))
+    combat_spatial.place(state, "gnasher_2", pos(0, 30))
     add_wall(state, "wall", "Slate Wall", pos(10, -5), pos(10, 5)).hp_current = 1
     add_wall(state, "second", "Second Wall", pos(12, -5), pos(12, 5))
     add_wall(state, "away", "Outlying Wall", pos(50, -5), pos(50, 5))
     await _save_and_reload(ctx)
-    facts = json.loads(await query_info(ctx, "combat", "mawling_2"))
+    facts = json.loads(await query_info(ctx, "combat", "gnasher_2"))
     assert facts["walls"] == [
         {"id": "away", "name": "Outlying Wall", "segment": {"start": pos(50, -5), "end": pos(50, 5)}, "separates": []},
         {
             "id": "second",
             "name": "Second Wall",
             "segment": {"start": pos(12, -5), "end": pos(12, 5)},
-            "separates": [["mawling_1", player]],
+            "separates": [["gnasher_1", player]],
         },
         {
             "id": "wall",
             "name": "Slate Wall",
             "segment": {"start": pos(10, -5), "end": pos(10, 5)},
-            "separates": [["mawling_1", player]],
+            "separates": [["gnasher_1", player]],
         },
     ]
     assert len([line for line in facts["spoken"] if "Wall" in line]) == 2
@@ -303,4 +303,4 @@ async def test_combat_facts_show_each_wall_and_its_pairs(spatial_entry) -> None:
     ):
         resolved = await _resolve_round(ctx)
     assert resolved["spatial"]["walls"] == facts["walls"][:2]
-    assert json.loads(await query_info(ctx, "combat", "mawling_2"))["walls"] == facts["walls"][:2]
+    assert json.loads(await query_info(ctx, "combat", "gnasher_2"))["walls"] == facts["walls"][:2]

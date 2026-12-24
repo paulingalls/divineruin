@@ -14,7 +14,7 @@ DamageType is closed to acid, bludgeoning, cold, fire, force, lightning, necroti
 piercing, poison, psychic, radiant, slashing and thunder. Both public creature loaders
 reject duplicate and contradictory memberships and unknown affinity keys. Missing traits
 remain valid for old catalog blocks. Runtime participants snapshot traits at entry.
-Blight uses the plant tag (including Corrupted Treant), never the elemental category;
+Blight uses the plant tag (including Corrupted Barkwalker), never the elemental category;
 its adjusted dice are maximized and no CON save is made. Untagged recipients save normally.
 
 ### Schema Definition
@@ -22,8 +22,8 @@ its adjusted dice are maximized and no CON save is made. Untagged recipients sav
 ```python
 class CreatureStatBlock:
     # === IDENTITY ===
-    id: str                      # Unique: "hollow_mawling", "wolf_grey"
-    name: str                    # Display: "Mawling"
+    id: str                      # Unique: "hollow_gnasher", "wolf_grey"
+    name: str                    # Display: "Gnasher"
     category: str                # "hollow" | "beast" | "humanoid" | "construct" | "undead" | "elemental"
     tier: int                    # 1-4. Universal threat scale (see Tier System)
     terrains: list[TerrainType]   # Required, nonempty habitat from the closed terrain enum
@@ -207,7 +207,7 @@ Blessed weapons and Turn Undead/Hollow remain source/effect guidance, not damage
 
 ---
 
-### Hollowmoth — Hollow Drift, Tier 1
+### Dustwing — Hollow Drift, Tier 1
 
 > *Airborne drift expressions. Patches of visual and auditory distortion that flutter in erratic patterns.*
 
@@ -221,12 +221,12 @@ Blessed weapons and Turn Undead/Hollow remain source/effect guidance, not damage
 | Distortion Flutter | Melee | 5 ft | +4 | 1 necrotic (flat) | No real damage. On hit: target has disadvantage on next Perception check |
 
 **Passives:**
-- **Swarm Signal.** Where hollowmoths gather, stronger Hollow follows within 1d4 hours. DM receives a staging cue to prepare the next encounter.
-- **High-Frequency Whine.** All creatures within 30 ft: -1 to Concentration checks. Stacks with multiple moths (max -3).
-- **Drawn to Life.** Hollowmoths cluster around the creature with the highest current HP in range.
+- **Swarm Signal.** Where dustwings gather, stronger Hollow follows within 1d4 hours. DM receives a staging cue to prepare the next encounter.
+- **High-Frequency Whine.** All creatures within 30 ft: -1 to Concentration checks. Stacks with multiple dustwings (max -3).
+- **Drawn to Life.** Dustwings cluster around the creature with the highest current HP in range.
 
 **Actives:**
-- **Blinding Swarm (6+ moths, 1/encounter).** All creatures in 10 ft: DEX save DC 10 or Blinded for 1 round. The swarm coalesces into a disorienting cloud.
+- **Blinding Swarm (6+ dustwings, 1/encounter).** All creatures in 10 ft: DEX save DC 10 or Blinded for 1 round. The swarm coalesces into a disorienting cloud.
 
 **Hollow Properties:**
 - Class: Drift | Aura: 0 ft | Resonance on death: 0 | Vulnerable: fire, any area damage
@@ -238,8 +238,8 @@ Blessed weapons and Turn Undead/Hollow remain source/effect guidance, not damage
 
 **Narration Cues:**
 - *First sighting:* Something flickers at the edge of your vision — patches of air that don't look quite right, fluttering in a rhythm that's a fraction too slow.
-- *Attack:* The moth passes through your space and for a moment the world smears — colors shift, edges blur, then snap back.
-- *Wounded:* (N/A — moths are killed outright or not at all)
+- *Attack:* A patch of warped air passes through your space and for a moment the world smears — colors shift, edges blur, then snap back.
+- *Wounded:* (N/A — dustwings are killed outright or not at all)
 - *Death:* It blinks out, like a candle flame pinched. One less wrongness in the air.
 - *Ambient:* A soft papery flutter and a whine just below the threshold of hearing. Your jaw clenches without you knowing why.
 
@@ -248,11 +248,11 @@ Blessed weapons and Turn Undead/Hollow remain source/effect guidance, not damage
 **Loot:**
 | Drop | Qty | Chance | Requires | Category |
 |---|---|---|---|---|
-| (None) | — | — | — | Hollowmoths leave nothing material |
+| (None) | — | — | — | Dustwings leave nothing material |
 
 ---
 
-### Mawling — Hollow Rend, Tier 2
+### Gnasher — Hollow Rend, Tier 2
 
 > *Humanoid-sized but wrong in every proportion. Limbs too long, joints bending backwards. Where a face should be — a dissolution field.*
 
@@ -268,13 +268,13 @@ Blessed weapons and Turn Undead/Hollow remain source/effect guidance, not damage
 | Dissolution Maw | Melee | 5 ft | +5 | 2d6+2 necrotic | DC 13 CON save or item in hand takes 1d4 durability damage |
 
 **Passives:**
-- **Unsettling Silence.** Mawlings make no vocalizations. Advantage on Stealth in low-light.
-- **Dissolution Field.** Creatures starting turn grappled by a mawling take 1d6 necrotic automatically.
-- **Adaptive Learning.** If the same tactic is used against this mawling twice in one encounter, it gains advantage on saves/AC against that tactic for the rest of the fight.
+- **Unsettling Silence.** Gnashers make no vocalizations. Advantage on Stealth in low-light.
+- **Dissolution Field.** Creatures starting turn grappled by a gnasher take 1d6 necrotic automatically.
+- **Adaptive Learning.** If the same tactic is used against this gnasher twice in one encounter, it gains advantage on saves/AC against that tactic for the rest of the fight.
 
 **Actives:**
 - **Lunge (Recharge 5-6).** Move 15 ft toward target + Claw with advantage. Hit: target grappled (STR DC 13 escape).
-- **Scatter (1/encounter, requires 3+ mawlings).** All mawlings reposition 15 ft without provoking reactions. Coordinated flank.
+- **Scatter (1/encounter, requires 3+ gnashers).** All gnashers reposition 15 ft without provoking reactions. Coordinated flank.
 
 **Hollow Properties:**
 - Class: Rend | Aura: 5 ft | Resonance on death: 1 | Vulnerable: radiant, blessed weapons, divine spells
@@ -288,7 +288,7 @@ Blessed weapons and Turn Undead/Hollow remain source/effect guidance, not damage
 **Narration Cues:**
 - *First sighting:* It moves wrong. The shape is almost human but the limbs bend at angles that make your stomach turn. Where its face should be — an opening, a tear, pulling at the air.
 - *Attack:* It reaches — too far, too fast — and the air where its hand passes shimmers with dissolution.
-- *Wounded:* The mawling staggers, its form flickering. For a moment you can see through it.
+- *Wounded:* The gnasher staggers, its form flickering. For a moment you can see through it.
 - *Death:* It collapses inward, limbs folding in directions that shouldn't be possible. A smear of dark residue and the smell of absence.
 - *Ambient:* Wrong footsteps — three steps where there should be two. A pause where there shouldn't be one. Then silence.
 
@@ -379,9 +379,9 @@ Blessed weapons and Turn Undead/Hollow remain source/effect guidance, not damage
 - Class: Wrack | Aura: 10 ft | Resonance on death: 2 | Vulnerable: radiant, blessed weapons, divine spells, Turn Undead/Hollow
 - Veil effect: 30 ft radius — temperature drops, shadows fall wrong, sounds of the former person's life occasionally echo.
 
-**Behavior:** Tactical. Holds chokepoints, sends lesser Hollow to probe, flanks. Targets healers and casters first. Uses shield work. If accompanied by mawlings, positions behind them and uses Command Lesser.
+**Behavior:** Tactical. Holds chokepoints, sends lesser Hollow to probe, flanks. Targets healers and casters first. Uses shield work. If accompanied by gnashers, positions behind them and uses Command Lesser.
 **Morale:** Fights to destruction. Unholy Fortitude means it often refuses to stay down.
-**Group:** Solitary (accompanied by 2-4 mawlings or 6-10 shadelings)
+**Group:** Solitary (accompanied by 2-4 gnashers or 6-10 shadelings)
 **Found in:** Ashmark front, corrupted settlements, deep dungeons
 
 **Narration Cues:**
@@ -403,7 +403,7 @@ Blessed weapons and Turn Undead/Hollow remain source/effect guidance, not damage
 
 ---
 
-### Veilrender — Hollow Wrack, Tier 3
+### Riftbreaker — Hollow Wrack, Tier 3
 
 > *The size of a small building. The Hollow's tool for territorial expansion. It doesn't attack — it rewrites reality.*
 
@@ -424,11 +424,11 @@ Blessed weapons and Turn Undead/Hollow remain source/effect guidance, not damage
 - **Massive.** Cannot be grappled, restrained, or knocked prone by anything smaller than Huge. Occupies a 15 ft × 15 ft space.
 
 **Actives:**
-- **Reality Crush (Recharge 5-6).** 20 ft radius centered on the veilrender: all creatures DEX save DC 16. Fail: 4d8 force damage + prone. Success: half, not prone. The ground cracks. Structures in range collapse.
+- **Reality Crush (Recharge 5-6).** 20 ft radius centered on the riftbreaker: all creatures DEX save DC 16. Fail: 4d8 force damage + prone. Success: half, not prone. The ground cracks. Structures in range collapse.
 - **Corruption Pulse (1/encounter).** 60 ft radius: all creatures CON save DC 16. Fail: 3d6 necrotic + Stage 1 Hollowed condition. Success: half, no Hollowed. A wave of pure corruption radiates outward.
 
 **Reactions:**
-- **Absorb Magic.** When targeted by a spell: the veilrender absorbs it. The spell has no effect. The veilrender regains HP equal to the spell's Focus cost × 3. Radiant spells bypass this — they deal damage normally.
+- **Absorb Magic.** When targeted by a spell: the riftbreaker absorbs it. The spell has no effect. The riftbreaker regains HP equal to the spell's Focus cost × 3. Radiant spells bypass this — they deal damage normally.
 
 **Hollow Properties:**
 - Class: Wrack | Aura: 60 ft (permanent corruption field) | Resonance on death: 3 | Vulnerable: radiant, divine intervention, Veil-ward artifacts
@@ -451,7 +451,7 @@ Blessed weapons and Turn Undead/Hollow remain source/effect guidance, not damage
 **Loot:**
 | Drop | Qty | Chance | Requires | Category |
 |---|---|---|---|---|
-| Veilrender carapace | 2d4 | 100% | None | Hollow residue (Tier 3). Massive, heavy. Used for fortification-grade Veil wards |
+| Riftbreaker carapace | 2d4 | 100% | None | Hollow residue (Tier 3). Massive, heavy. Used for fortification-grade Veil wards |
 | Corruption-saturated stone | 1d6 | 100% | None | Metals & stone (tainted Tier 3). Cannot be purified — used only for Hollow research |
 | Wrack core (large) | 1 | 75% | Crafting: Expert | Hollow residue (Tier 3). Same uses as knight wrack core but higher potency |
 | Veil shard | 1 | 25% | Arcana: Expert | Gems & crystals (Tier 3). Fragment of stabilized Veil. Extremely rare. Used in supreme-tier Veil ward crafting |
@@ -661,7 +661,7 @@ The original release used the middle profile for its shorter median fight. After
 **Passives:** Pack Tactics (advantage if ally within 5 ft of target). Keen Hearing and Smell (advantage on related Perception).
 **Behavior:** Packs surround prey. Target prone creatures. Retreat if alpha falls.
 **Morale:** Flees at half pack size. | **Group:** Pack of 3-6
-**Found in:** Greyvale forest, Thornveld edge, Drathian Steppe, mountain foothills
+**Found in:** Greyvale forest, Thornwall edge, Dravik Steppe, mountain foothills
 
 **Terrains:** `ancient_forest`, `forest`, `grassland`, `mountain`.
 
@@ -688,7 +688,7 @@ The original release used the middle profile for its shorter median fight. After
 **Passives:** Relentless (1/day, if reduced to 0 HP by an attack dealing 7 or less damage, drop to 1 HP instead). Charge (bonus damage on movement, see attack).
 **Behavior:** Territorial. Charges at intruders. Does not pursue beyond territory.
 **Morale:** Fights to death defending territory. Flees if encountered outside territory. | **Group:** Solitary or sounder of 2-4
-**Found in:** Greyvale farmlands, forest edges, Thornveld outer
+**Found in:** Greyvale farmlands, forest edges, Thornwall outer
 
 **Terrains:** `ancient_forest`, `forest`, `farmland`.
 
@@ -716,7 +716,7 @@ The original release used the middle profile for its shorter median fight. After
 **Passives:** Spider Climb (climb surfaces including ceilings). Web Sense (knows location of any creature touching its web). Darkvision 60 ft.
 **Behavior:** Ambush predator. Webs exits, waits on ceiling, drops on webbed prey. Retreats to web if threatened in open.
 **Morale:** Flees if web is destroyed. | **Group:** Solitary or pair (shared web)
-**Found in:** Greyvale ruins, caves, dungeons, Thornveld canopy
+**Found in:** Greyvale ruins, caves, dungeons, Thornwall canopy
 
 **Terrains:** `ancient_forest`, `underground`.
 
@@ -759,11 +759,11 @@ The original release used the middle profile for its shorter median fight. After
 
 ---
 
-### Thornveld & Deep Forest — Tier 1-2
+### Thornwall & Deep Forest — Tier 1-2
 
 ---
 
-#### Thornveld Stalker — Beast, Tier 1
+#### Thornwall Stalker — Beast, Tier 1
 
 **Level:** 2 | **HP:** 22 | **AC:** 14 | **Speed:** 40 ft (climb 20 ft)
 **STR** 14 (+2) **DEX** 16 (+3) **CON** 12 (+1) **INT** 4 (-3) **WIS** 14 (+2) **CHA** 6 (-2)
@@ -778,7 +778,7 @@ The original release used the middle profile for its shorter median fight. After
 **Passives:** Keen Smell (advantage Perception by smell). Forest Camouflage (advantage Stealth in forest terrain).
 **Behavior:** Ambush predator. Stalks from trees, pounces on isolated targets. Will not attack groups of 4+.
 **Morale:** Flees if first pounce fails. | **Group:** Solitary
-**Found in:** Thornveld, deep Greyvale forest
+**Found in:** Thornwall, deep Greyvale forest
 
 **Terrains:** `ancient_forest`, `forest`.
 
@@ -790,7 +790,7 @@ The original release used the middle profile for its shorter median fight. After
 
 ---
 
-#### Corrupted Treant — Elemental, Tier 2
+#### Corrupted Barkwalker — Elemental, Tier 2
 
 **Level:** 6 | **HP:** 55 | **AC:** 14 (bark) | **Speed:** 20 ft
 **STR** 18 (+4) **DEX** 6 (-2) **CON** 16 (+3) **INT** 8 (-1) **WIS** 14 (+2) **CHA** 8 (-1)
@@ -804,9 +804,9 @@ The original release used the middle profile for its shorter median fight. After
 
 **Passives:** Vulnerability to fire (takes double damage). Resistance to bludgeoning and piercing. Rooted Aura — plants within 30 ft grow aggressively; area is difficult terrain.
 **Actives:** Entangling Roots (Recharge 5-6) — all creatures within 15 ft: STR save DC 14 or Restrained. The ground erupts with roots.
-**Behavior:** Territorial guardian of corrupted groves. A treant twisted by proximity to Hollow corruption — still natural, but warped and hostile. Prioritizes fire-users as threats.
+**Behavior:** Territorial guardian of corrupted groves. A barkwalker twisted by proximity to Hollow corruption — still natural, but warped and hostile. Prioritizes fire-users as threats.
 **Morale:** Fights to death defending its grove. Will not pursue beyond 100 ft of its tree. | **Group:** Solitary (guarding 2-3 normal trees that are "its" grove)
-**Found in:** Thornveld corruption edges, Greyvale where Hollow meets forest
+**Found in:** Thornwall corruption edges, Greyvale where Hollow meets forest
 
 **Terrains:** `ancient_forest`, `forest`.
 
@@ -815,11 +815,11 @@ The original release used the middle profile for its shorter median fight. After
 |---|---|---|---|
 | Ironwood bark | 1d4 | 100% | Survival: Trained |
 | Corrupted heartwood | 1 | 50% | Crafting: Expert |
-| Thornveld amber | 1 | 25% | Survival: Expert |
+| Thornwall amber | 1 | 25% | Survival: Expert |
 
 ---
 
-### Drathian Steppe — Tier 1-2
+### Dravik Steppe — Tier 1-2
 
 ---
 
@@ -838,7 +838,7 @@ The original release used the middle profile for its shorter median fight. After
 **Passives:** Flyby (doesn't provoke opportunity attacks when flying away). Keen Sight (advantage on Perception by sight).
 **Behavior:** Dive-attacks from height. Targets small or isolated creatures. Retreats to altitude between attacks.
 **Morale:** Flees after taking any damage (unless defending nest). | **Group:** Pair or flock of 4-8
-**Found in:** Drathian Steppe, mountain passes, open highlands
+**Found in:** Dravik Steppe, mountain passes, open highlands
 
 **Terrains:** `grassland`, `mountain`.
 
@@ -864,7 +864,7 @@ The original release used the middle profile for its shorter median fight. After
 **Passives:** Stampede — if 3+ bison charge in the same direction, all creatures in the path: DEX save DC 14 or 2d8 bludgeoning + prone.
 **Behavior:** Herd animal. Normally docile. Panics and stampedes when threatened. Individual bison charge only when cornered or defending calves.
 **Morale:** Stampedes away from danger. Individual fights to death only if cornered. | **Group:** Herd of 6-20 (only 1-2 fight; rest flee)
-**Found in:** Drathian Steppe, open grasslands
+**Found in:** Dravik Steppe, open grasslands
 
 **Terrains:** `grassland`.
 
@@ -907,7 +907,7 @@ The original release used the middle profile for its shorter median fight. After
 
 ---
 
-#### Cave Wyrm — Beast, Tier 2
+#### Cave Drake — Beast, Tier 2
 
 **Level:** 5 | **HP:** 52 | **AC:** 15 (scales) | **Speed:** 30 ft (climb 30 ft, burrow 10 ft)
 **STR** 16 (+3) **DEX** 12 (+1) **CON** 16 (+3) **INT** 4 (-3) **WIS** 12 (+1) **CHA** 8 (-1)
@@ -922,7 +922,7 @@ The original release used the middle profile for its shorter median fight. After
 | Acid Spit | Ranged | 30 ft | +4 | 2d6 acid | Recharge 5-6. DEX save DC 13 for half. Corrodes metal armor (-1 AC until repaired) |
 
 **Passives:** Tremorsense 30 ft (detects movement through ground). Darkvision 60 ft. Scales (resistance to acid damage).
-**Behavior:** Ambush from tunnel walls or ceiling. Uses tremorsense to detect approaching prey. Fights aggressively — cave wyrms are always hungry.
+**Behavior:** Ambush from tunnel walls or ceiling. Uses tremorsense to detect approaching prey. Fights aggressively — cave drakes are always hungry.
 **Morale:** Fights to 25% HP, then attempts to burrow and escape. | **Group:** Solitary or mated pair
 **Found in:** Keldaran mines, mountain caves, underground passages
 
@@ -931,9 +931,9 @@ The original release used the middle profile for its shorter median fight. After
 **Loot:**
 | Drop | Qty | Chance | Requires |
 |---|---|---|---|
-| Wyrm scales | 1d6 | 100% | Survival: Trained |
-| Wyrm acid gland | 1 | 50% | Survival: Expert |
-| Wyrm teeth | 1d4 | 100% | None |
+| Drake scales | 1d6 | 100% | Survival: Trained |
+| Drake acid gland | 1 | 50% | Survival: Expert |
+| Drake teeth | 1d4 | 100% | None |
 | Cave gemstones (from nest) | 1d4 | 25% | Survival: Expert |
 
 ---
@@ -1109,7 +1109,7 @@ The original release used the middle profile for its shorter median fight. After
 **Passives:** Keen Smell (advantage Perception by smell). Thick Hide (resistance to cold damage). Territorial Rage — when below 25% HP: advantage on all attacks, +2 damage.
 **Behavior:** Extremely territorial. Charges largest threat. Grapples and mauls. A dire bear in its rage state is one of the most dangerous natural encounters in the game.
 **Morale:** Fights to death defending territory. Outside territory: retreats below 50% HP unless cubs nearby. | **Group:** Solitary or mother with 1-2 cubs (cubs are non-combatants)
-**Found in:** Thornveld, Keldaran mountain forests, northern Greyvale
+**Found in:** Thornwall, Keldaran mountain forests, northern Greyvale
 
 **Terrains:** `ancient_forest`, `forest`, `mountain`.
 
@@ -1139,7 +1139,7 @@ The original release used the middle profile for its shorter median fight. After
 **Passives:** Regeneration (regain 5 HP start of each turn. Stops for 1 round if troll takes fire or acid damage). Keen Smell. Loathsome Limbs — severed limbs continue to act independently for 1 round (flavor only, no mechanical effect on combat math).
 **Behavior:** Aggressive but dim. Charges in, attacks whatever is closest. Does not use tactics. Will switch targets if current target deals fire damage.
 **Morale:** Fights while regenerating. Flees if on fire. | **Group:** Solitary or pair
-**Found in:** Thornveld, mountain passes, marshes, ruins
+**Found in:** Thornwall, mountain passes, marshes, ruins
 
 **Terrains:** `ancient_forest`, `mountain`, `wetland`, `underground`.
 
@@ -1201,7 +1201,7 @@ The original release used the middle profile for its shorter median fight. After
 **Passives:** Flyby (no opportunity attacks when flying away). Lightning Absorption (immune to lightning; heals equal to lightning damage dealt to it). Storm Sense (knows when storms are coming within 6 hours; fights are more common during storms).
 **Behavior:** Apex predator of mountain and steppe skies. Dives from extreme altitude, uses Lightning Breath on groups, picks up isolated targets with talons. Intelligent enough to avoid large armed groups.
 **Morale:** Retreats to altitude if badly wounded. Returns when healed. Does not fight to the death unless defending nest. | **Group:** Solitary or mated pair
-**Found in:** Keldaran mountain peaks, Drathian Steppe (during storms), high altitude everywhere
+**Found in:** Keldaran mountain peaks, Dravik Steppe (during storms), high altitude everywhere
 
 **Terrains:** `grassland`, `mountain`.
 
@@ -1237,8 +1237,8 @@ The original release used the middle profile for its shorter median fight. After
 | Tier | Source | Material | Uses |
 |---|---|---|---|
 | 1 | Drift (Shadeling) | Drift residue | Detection ink, basic Veil-ward fuel, research samples |
-| 2 | Rend (Mawling, Weaver) | Rend shard, spatial residue, dissolution membrane, woven void fragment | Anti-Hollow weapon coating (3 uses), Veil-ward components, teleportation research |
-| 3 | Wrack (Hollowed Knight, Veilrender) | Wrack core, corrupted armor, Veil shard | Anti-Hollow weapons (permanent), Veil-ward anchors, priceless research |
+| 2 | Rend (Gnasher, Weaver) | Rend shard, spatial residue, dissolution membrane, woven void fragment | Anti-Hollow weapon coating (3 uses), Veil-ward components, teleportation research |
+| 3 | Wrack (Hollowed Knight, Riftbreaker) | Wrack core, corrupted armor, Veil shard | Anti-Hollow weapons (permanent), Veil-ward anchors, priceless research |
 | 4 | Named (Choir, Still, Architect) | Named fragment, choir resonance crystal, shard of false paradise, architect's blueprint, living stone | Supreme-tier crafting, legendary enchantments, world-altering research |
 
 ### Harvesting Skill Requirements
@@ -1354,13 +1354,13 @@ sequence for its round. The finite rotation options are:
 | Spy | Ordinary weapon; betrayal-dependent Backstab is not routine against a hostile enemy. |
 | Warden | Core Shillelagh substitutes a 1d8 staff. Guardian Strike's defensive rider adds no damage. |
 | Paladin | Minimum Divine Smite costs 2 Focus for +1d8 once that round, excluding Hollow bonus. Competes with spell options. |
-| Beastcaller | Command Companion costs 1 Focus; one 1d6 + governing modifier attack replaces the main action, never an additional party attack. |
+| Beastmaster | Command Companion costs 1 Focus; one 1d6 + governing modifier attack replaces the main action, never an additional party attack. |
 | Artificer | Deploy Construct costs 3 Focus and the first action; four later independent 1d6 + INT attacks accompany four main actions. No attack on deployment round or pre-fight summon. |
 | Whisper | Mind Spike: scaling cantrip d6 psychic, no flat modifier; use the reference save odds. |
 | Bard, Diplomat | Cutting Words: 1d4 psychic, no flat modifier; reference save odds, no invented scaling. Can choose a weapon or eligible spell instead. |
 | Marshal | Direct Strike costs 2 Focus. Count only the increment over an ally's ordinary 1d6 + governing modifier attack: advantage plus 1d4; the ordinary ally attack already belongs to party DPR. |
 | Arcane (Mage, Artificer, Seeker, Whisper), Bard | Arcane Bolt: Nd6 + modifier. Magic Missile: three auto-hit (1d4+1) darts, cost 2; no invented threshold for its unspecified extra darts. Elemental Burst: 2d6, 3d6/L7, 4d6/L13, half on save, cost 3. Disintegrate: attack for 5d6+20, cost 7. |
-| Primal (Druid, Beastcaller, Warden) | Thorn Whip: Nd6 + modifier. Blight: 4d8, half on save, cost 5. Exclude terrain-dependent Call Lightning and unspecified summoned-animal damage. |
+| Primal (Druid, Beastmaster, Warden) | Thorn Whip: Nd6 + modifier. Blight: 4d8, half on save, cost 5. Exclude terrain-dependent Call Lightning and unspecified summoned-animal damage. |
 | Divine (Cleric, Oracle, Paladin, Diplomat, Marshal) | Sacred Flame: Nd6 + modifier, no damage on save. Flame Strike: 4d6, half on save, cost 5. Divine Judgment: 6d8, half on save, cost 7. Respect each archetype's tier gates (Paladin/Diplomat/Marshal have no supreme tier). |
 | Divine, from standard tier | Spiritual Weapon: cost 4 Focus and the first action; four later independent 1d8 + WIS attacks accompany four main actions. No pre-fight cast or deployment-round attack. |
 
@@ -1388,7 +1388,7 @@ archetype totals divided by five are:
 | artificer | 17.770000 |
 | seeker | 17.045000 |
 | druid | 13.030000 |
-| beastcaller | 13.030000 |
+| beastmaster | 13.030000 |
 | warden | 13.030000 |
 | cleric | 16.260000 |
 | paladin | 10.200000 |
@@ -1468,8 +1468,8 @@ piercing and bludgeoning damage, rounding down. Spells and weapons with the cata
 strikes resolve that flag from the weapon's catalog ID, including older saved loadouts
 and prepared rolls resumed after reload.
 
-Lightning absorption healing on Tidecaller Eel and Thunderbird and Cave Wyrm movement
-stay deferred. Their damage immunity and resistance execute. Treant fire vulnerability
+Lightning absorption healing on Tidecaller Eel and Thunderbird and Cave Drake movement
+stay deferred. Their damage immunity and resistance execute. Barkwalker fire vulnerability
 and physical resistance, Dire Bear cold resistance and construct poison and psychic
 immunities execute.
 
@@ -1477,25 +1477,25 @@ immunities execute.
 | Species | Group | Name | Audited source | Status | Effects / representation | Resolver / scheduled story | Deferred reason | Duplicate of |
 |---|---|---|---|---|---|---|---|---|
 | hollow_shadeling | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant","fire"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
-| hollow_hollowmoth | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["fire","radiant"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
-| corrupted_treant | damage_affinities | Typed damage traits | {"resistant":["bludgeoning","piercing"],"immune":[],"vulnerable":["fire"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
-| cave_wyrm | damage_affinities | Typed damage traits | {"resistant":["acid"],"immune":[],"vulnerable":[]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
+| hollow_dustwing | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["fire","radiant"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
+| corrupted_barkwalker | damage_affinities | Typed damage traits | {"resistant":["bludgeoning","piercing"],"immune":[],"vulnerable":["fire"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
+| cave_drake | damage_affinities | Typed damage traits | {"resistant":["acid"],"immune":[],"vulnerable":[]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | war_golem | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison","psychic"],"vulnerable":[]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | tidecaller_eel | damage_affinities | Typed damage traits | {"resistant":[],"immune":["lightning"],"vulnerable":[]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | deepstone_guardian | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison","psychic"],"vulnerable":[]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | dire_bear | damage_affinities | Typed damage traits | {"resistant":["cold"],"immune":[],"vulnerable":[]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | thunderbird | damage_affinities | Typed damage traits | {"resistant":[],"immune":["lightning"],"vulnerable":[]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
-| hollow_mawling | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
+| hollow_gnasher | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | hollow_weaver | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["slashing","piercing","bludgeoning","radiant"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | hollow_knight | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
-| hollow_veilrender | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
+| hollow_riftbreaker | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | hollow_choir | damage_affinities | Typed damage traits | {"resistant":[],"immune":["acid","bludgeoning","cold","fire","lightning","necrotic","piercing","poison","slashing"],"vulnerable":["psychic","radiant"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | hollow_still | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant","fire"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | hollow_architect | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | hollowed_scout | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | hollow_wisp | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant","fire"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | hollow_warden | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
-| hollow_mawling_young | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant","fire"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
+| hollow_gnasher_young | damage_affinities | Typed damage traits | {"resistant":[],"immune":["poison"],"vulnerable":["radiant","fire"]} | executable | Immune zero; resistant half rounded down; vulnerable double, per component | combat_damage_affinity / combat_support.apply_attack_result | none | none |
 | hollow_shadeling | attacks | Corrosive Touch | {"name":"Corrosive Touch","type":"melee","reach":5,"to_hit":3,"damage":"1d4+1","damage_type":"necrotic","special":"Organic materials (wood, leather) take double damage","audio":"hlw_corrosive_touch"} | mixed | Base necrotic damage; organic material double damage | combat_packet._resolve_one_packet / check_resolution_attack.resolve_attack; producer137 | No item/material-target damage path | none |
 | hollow_shadeling | passives | Amorphous | {"name":"Amorphous","description":"Can move through spaces as narrow as 1 inch. Cannot be grappled or restrained.","narration_cue":"","recharge":null,"audio":null} | deferred | Narrow1 inch movement; grapple/restraint immunity | future custom mechanics | No dedicated consumer for these authored passive effects | none |
 | hollow_shadeling | passives | Corruption Trail | {"name":"Corruption Trail","description":"Organic surfaces crossed take 1 necrotic damage. Leaves visible marks.","narration_cue":"","recharge":null,"audio":null} | deferred | Organic surface damage1 necrotic; visible marks | future custom mechanics | No dedicated consumer for these authored passive effects | none |
@@ -1510,15 +1510,15 @@ immunities execute.
 | bandit_captain | passives | Leadership Aura | {"name":"Leadership Aura","description":"Bandits within 30 ft gain +1 to attack rolls.","narration_cue":"","recharge":null,"audio":null} | deferred | Allied bandits within30 ft attack plus1 | future custom mechanics | No dedicated consumer for these authored passive effects | none |
 | bandit_captain | passives | Cunning Action | {"name":"Cunning Action","description":"Can Dash, Disengage, or Hide as a bonus action.","narration_cue":"","recharge":null,"audio":null} | deferred | Bonus action Dash/Disengage/Hide | future custom mechanics | No dedicated consumer for these authored passive effects | none |
 | bandit_captain | multiattack | 2 attacks with Longsword or 2 Crossbow shots | "2 attacks with Longsword or 2 Crossbow shots" | deferred | Specified weapon count and composition | future multiattack mechanics | No catalog multiattack consumer | none |
-| hollow_mawling | attacks | Claw | {"name":"Claw","type":"melee","reach":10,"to_hit":5,"damage":"1d8+2","damage_type":"slashing","special":"Reach 10 ft (unnaturally long limbs)","audio":"hlw_claw"} | executable | Base damage; reach 10 ft DM adjudicated | combat_packet._resolve_one_packet / check_resolution_attack.resolve_attack; producer137 | none | none |
-| hollow_mawling | attacks | Dissolution Maw | {"name":"Dissolution Maw","durability_rider":{"save":"CON","dc":13,"dice":"1d4","target":"selected_player_held_item"},"type":"melee","reach":5,"to_hit":5,"damage":"2d6+2","damage_type":"necrotic","special":"DC 13 CON save or item in hand takes 1d4 durability damage","audio":"hlw_dissolution_maw"} | executable | Base damage; CON DC13 item durability 1d4 | combat_packet / combat_durability_rider | none | test_mawling_durability.py |
-| hollow_mawling | attacks | Lunge | {"name":"Lunge","type":"melee","reach":10,"to_hit":5,"damage":"1d8+2","damage_type":"slashing","special":"Recharge 5-6. Move 15 ft toward target and strike with Claw with advantage; hit grapples target.","audio":"hlw_lunge","properties":["grapple"],"escape_dc":13,"advantage":true,"recharge":{"kind":"roll","die":6,"threshold":5}} | mixed | Single Claw damage; grapple escape_dc13; advantage true; recharge roll d6 threshold5; 15 ft movement DM adjudicated | combat_packet._resolve_one_packet / check_resolution_attack.resolve_attack; producer137; combat_grapple; advantage/recharge136 | 15 ft movement is DM adjudicated | none |
-| hollow_mawling | actives | Lunge | {"name":"Lunge","description":"Move 15 ft toward target + Claw with advantage. Hit: target grappled (STR DC 13 escape).","narration_cue":"","recharge":"5-6","audio":null} | duplicate | Same grapple/advantage/recharge Claw; zero additional executable actions | attacks/Lunge; producer137 deduplicates | 15 ft movement DM adjudicated | attacks/Lunge |
-| hollow_mawling | actives | Scatter | {"name":"Scatter","description":"Requires 3+ mawlings. All mawlings reposition 15 ft without provoking reactions. Coordinated flank.","narration_cue":"","recharge":"1/encounter","audio":null} | deferred | Requires3+ mawlings; all reposition15 ft; no reactions; coordinated flank | future custom mechanics | No group reposition/flank/reaction suppression consumer | none |
-| hollow_mawling | passives | Unsettling Silence | {"name":"Unsettling Silence","description":"Mawlings make no vocalizations. Advantage on Stealth in low-light.","narration_cue":"","recharge":null,"audio":null} | deferred | No vocalization; low-light Stealth advantage | future custom mechanics | No dedicated consumer for these authored passive effects | none |
-| hollow_mawling | passives | Dissolution Field | {"name":"Dissolution Field","turn_start_damage":{"trigger":"grappled_by_source","damage":"1d6","damage_type":"necrotic"},"description":"Creatures starting turn grappled by a mawling take 1d6 necrotic automatically.","narration_cue":"","recharge":null,"audio":null} | executable | Source-owned grapple: automatic 1d6 necrotic at living ally turn start, including omitted and Fallen victims | combat_turn_start.turn_start / combat_support.apply_attack_result | none | test_mawling_dissolution_field.py; test_mawling_field_atomicity.py |
-| hollow_mawling | passives | Adaptive Learning | {"name":"Adaptive Learning","description":"If the same tactic is used against this mawling twice in one encounter, it gains advantage on saves/AC against that tactic for the rest of the fight.","narration_cue":"","recharge":null,"audio":null} | deferred | Repeated tactic twice grants defensive save/AC advantage for encounter | future custom mechanics | No dedicated consumer for these authored passive effects | none |
-| hollow_mawling | multiattack | 2 attacks — one Claw and one Dissolution Maw | {"name":"Multiattack","attacks":["Claw","Dissolution Maw"]} | executable | Ordered Claw and Dissolution Maw with independent targets and receipts; minions retain single actions | combat_hold / combat_multiattack | none | test_mawling_multiattack.py |
+| hollow_gnasher | attacks | Claw | {"name":"Claw","type":"melee","reach":10,"to_hit":5,"damage":"1d8+2","damage_type":"slashing","special":"Reach 10 ft (unnaturally long limbs)","audio":"hlw_claw"} | executable | Base damage; reach 10 ft DM adjudicated | combat_packet._resolve_one_packet / check_resolution_attack.resolve_attack; producer137 | none | none |
+| hollow_gnasher | attacks | Dissolution Maw | {"name":"Dissolution Maw","durability_rider":{"save":"CON","dc":13,"dice":"1d4","target":"selected_player_held_item"},"type":"melee","reach":5,"to_hit":5,"damage":"2d6+2","damage_type":"necrotic","special":"DC 13 CON save or item in hand takes 1d4 durability damage","audio":"hlw_dissolution_maw"} | executable | Base damage; CON DC13 item durability 1d4 | combat_packet / combat_durability_rider | none | test_gnasher_durability.py |
+| hollow_gnasher | attacks | Lunge | {"name":"Lunge","type":"melee","reach":10,"to_hit":5,"damage":"1d8+2","damage_type":"slashing","special":"Recharge 5-6. Move 15 ft toward target and strike with Claw with advantage; hit grapples target.","audio":"hlw_lunge","properties":["grapple"],"escape_dc":13,"advantage":true,"recharge":{"kind":"roll","die":6,"threshold":5}} | mixed | Single Claw damage; grapple escape_dc13; advantage true; recharge roll d6 threshold5; 15 ft movement DM adjudicated | combat_packet._resolve_one_packet / check_resolution_attack.resolve_attack; producer137; combat_grapple; advantage/recharge136 | 15 ft movement is DM adjudicated | none |
+| hollow_gnasher | actives | Lunge | {"name":"Lunge","description":"Move 15 ft toward target + Claw with advantage. Hit: target grappled (STR DC 13 escape).","narration_cue":"","recharge":"5-6","audio":null} | duplicate | Same grapple/advantage/recharge Claw; zero additional executable actions | attacks/Lunge; producer137 deduplicates | 15 ft movement DM adjudicated | attacks/Lunge |
+| hollow_gnasher | actives | Scatter | {"name":"Scatter","description":"Requires 3+ gnashers. All gnashers reposition 15 ft without provoking reactions. Coordinated flank.","narration_cue":"","recharge":"1/encounter","audio":null} | deferred | Requires3+ gnashers; all reposition15 ft; no reactions; coordinated flank | future custom mechanics | No group reposition/flank/reaction suppression consumer | none |
+| hollow_gnasher | passives | Unsettling Silence | {"name":"Unsettling Silence","description":"Gnashers make no vocalizations. Advantage on Stealth in low-light.","narration_cue":"","recharge":null,"audio":null} | deferred | No vocalization; low-light Stealth advantage | future custom mechanics | No dedicated consumer for these authored passive effects | none |
+| hollow_gnasher | passives | Dissolution Field | {"name":"Dissolution Field","turn_start_damage":{"trigger":"grappled_by_source","damage":"1d6","damage_type":"necrotic"},"description":"Creatures starting turn grappled by a gnasher take 1d6 necrotic automatically.","narration_cue":"","recharge":null,"audio":null} | executable | Source-owned grapple: automatic 1d6 necrotic at living ally turn start, including omitted and Fallen victims | combat_turn_start.turn_start / combat_support.apply_attack_result | none | test_gnasher_dissolution_field.py; test_gnasher_field_atomicity.py |
+| hollow_gnasher | passives | Adaptive Learning | {"name":"Adaptive Learning","description":"If the same tactic is used against this gnasher twice in one encounter, it gains advantage on saves/AC against that tactic for the rest of the fight.","narration_cue":"","recharge":null,"audio":null} | deferred | Repeated tactic twice grants defensive save/AC advantage for encounter | future custom mechanics | No dedicated consumer for these authored passive effects | none |
+| hollow_gnasher | multiattack | 2 attacks — one Claw and one Dissolution Maw | {"name":"Multiattack","attacks":["Claw","Dissolution Maw"]} | executable | Ordered Claw and Dissolution Maw with independent targets and receipts; minions retain single actions | combat_hold / combat_multiattack | none | test_gnasher_multiattack.py |
 | hollow_knight | attacks | Corrupted Blade | {"name":"Corrupted Blade","type":"melee","reach":5,"to_hit":7,"damage":"1d10+4","damage_type":"slashing","special":"Plus 1d6 necrotic. On crit: DC 14 CON save or Stage 1 Hollowed condition.","audio":"hlw_corrupted_blade"} | mixed | Base damage; extra1d6 necrotic; crit CON DC14 Stage1 Hollowed | combat_packet._resolve_one_packet / check_resolution_attack.resolve_attack; producer137 | No crit-conditioned corruption/extra damage consumer | none |
 | hollow_knight | attacks | Shield Slam | {"name":"Shield Slam","type":"melee","reach":5,"to_hit":7,"damage":"1d6+4","damage_type":"bludgeoning","special":"DC 14 STR save or knocked prone.","audio":"hlw_shield_slam","applies_condition":"prone","save":"STR","dc":14} | executable | Damage and STR DC14 prone | combat_enemy_action.resolve_combined_attack_action; producer137 | none | none |
 | hollow_knight | actives | Command Lesser | {"name":"Command Lesser","kind":"command","description":"As a bonus action, direct up to 4 Drift or Rend Hollow within 60 ft to focus a target or reposition.","narration_cue":"","recharge":{"kind":"round","uses":1},"audio":null} | mixed | kind command; directs up to4 Drift/Rend within60 ft; bonus action | combat_marks.resolve_mark_action; availability136; producer137 | Range, count and bonus-action economy DM adjudicated | none |
@@ -1561,12 +1561,12 @@ immunities execute.
 | hollow_choir | actives | Silence Void | {"name":"Silence Void","description":"1/encounter. 30 ft radius absolute silence for 3 rounds; no verbal spellcasting or communication.","narration_cue":"","recharge":{"kind":"encounter","uses":1},"audio":null,"kind":"silence","radius_ft":30,"rounds":3} | executable | encounter uses1; 30 ft; 3 rounds; verbal refusal before costs; legal player input remains usable | choir_effects.inflict_silence / choir_effects.advance_round | none | none |
 | hollow_choir | reactions | Harmonic Shield | {"name":"Harmonic Shield","description":"When targeted by a spell with a verbal component, caster WIS save DC 16 or spell targets caster instead.","narration_cue":"","recharge":null,"audio":null,"kind":"spell_redirect","save":"WIS","dc":16,"trigger":"verbal_spell","redirect":"caster"} | executable | verbal spell; caster WIS DC16; redirect to caster; single real cast | choir_reaction.effective_declaration | none | none |
 | hollow_choir | hollow | hollow | {"class":"named","corruption_aura":600,"resonance_on_death":5,"veil_effect":"Sound is weaponized; every voice in the zone, including companions, may be false.","vulnerable_to":["radiant","psychic","silence_effects"]} | mixed | 600 ft casting aura; death Resonance5; radiant/psychic double damage; silence suppresses one Choir turn; class/veil guidance | combat_hollow_resonance.cast_bonus / hollow_resonance.resolve_resonance_on_death / combat_damage_affinity / combat_support.apply_attack_result / choir_effects.exposure | Class and veil_effect are narrative guidance; raw corruption generation and microphone disabling are rejected | none |
-| hollow_hollowmoth | attacks | Distortion Flutter | {"name":"Distortion Flutter","type":"melee","reach":5,"to_hit":4,"damage":"1","damage_type":"necrotic","special":"No real damage. On hit: target has disadvantage on next Perception check","audio":"hlw_distortion_flutter"} | mixed | Executable base 1 necrotic damage (real 1d1+0); next Perception disadvantage remains DM-narrated | combat_packet / check_resolution_attack.resolve_attack | The prose says no real damage, but the structured damage field is authoritative; no automatic Perception rider | none |
-| hollow_hollowmoth | actives | Blinding Swarm | {"name":"Blinding Swarm","description":"All creatures in 10 ft: DEX save DC 10 or Blinded for 1 round. The swarm coalesces into a disorienting cloud.","narration_cue":"The swarm coalesces into a disorienting cloud.","recharge":"1/encounter","audio":null} | DM-narrated | All creatures in 10 ft: DEX save DC 10 or Blinded for 1 round. The swarm coalesces into a disorienting cloud. | DM narration | No automatic mechanical consumer | none |
-| hollow_hollowmoth | passives | Swarm Signal | {"name":"Swarm Signal","description":"Where hollowmoths gather, stronger Hollow follows within 1d4 hours. DM receives a staging cue to prepare the next encounter.","narration_cue":"","recharge":null,"audio":null} | DM-narrated | Where hollowmoths gather, stronger Hollow follows within 1d4 hours. DM receives a staging cue to prepare the next encounter. | DM narration | No automatic mechanical consumer | none |
-| hollow_hollowmoth | passives | High-Frequency Whine | {"name":"High-Frequency Whine","description":"All creatures within 30 ft: -1 to Concentration checks. Stacks with multiple moths (max -3).","narration_cue":"","recharge":null,"audio":null} | DM-narrated | All creatures within 30 ft: -1 to Concentration checks. Stacks with multiple moths (max -3). | DM narration | No automatic mechanical consumer | none |
-| hollow_hollowmoth | passives | Drawn to Life | {"name":"Drawn to Life","description":"Hollowmoths cluster around the creature with the highest current HP in range.","narration_cue":"","recharge":null,"audio":null} | DM-narrated | Hollowmoths cluster around the creature with the highest current HP in range. | DM narration | No automatic mechanical consumer | none |
-| hollow_hollowmoth | hollow | hollow | {"class":"drift","corruption_aura":0,"resonance_on_death":0,"veil_effect":"Barely perceptible high-frequency whine. Faint melodic patterns almost resolve into language but never quite do.","vulnerable_to":["fire","area_damage"]} | mixed | Aura radius 0 ft; death Resonance 0; typed vulnerabilities execute; class, veil and non-type selectors remain guidance | combat_hollow_resonance.cast_bonus / hollow_resonance.resolve_resonance_on_death | Class, veil_effect and non-type vulnerability selectors remain DM guidance; damage-type affinities execute at the HP boundary | none |
+| hollow_dustwing | attacks | Distortion Flutter | {"name":"Distortion Flutter","type":"melee","reach":5,"to_hit":4,"damage":"1","damage_type":"necrotic","special":"No real damage. On hit: target has disadvantage on next Perception check","audio":"hlw_distortion_flutter"} | mixed | Executable base 1 necrotic damage (real 1d1+0); next Perception disadvantage remains DM-narrated | combat_packet / check_resolution_attack.resolve_attack | The prose says no real damage, but the structured damage field is authoritative; no automatic Perception rider | none |
+| hollow_dustwing | actives | Blinding Swarm | {"name":"Blinding Swarm","description":"All creatures in 10 ft: DEX save DC 10 or Blinded for 1 round. The swarm coalesces into a disorienting cloud.","narration_cue":"The swarm coalesces into a disorienting cloud.","recharge":"1/encounter","audio":null} | DM-narrated | All creatures in 10 ft: DEX save DC 10 or Blinded for 1 round. The swarm coalesces into a disorienting cloud. | DM narration | No automatic mechanical consumer | none |
+| hollow_dustwing | passives | Swarm Signal | {"name":"Swarm Signal","description":"Where dustwings gather, stronger Hollow follows within 1d4 hours. DM receives a staging cue to prepare the next encounter.","narration_cue":"","recharge":null,"audio":null} | DM-narrated | Where dustwings gather, stronger Hollow follows within 1d4 hours. DM receives a staging cue to prepare the next encounter. | DM narration | No automatic mechanical consumer | none |
+| hollow_dustwing | passives | High-Frequency Whine | {"name":"High-Frequency Whine","description":"All creatures within 30 ft: -1 to Concentration checks. Stacks with multiple dustwings (max -3).","narration_cue":"","recharge":null,"audio":null} | DM-narrated | All creatures within 30 ft: -1 to Concentration checks. Stacks with multiple dustwings (max -3). | DM narration | No automatic mechanical consumer | none |
+| hollow_dustwing | passives | Drawn to Life | {"name":"Drawn to Life","description":"Dustwings cluster around the creature with the highest current HP in range.","narration_cue":"","recharge":null,"audio":null} | DM-narrated | Dustwings cluster around the creature with the highest current HP in range. | DM narration | No automatic mechanical consumer | none |
+| hollow_dustwing | hollow | hollow | {"class":"drift","corruption_aura":0,"resonance_on_death":0,"veil_effect":"Barely perceptible high-frequency whine. Faint melodic patterns almost resolve into language but never quite do.","vulnerable_to":["fire","area_damage"]} | mixed | Aura radius 0 ft; death Resonance 0; typed vulnerabilities execute; class, veil and non-type selectors remain guidance | combat_hollow_resonance.cast_bonus / hollow_resonance.resolve_resonance_on_death | Class, veil_effect and non-type vulnerability selectors remain DM guidance; damage-type affinities execute at the HP boundary | none |
 | hollow_weaver | attacks | Spatial Lash | {"name":"Spatial Lash","type":"melee","reach":15,"to_hit":4,"damage":"1d6+2","damage_type":"force","special":"The space between the weaver and target compresses violently","audio":"hlw_spatial_lash"} | mixed | Executable 1d6+2 force damage at 15 ft; space-compression prose is narration | combat_packet / check_resolution_attack.resolve_attack | No automatic position rewriting from attack prose | none |
 | hollow_weaver | actives | Rearrange | {"name":"Rearrange","description":"Shift one doorway, corridor, or passage within 30 ft to a different real location. Creatures in the passage arrive at the new destination.","narration_cue":"","recharge":"1/round","audio":null} | DM-narrated | Shift one doorway, corridor, or passage within 30 ft to a different real location. Creatures in the passage arrive at the new destination. | Architect sprint: position-rewriting terrain | No automatic mechanical consumer | none |
 | hollow_weaver | actives | Spatial Fold | {"name":"Spatial Fold","description":"Target within 30 ft: WIS save DC 13 or teleport 30 ft in random direction. If destination is solid matter, take 2d6 force and move to nearest open space.","narration_cue":"","recharge":"5-6","audio":null} | DM-narrated | Target within 30 ft: WIS save DC 13 or teleport 30 ft in random direction. If destination is solid matter, take 2d6 force and move to nearest open space. | Architect sprint: position-rewriting terrain | No automatic mechanical consumer | none |

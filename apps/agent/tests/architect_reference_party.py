@@ -34,7 +34,7 @@ LOADOUTS = {
     "warrior": ("kaelen", ("veil_forged_greatblade", "masterwork_plate")),
     "mage": ("veythar", ()),
     "rogue": ("syrath", ("hollow_edge_blade", "warded_robes")),
-    "cleric": ("aelora", ("hollow_ward_armor",)),
+    "cleric": ("kindra", ("hollow_ward_armor",)),
 }
 ELECTIVE_PICKS = {
     "warrior": {4: "warrior_precision_strike", 8: "warrior_iron_stance"},

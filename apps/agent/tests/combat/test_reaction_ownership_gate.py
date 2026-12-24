@@ -191,7 +191,7 @@ def _start_mocks(player_class, player_level=6):
     [
         pytest.param("warrior", True, ["warrior_brace_for_impact", "warrior_opportunity_strike"], id="warrior"),
         pytest.param("artificer", False, [], id="artificer"),
-        pytest.param("beastcaller", False, [], id="beastcaller"),
+        pytest.param("beastmaster", False, [], id="beastmaster"),
         pytest.param("seeker", False, [], id="seeker"),
     ],
 )

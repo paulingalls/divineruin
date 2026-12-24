@@ -51,7 +51,7 @@ def test_hollow_metadata_retains_only_unimplemented_claims():
 def test_negative_hollow_snapshot_is_refused(field):
     from creature_combat_helpers import translate_creature
 
-    row = next(r for r in catalog() if r["id"] == "hollow_mawling")
+    row = next(r for r in catalog() if r["id"] == "hollow_gnasher")
     row["hollow"][field] = -1
     with pytest.raises(ValueError, match=field):
         translate_creature(row, encounter_id="snapshot", enemy_id="victim", role="standard")
@@ -60,7 +60,7 @@ def test_negative_hollow_snapshot_is_refused(field):
 def test_hollow_snapshot_is_independent_of_catalog_mutation():
     from creature_combat_helpers import translate_creature
 
-    row = next(r for r in catalog() if r["id"] == "hollow_mawling")
+    row = next(r for r in catalog() if r["id"] == "hollow_gnasher")
     translated = translate_creature(row, encounter_id="snapshot", enemy_id="victim", role="standard")
     row["hollow"]["resonance_on_death"] = 9
     row["hollow"]["corruption_aura"] = 90
@@ -98,8 +98,8 @@ def test_executed_affinity_passives_leave_only_residual_guidance():
     from creature_combat_effects import deferred_effects
 
     executed = {
-        ("corrupted_treant", "Vulnerability to Fire"),
-        ("corrupted_treant", "Resistance"),
+        ("corrupted_barkwalker", "Vulnerability to Fire"),
+        ("corrupted_barkwalker", "Resistance"),
         ("dire_bear", "Thick Hide"),
         ("war_golem", "Damage Immunity"),
         ("war_golem", "Resistance"),
@@ -108,7 +108,7 @@ def test_executed_affinity_passives_leave_only_residual_guidance():
         ("hollow_weaver", "Fragile Form"),
     }
     residual = {
-        ("cave_wyrm", "Scales"): "Climbs 30 ft and burrows 10 ft.",
+        ("cave_drake", "Scales"): "Climbs 30 ft and burrows 10 ft.",
         ("tidecaller_eel", "Electricity Absorption"): "Heals HP equal to lightning damage dealt to it.",
         ("thunderbird", "Lightning Absorption"): "Heals equal to lightning damage dealt to it.",
     }

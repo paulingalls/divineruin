@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from _kismet_fate_fixtures import defend
 from _mortaen_threshold_fixtures import active, declare, reload_state
 from _patron_engine_fixtures import configure
 from _thyra_wrath_fixtures import checkpoint, fighter, saved
@@ -20,7 +21,6 @@ from _valdris_verdict_fixtures import (
     refuse,
     set_health,
 )
-from _zhael_fate_fixtures import defend
 from acceptance._capstone_helpers import _d20
 from acceptance._encounter_registry_helpers import replace_family
 from livekit.agents.llm import ToolError
@@ -36,10 +36,10 @@ import event_types as E
 from combat_structures import add_wall
 from conditions import apply_condition, has_condition
 from encounter_registry import installed_families
+from kismet_fate import FATE
 from patron_favor import _EXALTED_PERCENT
 from patron_zero_hp import DAWNS_EMBRACE, DEATH_WARD
 from roll_interventions import FateOffer
-from zhael_fate import FATE
 
 # Requires the shipped valdris_the_scales_verdict row.
 pytestmark = pytest.mark.pack_acceptance
@@ -132,7 +132,7 @@ async def test_late_verdict_stuns_next_resolution(world, paused_wrap: bool) -> N
         await advance(world, call, "declaration")
         session = world.ctx.userdata
         if paused_wrap:
-            await configure(world, "zhael", "warrior", index=1)
+            await configure(world, "kismet", "warrior", index=1)
             actor = active(world).get_participant(victim)
             actor.conditions = apply_condition(actor.conditions, "frightened", source=FOE, duration=3)
             await checkpoint(world)

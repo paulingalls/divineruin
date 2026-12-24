@@ -19,8 +19,8 @@ def _round_setup(*, grappled: bool):
     grappler = state.get_participant("goblin_scout_1")
     assert escapee is not None and grappler is not None
     escapee.initiative = 10
-    grappler.id = "mawling_1"
-    grappler.name = "Mawling"
+    grappler.id = "gnasher_1"
+    grappler.name = "Gnasher"
     grappler.initiative = 5
     disabler = CombatParticipant(
         id="player_2",
@@ -89,7 +89,7 @@ async def _resolve_disabled_target(*, grappled: bool):
 
     assert not isinstance(result, tuple)
     packet = next(packet for packet in result["packets"] if packet["actor_id"] == "player_1")
-    grappler = context.userdata.combat_state.get_participant("mawling_1")
+    grappler = context.userdata.combat_state.get_participant("gnasher_1")
     assert grappler is not None
     return packet, grappler, maneuver_roll
 

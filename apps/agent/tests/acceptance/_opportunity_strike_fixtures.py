@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from acceptance.combat_harness_helpers import fresh_session, pos
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 
 import db_queries
 from combat_spatial import require_spatial
@@ -16,8 +16,8 @@ MOVER = "bandit"
 
 
 @pytest.fixture
-async def fight(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[MawlingHarness]:
-    harness = MawlingHarness()
+async def fight(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[GnasherHarness]:
+    harness = GnasherHarness()
     try:
         creature = getattr(request, "param", MOVER)
         await harness.prepare((10, 6, 6) if creature == "party" else (10, 6), companion=None)
@@ -68,7 +68,7 @@ def participant(state: CombatState, actor: str) -> CombatParticipant:
     return found
 
 
-async def declare_attack(fight: MawlingHarness, *, composite: bool = False) -> None:
+async def declare_attack(fight: GnasherHarness, *, composite: bool = False) -> None:
     target = fight.players[1]
     mover = next(row for row in fight.roster if row["id"] == MOVER)
     if composite:
@@ -104,19 +104,19 @@ async def declare_attack(fight: MawlingHarness, *, composite: bool = False) -> N
     )
 
 
-async def advance_to_departure(fight: MawlingHarness, *, composite: bool = False) -> dict:
+async def advance_to_departure(fight: GnasherHarness, *, composite: bool = False) -> dict:
     await declare_attack(fight, composite=composite)
     await fight.command("resolve_phase", {})
     return await fight.command("resolve_phase", {})
 
 
-async def reconnect(fight: MawlingHarness) -> None:
+async def reconnect(fight: GnasherHarness) -> None:
     members = fight.sd.party.members[1:]
     await fresh_session(fight, await fight.reload())
     fight.sd.party.members.extend(members)
 
 
-async def activate_as(fight: MawlingHarness, actor: str, *, error: bool = False) -> str:
+async def activate_as(fight: GnasherHarness, actor: str, *, error: bool = False) -> str:
     fight.model.commands.append(("activate", {"id": STRIKE}))
     with fight.sd._bind_authenticated_actor(actor, 1, lambda *_: None):
         await fight.session.run(user_input="Execute the next command.")

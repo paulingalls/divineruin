@@ -2,10 +2,10 @@ from contextlib import asynccontextmanager
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import attack, defend
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, defend
 from acceptance._capstone_helpers import _d20, _damage_die, _enemy
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads

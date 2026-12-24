@@ -4,16 +4,16 @@ from contextlib import asynccontextmanager
 from copy import deepcopy
 
 import pytest
+from _kismet_fate_fixtures import game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import encounter, row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _enemy, _player
 from acceptance.seeds import seed_player_with_pools
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 import conditions
 import db_mutations
@@ -258,7 +258,7 @@ async def test_ineligible_targets_refuse_without_writes(world, case, combat, rea
             await call("activate", id=SURGE, target_id=ally, condition="poisoned")
 
 
-@pytest.mark.parametrize("ability", ["veythar_lorekeepers_library", "zhael_fates_thread"])
+@pytest.mark.parametrize("ability", ["veythar_lorekeepers_library", "kismet_fates_thread"])
 async def test_condition_selector_is_exclusive_to_surge(world, ability):
     async with surge_setup(world, stored=[afflicted("poisoned")]) as call:
         await configure(world, ability.split("_", 1)[0], "mage")

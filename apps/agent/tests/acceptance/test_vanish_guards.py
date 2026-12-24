@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_known_spells
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_self_buff_electives import bandit_attack, declare, enter_bandit_fight, equip, receipt
@@ -20,7 +20,7 @@ import db_queries
 GIFT = "syrath_shadow_veil"
 
 
-async def veil(walk: MawlingHarness) -> None:
+async def veil(walk: GnasherHarness) -> None:
     await walk.pool.execute(
         """UPDATE players SET data = data || '{"divine_favor":{"patron":"syrath","level":10,"max":100}}'
         WHERE player_id = $1""",
@@ -31,7 +31,7 @@ async def veil(walk: MawlingHarness) -> None:
 
 
 @pytest.mark.parametrize("attack_kind", ["weapon", "spell", "departed_spell", "departed_weapon"])
-async def test_vanished_attacker_becomes_targetable(walk: MawlingHarness, attack_kind: str) -> None:
+async def test_vanished_attacker_becomes_targetable(walk: GnasherHarness, attack_kind: str) -> None:
     rogue, ally = walk.players
     await equip(walk, VANISH)
     await seed_known_spells(walk.pool, rogue, ("arcane_bolt",))
@@ -78,7 +78,7 @@ async def test_vanished_attacker_becomes_targetable(walk: MawlingHarness, attack
     [(False, "self", "learned"), (True, "ally", "only the rogue"), (True, "self", "Stamina")],
 )
 async def test_vanish_refuses_invalid_targets_or_payment(
-    walk: MawlingHarness, equipped: bool, target: str, error: str
+    walk: GnasherHarness, equipped: bool, target: str, error: str
 ) -> None:
     rogue, ally = walk.players
     if equipped:

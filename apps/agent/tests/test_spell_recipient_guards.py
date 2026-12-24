@@ -15,7 +15,7 @@ from combat_action_availability import action_summary
 
 
 def test_wave_shape_survives_translation_and_is_surfaced():
-    row = next(r for r in catalog() if r["id"] == "hollow_veilrender")
+    row = next(r for r in catalog() if r["id"] == "hollow_riftbreaker")
     actor = enemy_participant(translate_creature(row, encounter_id="guard", enemy_id="wave", role="standard"))
     wave = next(a for a in actor.action_pool if a["name"] == "Corruption Wave")
     assert wave["shape"] == "cone" and wave["reach"] == 30

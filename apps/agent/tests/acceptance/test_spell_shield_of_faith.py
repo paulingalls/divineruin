@@ -13,7 +13,7 @@ from acceptance._spell_shield_of_faith_fixtures import (
     resolve,
 )
 from acceptance.combat_harness_helpers import pos, strike
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_bark_skin import keep_original
 from acceptance.test_guardian_intercept import BANDIT, SWORD
 from acceptance.test_opportunity_strike import participant
@@ -21,7 +21,7 @@ from acceptance.test_self_buff_electives import declare
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_spell_bless_lifecycle import leave
 from acceptance.test_spell_reaction_offers import FAITH
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 from combat_participant import CombatParticipant
 from combat_spatial import require_spatial
@@ -35,7 +35,7 @@ def sources(target: CombatParticipant) -> list[str]:
 
 
 async def assert_faith(
-    fight: MawlingHarness, packets: list[dict], caster: str, ally: str, *, departed: bool = False
+    fight: GnasherHarness, packets: list[dict], caster: str, ally: str, *, departed: bool = False
 ) -> CombatParticipant:
     receipts = [p for p in packets if p.get("ability_id") == FAITH and p["actor_id"] == caster]
     assert [(p.get("target_id"), p.get("ac_bonus")) for p in receipts] == [(ally, 2)], packets
@@ -44,14 +44,14 @@ async def assert_faith(
     return saved
 
 
-async def depart(fight: MawlingHarness, actor: str) -> None:
+async def depart(fight: GnasherHarness, actor: str) -> None:
     party = _live_party(fight.sd, *fight.players)
     for member in fight.players:
         await party.authorize(member)
     await leave(fight.sd, actor, room_io=MagicMock())
 
 
-async def keep_fate(fight: MawlingHarness, packets: list[dict], offer: dict, roller: str, kind: str = "attack") -> None:
+async def keep_fate(fight: GnasherHarness, packets: list[dict], offer: dict, roller: str, kind: str = "attack") -> None:
     assert (offer["roller_id"], offer["roll_kind"]) == (roller, kind)
     packets.extend((await keep_original(fight, offer))["packets"])
 

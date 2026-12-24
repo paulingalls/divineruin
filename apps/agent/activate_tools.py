@@ -56,7 +56,7 @@ from reshape_payloads import WallEndpoints
 from roll_interventions import Keep
 from session_data import SessionData
 from spell_condition_cleanse import GREATER_RESTORATION, CleanseCondition
-from thyra_thornwall import GIFT as THORNWALL
+from thyra_bramble_wall import GIFT as BRAMBLE_WALL
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -116,11 +116,11 @@ async def activate(
     After an offered failed knowledge check, 'veythar_lorekeepers_insight' rerolls it once;
     take the new result. A short rest restores this gift.
 
-    For a voiced Fate's Thread offer, activate 'zhael_fates_thread' with offer_id to spend it and
+    For a voiced Fate's Thread offer, activate 'kismet_fates_thread' with offer_id to spend it and
     show the reroll. Then call again with the same offer_id and keep='original' or 'reroll'.
     Before spending, keep='original' declines. Any other tool call keeps the original, and an
-    already rolled gift stays spent. Veilstep, Threshold Walk, and Thornwall refuse during a partially resolved
-    round and leave the Fate offer open. For offered 'zhael_lucky', use offer_id alone to flip the die and resolve it.
+    already rolled gift stays spent. Veilstep, Threshold Walk, and Bramble Wall refuse during a partially resolved
+    round and leave the Fate offer open. For offered 'kismet_lucky', use offer_id alone to flip the die and resolve it.
 
     Patron tier ids come from query_info(kind='patron').abilities: spend only when available;
     narrate refusals. 'valdris_weight_of_truth' spends Weight of Truth until a short rest.
@@ -138,7 +138,7 @@ async def activate(
     on a long rest. A queued move is removed; ask for a new move from the new position at the next
     declaration beat. Without fight geometry, omit destination and narrate the step through shadow.
 
-    Thornwall uses activate(id="thyra_thornwall", destination={start:{x,y,z},end:{x,y,z}}) in combat.
+    Bramble Wall uses activate(id="thyra_bramble_wall", destination={start:{x,y,z},end:{x,y,z}}) in combat.
     Choose two points in feet. Keep the barrier clear of creatures, up to 30 feet long and within 30 feet
     at its nearest point. It blocks movement and melee reach and recharges on a long rest.
 
@@ -146,7 +146,7 @@ async def activate(
     Choose an id from query_info(kind="patron").abilities[].destinations. Outside combat, the whole
     party crosses together. The follower gains 5 Resonance and the gift recharges next session.
 
-    Unravel Fate uses activate(id="zhael_unravel_fate") at a round boundary before declarations.
+    Unravel Fate uses activate(id="kismet_unravel_fate") at a round boundary before declarations.
     The whole previous round unhappens. Ask everyone to declare again.
 
     Pass target_id for a selected location or ONE entity (a spell/ability target). A Veil
@@ -177,16 +177,16 @@ async def activate(
     answers a different window, or when the round's one reaction is already spent. Outside combat
     only archetype reactions can activate. Reaction spells require an open combat window.
     Cantrips are free and scale their damage with level."""
-    if destination is not None and id not in (VEILSTEP, THORNWALL, SIDESTEP):
-        raise ToolError("The destination selector is only for Veilstep, Thornwall or Sidestep.")
+    if destination is not None and id not in (VEILSTEP, BRAMBLE_WALL, SIDESTEP):
+        raise ToolError("The destination selector is only for Veilstep, Bramble Wall or Sidestep.")
     if id == SIDESTEP and (not isinstance(destination, Destination) or target_id is not None or target_ids is not None):
         raise ToolError("Sidestep takes a destination point within 5 feet. Omit entity target selectors.")
     if id == VEILSTEP and isinstance(destination, WallEndpoints):
         raise ToolError("Veilstep takes a destination point.")
-    if id == THORNWALL and (
+    if id == BRAMBLE_WALL and (
         isinstance(destination, Destination) or target_id is not None or target_ids is not None or condition is not None
     ):
-        raise ToolError("Thornwall takes start and end points. Omit entity and condition selectors.")
+        raise ToolError("Bramble Wall takes start and end points. Omit entity and condition selectors.")
     if id == VEILSTEP and (target_id is not None or target_ids is not None):
         raise ToolError("Veilstep takes a destination point. Omit entity target selectors.")
     if (intervention := ability_activation_registry.roll_intervention_for(id)) is not None:

@@ -1,15 +1,15 @@
 [
   {
     "id": "sunward_accord",
-    "races": ["draethar", "elari", "human", "korath", "thessyn", "vaelti"],
+    "races": ["draethar", "elari", "human", "korath", "thessyn", "fennick"],
     "categories": ["arcane", "shadow", "support"],
-    "deities": ["aelora", "none"],
+    "deities": ["kindra", "none"],
     "weight": 1,
     "tie_order": 0,
     "starting_location": "accord_market_square"
   },
   {
-    "id": "drathian_clans",
+    "id": "dravik_clans",
     "races": ["draethar", "human"],
     "categories": ["martial"],
     "deities": ["kaelen"],
@@ -19,7 +19,7 @@
   },
   {
     "id": "thornwardens",
-    "races": ["elari", "vaelti"],
+    "races": ["elari", "fennick"],
     "categories": ["primal"],
     "deities": ["thyra"],
     "weight": 0,
@@ -30,14 +30,14 @@
     "id": "keldaran_holds",
     "races": ["human", "korath"],
     "categories": ["arcane", "martial"],
-    "deities": ["aelora", "kaelen"],
+    "deities": ["kindra", "kaelen"],
     "weight": 0,
     "tie_order": 3,
     "starting_location": "accord_market_square"
   },
   {
     "id": "marsh_kindred",
-    "races": ["thessyn", "vaelti"],
+    "races": ["thessyn", "fennick"],
     "categories": ["shadow"],
     "deities": ["syrath"],
     "weight": 0,
@@ -46,7 +46,7 @@
   },
   {
     "id": "dawnsworn",
-    "races": ["draethar", "elari", "human", "korath", "thessyn", "vaelti"],
+    "races": ["draethar", "elari", "human", "korath", "thessyn", "fennick"],
     "categories": ["divine"],
     "deities": ["orenthel"],
     "weight": 0,

@@ -65,7 +65,7 @@
     "cultural_attribution": "Keldaran Holds technique"
   },
   {
-    "id": "rogue_exploit_weakness_drathian",
+    "id": "rogue_exploit_weakness_dravik",
     "ability_id": "rogue_exploit_weakness",
     "mentor_id": "fixture_mentor",
     "cost": {
@@ -73,9 +73,9 @@
       "focus": 0,
       "scaling": null
     },
-    "effect": "Study for 1 round, then a Sneak Attack deals maximum damage (no roll). Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "effect": "Study for 1 round, then a Sneak Attack deals maximum damage (no roll). Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
     "narration_cue": "A Steppe-born exploit weakness: war-drums in the blood, the whole body thrown behind it.",
-    "cultural_attribution": "Drathian Clans technique"
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "rogue_shadow_step_keldaran",
@@ -130,7 +130,7 @@
     "cultural_attribution": "Tidecallers technique"
   },
   {
-    "id": "rogue_quick_fingers_drathian",
+    "id": "rogue_quick_fingers_dravik",
     "ability_id": "rogue_quick_fingers",
     "mentor_id": "fixture_mentor",
     "cost": {
@@ -140,7 +140,7 @@
     },
     "effect": "Before swinging a melee weapon, roll Sleight of Hand against 10 plus the standing foe's Wisdom modifier to steal, plant, or swap a carried item. Costs 3 Stamina.",
     "narration_cue": "Quick Fingers loosed with a clansman's abandon — heavier, wider, unstoppable once begun.",
-    "cultural_attribution": "Drathian Clans technique"
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "rogue_quick_fingers_keldaran",
@@ -182,7 +182,7 @@
     "cultural_attribution": "Thornwardens technique"
   },
   {
-    "id": "warrior_taunt_drathian",
+    "id": "warrior_taunt_dravik",
     "ability_id": "warrior_taunt",
     "mentor_id": "fixture_mentor",
     "cost": {
@@ -190,9 +190,9 @@
       "focus": 0,
       "scaling": null
     },
-    "effect": "Through the next round, one foe must aim new attacks at you while you are standing and it can target you. A Wisdom save negates this. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "effect": "Through the next round, one foe must aim new attacks at you while you are standing and it can target you. A Wisdom save negates this. Dravik clans throw their full weight behind it — wider and heavier, trading footing for force.",
     "narration_cue": "Taunt loosed with a clansman's abandon — heavier, wider, unstoppable once begun.",
-    "cultural_attribution": "Drathian Clans technique"
+    "cultural_attribution": "Dravik Clans technique"
   },
   {
     "id": "bard_silver_tongue_keldaran",

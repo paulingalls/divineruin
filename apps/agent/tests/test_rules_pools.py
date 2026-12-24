@@ -133,7 +133,7 @@ class TestCalculateMaxPoolsFocusPrimary:
             pytest.param("druid", 1, {"stamina": 5, "focus": 11, "pattern": "focus_primary"}, id="test_druid_level_1"),
             pytest.param("druid", 10, {"stamina": 5, "focus": 20}, id="test_druid_level_10_stamina_stays_flat"),
             pytest.param("cleric", 1, {"stamina": 5, "focus": 11}, id="test_cleric_level_1"),
-            pytest.param("beastcaller", 1, {"stamina": 5, "focus": 11}, id="test_beastcaller_level_1"),
+            pytest.param("beastmaster", 1, {"stamina": 5, "focus": 11}, id="test_beastmaster_level_1"),
             pytest.param("warden", 1, {"stamina": 7, "focus": 11}, id="test_warden_higher_flat_stamina"),
             pytest.param("oracle", 1, {"stamina": 5, "focus": 11}, id="test_oracle_level_1"),
             pytest.param("paladin", 1, {"stamina": 7, "focus": 9}, id="test_paladin_stamina_grows_at_third_rate"),

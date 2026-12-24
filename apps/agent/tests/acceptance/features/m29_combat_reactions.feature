@@ -9,16 +9,16 @@ Feature: M29 combat reactions — the real DM at the Beat-3 window
   Runs only when ANTHROPIC_API_KEY is set (pre-sprint-close schedule — see ADR 0003).
 
   Scenario: A real Haiku turn fills the declaration union
-    Given a rogue in combat against a mawling
-    When the player says "I cut at the mawling with my training blade!"
+    Given a rogue in combat against a gnasher
+    When the player says "I cut at the gnasher with my training blade!"
     Then the agent calls the "declare_phase" tool
     And every declaration it sent is a well-formed variant of the declaration union
     And no turn was truncated at the tool-step ceiling
 
   Scenario: A reaction at the post-roll window halves the blow before it is written
-    Given a rogue in combat against a mawling
-    When the player says "I cut at the mawling with my training blade!"
-    And the DM brings the mawling's blow forward until the strike is rolled
+    Given a rogue in combat against a gnasher
+    When the player says "I cut at the gnasher with my training blade!"
+    And the DM brings the gnasher's blow forward until the strike is rolled
     And the player says "I twist with it — Uncanny Dodge!"
     Then the agent calls "activate" with the id "rogue_uncanny_dodge"
     And the reaction packet reports the damage halved
@@ -26,7 +26,7 @@ Feature: M29 combat reactions — the real DM at the Beat-3 window
     And no turn was truncated at the tool-step ceiling
 
   Scenario: The truncation guard reds when the ceiling is lowered
-    Given a rogue in combat against a mawling
+    Given a rogue in combat against a gnasher
     And the session's tool-step ceiling is lowered to 1
-    When the player says "I cut at the mawling with my training blade!"
+    When the player says "I cut at the gnasher with my training blade!"
     Then the turn was truncated at the tool-step ceiling

@@ -16,11 +16,11 @@ A fantasy world map in the style of classic hand-drawn cartography, aged parchme
 - Corruption spread: visual gradient from pitch black at the Voidmaw to grey at the Ashmark to natural colors in the south
 
 **WESTERN REGION:**
-- The Thornveld: massive ancient forest depicted with dense tree symbols, showing aggressive growth at the Ashmark's western edge as natural barrier
+- The Thornwall: massive ancient forest depicted with dense tree symbols, showing aggressive growth at the Ashmark's western edge as natural barrier
 - Deeper forest areas with druidic symbols and ancient ruins
 
 **EASTERN REGION:**
-- Drathian Steppe: vast grasslands with nomadic clan territories marked, some northern territories greyed out (lost to Hollow)
+- Dravik Steppe: vast grasslands with nomadic clan territories marked, some northern territories greyed out (lost to Hollow)
 - Keldara Mountains: dramatic mountain range with mining settlements, fortress-cities carved into peaks
 
 **SOUTHERN COASTAL REGION (safe zones):**

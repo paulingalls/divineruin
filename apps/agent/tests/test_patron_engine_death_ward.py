@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 import pytest
 from _death_ward_fixtures import concentrating, spent_projection, watch_spend
+from _kismet_fate_fixtures import attack, game_tools
 from _mortaen_threshold_fixtures import (
     FOE,
     active,
@@ -16,7 +17,6 @@ from _mortaen_threshold_fixtures import (
 )
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, game_tools
 
 import check_resolution_save
 import conditions
@@ -161,14 +161,14 @@ SCENARIOS = {
     "case, hp, damage, remaining",
     [
         ("spent", 5, 10, 0),
-        ("aelora", 5, 10, 0),
+        ("kindra", 5, 10, 0),
         ("none", 5, 10, 0),
         ("fallen", 0, 10, 0),
         ("nonlethal", 5, 2, 3),
     ],
 )
 async def test_ward_only_spends_on_eligible_transitions(world, case, hp, damage, remaining):
-    patron = case if case in {"aelora", "none"} else "mortaen"
+    patron = case if case in {"kindra", "none"} else "mortaen"
     gifts = SPENT if case == "spent" else {}
     async with fight(world, hp=hp, max_hp=25, favor=0, patron=patron, gifts=gifts) as call:
         if case == "fallen":
@@ -195,7 +195,7 @@ async def test_long_rest_recharges_next_drop(world):
         assert (await row(world, 0))["patron_gifts"] == SPENT
         assert (await recover("rest", rest_type="long", use_song_of_rest=False))["rested"]
         assert (await row(world, 0))["patron_gifts"][WARD] == {"spent": False}
-        await call("enter_mode", mode="combat", encounter_id="ruins_mawling_pair")
+        await call("enter_mode", mode="combat", encounter_id="ruins_gnasher_pair")
         observed = watch_spend(world)
         await standing(world, await hit(world, call, damage=30))
         spent_projection(observed, world.ids[0])
@@ -239,9 +239,9 @@ async def test_ward_skips_temporary_hollowed_with_player_row(world):
 
 async def test_guest_spend_is_visible_while_concentration_is_held(world):
     session = world.ctx.userdata
-    async with fight(world, patron="zhael", guest="mortaen", guest_hp=5) as call:
+    async with fight(world, patron="kismet", guest="mortaen", guest_hp=5) as call:
         victim = world.ids[1]
-        session.member_state(victim).patron_id = "aelora"
+        session.member_state(victim).patron_id = "kindra"
         await concentrating(world, 1)
         observed = watch_spend(world, 1)
         host_gifts = (await row(world, 0))["patron_gifts"]
@@ -252,7 +252,7 @@ async def test_guest_spend_is_visible_while_concentration_is_held(world):
             with session._bind_authenticated_actor(
                 world.ids[0], 1, session.multiplayer_owner.lifecycle.require_authorized
             ):
-                return await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")
+                return await call("activate", id="kismet_fates_thread", offer_id=offer["offer_id"], keep="original")
 
         with rolls(15, 19):
             strike = await resolve_until(call, lambda r: r.get("fate_offer"))
@@ -272,8 +272,8 @@ async def test_held_blow_after_this_phase_spent_the_ward_keeps_its_killing_blow(
     """The provisional check must see a ward spent earlier in the same phase transaction."""
     async with fight(world, hp=5, max_hp=25, favor=0, archetype="rogue") as call:
         position(world)
-        position(world, "mawling_2")
-        second = {**attack("mawling_2", world.ids[0]), "action": "Claw"}
+        position(world, "gnasher_2")
+        second = {**attack("gnasher_2", world.ids[0]), "action": "Claw"}
         await declare(world, call, claw(world), second)
         dice = []
         with rolls(*[15] * 12, damage=30):

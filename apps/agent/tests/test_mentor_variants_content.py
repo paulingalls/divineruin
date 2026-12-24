@@ -59,12 +59,12 @@ def test_variant_effect_contains_base_ability_effect():
 
 
 # Each culture prices a variant by a fixed delta on its base technique's cost — the
-# mechanical half of the cultural identity the effect suffix states in words: Drathian spends
+# mechanical half of the cultural identity the effect suffix states in words: Dravik spends
 # more body, Keldaran trades body for control, Thornwarden buys precision, Tidecaller
 # discounts. A base with no stamina left to spend (bard's two 0-stamina electives) takes the
 # stamina half of the delta on focus instead, so the culture still prices in its own direction.
 _CULTURE_COST_DELTA = {
-    "Drathian Clans technique": (1, 0),
+    "Dravik Clans technique": (1, 0),
     "Keldaran Holds technique": (-1, 1),
     "Thornwardens technique": (0, 1),
     "Tidecallers technique": (-1, 0),

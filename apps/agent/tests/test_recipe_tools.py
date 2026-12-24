@@ -279,11 +279,11 @@ class TestLearn:
         ctx = make_context()
         import mentor_variant_tools
 
-        spy = AsyncMock(return_value='{"training_started": "warrior_cleaving_blow_drathian"}')
+        spy = AsyncMock(return_value='{"training_started": "warrior_cleaving_blow_dravik"}')
         monkeypatch.setattr(mentor_variant_tools, "_learn_variant_impl", spy)
-        result = await _learn_impl(ctx, "variant", "warrior_cleaving_blow_drathian", "")
-        assert json.loads(result)["training_started"] == "warrior_cleaving_blow_drathian"
-        spy.assert_awaited_once_with(ctx, "warrior_cleaving_blow_drathian", "")
+        result = await _learn_impl(ctx, "variant", "warrior_cleaving_blow_dravik", "")
+        assert json.loads(result)["training_started"] == "warrior_cleaving_blow_dravik"
+        spy.assert_awaited_once_with(ctx, "warrior_cleaving_blow_dravik", "")
 
     @pytest.mark.asyncio
     async def test_unknown_kind_raises(self):

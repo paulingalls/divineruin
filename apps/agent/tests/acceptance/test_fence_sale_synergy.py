@@ -1,4 +1,4 @@
-"""Authored Aelora fencing and Hearthkeeper's Bond contracts."""
+"""Authored Kindra fencing and Hearthkeeper's Bond contracts."""
 
 import json
 from pathlib import Path
@@ -17,7 +17,7 @@ pytestmark = pytest.mark.pack_acceptance
 FENCE = "dockside_fence_nella"
 DOCKS = "accord_dockside"
 MARKS = ("thornwatch", "accord_guild")
-FENCE_CLAUSE = "aelora_fence_prices"
+FENCE_CLAUSE = "kindra_fence_prices"
 
 
 async def honest_hustle(world: SimpleNamespace, patron: str, archetype: str, unit: int, clause: str | None) -> None:
@@ -57,13 +57,13 @@ async def honest_hustle(world: SimpleNamespace, patron: str, archetype: str, uni
             assert profile["synergy"] == json.loads(corpus_path.read_text())["honest_hustle"]
 
 
-ELIGIBLE = ("aelora", "rogue", 7, FENCE_CLAUSE)
+ELIGIBLE = ("kindra", "rogue", 7, FENCE_CLAUSE)
 SCENARIOS = {FENCE_CLAUSE: ("sale_pricing:fence_quote", honest_hustle, [ELIGIBLE])}
 
 
 @pytest.mark.parametrize(
     "patron,archetype,unit,clause",
-    [ELIGIBLE, ("kaelen", "rogue", 6, None), ("aelora", "warrior", 6, None)],
+    [ELIGIBLE, ("kaelen", "rogue", 6, None), ("kindra", "warrior", 6, None)],
 )
 async def test_honest_hustle(reset_db_pool: str, patron: str, archetype: str, unit: int, clause: str | None) -> None:
     await honest_hustle(SimpleNamespace(pool=await db.get_pool()), patron, archetype, unit, clause)
@@ -71,5 +71,5 @@ async def test_honest_hustle(reset_db_pool: str, patron: str, archetype: str, un
 
 async def test_hearthkeepers_bond_matches_live_deception(reset_db_pool: str) -> None:
     await unnoticed_fence_sale(
-        DOCKS, FENCE, MARKS, patron="aelora", companion=CompanionState(id="companion_kael", name="Kael"), bonus=1
+        DOCKS, FENCE, MARKS, patron="kindra", companion=CompanionState(id="companion_kael", name="Kael"), bonus=1
     )

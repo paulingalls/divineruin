@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance._enemy_opportunity_helpers import declare as declare_all
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_entomb import favor
 from acceptance.test_architect_fight import WORKS, pos
 from acceptance.test_architect_fight import enter as enter_architect
@@ -24,7 +24,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("smoke_walk", [("hollow_architect", WORKS)], indirect=True)
-async def test_construct_slam_leaves_cloud_at_throw_point_until_wrap(smoke_walk: MawlingHarness) -> None:
+async def test_construct_slam_leaves_cloud_at_throw_point_until_wrap(smoke_walk: GnasherHarness) -> None:
     walk = smoke_walk
     entered = await enter_architect(walk)
     rogue, ally = walk.players
@@ -92,7 +92,7 @@ async def test_construct_slam_leaves_cloud_at_throw_point_until_wrap(smoke_walk:
     assert facts["zones"]["landmark_silence"]["kind"] == "silence"
 
 
-async def test_held_spell_keeps_smoke_roll_after_reconnect(smoke_walk: MawlingHarness) -> None:
+async def test_held_spell_keeps_smoke_roll_after_reconnect(smoke_walk: GnasherHarness) -> None:
     walk = smoke_walk
     rogue, mage = walk.players
     await walk.pool.execute("""UPDATE players SET data = data || '{"class":"mage"}' WHERE player_id=$1""", mage)

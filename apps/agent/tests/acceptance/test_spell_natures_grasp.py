@@ -101,7 +101,7 @@ async def test_held_approach(reset_db_pool, route, rolls):
 async def test_restraint_ends_with_the_movers_turn(reset_db_pool, target_departs, rolls):
     async with defense_fight(
         "druid",
-        "hollow_mawling",
+        "hollow_gnasher",
         ally_archetype="bard",
         extra_archetypes=("bard",) if target_departs else (),
         library=((0, GRASP),),

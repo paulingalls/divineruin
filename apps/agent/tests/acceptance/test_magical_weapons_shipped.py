@@ -1,7 +1,7 @@
 """Authored rules exercised by the magical weapons harness."""
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_magical_weapons import DEVASTATING, STRIKE, equipped_weapon_damage
 from acceptance.test_magical_weapons import fight as fight
 from acceptance.test_magical_weapons import mock_combat_agent_factory as mock_combat_agent_factory
@@ -18,6 +18,6 @@ pytestmark = pytest.mark.pack_acceptance
     ids=["prepared"],
 )
 async def test_equipped_weapon_damage(
-    fight: tuple[MawlingHarness, dict], kind: str, raw_damage: int, cost: int, held: bool
+    fight: tuple[GnasherHarness, dict], kind: str, raw_damage: int, cost: int, held: bool
 ) -> None:
     await equipped_weapon_damage(fight, kind, raw_damage, cost, held)

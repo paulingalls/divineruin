@@ -15,7 +15,7 @@ from acceptance._enemy_opportunity_helpers import (
 )
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_opportunity_strike import participant, reconnect
 
 import db_queries
@@ -24,7 +24,7 @@ from encounter_facts import party_victims
 
 
 @pytest.mark.parametrize("hit", [True, False])
-async def test_move_out_of_enemy_reach(fight: MawlingHarness, hit: bool) -> None:
+async def test_move_out_of_enemy_reach(fight: GnasherHarness, hit: bool) -> None:
     mover = fight.players[0]
     await declare(fight, move(mover, 20))
     with (
@@ -56,7 +56,7 @@ GUARDIAN = {"player": {"class": "guardian", "divine_favor": {"patron": "mortaen"
 
 @pytest.mark.parametrize("fight", [ROGUE], indirect=True)
 @pytest.mark.parametrize("drop", [False, True])
-async def test_strike_precedes_rogue_approach(fight: MawlingHarness, drop: bool) -> None:
+async def test_strike_precedes_rogue_approach(fight: GnasherHarness, drop: bool) -> None:
     mover = fight.players[0]
     state = await fight.reload()
     if drop:
@@ -85,7 +85,7 @@ async def test_strike_precedes_rogue_approach(fight: MawlingHarness, drop: bool)
 
 
 @pytest.mark.parametrize("fight,drop", [({}, False), (ROGUE, True)], indirect=["fight"])
-async def test_later_swing_approach_resumes_with_shared_allowance(fight: MawlingHarness, drop: bool) -> None:
+async def test_later_swing_approach_resumes_with_shared_allowance(fight: GnasherHarness, drop: bool) -> None:
     mover = fight.players[0]
     state = await fight.reload()
     warrior = participant(state, mover)
@@ -137,7 +137,7 @@ async def test_later_swing_approach_resumes_with_shared_allowance(fight: Mawling
     assert final_hp == (first_hp if drop else first_hp - result["attacks"][1]["damage"])
 
 
-async def test_explicit_move_drops_at_reach_boundary(fight: MawlingHarness) -> None:
+async def test_explicit_move_drops_at_reach_boundary(fight: GnasherHarness) -> None:
     mover = fight.players[0]
     participant(await fight.reload(), mover).hp_current = 3
     await fight.persist()
@@ -155,7 +155,7 @@ async def test_explicit_move_drops_at_reach_boundary(fight: MawlingHarness) -> N
     assert strikes(packets)[0]["target_fallen"]
 
 
-async def test_budget_is_shared_by_departures_and_refreshes_next_round(fight: MawlingHarness) -> None:
+async def test_budget_is_shared_by_departures_and_refreshes_next_round(fight: GnasherHarness) -> None:
     mover, ally = fight.players
     state = await fight.reload()
     require_spatial(state)["positions"][ally] = pos(-4)
@@ -176,7 +176,7 @@ async def test_budget_is_shared_by_departures_and_refreshes_next_round(fight: Ma
 
 
 @pytest.mark.parametrize("fight", [ROGUE], indirect=True)
-async def test_uncanny_dodge_reloads_and_binds_only_the_opportunity(fight: MawlingHarness) -> None:
+async def test_uncanny_dodge_reloads_and_binds_only_the_opportunity(fight: GnasherHarness) -> None:
     from sample_fixtures import published_types
 
     import db_mutations
@@ -221,7 +221,7 @@ async def test_uncanny_dodge_reloads_and_binds_only_the_opportunity(fight: Mawli
 
 
 @pytest.mark.parametrize("fight", [{"ally": {"class": "cleric"}}], indirect=True)
-async def test_pre_roll_reaction_protects_the_mover(fight: MawlingHarness) -> None:
+async def test_pre_roll_reaction_protects_the_mover(fight: GnasherHarness) -> None:
     from acceptance._enemy_opportunity_helpers import activate_as
 
     mover, ally = fight.players
@@ -246,7 +246,7 @@ async def test_pre_roll_reaction_protects_the_mover(fight: MawlingHarness) -> No
 @pytest.mark.parametrize(
     "rider,face,partial", [("", 18, False), ("disengage", 18, False), ("disengage", 1, False), ("disengage", 18, True)]
 )
-async def test_cunning_disengage_departure(fight: MawlingHarness, rider: str, face: int, partial: bool) -> None:
+async def test_cunning_disengage_departure(fight: GnasherHarness, rider: str, face: int, partial: bool) -> None:
     mover = fight.players[0]
     await fight.pool.execute(
         "UPDATE players SET data=jsonb_set(data, '{stamina,current}', '2') WHERE player_id=$1", mover

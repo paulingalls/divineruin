@@ -3,7 +3,7 @@
 import pytest
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_iron_stance import ability
 from acceptance.test_martial_core_kit import enter
 from acceptance.test_smoke_bomb import SMOKE
@@ -13,7 +13,7 @@ from combat_state import CombatState
 
 
 @pytest.mark.parametrize("target_kind", ["foreign", "multiple"])
-async def test_smoke_rejects_targets_without_spending(smoke_walk: MawlingHarness, target_kind: str) -> None:
+async def test_smoke_rejects_targets_without_spending(smoke_walk: GnasherHarness, target_kind: str) -> None:
     walk = smoke_walk
     await enter(walk)
     rogue, ally = walk.players
@@ -35,7 +35,7 @@ async def test_smoke_rejects_targets_without_spending(smoke_walk: MawlingHarness
         {"center_id": None},
     ],
 )
-async def test_persisted_smoke_expiry_contract(smoke_walk: MawlingHarness, change: dict) -> None:
+async def test_persisted_smoke_expiry_contract(smoke_walk: GnasherHarness, change: dict) -> None:
     walk = smoke_walk
     await enter(walk)
     state = await walk.reload()

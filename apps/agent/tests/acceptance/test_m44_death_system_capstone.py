@@ -25,9 +25,9 @@ import db_mutations
 import db_mutations_concentration
 import db_mutations_resonance
 import db_queries
-from aelora_hearthfire_registration import GIFT as HEARTHFIRE
 from check_resolution_attack import AttackResult
 from combat_events import EventSink
+from kindra_hearthfire_registration import GIFT as HEARTHFIRE
 from participant_lifecycle import PartyLifecycle
 from session_data import CombatParticipant, CombatState
 from session_hydration import hydrate_session_state

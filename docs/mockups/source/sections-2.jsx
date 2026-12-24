@@ -24,7 +24,7 @@ function Races() {
       flavor: "From the deep holds beneath Ashen Reach. They speak when they have something to say."
     },
     {
-      name: "Vaelti",
+      name: "Fennick",
       tagline: "Quick. Wind-attuned. Hear the rumor before the wind arrives.",
       sense: "Quick, nimble hands, every nerve alive to the air currents around them.",
       flavor: "Steppe-riders and scouts. The Hollow has tried to take them more than once."
@@ -105,7 +105,7 @@ function Pantheon() {
       quote: "Speak softly, child. I am listening to everyone."
     },
     {
-      name: "Aelora",
+      name: "Kindra",
       title: "the Hearthkeeper",
       domain: "Civilization / Bonds",
       quote: "A hearth is a small light. Tend yours. The dark is large."
@@ -129,7 +129,7 @@ function Pantheon() {
       quote: "Rest. You are not finished, only resting."
     },
     {
-      name: "Zhael",
+      name: "Kismet",
       title: "the Fatespinner",
       domain: "Fate / Time",
       quote: "You are a thread in my hand. I will not tighten it. I will not let go."

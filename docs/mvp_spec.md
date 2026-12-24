@@ -117,7 +117,7 @@ A self-contained story in 3–5 sessions that tests all core systems while plant
 **Prologue and character creation**
 - A short voiced prologue introduces Aethos, the Veil and the invasion.
 - The DM asks for a calling and a name. Human race and a class-appropriate patron default; the player may volunteer an allowed race or patron.
-- The first-share roster is human, elari or vaelti; warrior, mage, rogue or cleric; Veythar, Kaelen, Aelora or Syrath.
+- The first-share roster is human, elari or fennick; warrior, mage, rogue or cleric; Veythar, Kaelen, Kindra or Syrath.
 
 **Three onboarding beats**
 - A welcome, the market square and a companion meeting introduce the Accord through sound and conversation.
@@ -210,7 +210,7 @@ A self-contained story in 3–5 sessions that tests all core systems while plant
   - A Veythar representative wants to "study it properly" (actually: suppress it)
   - A Syrath operative wants to know everything the player found (actually: piecing together the truth)
   - A Valdris investigator wants it entered into evidence (actually: building a case they don't yet understand)
-  - An Aelora guild master wants to know if the Greyvale is safe for trade again (practical concern)
+  - A Kindra guild master wants to know if the Greyvale is safe for trade again (practical concern)
 - The player navigates competing interests through conversation
 - Tests: social encounters, reputation consequences, faction dynamics, player choice mattering
 
@@ -260,7 +260,7 @@ A self-contained story in 3–5 sessions that tests all core systems while plant
 |---|---|---|
 | **Human (Thael'kin)** | Universal baseline. Any player can relate. | Standard — the reference point |
 | **Elari** | Veil-sense creates unique narrative hooks, tests race-specific audio cues | Can perceive Hollow wrongness earlier/differently |
-| **Vaelti** | Sharp senses test the audio-gameplay connection most directly | Hears things others miss — early warnings, hidden details |
+| **Fennick** | Sharp senses test the audio-gameplay connection most directly | Hears things others miss — early warnings, hidden details |
 
 *Korath, Draethar, and Thessyn are deferred to post-MVP. Their unique traits (earth-sense, inner fire, deep adaptation) are compelling but not essential to validate the core experience.*
 
@@ -282,10 +282,10 @@ A self-contained story in 3–5 sessions that tests all core systems while plant
 |---|---|
 | **Veythar, the Lorekeeper** | Essential — the mystery revolves around them. Their followers' quests contain the breadcrumbs. |
 | **Kaelen, the Ironhand** | The martial god. Provides clear, action-oriented quest framing. Tests the "fight" path. |
-| **Aelora, the Hearthkeeper** | The civilization god. Governs the Accord of Tides, the crafting system, the async economy. The "build" path. |
+| **Kindra, the Hearthkeeper** | The civilization god. Governs the Accord of Tides, the crafting system, the async economy. The "build" path. |
 | **Syrath, the Veilwatcher** | The secrets god. Provides the investigation angle, tests the intrigue/information path. Essential for the faction tension in Session 4. |
 
-*Remaining 6 gods deferred. These four create the essential tension: knowledge vs. secrets (Veythar/Syrath), action vs. building (Kaelen/Aelora), and the mystery triangle.*
+*Remaining 6 gods deferred. These four create the essential tension: knowledge vs. secrets (Veythar/Syrath), action vs. building (Kaelen/Kindra), and the mystery triangle.*
 
 ---
 

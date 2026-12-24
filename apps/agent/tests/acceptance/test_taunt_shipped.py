@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _damage_die
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import WORKS, pos
 from acceptance.test_architect_fight import enter as enter_architect
 from acceptance.test_self_buff_electives import declare, defend, receipt
@@ -19,7 +19,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_taunt_keeps_queued_reshape_and_its_original_target(reset_db_pool: str) -> None:
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare((20, 20), companion=None, location=WORKS)
         state = await enter_architect(walk)

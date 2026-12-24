@@ -162,7 +162,7 @@ def _format_quality_note(ctx: dict) -> str:
     if bonus:
         if ctx.get("craft_blessing") is not None:
             return (
-                f"Name Aelora's Craft Blessing as the source of this property — {bonus['name']}: {bonus['description']}"
+                f"Name Kindra's Craft Blessing as the source of this property — {bonus['name']}: {bonus['description']}"
             )
         return f"Exceptional touch — {bonus['name']}: {bonus['description']}"
     flaw = ctx.get("flaw")

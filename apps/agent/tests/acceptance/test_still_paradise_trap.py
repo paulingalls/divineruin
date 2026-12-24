@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import pytest
 from acceptance._encounter_registry_helpers import replace_family
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_known_spells
 from acceptance.test_still_anchors import declare, destroy, enter, search_round, spell, strike
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
@@ -38,8 +38,8 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture
-async def paradise(reset_db_pool) -> AsyncIterator[tuple[MawlingHarness, str, str]]:
-    walk = MawlingHarness()
+async def paradise(reset_db_pool) -> AsyncIterator[tuple[GnasherHarness, str, str]]:
+    walk = GnasherHarness()
     origin, zone = (f"still_test_{uuid4().hex}" for _ in range(2))
     pool = await db.get_pool()
     try:
@@ -148,7 +148,7 @@ async def test_arrival_saves_and_party_departure(paradise, verb, navigation, mon
         await walk.pool.execute(
             "UPDATE players SET data=jsonb_set(data,'{divine_favor}',$2::jsonb) WHERE player_id=$1",
             walk.players[0],
-            json.dumps({"patron": "zhael", "level": 0, "max": 100, "last_whisper_level": 0}),
+            json.dumps({"patron": "kismet", "level": 0, "max": 100, "last_whisper_level": 0}),
         )
     if verb == "travel" and navigation == "established_road":
         family = next(family for family in encounter_registry.installed_families() if family.key == "still")

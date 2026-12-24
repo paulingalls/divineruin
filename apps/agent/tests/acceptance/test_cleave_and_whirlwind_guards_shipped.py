@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import pos
 from acceptance.test_architect_terrain import set_favor
 from acceptance.test_cleave_and_whirlwind import CLEAVE, battlefield
@@ -22,7 +22,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("warrior", [(10, 10)], indirect=True)
-async def test_cleave_skips_foe_that_moves_out_of_reach_before_its_packet(warrior: MawlingHarness) -> None:
+async def test_cleave_skips_foe_that_moves_out_of_reach_before_its_packet(warrior: GnasherHarness) -> None:
     ally, actor = warrior.players
     first, second, *_ = await battlefield(warrior, CLEAVE, (2, 3), actor=actor)
     state = await warrior.reload()
@@ -31,7 +31,7 @@ async def test_cleave_skips_foe_that_moves_out_of_reach_before_its_packet(warrio
     state.initiative_order.insert(0, ally)
     combat_spatial.place(state, ally, pos(0))
     await warrior.persist()
-    await set_favor(warrior, "zhael", 40)
+    await set_favor(warrior, "kismet", 40)
     await warrior.command(
         "declare_phase",
         {"declarations": [weapon_attack(ally, first, ""), declare_cleave(actor, [first, second])]},

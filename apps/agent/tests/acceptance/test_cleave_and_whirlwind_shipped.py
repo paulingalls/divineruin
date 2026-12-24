@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_entomb import favor
 from acceptance.test_cleave_and_whirlwind import CLEAVE, WHIRLWIND, battlefield
 from acceptance.test_cleave_and_whirlwind import warrior as warrior
@@ -18,7 +18,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize(("ability", "skip"), [(WHIRLWIND, False), (WHIRLWIND, True), (CLEAVE, False)])
-async def test_second_swing_reloads(warrior: MawlingHarness, ability: str, skip: bool) -> None:
+async def test_second_swing_reloads(warrior: GnasherHarness, ability: str, skip: bool) -> None:
     distances = (2, 3) if ability == CLEAVE else (2, 3, 4, 5) if skip else (2, 3, 4)
     targets = (await battlefield(warrior, ability, distances))[: len(distances)]
     actor = warrior.players[0]
@@ -72,7 +72,7 @@ async def test_second_swing_reloads(warrior: MawlingHarness, ability: str, skip:
     assert await stamina(actor) == spent
 
 
-async def test_reload_finishes_the_receipt_for_a_foe_dropped_by_the_pending_swing(warrior: MawlingHarness) -> None:
+async def test_reload_finishes_the_receipt_for_a_foe_dropped_by_the_pending_swing(warrior: GnasherHarness) -> None:
     actor = warrior.players[0]
     await warrior.pool.execute(
         """UPDATE players SET data = jsonb_set(data, '{equipment,main_hand,critical_save}',
@@ -110,7 +110,7 @@ async def test_reload_finishes_the_receipt_for_a_foe_dropped_by_the_pending_swin
     assert await stamina(actor) == before - 5
 
 
-async def test_held_swing_finishes_once_when_its_target_falls_during_the_hold(warrior: MawlingHarness) -> None:
+async def test_held_swing_finishes_once_when_its_target_falls_during_the_hold(warrior: GnasherHarness) -> None:
     targets = (await battlefield(warrior, WHIRLWIND, (2, 3, 4)))[:3]
     actor = warrior.players[0]
     await favor(warrior)

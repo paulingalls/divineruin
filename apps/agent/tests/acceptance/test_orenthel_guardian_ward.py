@@ -5,15 +5,15 @@ from unittest.mock import patch
 
 import asyncpg
 import pytest
+from _kismet_fate_fixtures import attack, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, game_tools
 from acceptance._capstone_helpers import _damage_die, _player
 from acceptance._enemy_opportunity_helpers import move
-from test_aelora_gift import _live_party
 from test_encounter_facts_damage import GOBLIN, OTHER, Fight, dice, fight, goblin_strike
 from test_encounter_facts_heal import save
 from test_fallen_ally_guard import roll_count
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant, place_actors, spatial_record
 
 import db
@@ -27,7 +27,7 @@ from query_tools import query_info
 pytestmark = pytest.mark.pack_acceptance
 
 CLAUSE = "orenthel_guardian_ward"
-FATE = "zhael_fates_thread"
+FATE = "kismet_fates_thread"
 BASE_AC = 14
 
 
@@ -187,7 +187,7 @@ async def test_fate_hold_freezes_ward(world: SimpleNamespace, change: str) -> No
             await f.declare(attack(f.hero, OTHER), goblin_strike(GOBLIN, f.hero))
             with dice(1):
                 await f.call("resolve_phase")
-            await configure(world, "zhael", "warrior", index=1, patron_gifts={"zhael_lucky": {"spent": True}})
+            await configure(world, "kismet", "warrior", index=1, patron_gifts={"kismet_lucky": {"spent": True}})
             with dice(13):
                 offer = (await f.call("resolve_phase"))["fate_offer"]
                 assert (offer["roller_id"], offer["total"]) == (GOBLIN, BASE_AC)
@@ -198,7 +198,7 @@ async def test_fate_hold_freezes_ward(world: SimpleNamespace, change: str) -> No
                 assert participant(held, f.hero).hp_current == hp
                 if change == "heal_to_half":
                     participant(held, f.ally).hp_current = 10
-                    await configure(world, "zhael", "warrior", index=1, hp={"current": 10, "max": 20})
+                    await configure(world, "kismet", "warrior", index=1, hp={"current": 10, "max": 20})
                 else:
                     place(f, f.ally, 10 if bonus else 5)
                 await persist(f)
@@ -211,10 +211,10 @@ async def test_fate_hold_freezes_ward(world: SimpleNamespace, change: str) -> No
                 assert (await f.call("resolve_phase"))["beat"] == "declaration"
             await configure(
                 world,
-                "zhael",
+                "kismet",
                 "warrior",
                 index=1,
-                patron_gifts={key: {"spent": True} for key in (FATE, "zhael_lucky")},
+                patron_gifts={key: {"spent": True} for key in (FATE, "kismet_lucky")},
             )
             await hostile_roll(f, 1 - bonus)
         finally:

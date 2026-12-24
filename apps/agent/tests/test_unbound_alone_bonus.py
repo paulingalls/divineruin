@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from _unbound_path_fixtures import world as world
 from sample_fixtures import published_payloads
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 import db_mutations_conditions
 import db_mutations_skill_advancement

@@ -17,11 +17,11 @@ import db_mutations_conditions
 import db_mutations_resonance
 import db_queries
 import dice
+import fennick_echo_warning
 import hollow_echo_events
 import mage_warding_direct
 import resonance_events
 import spells
-import vaelti_echo_warning
 import ward_resolution
 from session_data import SessionData
 from spell_cast_resolution import _resolve_cast as _resolve_cast
@@ -53,7 +53,7 @@ async def _cast_spell_impl(
     ward_resolution_mod=ward_resolution,
     dice_mod=dice,
     echo_events_mod=hollow_echo_events,
-    vaelti_warning_mod=vaelti_echo_warning,
+    fennick_warning_mod=fennick_echo_warning,
     concentration_mutations_mod=db_mutations_concentration,
     conditions_mod=conditions,
     conditions_mutations_mod=db_mutations_conditions,
@@ -91,7 +91,7 @@ async def _cast_spell_impl(
                 ward_resolution_mod=ward_resolution_mod,
                 dice_mod=dice_mod,
                 echo_events_mod=echo_events_mod,
-                vaelti_warning_mod=vaelti_warning_mod,
+                fennick_warning_mod=fennick_warning_mod,
                 concentration_mutations_mod=concentration_mutations_mod,
                 conditions_mod=conditions_mod,
                 conditions_mutations_mod=conditions_mutations_mod,

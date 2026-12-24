@@ -424,12 +424,12 @@
       ],
       "unevaluatedProperties": false
     },
-    "vaeltiEchoWarning": {
+    "fennickEchoWarning": {
       "type": "object",
       "required": ["type"],
       "properties": {
         "type": {
-          "const": "vaelti_echo_warning"
+          "const": "fennick_echo_warning"
         }
       }
     },
@@ -694,7 +694,7 @@
     "serverInternal": {
       "oneOf": [
         {
-          "$ref": "#/$defs/vaeltiEchoWarning"
+          "$ref": "#/$defs/fennickEchoWarning"
         },
         {
           "$ref": "#/$defs/hiddenRevealed"

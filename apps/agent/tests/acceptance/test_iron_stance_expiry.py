@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_iron_stance import attack, declare, place_foe, stance
 from acceptance.test_iron_stance import walk as walk
 from acceptance.test_martial_core_kit import enter
@@ -16,7 +16,7 @@ import conditions
 
 
 @pytest.mark.parametrize("stunned", [True, False])
-async def test_turn_without_packet_ends_stance(walk: MawlingHarness, stunned: bool) -> None:
+async def test_turn_without_packet_ends_stance(walk: GnasherHarness, stunned: bool) -> None:
     await enter(walk)
     actor, ally = walk.players
     foe = await place_foe(walk, "bandit_captain")

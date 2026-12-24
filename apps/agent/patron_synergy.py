@@ -72,7 +72,7 @@ def common_bond_crafting_bonus(player: dict) -> CraftingSynergyReceipt | None:
     if patron in (None, "none"):
         return None
     row = get_archetype_synergy(player["class"], patron)
-    implementation = "aelora_common_bond_crafting"
+    implementation = "kindra_common_bond_crafting"
     if row is not None and has_engine_clause(row, implementation):
         return CraftingSynergyReceipt(id=implementation, name=row["name"], bonus=1)
     return None

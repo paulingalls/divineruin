@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_known_spells
 from acceptance.synergy_discovery import RECEIPT, assert_unchanged, catalog_clause
 from acceptance.test_still_anchors import declare, destroy, enter, fresh_session, search_round, spell, strike
@@ -222,7 +222,7 @@ async def test_illusion_investigation_updates_only_after_commit(still, monkeypat
 
 
 @pytest.mark.parametrize("archetype", ["rogue", "spy"])
-async def test_illusion_applies_hidden_knowledge_to_the_player(still: MawlingHarness, archetype: str) -> None:
+async def test_illusion_applies_hidden_knowledge_to_the_player(still: GnasherHarness, archetype: str) -> None:
     await prepare_illusion_roller(still, archetype)
     await reveal_and_wake(still)
     illusion = still.last_result["still"]["illusion"]
@@ -251,7 +251,7 @@ async def test_illusion_applies_hidden_knowledge_to_the_player(still: MawlingHar
     assert result["context_synergy"] == RECEIPT
 
 
-async def prepare_illusion_roller(still: MawlingHarness, archetype: str) -> None:
+async def prepare_illusion_roller(still: GnasherHarness, archetype: str) -> None:
     await still.pool.execute(
         "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
         still.players[0],
@@ -265,7 +265,7 @@ async def prepare_illusion_roller(still: MawlingHarness, archetype: str) -> None
     )
 
 
-async def test_illusion_companion_does_not_inherit_hidden_knowledge(still: MawlingHarness) -> None:
+async def test_illusion_companion_does_not_inherit_hidden_knowledge(still: GnasherHarness) -> None:
     await prepare_illusion_roller(still, "rogue")
     companion_id = "companion_kael"
     still.sd.companion = CompanionState(id=companion_id, name="Kael", player_level=18)

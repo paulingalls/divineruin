@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator
 import pytest
 from acceptance._opportunity_strike_fixtures import participant
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_self_buff_electives import enter_bandit_fight, equip
 from weapon_fixtures import DAGGER
 
@@ -16,8 +16,8 @@ STUDY = "rogue_exploit_weakness"
 
 
 @pytest.fixture
-async def rogue(reset_db_pool: str) -> AsyncIterator[MawlingHarness]:
-    walk = MawlingHarness()
+async def rogue(reset_db_pool: str) -> AsyncIterator[GnasherHarness]:
+    walk = GnasherHarness()
     try:
         await walk.prepare((8, 8), companion=None)
         walk.encounter_id = "bandit_ambush"
@@ -33,7 +33,7 @@ async def rogue(reset_db_pool: str) -> AsyncIterator[MawlingHarness]:
         await walk.close()
 
 
-async def enter_ambush(walk: MawlingHarness, *, ally_x: int = 0) -> tuple[str, str]:
+async def enter_ambush(walk: GnasherHarness, *, ally_x: int = 0) -> tuple[str, str]:
     foe = await enter_bandit_fight(walk)
     state = await walk.reload()
     walk.enemies = [p.id for p in state.participants if not p.is_ally]
@@ -57,7 +57,7 @@ def study(actor: str, *targets: str, action: str = STUDY) -> dict:
     }
 
 
-async def study_refuses_nonstanding_foes(rogue: MawlingHarness, invalid: str, *, wall_kind: str | None = None) -> None:
+async def study_refuses_nonstanding_foes(rogue: GnasherHarness, invalid: str, *, wall_kind: str | None = None) -> None:
     actor, ally = rogue.players
     foe, other = await enter_ambush(rogue)
     state = await rogue.reload()

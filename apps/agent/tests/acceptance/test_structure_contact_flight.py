@@ -7,12 +7,12 @@ from acceptance.turn_undead_harness import fight as fight
 
 from combat_spatial import require_spatial
 from combat_structures import add_wall
-from thyra_thornwall import GIFT
+from thyra_bramble_wall import GIFT
 
 pytestmark = pytest.mark.pack_acceptance
 
 
-@pytest.mark.parametrize("registered", [False, True], ids=["encounter-wall", "thornwall"])
+@pytest.mark.parametrize("registered", [False, True], ids=["encounter-wall", "bramble_wall"])
 async def test_turn_flight_stops_at_wall(fight: TurnFight, registered: bool, rolls) -> None:
     await fight.enter({"skeleton": ("undead", 4)}, patron="thyra")
     state = await fight.reload()

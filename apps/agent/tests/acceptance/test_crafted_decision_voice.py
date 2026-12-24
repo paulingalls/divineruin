@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import asyncpg
 import pytest
-from _zhael_fate_fixtures import game_tools
+from _kismet_fate_fixtures import game_tools
 from acceptance._crafted_decision_fixtures import (
     CLUB,
     KEEP,
@@ -40,7 +40,7 @@ from acceptance.merchant_harness import catalog_override
 from acceptance.test_common_bond_crafting import setup
 from livekit.agents import AgentSession
 from livekit.agents.llm import FunctionTool, ToolError
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 import db
 import db_activity_queries

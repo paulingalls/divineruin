@@ -7,8 +7,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_mawling_multiattack import catalog
+from acceptance.gnasher_harness import GnasherHarness
+from acceptance.test_gnasher_multiattack import catalog
 
 from combat_down import is_terminally_down
 from creature_combat import _action
@@ -21,7 +21,7 @@ def mock_combat_agent_factory():
 
 @pytest.fixture
 async def maw(reset_db_pool, request):
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     try:
         await harness.start(location="fixture_quay", companion_id="fixture_rook", **getattr(request, "param", {}))
         yield harness

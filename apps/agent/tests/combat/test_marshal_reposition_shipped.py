@@ -8,9 +8,9 @@ from combat.test_marshal_orders import REPOSITION
 from combat.test_marshal_orders import marshal as marshal
 from combat.test_marshal_orders import mock_combat_agent_factory as mock_combat_agent_factory
 from combat.test_marshal_reposition import battlefield, declare, order, point, start_regenerating
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 from test_patron_engine_nythera_tidewalker import area
-from test_patron_engine_thyra_thornwall import SEGMENT, move
+from test_patron_engine_thyra_bramble_wall import SEGMENT, move
 from voice_condition_fixtures import participant, spatial_record
 
 import combat_structures
@@ -39,16 +39,16 @@ async def test_water_cost_uses_the_recipients_tidewalker(marshal, tidewalker, x,
     assert receipt["destination"] == spatial_record(await harness.reload())["positions"][ally] == point(x)
 
 
-async def test_new_thornwall_fizzles_before_payment_or_cancellation(marshal):
-    harness = await battlefield(marshal, patrons=("zhael", None, "thyra"))
+async def test_new_bramble_wall_fizzles_before_payment_or_cancellation(marshal):
+    harness = await battlefield(marshal, patrons=("kismet", None, "thyra"))
     _, ally, wall_actor = harness.players
     lifecycle = _live_party(harness.sd, *harness.players)
     try:
         queued = move(ally, 0, -3)
         await declare(harness, order(harness, point(15)), queued)
-        harness.model.commands.append(("activate", {"id": "thyra_thornwall", "destination": SEGMENT}))
+        harness.model.commands.append(("activate", {"id": "thyra_bramble_wall", "destination": SEGMENT}))
         with harness.sd._bind_authenticated_actor(wall_actor, 1, lambda *_: None):
-            await harness.session.run(user_input="Raise Thornwall.")
+            await harness.session.run(user_input="Raise Bramble Wall.")
         activated = list(harness.model.receipts.values())[-1]
         assert activated.name == "activate" and not activated.is_error, activated.output
         wall = json.loads(activated.output)["wall"]["id"]
@@ -56,7 +56,7 @@ async def test_new_thornwall_fizzles_before_payment_or_cancellation(marshal):
         packets = (await harness.command("resolve_phase", {}))["packets"]
         [receipt] = [p for p in packets if p.get("action") == REPOSITION]
         assert not receipt["resolved"] and receipt["effect_resolution"] == "engine"
-        assert "Thornwall" in receipt["reason"] and wall in receipt["reason"]
+        assert "Bramble Wall" in receipt["reason"] and wall in receipt["reason"]
         assert receipt["deducted"] == {"focus": 0, "stamina": 0}
         assert "rally_grant" not in receipt and "cancelled_move" not in receipt
         live, players = await harness.snapshot()
@@ -100,16 +100,16 @@ async def test_reposition_climbs_out_and_reports_the_actual_stopping_point(marsh
 
 
 async def arrange_field(marshal):
-    harness = await battlefield(marshal, encounter="hollow_veilrender_boss")
+    harness = await battlefield(marshal, encounter="hollow_riftbreaker_boss")
     actor, ally, bystander = harness.players
     state = await harness.reload()
     source = participant(state, harness.enemies[0])
     assert source.hollow is not None
     source.hollow["corruption_aura"] = 3
     spatial_record(state)["positions"][source.id] = point(15, 2)
-    await set_favor(harness, "zhael", 40)
+    await set_favor(harness, "kismet", 40)
     await harness.pool.execute(
-        """UPDATE players SET data=data || '{"patron_gifts":{"zhael_lucky":{"spent":true}}}'::jsonb
+        """UPDATE players SET data=data || '{"patron_gifts":{"kismet_lucky":{"spent":true}}}'::jsonb
         WHERE player_id=$1""",
         actor,
     )
@@ -134,7 +134,7 @@ async def test_cancelled_move_keeps_a_corruption_save_across_reload(marshal):
             assert ally not in live.pending_declarations
             assert participant(live, ally).hp_current == injured + 1
             resumed = await harness.command(
-                "activate", {"id": "zhael_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
+                "activate", {"id": "kismet_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
             )
             assert dice.call_count == 1
         packets = first["packets"] + resumed["packets"] + await harness.drain()
@@ -160,7 +160,7 @@ async def test_undeclared_ally_still_makes_the_corruption_save(marshal):
             offer = first["fate_offer"]
             assert (offer["roll_kind"], offer["roller_id"]) == ("save", ally)
             resumed = await harness.command(
-                "activate", {"id": "zhael_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
+                "activate", {"id": "kismet_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
             )
         packets = first["packets"] + resumed["packets"] + await harness.drain()
         effects = [e for p in packets for e in p.get("turn_start_effects", []) if e.get("actor_id") == ally]

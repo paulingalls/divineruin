@@ -1,6 +1,6 @@
 import pytest
 from acceptance._encounter_registry_helpers import replace_family
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 
 import aethos_clock
 import architect_scene
@@ -29,7 +29,7 @@ async def test_location_receipt_uses_registered_family_facts(reset_db_pool, monk
         assert facts is not None
         return {**facts, "registered_probe": location_id}
 
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare((5,), companion=None, location=location_id)
         replace_family(monkeypatch, family, location_facts=registered_facts)

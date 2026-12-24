@@ -6,8 +6,8 @@ import random
 from uuid import uuid4
 
 import pytest
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.loot_harness import LootHarness
-from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_player_with_pools
 from acceptance.voice_condition_harness import ScenarioModel
 from livekit.agents import Agent, AgentSession
@@ -59,11 +59,11 @@ async def assert_published(h):
     assert {k: events[-1][k] for k in snapshot} == snapshot
 
 
-class InventoryHarness(MawlingHarness):
+class InventoryHarness(GnasherHarness):
     async def start_inventory(self, *, class_: str = "warrior", location: str = "fixture_quay"):
         self.pool = await db.get_pool()
         self.players = [f"taint_{uuid4().hex}"]
-        self.encounter_id = "ruins_mawling_pair"
+        self.encounter_id = "ruins_gnasher_pair"
         await seed_player_with_pools(self.pool, player_id=self.players[0], class_=class_, location_id=location)
         await self.pool.execute(
             "INSERT INTO skill_advancement(player_id,skill_id,tier) VALUES($1,'crafting','expert')", self.players[0]

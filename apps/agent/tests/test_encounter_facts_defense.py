@@ -4,29 +4,29 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import attack, defend
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, defend
 from acceptance._capstone_helpers import _damage_die
 from combat.test_synergy_spell_edges import configure_caster
-from test_aelora_gift import _live_party
 from test_encounter_facts_damage import GOBLIN, OTHER, dice, fight, goblin_strike
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant, place_actors
 
 from _gods_content import load_gods
 
-# Exercises Aelora's defense and Zhael's held Fate in the same attack.
+# Exercises Kindra's defense and Kismet's held Fate in the same attack.
 pytestmark = pytest.mark.pack_acceptance
 
-CLAUSE = "zhael_second_before"
-FATE = "zhael_fates_thread"
+CLAUSE = "kismet_second_before"
+FATE = "kismet_fates_thread"
 
 
 async def guardian(world: SimpleNamespace, *, fate: bool = False) -> None:
-    gifts = {"zhael_lucky": {"spent": True}}
+    gifts = {"kismet_lucky": {"spent": True}}
     if not fate:
         gifts[FATE] = {"spent": True}
-    await configure(world, "zhael", "guardian", index=1, patron_gifts=gifts)
+    await configure(world, "kismet", "guardian", index=1, patron_gifts=gifts)
 
 
 def ability(actor: str, target: str, action: str) -> dict:
@@ -45,7 +45,7 @@ def snapshot(stored: dict, ac: int) -> None:
     assert stored["attacker_data"]["synergy_ac_bonus"] == 1
 
 
-async def zhael_second_before(world: SimpleNamespace) -> None:
+async def kismet_second_before(world: SimpleNamespace) -> None:
     async with fight(world, "thyra", archetype="guardian", ally_hp=20) as f:
         await guardian(world)
         packets = await f.round(goblin_strike(GOBLIN, f.hero))
@@ -83,7 +83,7 @@ async def zhael_second_before(world: SimpleNamespace) -> None:
             assert participant(f.session.combat_state, f.ally).hp_current == hp
             assert f.session.combat_state.encounter_facts["attacked"].count(f.ally) == 1
 
-        authored = next(g for g in load_gods() if g["god_id"] == "zhael")["layer_4_synergy_matrix"]["guardian"]
+        authored = next(g for g in load_gods() if g["god_id"] == "kismet")["layer_4_synergy_matrix"]["guardian"]
         assert authored["type"] == "divine"
         assert [(c["status"], c["resolution"], c.get("implementation_id")) for c in authored["clauses"]] == [
             ("active", "engine", CLAUSE)
@@ -96,7 +96,7 @@ async def zhael_second_before(world: SimpleNamespace) -> None:
             await lifecycle.aclose()
 
 
-SCENARIOS = {CLAUSE: ("patron_synergy_combat:first_attack_defense", zhael_second_before, [()])}
+SCENARIOS = {CLAUSE: ("patron_synergy_combat:first_attack_defense", kismet_second_before, [()])}
 
 
 async def test_held_first_attack(world: SimpleNamespace) -> None:
@@ -130,13 +130,13 @@ async def test_held_first_attack(world: SimpleNamespace) -> None:
 
 @pytest.mark.parametrize("spell", [False, True], ids=["weapon", "spell"])
 async def test_ally_fate_prepares_guardian_defense(world: SimpleNamespace, spell: bool) -> None:
-    async with fight(world, "zhael", ally_hp=20, hollowed=True) as f:
+    async with fight(world, "kismet", ally_hp=20, hollowed=True) as f:
         await guardian(world)
         participant(f.session.combat_state, f.ally).type = "temporary_hollowed"
         place_actors(f.session.combat_state)
         if spell:
-            await configure_caster(world, "zhael", "mage", "arcane_bolt")
-        await configure(world, "zhael", "mage", patron_gifts={"zhael_lucky": {"spent": True}})
+            await configure_caster(world, "kismet", "mage", "arcane_bolt")
+        await configure(world, "kismet", "mage", patron_gifts={"kismet_lucky": {"spent": True}})
         lifecycle = _live_party(f.session, *world.ids)
         try:
             await f.declare(ability(f.hero, f.ally, "arcane_bolt") if spell else attack(f.hero, f.ally))

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from typing import NoReturn
 
 import pytest
-from _zhael_fate_fixtures import game_tools
+from _kismet_fate_fixtures import game_tools
 from acceptance.seeds import seed_player_with_pools
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room, published_payloads

@@ -65,7 +65,7 @@ def architect_result(packets, actor_id, owner, action):
     "creature,action,kind,expected",
     [
         ("cult_leader", "Hold Person", "ability", {"condition_resisted": "paralyzed"}),
-        ("hollow_veilrender", "Reality Crush", "area", {"damage": 4, "conditions_inflicted": []}),
+        ("hollow_riftbreaker", "Reality Crush", "area", {"damage": 4, "conditions_inflicted": []}),
         ("hollow_choir", "Cacophony", "area", {"damage": 4, "conditions_inflicted": ["deafened"]}),
         ("hollow_choir", "Stolen Melody", "ability", {}),
         ("hollow_still", "Final Stillness", "zone", {"stunned_rounds": 1}),
@@ -222,7 +222,7 @@ async def test_condition_and_damage_eligibility_are_independent(fight, action, r
         target.conditions = apply_condition(target.conditions, "temporary_hollowed")
         declaration = spell(actor.id, action, owner)
     else:
-        actor = await catalog_actor(fight, state, "hollow_veilrender")
+        actor = await catalog_actor(fight, state, "hollow_riftbreaker")
         if immune:
             target.prone_immunity = "Stable footing"
         if immune == "poison":

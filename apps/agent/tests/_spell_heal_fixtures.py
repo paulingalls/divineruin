@@ -154,7 +154,7 @@ class HealWalk(MilestoneWalk):
         agent = self.session.current_agent
         await agent.update_tools([*agent.tools, enter_mode])
         mock_combat_agent_factory.return_value = agent
-        await self.command("enter_mode", {"mode": "combat", "encounter_id": "ruins_mawling_pair"})
+        await self.command("enter_mode", {"mode": "combat", "encounter_id": "ruins_gnasher_pair"})
         self.track_fight()
 
 

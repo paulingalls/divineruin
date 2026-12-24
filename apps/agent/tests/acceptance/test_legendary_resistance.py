@@ -138,7 +138,7 @@ async def test_fate_selects_damage_save_before_spending(fight, keep_original):
             await fresh_session(fight, saved)
             packets = await fight.drain()
         else:
-            args = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"]}
+            args = {"id": "kismet_fates_thread", "offer_id": offer["offer_id"]}
             assert (await fight.command("activate", args))["reroll"]["die"] == 20
             response = await fight.command("activate", {**args, "keep": "reroll"})
             packets = response["packets"]
@@ -159,7 +159,7 @@ async def test_later_recipient_hold_preserves_first_recipient_save_and_spend(fig
     await fight.pool.execute(
         "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
         caster,
-        '{"divine_favor":{"patron":"zhael","level":40,"max":100},"patron_gifts":{"zhael_fates_thread":{"spent":true}}}',
+        '{"divine_favor":{"patron":"kismet","level":40,"max":100},"patron_gifts":{"kismet_fates_thread":{"spent":true}}}',
     )
     owner = await prepare_cast(fight, "arcane_fireball", hp=40, caster_distance=5)
     with (

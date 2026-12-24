@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_player_with_pools
 from pack_files import wilds_location
 from patron_deed_producer_fixtures import (
@@ -22,7 +22,7 @@ from patron_deed_producer_fixtures import (
 )
 from patron_deed_producer_fixtures import mock_combat_agent_factory as mock_combat_agent_factory
 from patron_deed_producer_fixtures import walk as walk
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 import alignment_heartbeat
 import db_mutations_conditions
@@ -249,7 +249,7 @@ async def test_flight_condition_write_overlaps_due_judgment(walk, monkeypatch, c
 @pytest.mark.parametrize("route", ["end_combat", "resolve_phase"])
 @pytest.mark.parametrize("patron", ["none", "kaelen"])
 async def test_lone_victory(dev_db_pool, route, patron):
-    h = MawlingHarness()
+    h = GnasherHarness()
     with (
         patch("combat_agent.CombatAgent._enter", new_callable=AsyncMock),
         patch("exploration_agent.ExplorationAgent._enter", new_callable=AsyncMock),

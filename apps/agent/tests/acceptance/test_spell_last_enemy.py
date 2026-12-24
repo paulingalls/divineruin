@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
-from _zhael_fate_fixtures import attack, defend, game_tools
+from _kismet_fate_fixtures import attack, defend, game_tools
 from acceptance._capstone_helpers import _build_state, _dice_events, _enemy
 from acceptance.merchant_harness import stock
 from acceptance.seeds import seed_player_with_pools, seed_warrior_owning_base
@@ -68,7 +68,7 @@ async def _start(
         await pool.execute(
             "UPDATE players SET data = data || $2::jsonb WHERE player_id = $1",
             actor,
-            '{"divine_favor":{"patron":"zhael","level":40,"max":100}}',
+            '{"divine_favor":{"patron":"kismet","level":40,"max":100}}',
         )
     player = participant(state, actor)
     player.action_pool = [weapon]
@@ -204,7 +204,7 @@ async def cleave_counts_after_each_swing(held: bool, rolls) -> None:
             first_offer = result["fate_offer"]
             assert first_offer["roller_id"] == actor and first_offer["die"] == 15
             assert not _attack_events(room)
-            result = await call("activate", id="zhael_fates_thread", offer_id=first_offer["offer_id"], keep="original")
+            result = await call("activate", id="kismet_fates_thread", offer_id=first_offer["offer_id"], keep="original")
             assert result["fate_offer"]["roller_id"] == actor and result["fate_offer"]["die"] == 15
             (first_event,) = _attack_events(room)
             assert _label(first_event) == (True, "killing_blow")

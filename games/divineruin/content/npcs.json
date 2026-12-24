@@ -302,8 +302,8 @@
       "arrival_weekdays": [0, 3],
       "feature_rotation": [
         {
-          "item_id": "drathian_ceremonial_blade",
-          "road_story": "A rider on the Drathian Steppe traded me this blade for a wheel that didn't squeak."
+          "item_id": "dravik_ceremonial_blade",
+          "road_story": "A rider on the Dravik Steppe traded me this blade for a wheel that didn't squeak."
         },
         {
           "item_id": "keldaran_mining_tool",
@@ -650,7 +650,7 @@
     "tier": 1,
     "role": "Syrath faction representative, intelligence operative",
     "role_archetype": "assassin_rogue",
-    "species": "vaelti",
+    "species": "fennick",
     "gender": "female",
     "age": "late 20s",
     "appearance": "lean, moves like smoke, dark clothes that blend with shadow, sharp-featured, eyes that catalogue everything, a thin scar along her jawline",
@@ -768,16 +768,16 @@
     "voice_notes": "tenor, earnest, scholarly, slightly too eager — enthusiasm that masks nervousness he doesn't fully understand"
   },
   {
-    "id": "aelora_guildmaster_dara",
+    "id": "kindra_guildmaster_dara",
     "resistance_tags": ["pragmatic"],
     "name": "Guild Master Dara",
     "tier": 1,
-    "role": "Aelora faction representative, practical concerns",
+    "role": "Kindra faction representative, practical concerns",
     "role_archetype": "merchant_general_goods",
     "species": "human",
     "gender": "female",
     "age": "early 50s",
-    "appearance": "sturdy, calloused hands, sensible clothing, a guild chain around her neck bearing Aelora's mark, face that's weathered from years of outdoor work and honest smiles",
+    "appearance": "sturdy, calloused hands, sensible clothing, a guild chain around her neck bearing Kindra's mark, face that's weathered from years of outdoor work and honest smiles",
     "personality": [
       "pragmatic",
       "warm",
@@ -791,7 +791,7 @@
       "crosses arms when she disagrees",
       "nods once, firmly, when she's decided something"
     ],
-    "backstory_summary": "Runs the Merchant and Trades Guild under Aelora's patronage. Her concern with the Greyvale isn't the artifact or the mystery — it's the trade routes. Caravans have stopped coming from the north. Millhaven's harvest won't reach the Accord. Prices are already rising. She needs to know if the roads are safe, and she needs it yesterday.",
+    "backstory_summary": "Runs the Merchant and Trades Guild under Kindra's patronage. Her concern with the Greyvale isn't the artifact or the mystery — it's the trade routes. Caravans have stopped coming from the north. Millhaven's harvest won't reach the Accord. Prices are already rising. She needs to know if the roads are safe, and she needs it yesterday.",
     "knowledge": {
       "free": [
         "trade routes to the north have been disrupted for two weeks",
@@ -826,16 +826,16 @@
       "she's been quietly stockpiling emergency rations in a warehouse — if anyone finds out, it will cause a panic"
     ],
     "faction": "temple_authority",
-    "voice_id": "AELORA_DARA",
+    "voice_id": "KINDRA_DARA",
     "portrait": "npc_dara",
     "voice_notes": "warm alto, practical, direct, no-nonsense, laughs easily but the laugh has an edge lately"
   },
   {
-    "id": "mentor_drathian_warleader",
+    "id": "mentor_dravik_warleader",
     "resistance_tags": ["honorable"],
     "name": "Warleader Hessa Stormhand",
     "tier": 1,
-    "role": "Drathian war-band leader, martial mentor",
+    "role": "Dravik war-band leader, martial mentor",
     "role_archetype": "soldier_ashmark",
     "species": "human",
     "gender": "female",
@@ -852,10 +852,10 @@
       "drums two fingers in a marching cadence while she thinks",
       "closes a fist over a clan-token before delivering hard news"
     ],
-    "backstory_summary": "Led a Drathian war-band against the Hollow for fifteen years and buried half of it in the last campaign. Came south to drill the next generation because 'standing still is death, but spending good warriors carelessly is worse.' Teaches survival, not glory — and resents anyone who confuses the two.",
+    "backstory_summary": "Led a Dravik war-band against the Hollow for fifteen years and buried half of it in the last campaign. Came south to drill the next generation because 'standing still is death, but spending good warriors carelessly is worse.' Teaches survival, not glory — and resents anyone who confuses the two.",
     "knowledge": {
       "free": [
-        "Drathian close-combat forms and how the clans fight the Hollow on open ground",
+        "Dravik close-combat forms and how the clans fight the Hollow on open ground",
         "which southern roads the war-bands still consider safe to ride"
       ],
       "disposition >= friendly": [
@@ -876,11 +876,11 @@
       "won_sparring_match": 2,
       "stood_ground_under_fire": 3,
       "showed_cowardice": -4,
-      "spoke_poorly_of_drathian_honor": -5
+      "spoke_poorly_of_dravik_honor": -5
     },
     "inventory_pool": null,
     "mentor": {
-      "culture": "Drathian Clans",
+      "culture": "Dravik Clans",
       "training_cycles": 3,
       "requirements": {
         "disposition": "friendly",
@@ -891,7 +891,7 @@
     },
     "secrets": ["the warrior she misses most is the student she pushed too hard, too young"],
     "faction": "independent",
-    "voice_id": "DRATHIAN_HESSA",
+    "voice_id": "DRAVIK_HESSA",
     "voice_notes": "Low, carrying alto with a clipped Steppe roll on the r's. Never hesitates on tactics; softens and slows only when the dead come up."
   },
   {
@@ -982,14 +982,14 @@
       "rests a hand on living wood before she says anything that matters",
       "hums a wordless three-note phrase while she considers"
     ],
-    "backstory_summary": "Bonded seventy years to a great oak at the Thornveld's heart, and felt it sicken when the Hollow touched the eastern edge. Left the bonding-grove for the first time in generations to warn the south and to find those willing to learn the old defensive forms. Teaches not violence but immovability — to be as patient as stone and as cunning as a closing snare.",
+    "backstory_summary": "Bonded seventy years to a great oak at the Thornwall's heart, and felt it sicken when the Hollow touched the eastern edge. Left the bonding-grove for the first time in generations to warn the south and to find those willing to learn the old defensive forms. Teaches not violence but immovability — to be as patient as stone and as cunning as a closing snare.",
     "knowledge": {
       "free": [
         "Thornwarden defensive forms — feint, hold, and the patient counter",
         "reading an opponent's intent before they commit to a strike"
       ],
       "disposition >= friendly": [
-        "the Thornveld is the first place the Hollow's advance has actually been resisted",
+        "the Thornwall is the first place the Hollow's advance has actually been resisted",
         "she believes the forest is trying to tell the Wardens something about the Veil"
       ],
       "disposition >= trusted": [
@@ -1031,7 +1031,7 @@
     "tier": 1,
     "role": "Tidecaller sailing master, movement and martial mentor",
     "role_archetype": "shipwright",
-    "species": "vaelti",
+    "species": "fennick",
     "gender": "male",
     "age": "mid 30s",
     "appearance": "Rope and salt and a faint tropical oil come off him; his loose practical clothes move with him as if there were always a deck underfoot. His voice is pitched to carry across wind and wave — clear, never harsh — and he sways a little even on solid stone, riding a swell that isn't there.",

@@ -177,7 +177,7 @@ async def run(args):
     try:
         for pid, patron, level, gifts in (
             (primary, "veythar", 40, {}),
-            (secondary, "zhael", 60, {"zhael_fates_thread": {"spent": True}}),
+            (secondary, "kismet", 60, {"kismet_fates_thread": {"spent": True}}),
         ):
             await seed_player_with_pools(pool, player_id=pid)
             await patch_player(
@@ -188,8 +188,8 @@ async def run(args):
             )
         from _gods_content import load_gods
 
-        zhael = next(p for p in load_gods() if p["god_id"] == "zhael")
-        gift = zhael["layer_3_tier_abilities"]["devoted"]["id"]
+        kismet = next(p for p in load_gods() if p["god_id"] == "kismet")
+        gift = kismet["layer_3_tier_abilities"]["devoted"]["id"]
         await patch_player(secondary, patron_gifts={gift: {"spent": True}})
         await voice.start(Agent(instructions="Execute commands.", tools=[activate, query_info, rest]))
         http = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)

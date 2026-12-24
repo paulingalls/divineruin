@@ -122,7 +122,7 @@ async def test_commit_routes_qualitative_states_and_resume_is_once(encounter, ca
     if ward:
         state.veil_ward = {"source": "test", "rounds_remaining": None}
         for victim in state.participants[3:5]:
-            victim.hollow = hollow(creature_id="hollow_veilrender").hollow
+            victim.hollow = hollow(creature_id="hollow_riftbreaker").hollow
     await phase(ctx)
     expected = (4, 7 if ward else 8, 0)
     assert tuple(m.resonance.current for m in ctx.userdata.party.members) == expected

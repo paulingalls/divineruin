@@ -353,10 +353,10 @@ Narrative fiction piece. Demonstrates Hollow creature taxonomy in action and the
 
 | Section | Lines | What's There |
 |---|---|---|
-| Day One | 7-74 | Kael Thornridge's squad holds Greyhaven: shadelings → mawlings → hollowed knight → veilrender |
+| Day One | 7-74 | Kael Thornridge's squad holds Greyhaven: shadelings → gnashers → hollowed knight → riftbreaker |
 | Day Seven | 75-130 | The shadelings came first. |
-| Day Fifteen | 131-166 | The mawlings arrived on Day Twelve. |
-| Day Twenty-Three | 167-200 | The market-square deadfall trap destroys eight mawlings at a cost |
+| Day Fifteen | 131-166 | The gnashers arrived on Day Twelve. |
+| Day Twenty-Three | 167-200 | The market-square deadfall trap destroys eight gnashers at a cost |
 | Day Thirty-One | 201-234 | Jorin died on Day Twenty-Eight. |
 | Day Thirty-Seven | 235-282 | The hollowed knight appeared on Day Thirty-Five. |
 | Day Forty | 283-326 | They didn't make it to Day Forty-One. |
@@ -737,14 +737,14 @@ NPC schemas, role archetypes, mentors, settlements, companions.
 | Oath mechanics | 40-116 | Engine-defined oath breach, justice contexts, session suppression and shared patron rules |
 | Veythar, the Lorekeeper | 117-150 | Knowledge and arcane arts; Lorekeeper's Insight, Arcane Amplification, favor tiers, archetype resonance |
 | Kaelen, the Ironhand | 151-178 | War and valor; Iron Resolve, Martial Focus, favor tiers, archetype resonance |
-| Aelora, the Hearthkeeper | 179-206 | Civilization and crafting; Hearthkeeper's Bond, Shared Burden, favor tiers, archetype resonance |
+| Kindra, the Hearthkeeper | 179-206 | Civilization and crafting; Hearthkeeper's Bond, Shared Burden, favor tiers, archetype resonance |
 | Thyra, the Wildmother | 207-243 | Nature and seasons; Nature's Pulse, Veil Grounding, favor tiers, archetype resonance |
 | Syrath, the Veilwatcher | 244-272 | Shadows and secrets; Shadow Veil, Hidden Casting, favor tiers, archetype resonance |
 | Orenthel, the Dawnbringer | 273-300 | Light and healing; Dawn's Resilience, Purifying Light, favor tiers, archetype resonance |
 | Valdris, the Scalebearer | 301-328 | Justice and truth; Weight of Truth, Ordered Magic, favor tiers, archetype resonance |
 | Mortaen, the Threshold | 329-356 | Death and transition; Death's Awareness, Threshold Magic, favor tiers, archetype resonance |
 | Nythera, the Tidecaller | 357-386 | Sea and exploration; Horizon Sense, Boundary Walker, favor tiers, archetype resonance |
-| Zhael, the Fatespinner | 387-414 | Fate and luck; Fate's Thread, Pattern Weaving, favor tiers, archetype resonance |
+| Kismet, the Fatespinner | 387-414 | Fate and luck; Fate's Thread, Pattern Weaving, favor tiers, archetype resonance |
 | The Unbound Path (No Patron) | 415-461 | Self-sourced magic; Veil Clarity, Raw Channeling, self-reliance milestones, endgame relevance |
 | Patron System Summary | 462-476 | Patron system mechanics and cross-patron comparison. |
 

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from aethos_clock_fixture import fixed_clock
 from pack_files import ROOT, pack_file
 from sample_fixtures import published_payloads
@@ -33,7 +33,7 @@ async def test_every_arrival_names_its_authored_bed(reset_db_pool: str) -> None:
     assert authored and seeded.keys() == authored.keys()
     sounds = audio_manifest()
     failures = []
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare(companion=None)
         assert walk.sd.room is not None
@@ -64,7 +64,7 @@ async def test_every_arrival_names_its_authored_bed(reset_db_pool: str) -> None:
 
 
 async def capture_place_sound_packets() -> dict[str, Any]:
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         with fixed_clock():
             await walk.prepare(companion=None, location="accord_market_square", tools=[wrap_tool(move_player)])

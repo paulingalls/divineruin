@@ -10,7 +10,7 @@ from acceptance.defensive_reactions_harness import defense_fight
 from acceptance.disruption_reactions_harness import open_stage
 from acceptance.encounter_owner_fixtures import alternate_owner_pack as alternate_owner_pack
 from acceptance.encounter_owner_fixtures import alternate_owner_seed as alternate_owner_seed
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_creature_catalog import seed_content
 from acceptance.test_still_anchors import declare, enter, strike
 from pack_files import pack_file
@@ -43,7 +43,7 @@ async def test_references_refused_at_content_check_and_entry(solitary: bool) -> 
     errors, _ = seed_content.validate_rows(rows, check_assets=False)
     assert any(template["id"] in error and diagnostic in error for error in errors)
 
-    fight = MawlingHarness()
+    fight = GnasherHarness()
     try:
         await fight.prepare((20,), companion=None, location="ashmark_architect_works")
         original = await fight.pool.fetchval("SELECT data FROM encounter_templates WHERE id = $1", template["id"])
@@ -66,7 +66,7 @@ async def test_references_refused_at_content_check_and_entry(solitary: bool) -> 
 
 @pytest.mark.parametrize("template_only", [False, True], ids=["owner", "template"])
 async def test_still_snapshot_requires_record_for_owner_or_template(template_only: bool) -> None:
-    fight = MawlingHarness()
+    fight = GnasherHarness()
     try:
         await fight.prepare((18,), companion=None, location="ashmark_still")
         _, state = await enter(fight)

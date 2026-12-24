@@ -66,7 +66,7 @@ async def _apply_damage(
     Everything ``roll_attack`` deliberately does not do. Split out for the Beat-3 hold (M29,
     story-016), so the engine can pause on a post-roll, pre-damage reaction window.
 
-    With ``fortitude_progress``, a killing blow's Unholy Fortitude save may be Zhael-held: it is
+    With ``fortitude_progress``, a killing blow's Unholy Fortitude save may be Kismet-held: it is
     rolled before any HP changes, and None is returned while the choice is pending.
     """
     rider_target = target if rider_target is None else rider_target
@@ -76,7 +76,7 @@ async def _apply_damage(
     if target.id == psychic_shield_id:
         action, attack_result, psychic_prevented = halve_psychic(action, attack_result, target)
     action, attack_result = combat_damage_affinity.apply(target, action, attack_result, state=combat_state)
-    from combat_veilrender import mark_radiant
+    from combat_riftbreaker import mark_radiant
 
     mark_radiant(target, action, attack_result)
     fortitude_save = None

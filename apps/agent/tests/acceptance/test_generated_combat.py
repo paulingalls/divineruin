@@ -95,9 +95,9 @@ async def test_generated_entry_resume(
 @pytest.mark.parametrize(
     "arguments,message",
     [
-        ({"encounter_id": "ruins_mawling_pair", "difficulty": "standard"}, "mutually exclusive"),
-        ({"encounter_id": "ruins_mawling_pair", "difficulty": "standard", "tier": 1}, "mutually exclusive"),
-        ({"encounter_id": "ruins_mawling_pair", "tier": 1}, "mutually exclusive"),
+        ({"encounter_id": "ruins_gnasher_pair", "difficulty": "standard"}, "mutually exclusive"),
+        ({"encounter_id": "ruins_gnasher_pair", "difficulty": "standard", "tier": 1}, "mutually exclusive"),
+        ({"encounter_id": "ruins_gnasher_pair", "tier": 1}, "mutually exclusive"),
         ({}, "difficulty"),
         ({"tier": 1}, "difficulty"),
         ({"difficulty": "impossible"}, "difficulty"),
@@ -202,7 +202,7 @@ async def test_generated_victory_uses_saved_loot_tables_and_gates(reset_db_pool,
         state = await h.reload()
         enemies = [p for p in state.participants if p.type == "enemy"]
         assert [(p.creature_id, p.role, p.loot_table_id) for p in enemies] == [
-            ("thornveld_stalker", "standard", "loot_thornveld_stalker"),
+            ("thornwall_stalker", "standard", "loot_thornwall_stalker"),
             ("hollow_shadeling", "minion", "loot_hollow_drift"),
             ("grey_wolf", "standard", "loot_grey_wolf"),
             ("bandit", "minion", "loot_bandit"),

@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import location_row
 from pack_files import pack_file
 from sample_fixtures import published_payloads
@@ -45,15 +45,15 @@ async def put(conn, table, key, data):
 
 
 async def test_party_discovery_to_combat(reset_db_pool):
-    h = MawlingHarness()
+    h = GnasherHarness()
     try:
         await h.prepare((1, 1), companion=None)
         low = await listed(h)
-        assert "shadeling_cluster" in low and "hollowmoth_swarm" not in low
+        assert "shadeling_cluster" in low and "dustwing_swarm" not in low
         await set_level(h.pool, h.players[1], 5)
         entries = await listed(h)
         assert "hollowed_scout" not in entries
-        swarm = entries["hollowmoth_swarm"]
+        swarm = entries["dustwing_swarm"]
         template = json.loads(await h.pool.fetchval("SELECT data FROM encounter_templates WHERE id=$1", swarm["id"]))
         species_id = template["enemies"][0]["creature_id"]
         creature = json.loads(await h.pool.fetchval("SELECT data FROM creatures WHERE id=$1", species_id))
@@ -73,7 +73,7 @@ async def test_party_discovery_to_combat(reset_db_pool):
 
 
 async def test_authored_inventory_and_bindings(reset_db_pool):
-    h = MawlingHarness()
+    h = GnasherHarness()
     await h.prepare((20,), companion=None)
     async with h.pool.acquire() as conn:
         transaction = conn.transaction()
@@ -84,7 +84,7 @@ async def test_authored_inventory_and_bindings(reset_db_pool):
                 creatures = {r["id"]: json.loads(r["data"]) for r in await conn.fetch("SELECT id,data FROM creatures")}
                 bound = {
                     "hollow_patrol_greyvale",
-                    "ruins_mawling_pair",
+                    "ruins_gnasher_pair",
                     "fragment_shadeling",
                     "hollow_still",
                     "hollow_architect",
@@ -92,7 +92,7 @@ async def test_authored_inventory_and_bindings(reset_db_pool):
                     "hollowed_scout",
                 }
                 unbound = {t["id"] for t in templates} - bound
-                assert {"hollowmoth_swarm", "hollow_weaver_ambush", "hollow_mawling_pack"} <= unbound
+                assert {"dustwing_swarm", "hollow_weaver_ambush", "hollow_gnasher_pack"} <= unbound
                 for index, template in enumerate(templates):
                     species = [creatures[e["creature_id"]] for e in template["enemies"]]
                     regions = set.intersection(*(set(c["regions"]) for c in species))
@@ -153,8 +153,8 @@ async def test_shipped_boss_discovery(reset_db_pool, monkeypatch):
     assert north["exits"]["northwest"]["destination"] == front["id"]
     assert front["exits"]["southeast"]["destination"] == north["id"]
     catalog = {r["id"]: r for r in json.loads((pack_file("creatures.json")).read_text())}
-    for boss in ("hollow_veilrender_boss", "hollow_knight_boss"):
-        h = MawlingHarness()
+    for boss in ("hollow_riftbreaker_boss", "hollow_knight_boss"):
+        h = GnasherHarness()
         try:
             await h.prepare((14, 14), companion=None, location=front["id"])
             discovery = await h.command("query_info", {"kind": "creature"})
@@ -163,7 +163,7 @@ async def test_shipped_boss_discovery(reset_db_pool, monkeypatch):
             result = await h.command("enter_mode", {"mode": "combat", "encounter_id": entry["id"]})
             state = await h.reload()
             assert state.encounter_id == boss
-            if boss == "hollow_veilrender_boss":
+            if boss == "hollow_riftbreaker_boss":
                 source = next(p for p in state.participants if p.type == "enemy")
                 assert source.regeneration and source.corruption_field
                 assert (source.hp_max, source.ac, source.role) == (120, 14, "standard")
@@ -176,7 +176,7 @@ async def test_shipped_boss_discovery(reset_db_pool, monkeypatch):
             await h.close()
 
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"choir_discovery_{uuid4().hex}:")
-    h = MawlingHarness()
+    h = GnasherHarness()
     try:
         await h.prepare((16, 16), companion=None, location=front["id"], tools=(move_player,))
         origin = await h.command("enter_location", {"location_id": front["id"]})
@@ -227,7 +227,7 @@ async def test_authored_smoke_at_opportunity_interrupt(reset_db_pool: str, kind:
     from acceptance._enemy_opportunity_helpers import declare, move, resolve_allies, strikes
     from acceptance.test_architect_fight import pos
 
-    h = MawlingHarness()
+    h = GnasherHarness()
     try:
         await h.prepare((6,), companion=None)
         mover = h.players[0]

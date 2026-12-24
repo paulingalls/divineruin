@@ -41,7 +41,7 @@ export const GODS: readonly God[] = [
     quote: "Speak softly, child. I am listening to everyone.",
   },
   {
-    name: "Aelora",
+    name: "Kindra",
     title: "the Hearthkeeper",
     domain: "Civilization / Bonds",
     quote: "A hearth is a small light. Tend yours. The dark is large.",
@@ -65,7 +65,7 @@ export const GODS: readonly God[] = [
     quote: "Rest. You are not finished, only resting.",
   },
   {
-    name: "Zhael",
+    name: "Kismet",
     title: "the Fatespinner",
     domain: "Fate / Time",
     quote: "You are a thread in my hand. I will not tighten it. I will not let go.",

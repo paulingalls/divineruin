@@ -9,14 +9,14 @@ from uuid import uuid4
 import asyncpg
 import httpx
 import pytest
+from _kismet_fate_fixtures import game_tools
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt, start_server
 from acceptance.test_artificer_slot_e2e import CRAFT, _begin, _voice
 from acceptance.test_common_bond_crafting import stock
 from dice_seeds import seed_for_d20
 from sample_fixtures import published_payloads
-from test_patron_engine_aelora_craft import create, poll
+from test_patron_engine_kindra_craft import create, poll
 
 import db
 import db_activity_queries

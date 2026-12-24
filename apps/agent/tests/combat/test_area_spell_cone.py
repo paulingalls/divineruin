@@ -24,7 +24,7 @@ async def test_corruption_wave_cone_commits_each_player_once(area_party, elevate
 
     ctx, (ally, beside) = area_party
     state = ctx.userdata.combat_state
-    row = next(r for r in catalog() if r["id"] == "hollow_veilrender")
+    row = next(r for r in catalog() if r["id"] == "hollow_riftbreaker")
     boss = enemy_participant(translate_creature(row, encounter_id="wave", enemy_id="foe", role="standard"))
     state.participants[1] = boss
     positions = state.spatial["positions"]
@@ -78,7 +78,7 @@ async def test_corruption_wave_cone_commits_each_player_once(area_party, elevate
 async def test_cone_refuses_coincident_aim_before_writes(area_party):
     from dataclasses import replace
 
-    from combat.test_veilrender import boss_state
+    from combat.test_riftbreaker import boss_state
     from livekit.agents.llm import ToolError
 
     import combat_turn

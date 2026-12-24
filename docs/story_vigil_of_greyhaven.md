@@ -12,9 +12,9 @@ Sergeant Kael Thornridge stood in the center of Greyhaven's market square, watch
 
 Behind him, the town was already dying. Empty windows stared like hollow eyes. Doors hung open, revealing abandoned homes — meals left on tables, clothes scattered across floors, lives interrupted mid-sentence.
 
-"Sergeant." Corporal Mira Ashfeld approached, her boots crunching on scattered grain from the overturned market stalls. "Perimeter's secure. North wall's been reinforced as much as we can manage. Still won't hold worth a damn if they bring a veilrender."
+"Sergeant." Corporal Mira Ashfeld approached, her boots crunching on scattered grain from the overturned market stalls. "Perimeter's secure. North wall's been reinforced as much as we can manage. Still won't hold worth a damn if they bring a riftbreaker."
 
-"They won't," Kael said, with more confidence than he felt. "Scouts say it's just drift and rend expressions. Shadelings and maybe a mawling or two."
+"They won't," Kael said, with more confidence than he felt. "Scouts say it's just drift and rend expressions. Shadelings and maybe a gnasher or two."
 
 Mira gave him a look. She'd been at the Ashmark for three years before this posting. She knew the difference between intelligence reports and reality. "Scouts also said we'd have two weeks before the corruption reached this far south."
 
@@ -40,7 +40,7 @@ Forty days. Kael allowed himself a grim smile. They'd be lucky to last four.
 
 Twenty minutes later, seven soldiers stood in the shadow of Greyhaven's watchtower — a squat, stone structure at the town's northern edge, built two centuries ago to watch for bandits and the occasional border skirmish. It had never been designed to hold against the Hollow. Nothing had.
 
-Kael looked at the faces in front of him. Young, mostly. Mira was the oldest at thirty-two, a career soldier with scars that mapped out a decade of front-line service. Thorne was barely twenty, a Drathian recruit with the kind of earnest determination that usually got you killed in the first month. Lira and Garrett were twins from the Sunward Coast, volunteer militia who'd joined up after their village was consumed. Daven was a Keldaran miner turned soldier, built like a wall and twice as stubborn. Jorin was the quiet one — a former scout with eyes that never stopped moving.
+Kael looked at the faces in front of him. Young, mostly. Mira was the oldest at thirty-two, a career soldier with scars that mapped out a decade of front-line service. Thorne was barely twenty, a Dravik recruit with the kind of earnest determination that usually got you killed in the first month. Lira and Garrett were twins from the Sunward Coast, volunteer militia who'd joined up after their village was consumed. Daven was a Keldaran miner turned soldier, built like a wall and twice as stubborn. Jorin was the quiet one — a former scout with eyes that never stopped moving.
 
 "You know the mission," Kael said. "We hold this position, we make noise, we draw attention. We keep the Hollow focused here instead of chasing the evacuation convoy. Every day we hold is another day those people get farther south."
 
@@ -130,21 +130,21 @@ Kael tried not to think about the math.
 
 ## Day Fifteen
 
-The mawlings arrived on Day Twelve.
+The gnashers arrived on Day Twelve.
 
 They were worse than the shadelings. Faster, more aggressive, and disturbingly purposeful in the way they moved. Humanoid shapes with too-long limbs and joints that bent wrong. Faces that weren't faces — just openings, tears in their surface that radiated localized dissolution fields.
 
-Jorin spotted the first one at dawn. "Contact. North wall. Single mawling."
+Jorin spotted the first one at dawn. "Contact. North wall. Single gnasher."
 
 Then two more appeared. Then five. By mid-morning, there were a dozen circling the tower.
 
 "They're testing us," Mira said, watching them from the upper platform. "Looking for weaknesses."
 
-She was right. The mawlings didn't charge. They probed — feinting at the tower's base, retreating when met with arrow fire, circling to try different angles. One managed to scale the outer wall before Garrett shot it through the torso. It fell, dissolved, and reformed twenty feet away.
+She was right. The gnashers didn't charge. They probed — feinting at the tower's base, retreating when met with arrow fire, circling to try different angles. One managed to scale the outer wall before Garrett shot it through the torso. It fell, dissolved, and reformed twenty feet away.
 
 "They learn," Lira said quietly. "Gods help us, they *learn*."
 
-By Day Fifteen, the mawlings had settled into a pattern: harass the defenders during the day, withdraw at night, return at dawn. It was grinding, exhausting, and clearly intentional.
+By Day Fifteen, the gnashers had settled into a pattern: harass the defenders during the day, withdraw at night, return at dawn. It was grinding, exhausting, and clearly intentional.
 
 "They're wearing us down," Kael said during the evening debrief. The seven of them sat in the tower's main chamber, exhausted, eating cold rations by candlelight. "They don't need to breach the tower. They just need to wait until we're too tired to fight."
 
@@ -168,15 +168,15 @@ Kael considered it. Risky. But staying passive was a losing strategy.
 
 The trap was Mira's idea, refined by Jorin's scouting instincts and executed with the kind of desperate precision that only came from knowing you had nothing left to lose.
 
-They used the market square. Lured the mawlings in with noise — Thorne banging on a metal shield, Garrett shouting challenges, anything to draw attention. The mawlings came, eager and aggressive, flowing through the streets toward the sound.
+They used the market square. Lured the gnashers in with noise — Thorne banging on a metal shield, Garrett shouting challenges, anything to draw attention. The gnashers came, eager and aggressive, flowing through the streets toward the sound.
 
 And then Daven triggered the collapse.
 
-They'd spent two days undermining the supports of the buildings around the square, turning the entire block into a deadfall trap. When the mawlings reached the center, Daven cut the final support beam, and three buildings came down at once.
+They'd spent two days undermining the supports of the buildings around the square, turning the entire block into a deadfall trap. When the gnashers reached the center, Daven cut the final support beam, and three buildings came down at once.
 
-Stone, timber, and corrupted wood crashed down on the mawlings. The ones that weren't crushed outright were pinned, and the defenders moved in with blessed oil and fire.
+Stone, timber, and corrupted wood crashed down on the gnashers. The ones that weren't crushed outright were pinned, and the defenders moved in with blessed oil and fire.
 
-It worked. Eight mawlings destroyed in a single engagement. The most successful action they'd taken since the vigil began.
+It worked. Eight gnashers destroyed in a single engagement. The most successful action they'd taken since the vigil began.
 
 But it cost them.
 
@@ -190,7 +190,7 @@ Lira, the closest thing they had to a medic, did what she could. Set the bone, w
 
 Thorne, pale and sweating, managed a weak grin. "Still got my crossbow."
 
-That night, the mawlings returned in force. Twenty of them. Maybe more. They threw themselves at the tower with a fury that felt almost personal.
+That night, the gnashers returned in force. Twenty of them. Maybe more. They threw themselves at the tower with a fury that felt almost personal.
 
 The defenders held. Barely.
 
@@ -202,11 +202,11 @@ By dawn, they'd used the last of the blessed oil.
 
 Jorin died on Day Twenty-Eight.
 
-He'd been running a perimeter check when a hollowmoth swarm descended. The swarm itself wasn't dangerous — hollowmoths didn't corrode flesh like shadelings — but they were drawn to life energy, and where they gathered, worse things followed.
+He'd been running a perimeter check when a dustwing swarm descended. The swarm itself wasn't dangerous — dustwings didn't corrode flesh like shadelings — but they were drawn to life energy, and where they gathered, worse things followed.
 
 Jorin tried to retreat. He almost made it.
 
-The mawling caught him at the tower's base. One blow, the dissolution field catching him across the chest. He screamed once — a sound Kael would hear in his nightmares for however long he had left — and then he was gone. Not dead. Consumed. Dissolved. Erased.
+The gnasher caught him at the tower's base. One blow, the dissolution field catching him across the chest. He screamed once — a sound Kael would hear in his nightmares for however long he had left — and then he was gone. Not dead. Consumed. Dissolved. Erased.
 
 They burned what little remained.
 
@@ -244,15 +244,15 @@ Kael's stomach turned. Tennin had been a good soldier. Competent, reliable. He'd
 
 He hadn't made it.
 
-The hollowed knight moved with eerie precision, circling the tower, testing defenses. Behind it came mawlings, shadelings, a seething mass of Hollow expressions moving in coordination.
+The hollowed knight moved with eerie precision, circling the tower, testing defenses. Behind it came gnashers, shadelings, a seething mass of Hollow expressions moving in coordination.
 
 "It's commanding them," Garrett said, horror in his voice. "It's using tactics."
 
-It was. The hollowed knight directed the assault with disturbing intelligence — sending mawlings to probe the tower's weak points, holding shadelings in reserve, positioning itself where arrows couldn't reach.
+It was. The hollowed knight directed the assault with disturbing intelligence — sending gnashers to probe the tower's weak points, holding shadelings in reserve, positioning itself where arrows couldn't reach.
 
 The defenders fought like they'd been fighting for thirty-seven days: with desperation, skill, and the kind of grim determination that came from having nothing left to lose.
 
-Daven took a mawling's blow to the shoulder and kept fighting, one arm hanging useless. Garrett ran out of arrows and switched to melee, dropping into the courtyard to engage the shadelings directly. Lira fought beside him, a short sword in each hand, moving with the practiced efficiency of someone who'd been killing Hollow expressions for three years.
+Daven took a gnasher's blow to the shoulder and kept fighting, one arm hanging useless. Garrett ran out of arrows and switched to melee, dropping into the courtyard to engage the shadelings directly. Lira fought beside him, a short sword in each hand, moving with the practiced efficiency of someone who'd been killing Hollow expressions for three years.
 
 Thorne, from his position on the upper platform, put a crossbow bolt through the hollowed knight's throat.
 
@@ -284,7 +284,7 @@ Daven slumped against the wall, breathing hard. Garrett climbed back up the ladd
 
 They didn't make it to Day Forty-One.
 
-The veilrender appeared at dawn.
+The riftbreaker appeared at dawn.
 
 Kael saw it from the upper platform — a massive, lumbering shape moving through the corrupted streets, easily the size of a building. It didn't attack. It simply *existed*, and where it existed, reality broke down. The air grew thick, oppressive. Sounds stopped traveling correctly. The light took on a sickly, wrong quality.
 
@@ -292,7 +292,7 @@ Kael saw it from the upper platform — a massive, lumbering shape moving throug
 
 They retreated into the tower's main chamber. Six of them, wounded and exhausted, huddled in the space that had been their fortress for forty days.
 
-Outside, the veilrender advanced.
+Outside, the riftbreaker advanced.
 
 The walls began to crack. Not from impact. Just from proximity. Stone that had stood for two hundred years started to crumble, to soften, to give way.
 
@@ -316,7 +316,7 @@ The walls groaned. Dust rained from the ceiling.
 
 They stood, the six of them, facing the door. Waiting.
 
-Outside, the veilrender's presence intensified. The pressure built, a subsonic drone that made bones ache and teeth clench.
+Outside, the riftbreaker's presence intensified. The pressure built, a subsonic drone that made bones ache and teeth clench.
 
 And then, with a sound like reality tearing, the tower began to collapse.
 

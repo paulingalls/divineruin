@@ -82,7 +82,7 @@ Deepens the existing rules engine with attribute resolution, skill advancement, 
 - Archetype resource assignments (4 patterns):
   - Stamina-only (full pool, no Focus): Warrior, Guardian, Skirmisher, Rogue, Spy
   - Focus-only (no Stamina, full Focus pool): Mage, Artificer, Seeker, Whisper
-  - Focus-primary (small flat Stamina ~4+CON, full Focus pool): Druid, Cleric, Beastcaller, Warden, Paladin, Oracle
+  - Focus-primary (small flat Stamina ~4+CON, full Focus pool): Druid, Cleric, Beastmaster, Warden, Paladin, Oracle
   - Split (half Stamina, half Focus, both grow at half rate): Bard, Diplomat, Marshal
 - HP formula including CON modifier at half-rate per level
 - Recovery mechanics: Short rest (Stamina full, Focus half), Long rest (all full)

@@ -23,15 +23,15 @@ def _player(stamina: int = 10, focus: int = 10) -> dict:
     }
 
 
-def _drathian_variant(ability_id: str = "warrior_cleaving_blow") -> AbilityVariant:
+def _dravik_variant(ability_id: str = "warrior_cleaving_blow") -> AbilityVariant:
     return AbilityVariant(
-        id="warrior_cleaving_blow_drathian",
+        id="warrior_cleaving_blow_dravik",
         ability_id=ability_id,
-        mentor_id="mentor_drathian_warleader",
+        mentor_id="mentor_dravik_warleader",
         cost=Cost(stamina=5, focus=0, scaling=None),
         effect="A single melee attack hits up to 2 adjacent enemies — wider and heavier.",
-        narration_cue="A brutal Drathian arc, all muscle and momentum.",
-        cultural_attribution="Drathian Clans technique",
+        narration_cue="A brutal Dravik arc, all muscle and momentum.",
+        cultural_attribution="Dravik Clans technique",
     )
 
 
@@ -85,20 +85,20 @@ async def _call(
 
 class TestExplicitVariantActivation:
     async def test_active_variant_deducts_variant_cost_and_returns_variant_cue(self):
-        variant = _drathian_variant()
+        variant = _dravik_variant()
         result, persistence, variants = await _call(
             "warrior_cleaving_blow", variant_id=variant.id, active_variant_id=variant.id, variant=variant
         )
         variants.get_variant.assert_called_once_with("warrior_cleaving_blow", variant.id)
         assert result["deducted"] == {"stamina": 5, "focus": 0}
         assert result["narration_cue"] == variant.narration_cue
-        assert result["cultural_attribution"] == "Drathian Clans technique"
+        assert result["cultural_attribution"] == "Dravik Clans technique"
         assert result["effect"] == variant.effect
         _args, kwargs = persistence.update_player_resources.call_args
         assert kwargs["stamina"] == 5
 
     async def test_variant_cost_insufficient_resource_rejects(self):
-        variant = _drathian_variant()
+        variant = _dravik_variant()
         with pytest.raises(ToolError, match="Stamina"):
             await _call(
                 "warrior_cleaving_blow",
@@ -112,11 +112,11 @@ class TestExplicitVariantActivation:
         pool_variant = AbilityVariant(
             id="warrior_cleaving_blow_pool",
             ability_id="warrior_cleaving_blow",
-            mentor_id="mentor_drathian_warleader",
+            mentor_id="mentor_dravik_warleader",
             cost=Cost(stamina=0, focus=0, scaling="Spend any amount of Stamina; each point widens the arc."),
-            effect="A scaling Drathian sweep.",
+            effect="A scaling Dravik sweep.",
             narration_cue="The arc widens with every ounce of effort poured in.",
-            cultural_attribution="Drathian Clans technique",
+            cultural_attribution="Dravik Clans technique",
         )
         result, persistence, _variants = await _call(
             "warrior_cleaving_blow",
@@ -129,7 +129,7 @@ class TestExplicitVariantActivation:
         persistence.update_player_resources.assert_not_called()
 
     async def test_variant_id_must_be_the_active_learned_variant(self):
-        variant = _drathian_variant()
+        variant = _dravik_variant()
         with pytest.raises(ToolError) as refused:
             await _call(
                 "warrior_cleaving_blow",

@@ -121,7 +121,7 @@ async def test_library_shield_changes_threshold_hit_and_expires(reset_db_pool, u
 
 @pytest.mark.parametrize("critical", [False, True])
 async def test_library_bark_skin_rechecks_roll_and_expires(reset_db_pool, critical, rolls):
-    async with defense_fight("beastcaller", library=((0, BARK_SKIN),)) as fight:
+    async with defense_fight("beastmaster", library=((0, BARK_SKIN),)) as fight:
         caster = fight.players[0]
         enemy, followup = fight.enemies
         state = await fight.reload()

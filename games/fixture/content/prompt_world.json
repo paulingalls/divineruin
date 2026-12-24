@@ -144,8 +144,8 @@
       "ipa": "ɛˈlɑːri"
     },
     {
-      "name": "Hollowmoth",
-      "say": "HOLL-oh-moth",
+      "name": "Dustwing",
+      "say": "DUST-wing",
       "hint": false
     },
     {
@@ -155,8 +155,8 @@
       "ipa": "ˈkɔːræθ"
     },
     {
-      "name": "Mawling",
-      "say": "MAW-ling",
+      "name": "Gnasher",
+      "say": "NASH-er",
       "hint": false
     },
     {
@@ -171,26 +171,23 @@
       "ipa": "ˈθɛsɪn"
     },
     {
-      "name": "Thornveld",
-      "say": "THORN-veld",
-      "hint": false,
-      "ipa": "ˈθɔːrnvɛld"
+      "name": "Thornwall",
+      "say": "THORN-wall",
+      "hint": false
     },
     {
-      "name": "Treant",
-      "say": "TREE-ent",
-      "hint": false,
-      "ipa": "ˈtriːənt"
+      "name": "Barkwalker",
+      "say": "BARK-waw-ker",
+      "hint": false
     },
     {
-      "name": "Vaelti",
-      "say": "VAYL-tee",
-      "hint": false,
-      "ipa": "ˈveɪlti"
+      "name": "Fennick",
+      "say": "FEN-ik",
+      "hint": false
     },
     {
-      "name": "Veilrender",
-      "say": "VAYL-ren-der",
+      "name": "Riftbreaker",
+      "say": "RIFT-bray-ker",
       "hint": false
     }
   ],
@@ -201,7 +198,7 @@
     "bandit",
     "bard",
     "bear",
-    "beastcaller",
+    "beastmaster",
     "bell",
     "bison",
     "boar",

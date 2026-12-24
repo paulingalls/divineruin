@@ -439,7 +439,7 @@
     "tier": "master",
     "materials": [
       {
-        "material_id": "veilrender_carapace",
+        "material_id": "riftbreaker_carapace",
         "quantity": 1,
         "tier_minimum": 3,
         "substitutable": false

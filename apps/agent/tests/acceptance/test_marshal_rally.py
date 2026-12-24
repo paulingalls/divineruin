@@ -8,16 +8,16 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
-from _zhael_fate_fixtures import game_tools
+from _kismet_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import enter, weapon_attack
 from acceptance.test_self_buff_electives import defend, discovered, receipt
 from acceptance.test_war_cry import point
 from pack_files import inn_location, town_location
 from sample_fixtures import published_payloads
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant
 
 import abilities
@@ -37,8 +37,8 @@ RALLY = "marshal_rally"
 
 
 @asynccontextmanager
-async def prepared(patron: str = "none") -> AsyncIterator[MawlingHarness]:
-    walk = MawlingHarness()
+async def prepared(patron: str = "none") -> AsyncIterator[GnasherHarness]:
+    walk = GnasherHarness()
     try:
         await walk.prepare((3, 3, 3), location=TOWN_LOCATION, tools=(activate, declare_phase))
         await walk.pool.execute(
@@ -54,12 +54,12 @@ async def prepared(patron: str = "none") -> AsyncIterator[MawlingHarness]:
 
 
 @pytest.fixture
-async def fight(reset_db_pool: str) -> AsyncIterator[MawlingHarness]:
+async def fight(reset_db_pool: str) -> AsyncIterator[GnasherHarness]:
     async with prepared() as walk:
         yield walk
 
 
-async def set_favor(walk: MawlingHarness, pid: str, patron: str) -> None:
+async def set_favor(walk: GnasherHarness, pid: str, patron: str) -> None:
     await walk.pool.execute(
         "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
         pid,
@@ -67,7 +67,7 @@ async def set_favor(walk: MawlingHarness, pid: str, patron: str) -> None:
     )
 
 
-async def enter_fight(walk: MawlingHarness) -> None:
+async def enter_fight(walk: GnasherHarness) -> None:
     await enter(walk)
     state = await walk.reload()
     for index, combatant in enumerate(state.participants):
@@ -80,7 +80,7 @@ def rally(actor: str, action: str = RALLY) -> dict:
     return {"kind": "ability", "actor_id": actor, "action": action, "targets": [], "argument_type": "", "reshape": []}
 
 
-async def declare_round(walk: MawlingHarness, *actions: dict, error: bool = False) -> dict | str:
+async def declare_round(walk: GnasherHarness, *actions: dict, error: bool = False) -> dict | str:
     by_actor = {action["actor_id"]: action for action in actions}
     state = await walk.reload()
     return await walk.command(
@@ -96,17 +96,17 @@ async def player(player_id: str) -> dict:
     return row
 
 
-async def cast_rally(walk: MawlingHarness, action: str = RALLY) -> dict:
+async def cast_rally(walk: GnasherHarness, action: str = RALLY) -> dict:
     marshal = walk.players[0]
     await declare_round(walk, rally(marshal, action))
     return receipt(await walk.drain(), marshal)
 
 
-async def test_discovered_rally_pays_focus_and_persists_each_recipient(fight: MawlingHarness) -> None:
+async def test_discovered_rally_pays_focus_and_persists_each_recipient(fight: GnasherHarness) -> None:
     await discovered_rally(fight, "none")
 
 
-async def discovered_rally(fight: MawlingHarness, recipient_patron: str) -> None:
+async def discovered_rally(fight: GnasherHarness, recipient_patron: str) -> None:
     marshal, *allies = fight.players
     await set_favor(fight, allies[0], recipient_patron)
     await fight.pool.execute(
@@ -169,11 +169,11 @@ async def exercise_rally_at_dawn() -> None:
 SCENARIOS = {"orenthel_marshal_rally": ("patron_synergy_combat:marshal_rally_bonus", rally_at_dawn, [()])}
 
 
-async def test_companion_absorbs_rally_pool_and_overflow(fight: MawlingHarness) -> None:
+async def test_companion_absorbs_rally_pool_and_overflow(fight: GnasherHarness) -> None:
     await enter_fight(fight)
     state = await fight.reload()
     companion = next(p for p in state.participants if p.type == "companion")
-    foe = participant(state, "mawling_1")
+    foe = participant(state, "gnasher_1")
     combat_spatial.place(state, foe.id, combat_spatial.position(state.spatial, companion.id))
     companion.hp_current = 3
     await fight.persist()
@@ -197,7 +197,7 @@ async def test_companion_absorbs_rally_pool_and_overflow(fight: MawlingHarness) 
     assert any(p["id"] == companion.id and p["tempHp"] == 5 for event in updates for p in event["combatants"])
 
 
-async def test_rally_pool_survives_new_encounter_and_expires_at_local_long_rest(fight: MawlingHarness) -> None:
+async def test_rally_pool_survives_new_encounter_and_expires_at_local_long_rest(fight: GnasherHarness) -> None:
     marshal, local, remote = fight.players
     await enter_fight(fight)
     assert (await cast_rally(fight))["resolved"]

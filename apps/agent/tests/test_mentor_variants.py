@@ -10,13 +10,13 @@ from ability_variants import (
 )
 
 _ROW = {
-    "id": "warrior_cleaving_blow_drathian",
+    "id": "warrior_cleaving_blow_dravik",
     "ability_id": "warrior_cleaving_blow",
     "mentor_id": "guildmaster_torin",
     "cost": {"stamina": 3, "focus": 0, "scaling": None},
     "effect": "Hits up to 2 adjacent enemies; +1 damage each.",
-    "narration_cue": "A wide Drathian arc — brutal and fast.",
-    "cultural_attribution": "Drathian Clans technique",
+    "narration_cue": "A wide Dravik arc — brutal and fast.",
+    "cultural_attribution": "Dravik Clans technique",
 }
 
 
@@ -54,31 +54,31 @@ def test_parse_rejects_non_string_ability_id():
 
 
 def test_get_ability_variant_round_trips_and_fails_loud():
-    set_ability_variants({"warrior_cleaving_blow_drathian": _variant("warrior_cleaving_blow_drathian")})
-    assert get_ability_variant("warrior_cleaving_blow_drathian").mentor_id == "guildmaster_torin"
+    set_ability_variants({"warrior_cleaving_blow_dravik": _variant("warrior_cleaving_blow_dravik")})
+    assert get_ability_variant("warrior_cleaving_blow_dravik").mentor_id == "guildmaster_torin"
     with pytest.raises(ValueError, match="no_such_variant"):
         get_ability_variant("no_such_variant")
 
 
 def test_get_variant_resolves_pair_and_fails_loud_on_mismatch():
-    set_ability_variants({"warrior_cleaving_blow_drathian": _variant("warrior_cleaving_blow_drathian")})
-    found = get_variant("warrior_cleaving_blow", "warrior_cleaving_blow_drathian")
-    assert found.cultural_attribution == "Drathian Clans technique"
-    with pytest.raises(ValueError, match="warrior_cleaving_blow_drathian"):
-        get_variant("guardian_taunt", "warrior_cleaving_blow_drathian")
+    set_ability_variants({"warrior_cleaving_blow_dravik": _variant("warrior_cleaving_blow_dravik")})
+    found = get_variant("warrior_cleaving_blow", "warrior_cleaving_blow_dravik")
+    assert found.cultural_attribution == "Dravik Clans technique"
+    with pytest.raises(ValueError, match="warrior_cleaving_blow_dravik"):
+        get_variant("guardian_taunt", "warrior_cleaving_blow_dravik")
 
 
 def test_get_variants_for_ability_groups_and_empties():
     set_ability_variants(
         {
-            "warrior_cleaving_blow_drathian": _variant("warrior_cleaving_blow_drathian"),
+            "warrior_cleaving_blow_dravik": _variant("warrior_cleaving_blow_dravik"),
             "warrior_cleaving_blow_keldaran": _variant("warrior_cleaving_blow_keldaran"),
             "guardian_taunt_thornwarden": _variant("guardian_taunt_thornwarden", "guardian_taunt"),
         }
     )
     cleaving = get_variants_for_ability("warrior_cleaving_blow")
     assert {v.id for v in cleaving} == {
-        "warrior_cleaving_blow_drathian",
+        "warrior_cleaving_blow_dravik",
         "warrior_cleaving_blow_keldaran",
     }
     assert get_variants_for_ability("unknown_ability") == ()

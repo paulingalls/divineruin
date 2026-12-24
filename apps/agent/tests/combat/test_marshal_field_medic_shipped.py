@@ -15,9 +15,9 @@ from combat.test_marshal_field_medic import (
 )
 from combat.test_marshal_orders import marshal as marshal
 from combat.test_marshal_orders import mock_combat_agent_factory as mock_combat_agent_factory
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
-# Zhael's authored Fate offer holds the attack and item across reload and departure.
+# Kismet's authored Fate offer holds the attack and item across reload and departure.
 pytestmark = pytest.mark.pack_acceptance
 
 
@@ -58,7 +58,7 @@ async def test_fate_held_attack_and_item_settle_once_after_reload(fate_fight, ke
         offer = (await fight.command("resolve_phase", {}))["fate_offer"]
         assert offer["roller_id"] == holder and offer["die"] == 15 and source in offer["eligible_followers"]
         await assert_held()
-        ability = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"]}
+        ability = {"id": "kismet_fates_thread", "offer_id": offer["offer_id"]}
         assert (await fight.command("activate", ability))["reroll"]["die"] == 17
         await assert_held()
         weapon.assert_not_called()
@@ -92,7 +92,7 @@ async def test_departed_roller_cancels_both_halves_of_the_held_declaration(fate_
         assert owner is not None
         owner.lifecycle.mark_departed(holder)
         result = await fight.command(
-            "activate", {"id": "zhael_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
+            "activate", {"id": "kismet_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
         )
     (packet,) = [p for p in result["packets"] if p["actor_id"] == holder]
     assert packet["outcome"] == "cancelled"

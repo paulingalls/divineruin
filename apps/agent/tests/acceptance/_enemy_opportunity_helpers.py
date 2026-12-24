@@ -4,15 +4,15 @@ from uuid import uuid4
 
 import pytest
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from weapon_fixtures import DAGGER
 
 from combat_spatial import require_spatial
 
 
 @pytest.fixture
-async def fight(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[MawlingHarness]:
-    harness = MawlingHarness()
+async def fight(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[GnasherHarness]:
+    harness = GnasherHarness()
     try:
         options = getattr(request, "param", {})
         await harness.prepare((6, 6), companion=options.get("companion"))
@@ -75,7 +75,7 @@ def move(actor: str, x: float) -> dict:
     }
 
 
-async def declare(fight: MawlingHarness, *actions: dict) -> None:
+async def declare(fight: GnasherHarness, *actions: dict) -> None:
     actors = {action["actor_id"] for action in actions}
     await fight.command(
         "declare_phase",
@@ -106,7 +106,7 @@ def attack(actor: str, target: str, action: str, *, rider: str = "") -> dict:
     }
 
 
-async def resolve_allies(fight: MawlingHarness) -> list[dict]:
+async def resolve_allies(fight: GnasherHarness) -> list[dict]:
     packets = []
     for _ in range(12):
         result = await fight.command("resolve_phase", {})
@@ -121,7 +121,7 @@ def strikes(packets: list[dict]) -> list[dict]:
     return [packet for packet in packets if packet.get("opportunity_attack")]
 
 
-async def activate_as(fight: MawlingHarness, actor: str, ability: str) -> None:
+async def activate_as(fight: GnasherHarness, actor: str, ability: str) -> None:
     fight.model.commands.append(("activate", {"id": ability}))
     with fight.sd._bind_authenticated_actor(actor, 1, lambda *_: None):
         await fight.session.run(user_input="Execute the next command.")

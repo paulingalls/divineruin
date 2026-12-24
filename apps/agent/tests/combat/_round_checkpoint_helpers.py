@@ -5,10 +5,10 @@ from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
-from _zhael_fate_fixtures import defend, game_tools
+from _kismet_fate_fixtures import defend, game_tools
 from acceptance.seeds import seed_player
 from sample_fixtures import FixedRng, make_context, make_mock_room
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 from weapon_fixtures import LONGSWORD
 
 import character_spells
@@ -21,7 +21,7 @@ from exploration_agent import ExplorationAgent
 from mode_tools import enter_mode
 from party_state import PartyMember
 
-ORDINARY = "ruins_mawling_pair"
+ORDINARY = "ruins_gnasher_pair"
 RESTORE_KEYS = ("hp", "temp_hp", "stamina", "focus", "resonance", "concentration", "patron_gifts")
 RESET_FLAGS = ("weapon_used", "weapon_crit_vs_heavy", "unbound_raw_channeling_used")
 

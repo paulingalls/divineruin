@@ -58,24 +58,24 @@ class TestSetActiveVariant:
     async def test_upserts_one_variant_per_technique(self):
         conn = AsyncMock()
         await ability_persistence.set_active_variant(
-            "p1", "warrior_cleaving_blow", "warrior_cleaving_blow_drathian", conn=conn
+            "p1", "warrior_cleaving_blow", "warrior_cleaving_blow_dravik", conn=conn
         )
         sql, *params = conn.execute.call_args.args
         assert "INSERT INTO character_active_variants" in sql
         assert "ON CONFLICT (player_id, ability_id) DO UPDATE SET variant_id" in sql
-        assert params == ["p1", "warrior_cleaving_blow", "warrior_cleaving_blow_drathian"]
+        assert params == ["p1", "warrior_cleaving_blow", "warrior_cleaving_blow_dravik"]
 
 
 class TestGetActiveVariant:
     async def test_returns_active_variant_id(self):
         conn = AsyncMock()
-        conn.fetchval = AsyncMock(return_value="warrior_cleaving_blow_drathian")
+        conn.fetchval = AsyncMock(return_value="warrior_cleaving_blow_dravik")
         result = await ability_persistence.get_active_variant("p1", "warrior_cleaving_blow", conn=conn)
         sql, *params = conn.fetchval.call_args.args
         assert "SELECT variant_id FROM character_active_variants" in sql
         assert "WHERE player_id = $1 AND ability_id = $2" in sql
         assert params == ["p1", "warrior_cleaving_blow"]
-        assert result == "warrior_cleaving_blow_drathian"
+        assert result == "warrior_cleaving_blow_dravik"
 
     async def test_returns_none_when_no_active_variant(self):
         conn = AsyncMock()

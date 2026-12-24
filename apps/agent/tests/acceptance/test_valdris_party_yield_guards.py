@@ -5,10 +5,10 @@ from unittest.mock import patch
 
 import asyncpg
 import pytest
+from _kismet_fate_fixtures import attack
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack
 from acceptance import test_architect_entomb, test_opportunity_strike
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
 from acceptance.test_opportunity_strike import MOVER
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
@@ -104,7 +104,7 @@ async def test_malformed_yield_checkpoint_is_refused(world: SimpleNamespace, bad
             await f.reload()
 
 
-async def yielded_escape(fight: MawlingHarness, actor: str, source: str) -> dict:
+async def yielded_escape(fight: GnasherHarness, actor: str, source: str) -> dict:
     await fight.command("declare_phase", {"declarations": [yield_action(actor)]})
     with patch("combat_turn_start.dice_roll", return_value=SimpleNamespace(total=1)):
         await fight.drain()
@@ -120,8 +120,8 @@ async def yielded_escape(fight: MawlingHarness, actor: str, source: str) -> dict
     return receipt
 
 
-@pytest.mark.parametrize("grapple_fight", ["hollow_mawling"], indirect=True)
-async def test_failed_grapple_escape_from_a_foe_ends_yield(grapple_fight: MawlingHarness) -> None:
+@pytest.mark.parametrize("grapple_fight", ["hollow_gnasher"], indirect=True)
+async def test_failed_grapple_escape_from_a_foe_ends_yield(grapple_fight: GnasherHarness) -> None:
     warrior = grapple_fight.players[0]
     state = await grapple_fight.reload()
     hero = participant(state, warrior)
@@ -132,7 +132,7 @@ async def test_failed_grapple_escape_from_a_foe_ends_yield(grapple_fight: Mawlin
     assert not participant(await grapple_fight.reload(), warrior).yielded
 
 
-async def test_failed_entomb_chamber_escape_keeps_yield(entomb_fight: MawlingHarness) -> None:
+async def test_failed_entomb_chamber_escape_keeps_yield(entomb_fight: GnasherHarness) -> None:
     _, victim, chamber = await test_architect_entomb.seal(entomb_fight)
     receipt = await yielded_escape(entomb_fight, victim, chamber)
     assert not {"yield_ended", "yielded", "dm_cue"} & receipt.keys()

@@ -18,14 +18,14 @@ TIERS = {"acknowledged", "devoted", "exalted"}
 EXPECTED_MODIFIERS = {
     "veythar": [("flickering_damage_dice", "arcane_flickering", 2)],
     "kaelen": [("generation_delta", "combat_aid", -1)],
-    "aelora": [("ward_penalty_immunity", "inside_active_veil_ward", True)],
+    "kindra": [("ward_penalty_immunity", "inside_active_veil_ward", True)],
     "thyra": [("primal_multiplier_steps", "primal_on_natural_ground", -1), ("generation_delta", "natural_ground", -1)],
     "syrath": [("generation_delta", "hidden_or_stealthed", -2)],
     "orenthel": [("generation_override", "healing", 0)],
     "valdris": [("generation_multiplier", "wrongdoer_target", 0.5)],
     "mortaen": [("generation_override", "target_at_zero_hp", 0)],
     "nythera": [("generation_delta", "unvisited_location", -1)],
-    "zhael": [("echo_roll_choice", "overreach", 2)],
+    "kismet": [("echo_roll_choice", "overreach", 2)],
 }
 
 
@@ -34,9 +34,9 @@ def test_valdris_paladin_oath_clause():
     assert valdris["layer_4_synergy_matrix"]["paladin"] == CORPUS["oath_of_justice"]
 
 
-def test_zhael_paladin_timed_oath_clause():
-    zhael = next(row for row in load_gods() if row["god_id"] == "zhael")
-    assert zhael["layer_4_synergy_matrix"]["paladin"] == CORPUS["promised_hour"]
+def test_kismet_paladin_timed_oath_clause():
+    kismet = next(row for row in load_gods() if row["god_id"] == "kismet")
+    assert kismet["layer_4_synergy_matrix"]["paladin"] == CORPUS["promised_hour"]
 
 
 def test_authored_layers_match_mechanics():
@@ -77,9 +77,9 @@ def test_authored_layers_match_mechanics():
         surge,
         "long_rest",
     )
-    shield = "aelora_community_shield"
-    aelora = next(row["layer_3_tier_abilities"]["devoted"] for row in rows if row["god_id"] == "aelora")
-    assert tuple(aelora.get(key) for key in ("id", "status", "resolution", "implementation_id", "recharge")) == (
+    shield = "kindra_community_shield"
+    kindra = next(row["layer_3_tier_abilities"]["devoted"] for row in rows if row["god_id"] == "kindra")
+    assert tuple(kindra.get(key) for key in ("id", "status", "resolution", "implementation_id", "recharge")) == (
         shield,
         "active",
         "engine",
@@ -122,13 +122,13 @@ def test_authored_layers_match_mechanics():
         walk_id,
         "per_session",
     )
-    thornwall_id = "thyra_thornwall"
-    thornwall = next(row["layer_3_tier_abilities"]["devoted"] for row in rows if row["god_id"] == "thyra")
-    assert tuple(thornwall.get(key) for key in ("id", "status", "resolution", "implementation_id", "recharge")) == (
-        thornwall_id,
+    bramble_wall_id = "thyra_bramble_wall"
+    bramble_wall = next(row["layer_3_tier_abilities"]["devoted"] for row in rows if row["god_id"] == "thyra")
+    assert tuple(bramble_wall.get(key) for key in ("id", "status", "resolution", "implementation_id", "recharge")) == (
+        bramble_wall_id,
         "active",
         "engine",
-        thornwall_id,
+        bramble_wall_id,
         "long_rest",
     )
     wrath_id = "thyra_wildmothers_wrath"
@@ -149,8 +149,8 @@ def test_authored_layers_match_mechanics():
         verdict_id,
         "per_session",
     )
-    unravel_id = "zhael_unravel_fate"
-    unravel = next(row["layer_3_tier_abilities"]["exalted"] for row in rows if row["god_id"] == "zhael")
+    unravel_id = "kismet_unravel_fate"
+    unravel = next(row["layer_3_tier_abilities"]["exalted"] for row in rows if row["god_id"] == "kismet")
     assert tuple(unravel.get(key) for key in ("id", "status", "resolution", "implementation_id", "recharge")) == (
         unravel_id,
         "active",
@@ -185,8 +185,8 @@ def test_authored_layers_match_mechanics():
         echo_id,
         "per_session",
     )
-    blessing_id = "aelora_craft_blessing"
-    blessing = next(row["layer_3_tier_abilities"]["acknowledged"] for row in rows if row["god_id"] == "aelora")
+    blessing_id = "kindra_craft_blessing"
+    blessing = next(row["layer_3_tier_abilities"]["acknowledged"] for row in rows if row["god_id"] == "kindra")
     assert tuple(blessing.get(key) for key in ("id", "status", "resolution", "implementation_id", "recharge")) == (
         blessing_id,
         "active",
@@ -204,8 +204,8 @@ def test_authored_layers_match_mechanics():
         "always",
     )
     passives.add(season_id)
-    hearthfire_id = "aelora_hearthfire"
-    hearthfire = next(row["layer_3_tier_abilities"]["exalted"] for row in rows if row["god_id"] == "aelora")
+    hearthfire_id = "kindra_hearthfire"
+    hearthfire = next(row["layer_3_tier_abilities"]["exalted"] for row in rows if row["god_id"] == "kindra")
     assert tuple(hearthfire.get(key) for key in ("id", "status", "resolution", "implementation_id", "recharge")) == (
         hearthfire_id,
         "active",

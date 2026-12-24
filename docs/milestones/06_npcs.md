@@ -126,7 +126,7 @@ The Sprint-005 audit paragraph below is retained for history only.
 
 **Cross-doc deps:**
 - M6.2 → M6.1: `instantiate_npc_from_template` requires `create_npc_from_archetype` (M6.1 NOT_SHIPPED).
-- M6.2 → Phase 7 Bestiary: 4 hostile encounters reference creature stat blocks (Bandit, Cult Fanatic, Hollowed Knight, Shadeling, Mawling).
+- M6.2 → Phase 7 Bestiary: 4 hostile encounters reference creature stat blocks (Bandit, Cult Fanatic, Hollowed Knight, Shadeling, Gnasher).
 - M6.2 → Phase 9 Economy: merchant-by-tier inventory + personality-by-tier price modifiers feed Phase 9 restock + supply-demand subsystem docs.
 - M6.2 → M6.3: settlement-tier ladder gates mentor availability (Hamlet 0 → City 3-6 mentors per spec L578).
 - M6.2 → faction system: Ashmark Patrol allied/hostile flip depends on Thornwatch reputation; no encounter-selector consults faction rep today.

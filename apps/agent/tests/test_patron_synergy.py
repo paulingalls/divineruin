@@ -31,7 +31,7 @@ def doc_rows():
                 if (patron, archetype, kind) == ("veythar", "seeker", "Unexpected"):
                     continue
                 if kind == "Primary":
-                    assert (patron, archetype) == ("zhael", "oracle")
+                    assert (patron, archetype) == ("kismet", "oracle")
                     kind = "Natural"
                 expected[patron, archetype] = (kind.lower(), effect)
     return expected
@@ -100,16 +100,16 @@ async def test_all_authored_pairs_and_guest_selection(dev_db_pool):
             }
 
 
-def test_zhael_foretold_words_clauses():
-    zhael = next(god for god in load_gods() if god["god_id"] == "zhael")
+def test_kismet_foretold_words_clauses():
+    kismet = next(god for god in load_gods() if god["god_id"] == "kismet")
     for archetype in ("bard", "diplomat"):
-        row = zhael["layer_4_synergy_matrix"][archetype]
+        row = kismet["layer_4_synergy_matrix"][archetype]
         assert row["name"] == "Foretold Words"
         assert row["clauses"] == [
             {
                 "effect": "Social encounters: once per NPC per session, know the exact DC of the next social check before attempting",
                 "status": "active",
                 "resolution": "engine",
-                "implementation_id": "zhael_foretold_words",
+                "implementation_id": "kismet_foretold_words",
             }
         ]

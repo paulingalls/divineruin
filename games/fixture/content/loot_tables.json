@@ -31,7 +31,7 @@
   },
   {
     "id": "loot_hollow_rend",
-    "description": "Shared rend-Hollow table. Mawlings, rends, hollowed scouts — they leave a rend shard and the odd cold bone fragment.",
+    "description": "Shared rend-Hollow table. Gnashers, rends, hollowed scouts — they leave a rend shard and the odd cold bone fragment.",
     "hollow_residue": true,
     "drops": [
       {
@@ -189,8 +189,8 @@
     ]
   },
   {
-    "id": "loot_thornveld_stalker",
-    "description": "Spec harvest and equipment drops for thornveld stalker.",
+    "id": "loot_thornwall_stalker",
+    "description": "Spec harvest and equipment drops for thornwall stalker.",
     "drops": [
       {
         "item_id": "stalker_pelt",
@@ -212,8 +212,8 @@
     ]
   },
   {
-    "id": "loot_corrupted_treant",
-    "description": "Spec harvest and equipment drops for corrupted treant.",
+    "id": "loot_corrupted_barkwalker",
+    "description": "Spec harvest and equipment drops for corrupted barkwalker.",
     "drops": [
       {
         "item_id": "ironwood_bark",
@@ -238,7 +238,7 @@
         ]
       },
       {
-        "item_id": "thornveld_amber",
+        "item_id": "thornwall_amber",
         "chance": 0.25,
         "quantity": 1,
         "requires": [
@@ -275,8 +275,8 @@
     ]
   },
   {
-    "id": "loot_hollow_mawling",
-    "description": "Mawling harvest: a rend shard and occasionally its dissolution membrane.",
+    "id": "loot_hollow_gnasher",
+    "description": "Gnasher harvest: a rend shard and occasionally its dissolution membrane.",
     "hollow_residue": true,
     "drops": [
       {

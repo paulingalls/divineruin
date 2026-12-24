@@ -3,14 +3,14 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
+from _kismet_fate_fixtures import attack, defend, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, defend, game_tools
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.seeds import seed_player_with_pools
 from quest_fixtures import stored_quest_progress
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant, place_actors
 
 import db_mutations
@@ -23,7 +23,7 @@ from query_tools import query_info
 from quest_tools import update_quest
 from rules_engine import XP_FOR_LEVEL
 
-# Kaelen and Zhael provide the weapon effects and Fate settlement.
+# Kaelen and Kismet provide the weapon effects and Fate settlement.
 pytestmark = pytest.mark.pack_acceptance
 
 ARCHETYPES = ("warrior", "guardian", "skirmisher")
@@ -77,15 +77,15 @@ async def weapon_round(
         assert earned.get("flags", {}).get("extra_attack") is True
         assert [grant["name"] for grant in result["milestone_grants"]] == ["Extra Attack and Shield Mastery"]
     if held:
-        await configure(world, "zhael", "mage", index=1, patron_gifts={"zhael_lucky": {"spent": True}})
+        await configure(world, "kismet", "mage", index=1, patron_gifts={"kismet_lucky": {"spent": True}})
     lifecycle = _live_party(session, host, guest) if held else None
     call = game_tools(session, enter_mode, declare_phase, resolve_phase, activate)
     try:
         with patch("combat_agent.create_combat_agent", return_value=MagicMock()):
-            await call("enter_mode", mode="combat", encounter_id="ruins_mawling_pair")
+            await call("enter_mode", mode="combat", encounter_id="ruins_gnasher_pair")
         state = session.combat_state
         assert participant(state, host).enhancers == (["extra_attack"] if flagged else [])
-        foe = participant(state, "mawling_1")
+        foe = participant(state, "gnasher_1")
         state.terrain = "forest"
         foe.hp_current = foe.hp_max = 100
         foe.ac = 10
@@ -125,7 +125,7 @@ async def weapon_round(
                     assert lifecycle is not None
                     with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
                         result = await call(
-                            "activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original"
+                            "activate", id="kismet_fates_thread", offer_id=offer["offer_id"], keep="original"
                         )
                 packets.extend(result.get("packets", []))
                 if result.get("beat") == "declaration":

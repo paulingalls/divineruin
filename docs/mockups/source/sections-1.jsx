@@ -246,7 +246,7 @@ function World() {
               </div>
               <h3 className="tx-name">Drift</h3>
               <p className="tx-desc">They move the way leaves move across pavement. No purpose, no direction. The pavement remembers them anyway.</p>
-              <p className="tx-quote">“If the moths find you, walk. Don't run — they feed on panic. Walk fast, and get indoors.”</p>
+              <p className="tx-quote">“If the dustwings find you, walk. Don't run — they feed on panic. Walk fast, and get indoors.”</p>
             </li>
             <li className="tx tx-2">
               <div className="tx-meta">

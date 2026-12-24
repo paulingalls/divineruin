@@ -221,11 +221,11 @@ This document contains generation prompts for all audio assets identified as mis
 >
 > **Veythar variant:** A crystalline harmonic shimmer — high, glassy tones suggesting vast stored knowledge. Like tuning forks of different sizes resonating simultaneously.
 >
-> **Aelora variant:** A warm, low swell — like a fire finding new fuel. Substantial and encompassing, the acoustic equivalent of warmth.
+> **Kindra variant:** A warm, low swell — like a fire finding new fuel. Substantial and encompassing, the acoustic equivalent of warmth.
 >
 > **Mortaen variant:** A sound that seems to slow down the audio around it — other ambient sounds subtly stretch and lower slightly in pitch as this tone arrives. Quiet, absolute, outside of time.
 
-Duration: 3-5 seconds each. Generate 1 per deity for MVP (Kaelen, Syrath, Veythar, Aelora, Mortaen).
+Duration: 3-5 seconds each. Generate 1 per deity for MVP (Kaelen, Syrath, Veythar, Kindra, Mortaen).
 
 ---
 

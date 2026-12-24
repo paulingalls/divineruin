@@ -7,7 +7,7 @@ from typing import cast
 from uuid import uuid4
 
 import pytest
-from _zhael_fate_fixtures import game_tools
+from _kismet_fate_fixtures import game_tools
 from acceptance._livekit_client import wait_for_audio_track
 from acceptance.choir_capstone_harness import ChoirEncounterDiagnostic
 from acceptance.choir_capstone_voice import CHOIR_COMMAND_SPEECH, BurstStream, BurstSTT, TurnModel
@@ -31,7 +31,7 @@ from participant_lifecycle import _setup_party_join
 from session_data import SessionData
 from session_startup import GameplayInputOwner, gameplay_room_options
 
-# Exercises the authored Zhael and Valdris oaths.
+# Exercises the authored Kismet and Valdris oaths.
 pytestmark = pytest.mark.pack_acceptance
 
 
@@ -83,8 +83,8 @@ async def assert_refused(session: SessionData, reason: str, **selection) -> None
 
 @pytest.fixture
 async def fight(reset_db_pool):
-    await seed_paladin(HOST, "zhael")
-    await seed_paladin(GUEST, "zhael")
+    await seed_paladin(HOST, "kismet")
+    await seed_paladin(GUEST, "kismet")
     ctx = make_context(HOST, party_member_ids=[GUEST])
     state = scene(HOST, GUEST, "outside_cast")
     state.combat_id = f"oath-fight-{uuid4().hex[:8]}"
@@ -130,7 +130,7 @@ async def test_timed_oath_survives_checkpoint_and_concurrent_replay(fight):
     assert (record["kind"], record["status"], record["patron"], record["owner_id"]) == (
         "timed",
         "active",
-        "zhael",
+        "kismet",
         HOST,
     )
     assert record["terms"] == first["terms"] == ["defeat_target"]

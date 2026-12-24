@@ -185,7 +185,7 @@ class TestLootAndCurrencyContent:
         assert rows
         named = {
             "Shadeling": 1,
-            "Mawling": 2,
+            "Gnasher": 2,
             "Hollowed Knight": 3,
             "Cult Fanatic": 1,
             "The Choir": 4,

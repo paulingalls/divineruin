@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import set_favor
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from combat.test_marshal_orders import DIRECT, enter
 from combat.test_marshal_orders import marshal as marshal
@@ -22,7 +22,7 @@ HP = 100
 
 async def arrange(
     marshal, *, earlier=False, bonus=False, fate=False, architect=False, extra_ally=False, level=2, owned=()
-) -> MawlingHarness:
+) -> GnasherHarness:
     location = {"location": "ashmark_architect_works"} if architect else {}
     fight = await marshal(level, extra_ally=extra_ally, owned=owned, **location)
     host, ally, *_ = fight.players
@@ -32,9 +32,9 @@ async def arrange(
         player["equipment"]["main_hand"]["bonus_damage"] = {"dice": "1d6", "damage_type": "fire"}
         await fight.pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", ally, json.dumps(player))
     if fate:
-        await set_favor(fight, "zhael", 40)
+        await set_favor(fight, "kismet", 40)
         await fight.pool.execute(
-            """UPDATE players SET data=data || '{"patron_gifts":{"zhael_lucky":{"spent":true}}}'::jsonb
+            """UPDATE players SET data=data || '{"patron_gifts":{"kismet_lucky":{"spent":true}}}'::jsonb
             WHERE player_id=$1""",
             host,
         )
@@ -60,7 +60,7 @@ async def arrange(
     return fight
 
 
-def order(fight: MawlingHarness, foe: str) -> dict:
+def order(fight: GnasherHarness, foe: str) -> dict:
     host, ally, _ = fight.players
     return dict(kind="ability", actor_id=host, action=DIRECT, targets=[ally, foe], argument_type="", reshape=[])
 
@@ -79,7 +79,7 @@ def attack(actor: str, foe: str) -> dict:
     )
 
 
-async def declare_round(fight: MawlingHarness, *actions: dict, error: bool = False) -> dict | str:
+async def declare_round(fight: GnasherHarness, *actions: dict, error: bool = False) -> dict | str:
     actors = {action["actor_id"] for action in actions}
     state = await fight.reload()
     return await fight.command(
@@ -98,7 +98,7 @@ async def declare_round(fight: MawlingHarness, *actions: dict, error: bool = Fal
     )
 
 
-async def round_packets(fight: MawlingHarness, *actions: dict, faces=(), damage=()) -> dict:
+async def round_packets(fight: GnasherHarness, *actions: dict, faces=(), damage=()) -> dict:
     await declare_round(fight, *actions)
     with (
         patch("check_resolution.dice_roll", side_effect=map(_d20, faces)) as d20,
@@ -111,11 +111,11 @@ async def round_packets(fight: MawlingHarness, *actions: dict, faces=(), damage=
     return {packet["actor_id"]: packet for packet in packets}
 
 
-async def pending(fight: MawlingHarness) -> dict:
+async def pending(fight: GnasherHarness) -> dict:
     return (await fight.reload()).order_riders
 
 
-async def hp(fight: MawlingHarness, foe: str) -> int:
+async def hp(fight: GnasherHarness, foe: str) -> int:
     return required_player(await fight.reload(), foe).hp_current
 
 

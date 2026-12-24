@@ -13,10 +13,10 @@ from mentor_variant_tools import _learn_variant_impl
 
 def _variant(ability_id="warrior_cleaving_blow", mentor_id="guildmaster_torin"):
     return MagicMock(
-        id="warrior_cleaving_blow_drathian",
+        id="warrior_cleaving_blow_dravik",
         ability_id=ability_id,
         mentor_id=mentor_id,
-        cultural_attribution="Drathian Clans technique",
+        cultural_attribution="Dravik Clans technique",
     )
 
 
@@ -84,7 +84,7 @@ class TestLearnVariant:
         result = json.loads(
             await _learn_variant_impl(
                 ctx,
-                "warrior_cleaving_blow_drathian",
+                "warrior_cleaving_blow_dravik",
                 "",
                 db_mod=db_mod,
                 db_training_mod=training,
@@ -99,7 +99,7 @@ class TestLearnVariant:
             )
         )
         assert result["cycles_required"] == 4
-        progress.seed_progress.assert_awaited_once_with("player_1", "warrior_cleaving_blow_drathian", 4, conn=conn)
+        progress.seed_progress.assert_awaited_once_with("player_1", "warrior_cleaving_blow_dravik", 4, conn=conn)
 
     @pytest.mark.asyncio
     async def test_rejects_when_base_not_owned(self):
@@ -111,7 +111,7 @@ class TestLearnVariant:
         with pytest.raises(ToolError, match="own the base"):
             await _learn_variant_impl(
                 ctx,
-                "warrior_cleaving_blow_drathian",
+                "warrior_cleaving_blow_dravik",
                 "",
                 db_mod=db_mod,
                 db_training_mod=training,
@@ -137,7 +137,7 @@ class TestLearnVariant:
         with pytest.raises(ToolError, match="elective"):
             await _learn_variant_impl(
                 ctx,
-                "warrior_cleaving_blow_drathian",
+                "warrior_cleaving_blow_dravik",
                 "",
                 db_mod=db_mod,
                 db_training_mod=training,
@@ -160,7 +160,7 @@ class TestLearnVariant:
         # ignored), for parity with learn(recipe)/learn(spell) closed-set validation.
         ctx = make_context()
         with pytest.raises(ToolError, match="no source"):
-            await _learn_variant_impl(ctx, "warrior_cleaving_blow_drathian", "discovery")
+            await _learn_variant_impl(ctx, "warrior_cleaving_blow_dravik", "discovery")
         ctx.disallow_interruptions.assert_called_once()
 
     @pytest.mark.asyncio
@@ -192,7 +192,7 @@ class TestLearnVariant:
         with pytest.raises(ToolError, match="already unlocked"):
             await _learn_variant_impl(
                 ctx,
-                "warrior_cleaving_blow_drathian",
+                "warrior_cleaving_blow_dravik",
                 "",
                 db_mod=db_mod,
                 db_training_mod=training,
@@ -234,7 +234,7 @@ class TestLearnVariant:
         with pytest.raises(ToolError, match="isn't here"):
             await _learn_variant_impl(
                 ctx,
-                "warrior_cleaving_blow_drathian",
+                "warrior_cleaving_blow_dravik",
                 "",
                 db_mod=db_mod,
                 db_training_mod=training,
@@ -260,7 +260,7 @@ class TestLearnVariant:
         with pytest.raises(ToolError, match="gold: need 50"):
             await _learn_variant_impl(
                 ctx,
-                "warrior_cleaving_blow_drathian",
+                "warrior_cleaving_blow_dravik",
                 "",
                 db_mod=db_mod,
                 db_training_mod=training,

@@ -8,7 +8,7 @@ from pack_files import pack_file
 from materials import parse_material_row
 
 SPEC = {
-    "hollow_mawling": ("Mawling", 2, 4, 38, 13, 35, 100, (14, 15, 13, 3, 10, 1), ("DEX", "CON"), "rend", 5, 1),
+    "hollow_gnasher": ("Gnasher", 2, 4, 38, 13, 35, 100, (14, 15, 13, 3, 10, 1), ("DEX", "CON"), "rend", 5, 1),
     "hollow_weaver": ("Hollow Weaver", 2, 5, 28, 11, 10, 150, (6, 8, 14, 6, 14, 1), ("CON", "WIS"), "rend", 30, 1),
     "hollow_knight": (
         "Hollowed Knight",
@@ -24,10 +24,23 @@ SPEC = {
         10,
         2,
     ),
-    "hollow_veilrender": ("Veilrender", 3, 10, 120, 14, 10, 700, (22, 4, 20, 3, 12, 1), ("STR", "CON"), "wrack", 60, 3),
+    "hollow_riftbreaker": (
+        "Riftbreaker",
+        3,
+        10,
+        120,
+        14,
+        10,
+        700,
+        (22, 4, 20, 3, 12, 1),
+        ("STR", "CON"),
+        "wrack",
+        60,
+        3,
+    ),
 }
 ATTACKS = {
-    "hollow_mawling": (
+    "hollow_gnasher": (
         ("Claw", "melee", 10, 5, "1d8+2", "slashing"),
         ("Dissolution Maw", "melee", 5, 5, "2d6+2", "necrotic"),
         ("Lunge", "melee", 10, 5, "1d8+2", "slashing"),
@@ -37,39 +50,39 @@ ATTACKS = {
         ("Corrupted Blade", "melee", 5, 7, "1d10+4", "slashing"),
         ("Shield Slam", "melee", 5, 7, "1d6+4", "bludgeoning"),
     ),
-    "hollow_veilrender": (
+    "hollow_riftbreaker": (
         ("Crushing Mass", "melee", 10, 8, "3d8+6", "bludgeoning"),
         ("Corruption Wave", "area", 30, 0, "2d8", "necrotic"),
     ),
 }
 ABILITIES = {
-    "hollow_mawling": (("Unsettling Silence", "Dissolution Field", "Adaptive Learning"), ("Lunge", "Scatter"), ()),
+    "hollow_gnasher": (("Unsettling Silence", "Dissolution Field", "Adaptive Learning"), ("Lunge", "Scatter"), ()),
     "hollow_weaver": (("Spatial Distortion", "Anchored", "Fragile Form"), ("Rearrange", "Spatial Fold"), ()),
     "hollow_knight": (
         ("Remnant Tactics", "Corrupted Resilience", "Fragment Voice"),
         ("Command Lesser", "Dissolution Strike", "Unholy Fortitude"),
         (),
     ),
-    "hollow_veilrender": (
+    "hollow_riftbreaker": (
         ("Corruption Field", "Regeneration", "Siege Monster", "Massive"),
         ("Reality Crush", "Corruption Pulse"),
         ("Absorb Magic",),
     ),
 }
 VULNERABLE = {
-    "hollow_mawling": ("radiant", "blessed_weapons", "divine_spells"),
+    "hollow_gnasher": ("radiant", "blessed_weapons", "divine_spells"),
     "hollow_weaver": ("physical_damage",),
     "hollow_knight": ("radiant", "blessed_weapons", "divine_spells", "turn_undead_hollow"),
-    "hollow_veilrender": ("radiant", "divine_intervention", "veil_ward_artifacts"),
+    "hollow_riftbreaker": ("radiant", "divine_intervention", "veil_ward_artifacts"),
 }
 VEIL = {
-    "hollow_mawling": "Natural sounds distort within 15 ft. Footsteps echo wrong. Combat sounds arrive delayed.",
+    "hollow_gnasher": "Natural sounds distort within 15 ft. Footsteps echo wrong. Combat sounds arrive delayed.",
     "hollow_weaver": "Reverb characteristics change — small rooms echo like cathedrals, large spaces go acoustically dead. The player's own footsteps sound wrong.",
     "hollow_knight": "30 ft radius — temperature drops, shadows fall wrong, sounds of the former person's life occasionally echo.",
-    "hollow_veilrender": "Sound doesn't travel correctly in 60 ft radius. Voices sound distant. Your own voice sounds muffled. Acoustic space is rewritten.",
+    "hollow_riftbreaker": "Sound doesn't travel correctly in 60 ft radius. Voices sound distant. Your own voice sounds muffled. Acoustic space is rewritten.",
 }
 RULES = {
-    "hollow_mawling": ("1d4 durability", "1d6 necrotic", "same tactic", "STR DC 13", "3+ mawlings"),
+    "hollow_gnasher": ("1d4 durability", "1d6 necrotic", "same tactic", "STR DC 13", "3+ gnashers"),
     "hollow_weaver": (
         "30 ft radius",
         "costs double",
@@ -87,7 +100,7 @@ RULES = {
         "3d6 necrotic",
         "DC increases by 5",
     ),
-    "hollow_veilrender": (
+    "hollow_riftbreaker": (
         "double damage",
         "1d4 necrotic",
         "10 HP",
@@ -98,8 +111,8 @@ RULES = {
     ),
 }
 LOOT = {
-    "hollow_mawling": (
-        "loot_hollow_mawling",
+    "hollow_gnasher": (
+        "loot_hollow_gnasher",
         (
             ("rend_shard", 1, 0.75, (("crafting", "expert"),)),
             ("dissolution_membrane", 1, 0.25, (("crafting", "expert"),)),
@@ -121,10 +134,10 @@ LOOT = {
             ("salvageable_weapon", 1, 0.75, ()),
         ),
     ),
-    "hollow_veilrender": (
-        "loot_hollow_veilrender",
+    "hollow_riftbreaker": (
+        "loot_hollow_riftbreaker",
         (
-            ("veilrender_carapace", "2d4", 1.0, ()),
+            ("riftbreaker_carapace", "2d4", 1.0, ()),
             ("corruption_saturated_stone", "1d6", 1.0, ()),
             ("wrack_core_large", 1, 0.75, (("crafting", "expert"),)),
             ("veil_shard", 1, 0.25, (("arcana", "expert"),)),
@@ -181,12 +194,12 @@ def test_spec_stats_hollow_and_attacks():
 
 def test_spec_mechanics():
     creatures = {row["id"]: row for row in rows("creatures.json")}
-    mawling = creatures["hollow_mawling"]
-    assert mawling["multiattack"] == "2 attacks — one Claw and one Dissolution Maw"
-    assert mawling["attacks"][2]["properties"] == ["grapple"]
-    assert mawling["attacks"][2]["escape_dc"] == 13
-    assert "Recharge 5-6" in mawling["attacks"][2]["special"]
-    assert "15 ft" in mawling["attacks"][2]["special"]
+    gnasher = creatures["hollow_gnasher"]
+    assert gnasher["multiattack"] == "2 attacks — one Claw and one Dissolution Maw"
+    assert gnasher["attacks"][2]["properties"] == ["grapple"]
+    assert gnasher["attacks"][2]["escape_dc"] == 13
+    assert "Recharge 5-6" in gnasher["attacks"][2]["special"]
+    assert "15 ft" in gnasher["attacks"][2]["special"]
     knight = creatures["hollow_knight"]
     assert knight["multiattack"] == "2 attacks with Corrupted Blade"
     assert knight["actives"][0]["kind"] == "command"
@@ -196,7 +209,7 @@ def test_spec_mechanics():
         "save": "STR",
         "dc": 14,
     }
-    wave = creatures["hollow_veilrender"]["attacks"][1]
+    wave = creatures["hollow_riftbreaker"]["attacks"][1]
     assert {k: wave[k] for k in ("applies_condition", "save", "dc", "half_on_success")} == {
         "applies_condition": "poisoned",
         "save": "CON",
@@ -204,10 +217,10 @@ def test_spec_mechanics():
         "half_on_success": True,
     }
     for key, recharges in {
-        "hollow_mawling": ("5-6", "1/encounter"),
+        "hollow_gnasher": ("5-6", "1/encounter"),
         "hollow_weaver": ("1/round", "5-6"),
         "hollow_knight": ({"kind": "round", "uses": 1}, {"kind": "roll", "die": 6, "threshold": 5}, "passive trigger"),
-        "hollow_veilrender": ({"kind": "roll", "die": 6, "threshold": 5}, {"kind": "encounter", "uses": 1}),
+        "hollow_riftbreaker": ({"kind": "roll", "die": 6, "threshold": 5}, {"kind": "encounter", "uses": 1}),
     }.items():
         assert tuple(a["recharge"] for a in creatures[key]["actives"]) == recharges
         assert all(

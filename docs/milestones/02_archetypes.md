@@ -34,7 +34,7 @@ Sprint-002 reconciled this milestone against `game_mechanics_archetypes.md` (135
 
 - **M2.4 spell acquisition ↔ Phase 3 Magic** — `character_spells.spell_id` foreign key needs the Arcane/Divine/Primal catalogs from `game_mechanics_magic.md`. See `audit/phase-3-magic.md`.
 - **M2.3 L5 specialization options ↔ Phase 8 Patrons** — Cleric Domain Specialization (archetypes spec L265) and Paladin Oath Specialization (L817) are patron-driven; Oracle's "dual allegiance" (L833) is patron-system territory. See `audit/phase-8-patrons.md`.
-- **M2.5 mentors ↔ Phase 6 NPCs** — "Valid mentor NPC relationship" precondition depends on Phase 6 disposition system. Cultural attribution (Drathian Clans / Keldaran Holds / Thornwardens / Tidecallers — spec L1313) depends on Phase 5/6 region+culture content.
+- **M2.5 mentors ↔ Phase 6 NPCs** — "Valid mentor NPC relationship" precondition depends on Phase 6 disposition system. Cultural attribution (Dravik Clans / Keldaran Holds / Thornwardens / Tidecallers — spec L1313) depends on Phase 5/6 region+culture content.
 - **M2.2 reaction abilities ↔ Combat phase** — Combat-window enforcement shipped in M2.2 story-002 (`combat_phase.validate_reaction_activation` + the `ability_tools` activation gate), not in Phase 4.
 - **M2.5 ↔ Async activity system** — `apps/server/src/training_state_machine.ts` is the extension point for the multi-session mentor loop.
 
@@ -54,7 +54,7 @@ Sprint-002 reconciled this milestone against `game_mechanics_archetypes.md` (135
 - HP computation helpers: hit die by category (Martial 12/5, Primal-Divine 10/4, Arcane-Shadow-Support 8/3)
 
 **Acceptance criteria:**
-- [x] 18 archetypes exist in the DB after seeding: Warrior, Guardian, Skirmisher, Mage, Artificer, Seeker, Druid, Beastcaller, Warden, Cleric, Paladin, Oracle, Rogue, Spy, Whisper, Bard, Diplomat, Marshal
+- [x] 18 archetypes exist in the DB after seeding: Warrior, Guardian, Skirmisher, Mage, Artificer, Seeker, Druid, Beastmaster, Warden, Cleric, Paladin, Oracle, Rogue, Spy, Whisper, Bard, Diplomat, Marshal
 - [x] Each archetype record specifies HP category, armor proficiencies, weapon proficiencies, save proficiencies, resource type (Stamina-only, Focus-only, or both), and 3-5 starting skill proficiencies
 - [x] `get_archetype_chassis()` returns the correct chassis for each archetype (unit tests for all 18)
 - [x] HP at level 1 and per-level HP gain match the category formula for each archetype

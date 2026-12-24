@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from acceptance._capstone_helpers import _d20
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from livekit.agents import Agent, AgentSession
 from livekit.agents.llm import ToolError
 from pack_files import party_companion, wilds_location
@@ -27,7 +27,7 @@ def mock_combat_agent_factory():
 
 @pytest.fixture
 async def walk(dev_db_pool):
-    h = MawlingHarness()
+    h = GnasherHarness()
     with (
         patch("combat_agent.CombatAgent._enter", new_callable=AsyncMock),
         patch("exploration_agent.ExplorationAgent._enter", new_callable=AsyncMock),

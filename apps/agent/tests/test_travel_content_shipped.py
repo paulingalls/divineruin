@@ -52,7 +52,7 @@ def test_every_travel_location_has_integer_danger_level():
 
 # The terrain exemplars the location-authoring guide names as copyable.
 _TERRAIN_EXEMPLARS = {
-    "thornveld_old_growth_grove": ("ancient_forest", "thornveld"),
+    "thornwall_old_growth_grove": ("ancient_forest", "thornwall"),
     "keldaran_southern_pass": ("mountain", "keldaran_mountains"),
     "sunward_tidal_shore": ("coast", "sunward_coast"),
     "sunward_reed_marsh": ("wetland", "sunward_coast"),

@@ -3,7 +3,7 @@
 import pytest
 from acceptance._capstone_helpers import _d20
 from acceptance._wild_shape_harness import ABILITY, DISMISS, FORM, declare, enter, player_declaration, prepare, updates
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_known_spells
 from acceptance.test_wild_shape import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_wild_shape import walk as walk
@@ -20,7 +20,7 @@ MINOR = "primal_healing_touch"
 MAJOR = "primal_blight"
 
 
-async def shifted(walk: MawlingHarness, level: int = 5) -> tuple[str, int]:
+async def shifted(walk: GnasherHarness, level: int = 5) -> tuple[str, int]:
     pid = await prepare(walk, "druid", level, focus=10, stamina=6)
     if level == 20:
         await seed_known_spells(walk.pool, pid, (MAJOR,))
@@ -50,7 +50,7 @@ def cast_spell(pid: str, spell_id: str) -> dict:
 
 
 @pytest.mark.parametrize(("level", "spell_id"), [(5, MINOR), (5, CANTRIP), (10, MINOR)])
-async def test_form_refuses_spell(walk: MawlingHarness, level: int, spell_id: str) -> None:
+async def test_form_refuses_spell(walk: GnasherHarness, level: int, spell_id: str) -> None:
     pid, _ = await shifted(walk, level)
     before, packets = await walk.snapshot(), updates(walk)
     error = await player_declaration(walk, cast_spell(pid, spell_id), error=True)
@@ -58,7 +58,7 @@ async def test_form_refuses_spell(walk: MawlingHarness, level: int, spell_id: st
     assert await walk.snapshot() == before and updates(walk) == packets
 
 
-async def test_form_refuses_direct_activation(walk: MawlingHarness) -> None:
+async def test_form_refuses_direct_activation(walk: GnasherHarness) -> None:
     await shifted(walk)
     before, packets = await walk.snapshot(), updates(walk)
     error = await walk.command("activate", {"id": CANTRIP, "target_id": CAPTAIN}, error=True)
@@ -68,7 +68,7 @@ async def test_form_refuses_direct_activation(walk: MawlingHarness) -> None:
 
 @pytest.mark.parametrize(("level", "spell_id", "cost"), [(5, CANTRIP, 0), (10, CANTRIP, 0), (20, MAJOR, 5)])
 async def test_eligible_spell_lands(
-    walk: MawlingHarness, monkeypatch: pytest.MonkeyPatch, level: int, spell_id: str, cost: int
+    walk: GnasherHarness, monkeypatch: pytest.MonkeyPatch, level: int, spell_id: str, cost: int
 ) -> None:
     if level == 5:
         pid = await prepare(walk, "druid", focus=10, stamina=6)
@@ -91,7 +91,7 @@ async def test_eligible_spell_lands(
     assert after is not None and after["focus"]["current"] == before["focus"]["current"] - cost
 
 
-async def test_dismiss_restores_own_shape(walk: MawlingHarness) -> None:
+async def test_dismiss_restores_own_shape(walk: GnasherHarness) -> None:
     pid, ac = await shifted(walk)
     _, [before] = await walk.snapshot()
     assert before is not None
@@ -118,7 +118,7 @@ async def test_dismiss_restores_own_shape(walk: MawlingHarness) -> None:
 
 
 @pytest.mark.parametrize("form", ["own_shape", "hollowed_echo"])
-async def test_dismiss_refuses_ineligible_actor(walk: MawlingHarness, form: str) -> None:
+async def test_dismiss_refuses_ineligible_actor(walk: GnasherHarness, form: str) -> None:
     if form == "hollowed_echo":
         pid, _ = await shifted(walk)
         actor = (await walk.reload()).get_participant(pid)
@@ -134,7 +134,7 @@ async def test_dismiss_refuses_ineligible_actor(walk: MawlingHarness, form: str)
     assert await walk.snapshot() == before
 
 
-async def test_dismiss_rejects_target_selector(walk: MawlingHarness) -> None:
+async def test_dismiss_rejects_target_selector(walk: GnasherHarness) -> None:
     pid, _ = await shifted(walk)
     before = await walk.snapshot()
     error = await player_declaration(
@@ -144,7 +144,7 @@ async def test_dismiss_rejects_target_selector(walk: MawlingHarness) -> None:
     assert await walk.snapshot() == before
 
 
-async def test_end_discards_form_before_next_encounter(walk: MawlingHarness) -> None:
+async def test_end_discards_form_before_next_encounter(walk: GnasherHarness) -> None:
     pid, ac = await shifted(walk)
     old_id = (await walk.reload()).combat_id
     receipt = await walk.command("end_combat", {"outcome": "fled"})

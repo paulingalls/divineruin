@@ -7,7 +7,7 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import declare, enter
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import discovered, receipt, stamina
@@ -22,8 +22,8 @@ WHIRLWIND = "warrior_whirlwind"
 
 
 @pytest.fixture
-async def warrior(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[MawlingHarness]:
-    walk = MawlingHarness()
+async def warrior(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[GnasherHarness]:
+    walk = GnasherHarness()
     try:
         await walk.prepare(getattr(request, "param", (10,)), companion=None)
         walk.encounter_id = "bandit_ambush"
@@ -33,7 +33,7 @@ async def warrior(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIt
 
 
 async def battlefield(
-    walk: MawlingHarness, ability: str, distances: tuple[int, ...], *, actor: str | None = None
+    walk: GnasherHarness, ability: str, distances: tuple[int, ...], *, actor: str | None = None
 ) -> list[str]:
     actor = walk.players[0] if actor is None else actor
     await ability_persistence.set_elective_equipped(actor, ability, True, conn=walk.pool)
@@ -62,7 +62,7 @@ async def battlefield(
     ],
 )
 async def test_cleave_uses_the_shared_pair_in_declaration_order(
-    warrior: MawlingHarness,
+    warrior: GnasherHarness,
     faces: tuple[int, int],
     blinded: bool,
     expected_faces: tuple[int, int],
@@ -99,7 +99,7 @@ async def test_cleave_uses_the_shared_pair_in_declaration_order(
 
 
 @pytest.mark.parametrize(("falls", "reach"), [(False, 5), (True, 5), (False, 10)])
-async def test_whirlwind_reaches_each_foe_once(warrior: MawlingHarness, falls: bool, reach: int) -> None:
+async def test_whirlwind_reaches_each_foe_once(warrior: GnasherHarness, falls: bool, reach: int) -> None:
     actor = warrior.players[0]
     if reach == 10:
         await warrior.pool.execute(

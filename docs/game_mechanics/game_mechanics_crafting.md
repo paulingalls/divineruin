@@ -241,11 +241,11 @@ Not every settlement has every workspace. This ties to the settlement templates 
 | City | Always | Always (many options) | Always (multiple smiths) | Usually (alchemist + temple) |
 | Keldaran Hold | Always | Always | Always (renowned forges) | Sometimes (Keldaran focus on metalwork, not alchemy) |
 
-This creates **geographic crafting incentive:** a player who harvests wyrm scales in a mountain cave must travel to a town with a forge to craft scale mail. A player who finds Hollow residue near the Ashmark must reach a city with a laboratory to process it. The journey between harvesting and crafting is content — travel encounters, NPC interactions, economic decisions.
+This creates **geographic crafting incentive:** a player who harvests drake scales in a mountain cave must travel to a town with a forge to craft scale mail. A player who finds Hollow residue near the Ashmark must reach a city with a laboratory to process it. The journey between harvesting and crafting is content — travel encounters, NPC interactions, economic decisions.
 
 ### The Experimentation System
 
-> *"What happens if I mix cave wyrm acid with this Hollow residue and pour it over my sword?"*
+> *"What happens if I mix cave drake acid with this Hollow residue and pour it over my sword?"*
 
 When a player attempts to create something they don't have a recipe for, the Experimentation system activates. This is the voice-first crafting moment — the player describes what they want to make using the materials they have, and the rules engine resolves whether they discover a valid recipe.
 
@@ -285,8 +285,8 @@ When a player attempts to create something they don't have a recipe for, the Exp
 | Hide Armor | Trained | 2 hides/pelts (Tier 1) | Workshop | 12 | 1 day | AC 12 + DEX (max 2) |
 | Studded Leather | Trained | 2 hides/pelts + 1 iron ore | Workshop | 13 | 1 day | AC 12 + DEX. Best light armor |
 | Chain Shirt | Expert | 4 iron ore | Forge | 16 | 3 days | AC 13 + DEX (max 2) |
-| Scale Mail | Expert | 3 wyrm/creature scales (Tier 2+) + 2 iron ore | Forge | 17 | 3 days | AC 14 + DEX (max 2). Themed to creature source |
-| Hollow-Ward Armor | Expert | 3 Keldaran steel + 1 Veilrender carapace (purified) + 1 blessed oil | Forge + Laboratory | 19 | 1 week | AC 15 + DEX (max 2). Resistance to necrotic. +2 saves vs Hollow effects |
+| Scale Mail | Expert | 3 drake/creature scales (Tier 2+) + 2 iron ore | Forge | 17 | 3 days | AC 14 + DEX (max 2). Themed to creature source |
+| Hollow-Ward Armor | Expert | 3 Keldaran steel + 1 Riftbreaker carapace (purified) + 1 blessed oil | Forge + Laboratory | 19 | 1 week | AC 15 + DEX (max 2). Resistance to necrotic. +2 saves vs Hollow effects |
 | Masterwork Plate | Master | 6 Tier 3+ metal + 2 quality leather + 1 divine material | Forge | 22 | 2 weeks | AC 18. Masterwork declaration: unique property |
 
 ### Consumables — Potions & Elixirs
@@ -326,7 +326,7 @@ When a player attempts to create something they don't have a recipe for, the Exp
 | Trap (spike) | Expert | 2 metal + 1 poison (optional) | Forge | 16 | 2 hours | DC 14 DEX save or 2d6 piercing (+ poison if applied) |
 | Artificer's Portable Lab | Expert | 3 Keldaran steel + 2 alchemical reagents + 1 crystal + 1 quality leather case | Forge + Laboratory | 18 | 1 week | Portable Laboratory workspace. Artificer-only. Allows Laboratory-tier crafting in the field |
 | Veil-Ward Anchor (small) | Expert | 1 spatial residue (purified) + 1 blessed oil + 1 enchanted stone | Laboratory | 18 | 1 day | Creates a 15 ft Veil Ward for 1 hour. Consumed on use. Cleric/Artificer only |
-| Veil-Ward Anchor (large) | Master | 1 Veilrender carapace + 1 Named fragment + 2 divine materials + 1 Veil shard | Laboratory | 22 | 1 week | Creates permanent 30 ft Veil Ward at a location. Not consumed. Relocatable with 1 day's work |
+| Veil-Ward Anchor (large) | Master | 1 Riftbreaker carapace + 1 Named fragment + 2 divine materials + 1 Veil shard | Laboratory | 22 | 1 week | Creates permanent 30 ft Veil Ward at a location. Not consumed. Relocatable with 1 day's work |
 
 ### Enchantments (Applied to Existing Items)
 
@@ -440,21 +440,21 @@ A sword forged from Keldaran steel and quenched in blessed oil. Carried by Ashma
 *Audio:* Soft radiant hum when drawn. Blade chime intensifies near Hollow.
 *Crafted from:* 2 Keldaran steel + 1 wrack core (purified) + 1 blessed oil. Expert recipe.
 
-**Thornveld Guardian Shield**
+**Thornwall Guardian Shield**
 *Armor (shield), Rare, requires attunement*
-Carved from living Thornveld ironwood that still grows, slowly, even after being cut.
+Carved from living Thornwall ironwood that still grows, slowly, even after being cut.
 - +2 AC (standard shield bonus)
 - Once per long rest: cast Bark Skin as a reaction without spending Focus
 - In natural terrain: +1 additional AC (the shield draws strength from the land)
-*Crafted from:* 2 Thornveld ironwood + 1 corrupted heartwood (purified) + 1 Thornveld amber. Expert recipe.
+*Crafted from:* 2 Thornwall ironwood + 1 corrupted heartwood (purified) + 1 Thornwall amber. Expert recipe.
 
 **Cloak of the Steppe Winds**
 *Wondrous item, Rare, requires attunement*
-A cloak woven from Drathian steppe grass and razorwing feathers. Moves as if always in wind.
+A cloak woven from Dravik steppe grass and razorwing feathers. Moves as if always in wind.
 - +10 ft movement speed
 - Advantage on saves vs being knocked prone or pushed
 - Once per long rest: Disengage as a free action (the wind carries you)
-*Crafted from:* 2 razorwing feathers + 1 dire bear hide + Drathian spider silk. Expert recipe.
+*Crafted from:* 2 razorwing feathers + 1 dire bear hide + Dravik spider silk. Expert recipe.
 
 **Veil-Sight Lens**
 *Wondrous item, Rare, requires attunement by a caster*

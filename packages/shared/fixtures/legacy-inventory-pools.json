@@ -149,7 +149,7 @@
     "innkeeper_maren": "millhaven_supplies",
     "grimjaw_blacksmith": "grimjaw_weapons",
     "temple_warden_selene": "temple_supplies",
-    "aelora_guildmaster_dara": "market_general"
+    "kindra_guildmaster_dara": "market_general"
   },
   "role_bindings": {
     "merchant_general_goods": "market_general",

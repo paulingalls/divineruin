@@ -300,7 +300,7 @@ async def continue_attack(
                 return {
                     "actor_id": attacker.id,
                     "resolved": False,
-                    "reason": "awaiting a Zhael roll choice",
+                    "reason": "awaiting a Kismet roll choice",
                     **interception,
                 }
         if reveal:

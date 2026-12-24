@@ -66,7 +66,7 @@ Believe the only solution is to seal the Veil permanently, even if it means aban
 
 Mortaen speaks for this faction: *"The Wellspring was sealed for a reason. The Architects finished their work and closed the door. Veythar opened it, and look what followed. We should close it again and accept what we were always meant to accept."*
 
-**The Reclaimers** — Privately championed by Veythar, with quiet support from Aelora and Zhael
+**The Reclaimers** — Privately championed by Veythar, with quiet support from Kindra and Kismet
 
 Believe that reaching the Wellspring is not only possible but necessary. Their reasoning:
 
@@ -74,7 +74,7 @@ Believe that reaching the Wellspring is not only possible but necessary. Their r
 - The Wellspring represents the answer to the Hollow itself. If the original creative energy could be separated and purified, it might provide the key to not just sealing the Veil but *reversing* the corruption — reclaiming the lost lands, restoring what was consumed.
 - Mortals deserve a future without existential dread. Thirty years of slow retreat, constant loss, and fear of annihilation is no way to live. If there's even a chance the Wellspring could end the invasion permanently, it's worth the risk.
 
-Veythar won't speak for this faction openly (the Lorekeeper's credibility is too damaged), but Aelora has begun to hint at it: *"We owe it to the mortals to explore every option. If there's a way to end this war — truly end it, not just delay the inevitable — we have a responsibility to try."*
+Veythar won't speak for this faction openly (the Lorekeeper's credibility is too damaged), but Kindra has begun to hint at it: *"We owe it to the mortals to explore every option. If there's a way to end this war — truly end it, not just delay the inevitable — we have a responsibility to try."*
 
 **The Pragmatists** — Kaelen, Orenthel, Syrath
 
@@ -116,7 +116,7 @@ Mortaen suspects this is the truth, though the god has no proof.
 
 **Theory Three: The Wellspring is conscious and chose this.**
 
-The most disturbing theory, whispered only by Zhael and a few scholars who study the oldest texts: What if the Wellspring isn't a passive source of energy? What if it's an entity with will, purpose, and agency?
+The most disturbing theory, whispered only by Kismet and a few scholars who study the oldest texts: What if the Wellspring isn't a passive source of energy? What if it's an entity with will, purpose, and agency?
 
 The original Architects drew on the Wellspring to create Aethos, but the texts never describe the Wellspring as a thing — they describe it as a state, a presence, a potential. What if the Wellspring *let* itself be used, and what if the Hollow is its response to that use?
 
@@ -124,9 +124,9 @@ In this interpretation, the Hollow isn't a corruption or a parasite. It's the We
 
 If true, the Hollow isn't mindless. It's intentional. And reaching the Wellspring wouldn't mean reclaiming lost power — it would mean confronting an intelligence vast enough to reshape reality and asking it to stop.
 
-Zhael has mentioned this theory exactly once, in a private conversation with Veythar. The Lorekeeper's response was immediate and visceral: *"No. That's not what I felt. It was creation, not will. Don't spread that idea."*
+Kismet has mentioned this theory exactly once, in a private conversation with Veythar. The Lorekeeper's response was immediate and visceral: *"No. That's not what I felt. It was creation, not will. Don't spread that idea."*
 
-Zhael hasn't mentioned it again. But the Fatespinner wonders.
+Kismet hasn't mentioned it again. But the Fatespinner wonders.
 
 **What Reaching the Wellspring Would Require**
 
@@ -197,25 +197,25 @@ The smallest and most common Hollow expression. Roughly the size of a large dog,
 
 *What soldiers say:* "You hear them before you see them, but only because you hear everything else stop."
 
-**Hollowmoths**
+**Dustwings**
 
-Airborne drift expressions. They look like no moth anyone's ever seen — they're patches of visual and auditory distortion that move through the air in fluttering, erratic patterns. Harmless individually — they can't corrode flesh like shadelings. But they're drawn to concentrated life energy, which means they swarm around living things. Their real danger is as a warning signal: where hollowmoths gather, something larger follows. Ashmark scouts watch for hollowmoths the way sailors watch for certain cloud formations.
+Airborne drift expressions. Patches of visual and auditory distortion flutter through the air in erratic patterns. Harmless individually — they can't corrode flesh like shadelings. But they're drawn to concentrated life energy, which means they swarm around living things. Their real danger is as a warning signal: where dustwings gather, something larger follows. Ashmark scouts watch for dustwings the way sailors watch for certain cloud formations.
 
-*What they sound like:* A soft, papery flutter — like moth wings but slightly too slow, too rhythmic, as if each wingbeat is a fraction of a second behind where it should be. In a swarm, the combined sound becomes a pulsing, breathing texture. And they produce a barely perceptible high-frequency whine — not painful, but persistent, the kind of sound that makes you clench your jaw without knowing why. People who've spent time near hollowmoth swarms report hearing faint, melodic patterns in the whine — as if it's almost music, almost language, but never quite resolving into either.
+*What they sound like:* A soft, papery flutter — like moth wings but slightly too slow, too rhythmic, as if each wingbeat is a fraction of a second behind where it should be. In a swarm, the combined sound becomes a pulsing, breathing texture. And they produce a barely perceptible high-frequency whine — not painful, but persistent, the kind of sound that makes you clench your jaw without knowing why. People who've spent time near dustwing swarms report hearing faint, melodic patterns in the whine — as if it's almost music, almost language, but never quite resolving into either.
 
-*What soldiers say:* "If the moths find you, walk. Don't run — they feed on panic. But walk fast, and get indoors."
+*What soldiers say:* "If the dustwings find you, walk. Don't run — they feed on panic. But walk fast, and get indoors."
 
 #### Tier 2 — Rend (Uncommon, Moderate Threat)
 
 Expressions with enough coherence to be actively dangerous. They don't just drift and corrode — they move with something that looks like intent. Scholars argue fiercely about whether Rend expressions are actually pursuing prey or simply following environmental gradients (moving toward concentrations of life energy the way water flows downhill). Soldiers don't care about the distinction. What matters is that Rend expressions attack.
 
-**Mawlings**
+**Gnashers**
 
-The standard combat threat of the Hollow. Roughly humanoid in size, but wrong in every proportion — limbs too long, joints bending backwards, a torso that seems to shift between solid and liquid. Mawlings don't have faces. They have an opening where a face would be — not a mouth exactly, more like a tear in their surface that radiates a localized field of dissolution. Getting too close to that opening means losing whatever's closest: a hand, a shield, a weapon. They corrode what they touch, but unlike shadelings, they reach for things. They grab. They pull.
+The standard combat threat of the Hollow. Roughly humanoid in size, but wrong in every proportion — limbs too long, joints bending backwards, a torso that seems to shift between solid and liquid. Gnashers don't have faces. They have an opening where a face would be — not a mouth exactly, more like a tear in their surface that radiates a localized field of dissolution. Getting too close to that opening means losing whatever's closest: a hand, a shield, a weapon. They corrode what they touch, but unlike shadelings, they reach for things. They grab. They pull.
 
-Mawlings are fast in short bursts and unsettlingly quiet when they want to be. They fight alone or in small groups of two or three. A trained soldier can handle one mawling. A group of three requires a squad.
+Gnashers are fast in short bursts and unsettlingly quiet when they want to be. They fight alone or in small groups of two or three. A trained soldier can handle one gnasher. A group of three requires a squad.
 
-*What they sound like:* Wrong footsteps — the sound of something heavy moving across ground, but the rhythm doesn't match any gait that makes anatomical sense. Three steps where there should be two. A pause where there shouldn't be one. And then, close range, the sound of the maw itself: a low, wet pulling sound, like air being sucked through a membrane. It's the sound of space being unmade at a very small, very local scale. Mawlings don't roar, don't scream, don't vocalize at all. The silence where a battle cry should be is part of what makes them terrifying.
+*What they sound like:* Wrong footsteps — the sound of something heavy moving across ground, but the rhythm doesn't match any gait that makes anatomical sense. Three steps where there should be two. A pause where there shouldn't be one. And then, close range, the sound of the maw itself: a low, wet pulling sound, like air being sucked through a membrane. It's the sound of space being unmade at a very small, very local scale. Gnashers don't roar, don't scream, don't vocalize at all. The silence where a battle cry should be is part of what makes them terrifying.
 
 *What soldiers say:* "The quiet ones are worse than the loud ones. If it's making noise, at least you know where it is."
 
@@ -223,7 +223,7 @@ Mawlings are fast in short bursts and unsettlingly quiet when they want to be. T
 
 The most unsettling tier 2 expression because they don't attack directly — they corrupt the environment around them. A weaver anchors itself to a location and begins... changing things. The air thickens. Sounds distort. Distances become unreliable — a doorway that was ten feet away is suddenly thirty. Walls that were solid develop gaps, and the gaps lead somewhere that doesn't match the architecture. Weavers don't fight. They rearrange. Left undisturbed for hours, a weaver can make a building into a labyrinth, or turn a forest clearing into a spatial paradox.
 
-In combat, weavers are fragile — easier to destroy than a mawling. But reaching them is the problem, because the space between you and the weaver is no longer trustworthy.
+In combat, weavers are fragile — easier to destroy than a gnasher. But reaching them is the problem, because the space between you and the weaver is no longer trustworthy.
 
 *What they sound like:* This is where audio design can do something extraordinary. A weaver's presence distorts the soundscape itself. Reverb characteristics change — a small room suddenly echoes like a cathedral, or a large space goes acoustically dead. Sounds arrive from wrong directions. The player's own footsteps sound different — closer, further, as if the floor keeps changing. The weaver itself produces a continuous low hum, almost pleasant, like a finger tracing the rim of a glass — and that hum is the sound of local reality being rewritten. Destroying a weaver produces a sharp, satisfying snap — like a taut wire breaking — and the spatial distortion collapses, sounds snapping back to normal.
 
@@ -245,19 +245,19 @@ They appear at the edges of the Ashmark, rarely venturing deep into settled terr
 
 *What soldiers say:* "Don't listen to them. Whatever they were, they're not anymore. If you hear a word you recognize, that's the Hollow wearing their voice. Hit harder."
 
-**Veilrender**
+**Riftbreaker**
 
-A massive expression, the size of a small building, that appears to be the Hollow's tool for territorial expansion. Veilrenders are slow-moving, almost geological in their pace, and they don't attack directly. Instead, they project an expanding field of Hollow corruption that permanently transforms the land around them. Grass dies. Stone becomes brittle and powdery. Water turns dark and still. The air itself takes on a weight, a resistance, as if you're walking through something thicker than atmosphere.
+A massive expression, the size of a small building, that appears to be the Hollow's tool for territorial expansion. Riftbreakers are slow-moving, almost geological in their pace, and they don't attack directly. Instead, they project an expanding field of Hollow corruption that permanently transforms the land around them. Grass dies. Stone becomes brittle and powdery. Water turns dark and still. The air itself takes on a weight, a resistance, as if you're walking through something thicker than atmosphere.
 
-A veilrender advances at perhaps a hundred yards per day. Unstoppable by conventional force — weapons damage its surface, but it regenerates faster than mortals can wound it. The only effective response is divine intervention (a coordinated effort by a god's mortal champions channeling divine energy) or the deployment of Veil-ward artifacts that can stabilize reality in the veilrender's path. Killing a veilrender — if "killing" is even the right word — causes its corruption field to collapse, but the land it touched doesn't recover. The Ashmark's dead zones are littered with the remains of defeated veilrenders: depressions in the landscape where nothing grows, nothing moves, and the air still tastes of absence.
+A riftbreaker advances at perhaps a hundred yards per day. Unstoppable by conventional force — weapons damage its surface, but it regenerates faster than mortals can wound it. The only effective response is divine intervention (a coordinated effort by a god's mortal champions channeling divine energy) or the deployment of Veil-ward artifacts that can stabilize reality in the riftbreaker's path. Killing a riftbreaker — if "killing" is even the right word — causes its corruption field to collapse, but the land it touched doesn't recover. The Ashmark's dead zones are littered with the remains of defeated riftbreakers: depressions in the landscape where nothing grows, nothing moves, and the air still tastes of absence.
 
-*What they sound like:* You hear a veilrender before you see it, and you feel it before you hear it. A subsonic pressure that builds over hours — not a sudden arrival but a gradual, creeping oppression. The ground itself begins to hum. Then the ambient sounds change: natural sounds fade, replaced by a continuous, layered drone that shifts in pitch like something breathing on a cosmic scale. Near a veilrender, conversations become difficult — not because it's loud, but because the acoustic space itself has changed. Sound doesn't travel correctly. Your companion's voice sounds distant even though they're standing next to you. Your own voice sounds muffled and dead. The veilrender is rewriting the rules of how sound behaves in its presence, and standing inside that rewritten space is one of the most profoundly unsettling experiences the game can offer.
+*What they sound like:* You hear a riftbreaker before you see it, and you feel it before you hear it. A subsonic pressure that builds over hours — not a sudden arrival but a gradual, creeping oppression. The ground itself begins to hum. Then the ambient sounds change: natural sounds fade, replaced by a continuous, layered drone that shifts in pitch like something breathing on a cosmic scale. Near a riftbreaker, conversations become difficult — not because it's loud, but because the acoustic space itself has changed. Sound doesn't travel correctly. Your companion's voice sounds distant even though they're standing next to you. Your own voice sounds muffled and dead. The riftbreaker is rewriting the rules of how sound behaves in its presence, and standing inside that rewritten space is one of the most profoundly unsettling experiences the game can offer.
 
 *What soldiers say:* "When your own voice stops sounding like you, fall back. You're inside its reach."
 
 #### Tier 4 — The Named (Unique, Extreme Threat)
 
-Most Hollow expressions are interchangeable — destroy one mawling and the next is functionally identical. The Named are different. They are singular expressions of such power and coherence that they've earned individual designations from the defenders of Aethos. Each Named has been encountered, survived (barely), and documented. They appear to occupy specific territories within or near the Ashmark, and some scholars believe they serve functions within the Hollow — though what those functions are is unknown.
+Most Hollow expressions are interchangeable — destroy one gnasher and the next is functionally identical. The Named are different. They are singular expressions of such power and coherence that they've earned individual designations from the defenders of Aethos. Each Named has been encountered, survived (barely), and documented. They appear to occupy specific territories within or near the Ashmark, and some scholars believe they serve functions within the Hollow — though what those functions are is unknown.
 
 The existence of the Named is the strongest evidence in the debate over Hollow intelligence. Their behavior is too consistent, too purposeful, too *specific* to be explained by mindless expansion. But they still don't communicate, still don't negotiate, still don't respond to any attempt at contact as anything other than stimulus to be consumed.
 
@@ -290,9 +290,9 @@ The taxonomy raises questions that the people of Aethos aren't comfortable answe
 In the Greyvale arc, players encounter Hollow expressions at the lower end of the taxonomy:
 
 - **Shadelings** drift through the northern Greyvale — the first sign that corruption is spreading south. They're encountered during travel and in the outer ruins. Low-threat individually, but atmospheric. Their arrival should be the first time the player thinks "this is real."
-- **A small group of mawlings** in the Greyvale Ruins provides the MVP's core combat encounter. They're dangerous enough to require real tactics but not overwhelming for a first-time player with a companion.
+- **A small group of gnashers** in the Greyvale Ruins provides the MVP's core combat encounter. They're dangerous enough to require real tactics but not overwhelming for a first-time player with a companion.
 - **A hollow weaver** has been active in the deeper ruins, which is why the interior layout doesn't match the original Aelindran floor plans. The spatial distortion it created is a puzzle as much as a threat. Destroying the weaver snaps the space back to normal — a satisfying moment of mastery.
-- **Hollowmoths** swarm near the Hollow Breach at the deepest point of the ruins — a warning signal that something much worse is close to breaking through. The player doesn't fight what's on the other side. Not yet. But they hear it. And what they hear should make them understand why the rest of the world is afraid.
+- **Dustwings** swarm near the Hollow Breach at the deepest point of the ruins — a warning signal that something much worse is close to breaking through. The player doesn't fight what's on the other side. Not yet. But they hear it. And what they hear should make them understand why the rest of the world is afraid.
 - **The Hollowed Knight** is the arc's most emotionally significant encounter — optional, discoverable. In the ruins, the player finds evidence of a missing Ashmark scout (referenced by Guildmaster Torin). If they explore deeply enough, they find what's left of the scout: a Hollowed Knight that still wears the scout's armor and, once, in combat, speaks the scout's name. Not its own name — the name of someone the scout loved. The player can fight it, or retreat. Either way, the encounter reframes the Hollow from "distant threat" to "this happened to a person."
 
 ---
@@ -606,10 +606,10 @@ The ten gods of Aethos are not a dysfunctional family or a fractious council. Th
 **Invasion theory:** Claims the creatures must be studied and understood before they can be defeated. Advocates patience and research. (In truth, Veythar is steering research away from the real answer while secretly trying to fix the Veil.)
 
 **Key relationships:**
-- **Aelora** — Close ally and genuine friend. Their domains complement naturally (knowledge fuels civilization). This relationship makes the betrayal deeply personal.
+- **Kindra** — Close ally and genuine friend. Their domains complement naturally (knowledge fuels civilization). This relationship makes the betrayal deeply personal.
 - **Syrath** — Professional rival. The god of secrets is Veythar's greatest threat. They have always circled each other with wary respect; now that wariness is tinged with Veythar's fear.
 - **Valdris** — Veythar respects Valdris's integrity and dreads their investigation in equal measure.
-- **Zhael** — Veythar suspects the Fatespinner knows something but can't be sure. Zhael's riddles keep Veythar up at night.
+- **Kismet** — Veythar suspects the Fatespinner knows something but can't be sure. Kismet's riddles keep Veythar up at night.
 
 *Full backstory and narrative arc detailed in "Veythar, the Lorekeeper" section above.*
 
@@ -691,21 +691,21 @@ The ten gods of Aethos are not a dysfunctional family or a fractious council. Th
 
 ---
 
-### Aelora, the Hearthkeeper
+### Kindra, the Hearthkeeper
 
 **Domain:** Civilization, commerce, crafting, community, the bonds between people
 
-**Personality:** Warm, practical, deeply invested in mortal flourishing. Not a soft god — Aelora understands that civilization requires hard work, compromise, and sometimes ruthless pragmatism. But fundamentally optimistic about mortal potential. Speaks plainly and kindly.
+**Personality:** Warm, practical, deeply invested in mortal flourishing. Not a soft god — Kindra understands that civilization requires hard work, compromise, and sometimes ruthless pragmatism. But fundamentally optimistic about mortal potential. Speaks plainly and kindly.
 
 **Governs:** Crafting systems, trade networks, property and housing, guild mechanics, NPC community systems, the async economic loop, civilian infrastructure.
 
-**Followers:** Crafters, merchants, builders, diplomats, community leaders, guild masters, anyone who creates rather than destroys. Aelora's temples are market halls, workshops, and guild houses.
+**Followers:** Crafters, merchants, builders, diplomats, community leaders, guild masters, anyone who creates rather than destroys. Kindra's temples are market halls, workshops, and guild houses.
 
-**Invasion theory:** Survival isn't just about fighting — it's about building, fortifying, and maintaining the bonds that hold society together. A world of pure warriors with no supply lines, no healers, no builders is a world that falls. Aelora wants to ensure mortal civilization endures regardless of what happens to the gods — a view that is quietly revolutionary and directly connected to the gods' fading.
+**Invasion theory:** Survival isn't just about fighting — it's about building, fortifying, and maintaining the bonds that hold society together. A world of pure warriors with no supply lines, no healers, no builders is a world that falls. Kindra wants to ensure mortal civilization endures regardless of what happens to the gods — a view that is quietly revolutionary and directly connected to the gods' fading.
 
 **Key relationships:**
-- **Veythar** — Close ally and genuine friend. Their domains complement beautifully — knowledge fuels innovation, innovation builds civilization. Aelora trusts Veythar implicitly. This trust is the sharpest knife in the eventual reveal.
-- **Kaelen** — Productive tension. Kaelen wants weapons; Aelora wants infrastructure. Both are right, and they know it, which makes their arguments more about priority than principle.
+- **Veythar** — Close ally and genuine friend. Their domains complement beautifully — knowledge fuels innovation, innovation builds civilization. Kindra trusts Veythar implicitly. This trust is the sharpest knife in the eventual reveal.
+- **Kaelen** — Productive tension. Kaelen wants weapons; Kindra wants infrastructure. Both are right, and they know it, which makes their arguments more about priority than principle.
 - **Orenthel** — Natural allies in the project of making mortal life better.
 
 ---
@@ -762,27 +762,27 @@ The ten gods of Aethos are not a dysfunctional family or a fractious council. Th
 
 **Key relationships:**
 - **Mortaen** — Frequent, respectful tension. They see the same moment (a dying person) from opposite perspectives. Orenthel wants to save every life; Mortaen knows some deaths must be accepted. Neither is wrong.
-- **Aelora** — Natural allies in the project of sustaining and improving mortal life.
+- **Kindra** — Natural allies in the project of sustaining and improving mortal life.
 - **Kaelen** — Orenthel heals what Kaelen's wars break. A necessary and sometimes strained partnership.
 
 ---
 
-### Zhael, the Fatespinner
+### Kismet, the Fatespinner
 
 **Domain:** Fate, time, prophecy, luck, the pattern of things
 
-**Personality:** Enigmatic, unpredictable, speaks in riddles and half-truths. The most alien of the gods — even the other deities find Zhael unsettling. Not unkind, but operating on a level of understanding that doesn't always translate to clear communication. Seems to exist slightly out of step with everyone else, as if seeing the conversation from a different angle.
+**Personality:** Enigmatic, unpredictable, speaks in riddles and half-truths. The most alien of the gods — even the other deities find Kismet unsettling. Not unkind, but operating on a level of understanding that doesn't always translate to clear communication. Seems to exist slightly out of step with everyone else, as if seeing the conversation from a different angle.
 
 **Governs:** The RNG systems (dice rolls, critical hits, dramatic moments), prophecy and quest hooks, the sense that destiny is at work, luck-based mechanics, the narrative momentum that makes players feel their story matters.
 
-**Followers:** Oracles, gamblers, those who seek meaning in patterns, fate-touched individuals, anyone who has experienced an unlikely coincidence and wants to understand why. Zhael's temples are observatories, divination chambers, and places where patterns converge.
+**Followers:** Oracles, gamblers, those who seek meaning in patterns, fate-touched individuals, anyone who has experienced an unlikely coincidence and wants to understand why. Kismet's temples are observatories, divination chambers, and places where patterns converge.
 
-**Invasion theory:** This was always going to happen. It is written in the pattern. The question isn't how to prevent what has already occurred — it's how to survive it and shape what comes after. Zhael's cryptic pronouncements frustrate the other gods, but they carry an unsettling weight because Zhael has never been wrong about the broad strokes of fate — only the details.
+**Invasion theory:** This was always going to happen. It is written in the pattern. The question isn't how to prevent what has already occurred — it's how to survive it and shape what comes after. Kismet's cryptic pronouncements frustrate the other gods, but they carry an unsettling weight because Kismet has never been wrong about the broad strokes of fate — only the details.
 
 **Key relationships:**
-- **Veythar** — The most unsettling relationship for the Lorekeeper. Veythar suspects Zhael knows the truth — or at least fragments of it. But Zhael speaks only in riddles, and Veythar can't tell if the Fatespinner is protecting the secret, planning to reveal it, or simply observing the pattern unfold. Zhael's riddles keep Veythar up at night.
-- **Valdris** — Tension. Valdris deals in evidence and truth; Zhael deals in possibility and pattern. Valdris finds Zhael's refusal to speak plainly maddening. If Zhael simply told Valdris what they knew, the investigation would end overnight.
-- **All gods** — Zhael maintains a slight distance from the entire pantheon. Respected, consulted, but never fully trusted because no one is entirely sure whose side Zhael is on — including whether that's even a meaningful question.
+- **Veythar** — The most unsettling relationship for the Lorekeeper. Veythar suspects Kismet knows the truth — or at least fragments of it. But Kismet speaks only in riddles, and Veythar can't tell if the Fatespinner is protecting the secret, planning to reveal it, or simply observing the pattern unfold. Kismet's riddles keep Veythar up at night.
+- **Valdris** — Tension. Valdris deals in evidence and truth; Kismet deals in possibility and pattern. Valdris finds Kismet's refusal to speak plainly maddening. If Kismet simply told Valdris what they knew, the investigation would end overnight.
+- **All gods** — Kismet maintains a slight distance from the entire pantheon. Respected, consulted, but never fully trusted because no one is entirely sure whose side Kismet is on — including whether that's even a meaningful question.
 
 ---
 
@@ -790,15 +790,15 @@ The ten gods of Aethos are not a dysfunctional family or a fractious council. Th
 
 **The investigation triangle:** Syrath (shadow investigation), Valdris (methodical evidence), and Thyra (intuitive sensing) are all approaching the truth from different angles. If any two of them ever fully collaborated, Veythar's secret would unravel quickly. The fact that they don't — Syrath doesn't share with Valdris, Thyra's sensing is too vague to be evidence, Valdris doesn't trust Syrath's methods — is what keeps the cover-up intact. This is a narratively rich source of quests and faction tension.
 
-**The Zhael wildcard:** Zhael may know everything, something, or nothing. The ambiguity is itself a game mechanic and narrative tool.
+**The Kismet wildcard:** Kismet may know everything, something, or nothing. The ambiguity is itself a game mechanic and narrative tool.
 
-**The alliance that shatters:** Veythar and Aelora's close friendship is the emotional core of the betrayal. When the truth comes out, Aelora's reaction — hurt, betrayal, but perhaps also understanding of the motive — will be one of the most powerful narrative moments in the game.
+**The alliance that shatters:** Veythar and Kindra's close friendship is the emotional core of the betrayal. When the truth comes out, Kindra's reaction — hurt, betrayal, but perhaps also understanding of the motive — will be one of the most powerful narrative moments in the game.
 
 **Post-reveal fracture lines:**
-- Gods who prioritize accountability (Valdris, Syrath) vs. gods who prioritize unity against the threat (Kaelen, Aelora)
+- Gods who prioritize accountability (Valdris, Syrath) vs. gods who prioritize unity against the threat (Kaelen, Kindra)
 - Gods who want to punish Veythar vs. gods who believe Veythar's knowledge is essential to fixing the problem
 - Gods who want to seal the Veil permanently vs. gods intrigued by the possibility of reclaiming the Wellspring
-- Zhael, as always, watching
+- Kismet, as always, watching
 
 ---
 
@@ -820,7 +820,7 @@ Each major region reflects the values and domain of the god who holds the most s
 - **Veythar** — Universal presence wherever knowledge is valued. Libraries and scholars in every city. No single homeland, fitting for the god of knowledge. Also means Veythar's followers are embedded everywhere — significant when the cover-up cracks.
 - **Mortaen** — Universal, but influence strongest near the Ashmark where death is constant and the question of what happens to Hollow-killed souls is urgent.
 - **Valdris** — Operates wherever justice is needed, but the Accord of Tides (with its governing council) is effectively Valdris's seat of power.
-- **Zhael** — Everywhere and nowhere. Fitting.
+- **Kismet** — Everywhere and nowhere. Fitting.
 
 ---
 
@@ -862,7 +862,7 @@ The immediate aftermath of the Sundering. Aelindra fell in a single day, but the
 
 Refugees fled south with stories no one believed. Military commanders tried to organize a response, but there was no precedent, no strategy, no understanding of what they were fighting. Early attempts to "retake Aelindra" ended in catastrophe — entire companies lost, sometimes without survivors to report what happened.
 
-The gods intervened directly during this period, more actively than they had in centuries. Kaelen personally led forces to hold key chokepoints. Orenthel's healers established field hospitals. Aelora coordinated the refugee crisis. But even divine intervention couldn't stop the spread — only slow it.
+The gods intervened directly during this period, more actively than they had in centuries. Kaelen personally led forces to hold key chokepoints. Orenthel's healers established field hospitals. Kindra coordinated the refugee crisis. But even divine intervention couldn't stop the spread — only slow it.
 
 **What was lost:** Aelindra itself. The Crown of Aethos. The northern valleys (the **Silverflow Basin**, known for its rivers and fertile soil). At least fifteen small towns and villages in the immediate surroundings. Estimated casualties: 40,000-50,000 in the first year alone.
 
@@ -872,7 +872,7 @@ After five years of chaotic retreat, the surviving civilizations finally managed
 
 It wasn't.
 
-The Hollow adapted (or perhaps it simply accumulated enough mass to overwhelm static defenses). Veilrenders appeared for the first time during this period, and the massive corruption fields they projected made sections of the First Line uninhabitable. The line collapsed in segments — not overrun in a single battle, but slowly eroded until it could no longer be held.
+The Hollow adapted (or perhaps it simply accumulated enough mass to overwhelm static defenses). Riftbreakers appeared for the first time during this period, and the massive corruption fields they projected made sections of the First Line uninhabitable. The line collapsed in segments — not overrun in a single battle, but slowly eroded until it could no longer be held.
 
 **What was lost:** The **Greystone Keeps**, a chain of fortified towns that formed the backbone of the First Line. The **Road of Founders**, a historic trade route. The **Memorial Forest**, a sacred grove where Thornwardens had buried their honored dead for a thousand years — now corrupted, its trees twisted and silent.
 
@@ -894,7 +894,7 @@ It worked, after a fashion. The rate of civilian casualties dropped. The rate of
 
 For five years, the Ashmark barely moved. This is the period historians call **the Hold** — when it seemed, for a brief, precious window, that the advance had stopped.
 
-It hadn't. The Hollow was consolidating. Veilrenders were terraforming the consumed territories, converting them fully. The creatures were learning (or evolving, or being deployed strategically — no one knows which). The Named began to appear during this period: the Choir, the Still, the Architect. These weren't the mindless expressions of the early years. These were something else.
+It hadn't. The Hollow was consolidating. Riftbreakers were terraforming the consumed territories, converting them fully. The creatures were learning (or evolving, or being deployed strategically — no one knows which). The Named began to appear during this period: the Choir, the Still, the Architect. These weren't the mindless expressions of the early years. These were something else.
 
 The Hold gave the southern regions time to rebuild, to fortify, to prepare. Cities that had been overwhelmed by refugees began to integrate them. Farms adjusted to higher demand. The Keldaran Holds ramped up weapons production. The Dawnsworn expanded their healing network. It felt, almost, like normalcy might be possible.
 
@@ -908,7 +908,7 @@ The Hollow's advance resumed with increased intensity. Hollowed Knights appeared
 
 This period also saw the first **Ashmark rebellions** — communities on the frontier, exhausted and terrified, who refused evacuation orders, fortified their towns, and tried to hold against impossible odds. Some became martyrs, their stories told as examples of courage. Others became cautionary tales, their refusal to retreat costing not just their own lives but the lives of soldiers sent to rescue them.
 
-**What was lost:** The **Thornveld Outer Reaches** — the eastern edge of the forest, where corruption finally breached the natural barrier. The **Watchfire Peaks**, a mountain range that had served as an observation post. Several Drathian clan territories in the northern Steppe.
+**What was lost:** The **Thornwall Outer Reaches** — the eastern edge of the forest, where corruption finally breached the natural barrier. The **Watchfire Peaks**, a mountain range that had served as an observation post. Several Dravik clan territories in the northern Steppe.
 
 **Casualties:** Approximately 25,000, with a spike in Hollowed Knight transformations — soldiers who fell in battle and rose as expressions. This was psychologically devastating, and it led to new battlefield doctrines: *never leave the dead behind, never leave the wounded if there's any chance of corruption*.
 
@@ -923,7 +923,7 @@ Soldiers serve tours at the Ashmark (typically 6-12 months) and then rotate out.
 **The Ashmark in the present day:**
 
 - Population: Approximately 15,000-20,000 active soldiers, support staff, and camp followers at any given time (rotating).
-- Leadership: Joint command structure between Kaelen's martial orders, Aelora's logistics network, and independent military coalitions from the major regions.
+- Leadership: Joint command structure between Kaelen's martial orders, Kindra's logistics network, and independent military coalitions from the major regions.
 - Supply lines: Stretched thin. The Ashmark consumes resources at an unsustainable rate — food, weapons, medicine, morale.
 - Morale: Holding, barely. Soldiers believe in the mission (protect the south), but they no longer believe in victory. The goal now is survival and delay.
 
@@ -949,9 +949,9 @@ Some have tried to recreate Greystone techniques in new cities. It's not the sam
 
 **The Northern Clans**
 
-Not a single community but a collection of Drathian clans whose territories were in the far northern Steppe. These clans had their own dialects, their own hero-songs, their own genealogies stretching back a thousand years.
+Not a single community but a collection of Dravik clans whose territories were in the far northern Steppe. These clans had their own dialects, their own hero-songs, their own genealogies stretching back a thousand years.
 
-When their territories fell (years 20-25), the clans had a choice: integrate with southern Drathian clans or maintain independence as landless nomads. Most chose integration, which meant subordinating their identities to larger, more established clans. Their histories are now footnotes in others' genealogies. Their songs are sung as "variants" of more common versions. They still exist, but their distinctiveness is being slowly erased by cultural absorption.
+When their territories fell (years 20-25), the clans had a choice: integrate with southern Dravik clans or maintain independence as landless nomads. Most chose integration, which meant subordinating their identities to larger, more established clans. Their histories are now footnotes in others' genealogies. Their songs are sung as "variants" of more common versions. They still exist, but their distinctiveness is being slowly erased by cultural absorption.
 
 A few clans chose independence, maintaining their identities as nomadic groups without territory. They're respected for their pride, but they're also pitied — a people without a place, defined entirely by what they've lost.
 
@@ -997,7 +997,7 @@ Beyond the Voidmaw, the far north. Once home to hardy mountain cultures — now 
 
 ---
 
-### The Thornveld
+### The Thornwall
 
 *The ancient forest that fights back.*
 
@@ -1011,7 +1011,7 @@ West of the Voidmaw. Dense, primordial forest that predates mortal memory. The f
 
 ---
 
-### The Drathian Steppe
+### The Dravik Steppe
 
 *The shield of the south.*
 
@@ -1031,7 +1031,7 @@ Central-east. Vast open grasslands and rolling hills. Strategically critical —
 
 South and east. The most prosperous and populated region of Aethos. Warm climate, fertile land, major port cities, thriving trade networks. Civilization at its most functional, furthest from the Voidmaw. The invasion feels distant here — some people barely believe the threat is real, which creates interesting political dynamics and denial-based questlines.
 
-**Primary divine influence:** Aelora, the Hearthkeeper.
+**Primary divine influence:** Kindra, the Hearthkeeper.
 
 **Audio landscape:** Bustling. Market sounds, harbor bells, street musicians, cart wheels on cobblestone, the hum of conversation, laughter from taverns, gulls crying over the harbor. The sound of a society that works. This warmth makes the contrast with Hollow-touched regions even more stark.
 
@@ -1045,9 +1045,9 @@ South and east. The most prosperous and populated region of Aethos. Warm climate
 
 *The spine of the world.*
 
-Running roughly north-south along the western edge of the continent, separating the Thornveld from the coast. Rich in minerals and ore — essential to the war effort. Home to mining communities, underground cities, and deep places where old things sleep. The mountains create a natural geographic barrier and a resource lifeline.
+Running roughly north-south along the western edge of the continent, separating the Thornwall from the coast. Rich in minerals and ore — essential to the war effort. Home to mining communities, underground cities, and deep places where old things sleep. The mountains create a natural geographic barrier and a resource lifeline.
 
-**Primary divine influence:** Shared — Aelora (mining communities and commerce) and Kaelen (the strategic importance of resources). The Keldara are a place where these two gods' interests align.
+**Primary divine influence:** Shared — Kindra (mining communities and commerce) and Kaelen (the strategic importance of resources). The Keldara are a place where these two gods' interests align.
 
 **Audio landscape:** Echoing stone, dripping water, the ring of pickaxes, mine cart wheels on iron rails, the groan of deep stone, wind howling through passes. In the underground cities, the warmth of forges and the bustle of subterranean commerce. In the deep places, sounds that have no explanation.
 
@@ -1117,7 +1117,7 @@ Not a surface region — a vast underground network beneath Aethos. Primary acce
 
 A massive natural harbor where the sea meets the continent's southeastern coast. Home to the largest city in Aethos — a cosmopolitan trading hub where all cultures, all factions, and all divine followings converge. Governed by a council rather than a single ruler.
 
-**Primary divine influence:** Shared — all gods have representation. In practice, Valdris (justice and governance) and Aelora (commerce and community) are most influential. This is where the gods' mortal representatives formally convene.
+**Primary divine influence:** Shared — all gods have representation. In practice, Valdris (justice and governance) and Kindra (commerce and community) are most influential. This is where the gods' mortal representatives formally convene.
 
 **Audio landscape:** The sound of diversity. A dozen accents in a single market square. Ship horns in the harbor. Council debates echoing from the hall of governance. Temple bells from a dozen different traditions. Music from cultures across the continent blending in the streets. The sound of a world that, despite everything, is still trying to work together.
 
@@ -1132,15 +1132,15 @@ A massive natural harbor where the sea meets the continent's southeastern coast.
 | **The Voidmaw** | Center-north | None (Hollow) | Extreme | Source of invasion, ultimate endgame |
 | **The Ashmark** | Surrounding Voidmaw | Contested | High | Active front line, dynamic boundary |
 | **Northern Reaches** | Far north | Contested | Very High | Lost lands, artifact hunts, expeditions |
-| **The Thornveld** | West | Thyra | Mid–High | Ancient forest, nature resistance |
-| **Drathian Steppe** | Central-east | Kaelen | Mid | Military frontier, territory control |
-| **Sunward Coast** | South-east | Aelora | Low–Mid | New player start, commerce hub |
+| **The Thornwall** | West | Thyra | Mid–High | Ancient forest, nature resistance |
+| **Dravik Steppe** | Central-east | Kaelen | Mid | Military frontier, territory control |
+| **Sunward Coast** | South-east | Kindra | Low–Mid | New player start, commerce hub |
 | **Keldara Mountains** | Western spine | Shared | Mid | Mining, resources, Deep access |
 | **Pale Marshes** | Southeast interior | Syrath | Mid–High | Secrets, espionage, hidden knowledge |
 | **Dawnspire Highlands** | East | Orenthel | Low–Mid | Healing, pilgrimage, restoration |
 | **Shattered Isles** | Western ocean | Nythera | Mid–High | Exploration, isolated cultures |
 | **Umbral Deep** | Underground | None (Creators) | High–Extreme | Ancient ruins, key artifacts, lore |
-| **Accord of Tides** | SE coast harbor | All (Valdris/Aelora) | Low | Capital city, social/political hub |
+| **Accord of Tides** | SE coast harbor | All (Valdris/Kindra) | Low | Capital city, social/political hub |
 
 ---
 
@@ -1188,13 +1188,13 @@ Broad, dense, stone-touched. A deep biological connection to the earth — not m
 
 ---
 
-#### Vaelti
+#### Fennick
 
 Slight, quick, with senses sharper than any other race. Exceptional hearing, peripheral vision, and sensitivity to air currents that makes them nearly impossible to sneak up on.
 
 **Defining trait:** Hyper-awareness. Evolved in dangerous environments — marshes, dense forests, contested borderlands. Biology reflects millennia of needing to perceive threats first. Shorter-lived than humans, which makes them intense — fast-talking, fast-moving, living in the present.
 
-**Audio/gameplay note:** The most significant race for voice-first gameplay. Vaelti characters might hear audio cues others miss — approaching enemies, hidden NPCs, ambient sounds that contain information. Early warning in combat situations. Their sharp senses make them natural scouts and rogues, but the trait is valuable in any role.
+**Audio/gameplay note:** The most significant race for voice-first gameplay. Fennick characters might hear audio cues others miss — approaching enemies, hidden NPCs, ambient sounds that contain information. Early warning in combat situations. Their sharp senses make them natural scouts and rogues, but the trait is valuable in any role.
 
 ---
 
@@ -1227,7 +1227,7 @@ Fluid, adaptable, with a unique biological trait: their bodies slowly attune to 
 | **Humans (Thael'kin)** | Adaptability | Standard | Versatile baseline |
 | **Elari** | Veil-sense | Very long | Perceive Veil-related audio cues |
 | **Korath** | Earth-sense | Long | Underground environmental awareness |
-| **Vaelti** | Hyper-awareness | Short | Hear threats and hidden audio cues first |
+| **Fennick** | Hyper-awareness | Short | Hear threats and hidden audio cues first |
 | **Draethar** | Inner fire | Standard-long | Social presence, physical intensity |
 | **Thessyn** | Deep adaptation | Standard | Evolving traits based on environment/activity |
 
@@ -1241,7 +1241,7 @@ Beyond the mortal races, Aethos hosts semi-sentient creatures bonded to the worl
 
 *Gameplay note:* Shadow-foxes serve as companion NPCs for certain player types. Sable, one of the MVP companion archetypes, is a shadow-fox. Her non-verbal communication is narrated by the DM rather than voiced, creating a distinct companion experience. See *Game Design Document — The Companion* for the full companion design.
 
-Other semi-sentient creatures include the stone-singers of the Keldara Mountains (deep-dwelling creatures whose vibrations communicate through rock), the tide-wraiths of the Shattered Isles (luminescent sea creatures that guide ships through dangerous waters), and the thorn-speakers of the Thornveld (insects whose collective behavior carries warnings from the forest itself). Each is bonded to a region's arcane character and could serve as companion NPCs or environmental gameplay elements in future content.
+Other semi-sentient creatures include the stone-singers of the Keldara Mountains (deep-dwelling creatures whose vibrations communicate through rock), the tide-wraiths of the Shattered Isles (luminescent sea creatures that guide ships through dangerous waters), and the thorn-speakers of the Thornwall (insects whose collective behavior carries warnings from the forest itself). Each is bonded to a region's arcane character and could serve as companion NPCs or environmental gameplay elements in future content.
 
 ---
 
@@ -1258,7 +1258,7 @@ Cultures emerge from geography, divine influence, and history. They determine st
 Cosmopolitan, mercantile, diverse. All six races intermingle freely. The most "modern" feeling culture — bustling cities, representative governance, a professional class of crafters and merchants.
 
 **Values:** Commerce, diplomacy, innovation, community.
-**Primary divine influence:** Aelora, the Hearthkeeper.
+**Primary divine influence:** Kindra, the Hearthkeeper.
 **Racial mix:** All races represented broadly; the most diverse culture.
 **Character of the people:** Believe in building, trading, and talking problems out. Some in the north consider them soft; they consider the north unsophisticated. The invasion feels distant — many Accord citizens resist sending resources north to fight a war they can barely perceive.
 
@@ -1266,9 +1266,9 @@ Cosmopolitan, mercantile, diverse. All six races intermingle freely. The most "m
 
 ---
 
-#### The Drathian Clans
+#### The Dravik Clans
 
-*The culture of the Drathian Steppe.*
+*The culture of the Dravik Steppe.*
 
 Historically nomadic, now partially settled due to the war effort. Organized into clans that compete and cooperate in a fluid hierarchy. Horse culture runs deep — the bond between rider and mount is sacred.
 
@@ -1283,13 +1283,13 @@ Historically nomadic, now partially settled due to the war effort. Organized int
 
 #### The Thornwardens
 
-*The culture of the Thornveld.*
+*The culture of the Thornwall.*
 
 Not a single unified society but a network of communities bound by shared relationship with the forest. Druidic traditions, deep ecological knowledge, a social structure mirroring the forest's own interconnected systems.
 
 **Values:** Balance, patience, listening to the natural world, intergenerational stewardship.
 **Primary divine influence:** Thyra, the Wildmother — woven into daily life not as religion but as a practical relationship with the force governing their home.
-**Racial mix:** All races present; Elari and Vaelti particularly common.
+**Racial mix:** All races present; Elari and Fennick particularly common.
 **Character of the people:** The Thornwardens are the first to notice the forest is actively resisting the Hollow. They're trying to understand why — a pursuit that could yield crucial clues about the nature of the Wellspring and the Veil.
 
 **Audio identity:** Layered forest sounds, creaking wood, birdsong, wind through canopy, the living hum of an ancient ecosystem.
@@ -1303,7 +1303,7 @@ Not a single unified society but a network of communities bound by shared relati
 Mining communities, underground cities, a society built on craftsmanship and deep knowledge of stone and metal. Organized into Holds — semi-independent city-states connected by tunnels and trade routes.
 
 **Values:** Craftsmanship, endurance, reliability, the beauty of well-made things.
-**Primary divine influence:** Shared — Aelora (commerce and craft) and Kaelen (strategic resource importance).
+**Primary divine influence:** Shared — Kindra (commerce and craft) and Kaelen (strategic resource importance).
 **Racial mix:** Korath form the demographic majority, but humans and others are integral.
 **Character of the people:** The Holds supply most of Aethos's metal, stone, and gems — strategically vital and politically powerful. Pragmatic about the invasion: they trade with everyone and supply all sides, as long as the Holds endure.
 
@@ -1319,7 +1319,7 @@ Insular, secretive, deeply private. Not hostile to outsiders — just not intere
 
 **Values:** Self-reliance, discretion, hidden knowledge, the power of what's unsaid.
 **Primary divine influence:** Syrath, the Veilwatcher — less "worship" and more "understanding." The Kindred live in a world of hidden paths and shifting ground and respect the god who embodies that.
-**Racial mix:** Vaelti and Thessyn are common — races whose senses and adaptability suit the environment.
+**Racial mix:** Fennick and Thessyn are common — races whose senses and adaptability suit the environment.
 **Character of the people:** The Kindred know things other cultures don't and trade in secrets as readily as others trade in gold. Their insularity hides a deep network of information that could be invaluable — or dangerous.
 
 **Audio identity:** Water everywhere — dripping, lapping, flowing. Fog muffling sound. Insects. Distant voices that might be wind. Unsettling quiet.
@@ -1375,11 +1375,11 @@ Scholarly, grieving, defined by loss and knowledge. Aelindra welcomed everyone, 
 
 | Culture | Region | Primary God | Racial Lean | Core Identity |
 |---|---|---|---|---|
-| **Sunward Accord** | Sunward Coast / Accord of Tides | Aelora | All races | Cosmopolitan merchants and builders |
-| **Drathian Clans** | Drathian Steppe | Kaelen | Human, Draethar | Martial nomads turned war's backbone |
-| **Thornwardens** | Thornveld | Thyra | Elari, Vaelti | Forest network, druidic tradition |
-| **Keldaran Holds** | Keldara Mountains | Aelora/Kaelen | Korath | Mining city-states, master crafters |
-| **Marsh Kindred** | Pale Marshes | Syrath | Vaelti, Thessyn | Insular secret-keepers |
+| **Sunward Accord** | Sunward Coast / Accord of Tides | Kindra | All races | Cosmopolitan merchants and builders |
+| **Dravik Clans** | Dravik Steppe | Kaelen | Human, Draethar | Martial nomads turned war's backbone |
+| **Thornwardens** | Thornwall | Thyra | Elari, Fennick | Forest network, druidic tradition |
+| **Keldaran Holds** | Keldara Mountains | Kindra/Kaelen | Korath | Mining city-states, master crafters |
+| **Marsh Kindred** | Pale Marshes | Syrath | Fennick, Thessyn | Insular secret-keepers |
 | **Dawnsworn** | Dawnspire Highlands | Orenthel | All races | Monastic healers and servants |
 | **Tidecallers** | Shattered Isles | Nythera | Thessyn | Maritime explorers |
 | **Aelindran Diaspora** | Scattered (mainly south) | Veythar | All races (Elari prominent) | Refugee scholars, keepers of lost knowledge |
@@ -1404,20 +1404,20 @@ Grammatically related, melodic, designed for projection over distance and wind. 
 - **Writing system:** A cursive script optimized for quick notation on ship manifests and trade ledgers. Elegant when formal, nearly illegible when rushed.
 - **Cultural weight:** Speaking Tidespeak marks you as worldly, connected, someone who's traveled beyond their home region. It's not a prestige language (it's too practical for that), but it's indispensable for anyone who wants to operate beyond local boundaries.
 
-**The Northern Continental Languages** — *Old Drathic* (Drathian Steppe, Northern Reaches), *Keldaran* (mountain holds), *Thornveld dialects*
+**The Northern Continental Languages** — *Old Dravic* (Dravik Steppe, Northern Reaches), *Keldaran* (mountain holds), *Thornwall dialects*
 
-Harsher consonants, compound words, languages built for oral history and precision. Old Drathic is the root tongue from which many others descended; modern speakers still use it for formal oaths, genealogies, and battle declarations.
+Harsher consonants, compound words, languages built for oral history and precision. Old Dravic is the root tongue from which many others descended; modern speakers still use it for formal oaths, genealogies, and battle declarations.
 
-- **Sounds like:** Germanic/Slavic-inspired, with long compound nouns and strict grammatical structures. Drathian warriors can recite their lineage in Old Drathic for ten generations without pausing.
+- **Sounds like:** Germanic/Slavic-inspired, with long compound nouns and strict grammatical structures. Dravik warriors can recite their lineage in Old Dravic for ten generations without pausing.
 - **Writing system:** Runic — short, angular characters designed to be carved into wood, stone, or metal. Elegant when inscribed, utilitarian when marked in haste.
-- **Cultural weight:** Old Drathic carries authority. Legal contracts in the Keldaran Holds are written in it. Military oaths are sworn in it. Speaking Old Drathic poorly is worse than not speaking it at all — better to use Tidespeak than to mangle the tongue of your ancestors.
+- **Cultural weight:** Old Dravic carries authority. Legal contracts in the Keldaran Holds are written in it. Military oaths are sworn in it. Speaking Old Dravic poorly is worse than not speaking it at all — better to use Tidespeak than to mangle the tongue of your ancestors.
 
 **The Marsh Cant and Pale Speech** — *Not a family, but a linguistic anomaly*
 
 The Marsh Kindred speak a language isolate — unrelated to any other tongue in Aethos, with roots so old that even Veythar's linguists can't trace its origin. It's a tonal, whispering language designed to carry through fog and over water without projecting far. Non-natives find it nearly impossible to learn.
 
 - **Sounds like:** Whispered Vietnamese or Thai, with tonal shifts that change meaning entirely. A single syllable can mean five different things depending on pitch, duration, and whether it's exhaled or inhaled.
-- **Writing system:** The Marsh Kindred traditionally don't write — knowledge is oral, passed through song and recitation. In recent generations, some have adopted a pictographic system borrowed from Thornveld druids, but it's considered a concession to outsiders.
+- **Writing system:** The Marsh Kindred traditionally don't write — knowledge is oral, passed through song and recitation. In recent generations, some have adopted a pictographic system borrowed from Thornwall druids, but it's considered a concession to outsiders.
 - **Cultural weight:** The language itself is a form of secrecy. Marsh Kindred can have full conversations in the presence of outsiders who don't even realize language is being spoken. This has made them invaluable as spies and deeply mistrusted as neighbors.
 
 #### The Scholar's Tongue — *Aelindran Formal*
@@ -1433,9 +1433,9 @@ After the fall, Aelindran Formal became a cultural touchstone for the diaspora. 
 
 #### Rites of Passage
 
-**The Drathian Clans — The Long Walk**
+**The Dravik Clans — The Long Walk**
 
-When a Drathian reaches adulthood (usually 16-18 years), they leave their clan and walk alone into the Steppe for ten days. No weapons, no food, minimal water. They survive on skill, endurance, and whatever the land provides. On the tenth day, they return — or they don't.
+When a Dravik reaches adulthood (usually 16-18 years), they leave their clan and walk alone into the Steppe for ten days. No weapons, no food, minimal water. They survive on skill, endurance, and whatever the land provides. On the tenth day, they return — or they don't.
 
 Those who return are welcomed as adults with a feast and the right to speak in clan councils. Those who don't return are mourned, their names added to the clan's genealogy with the honorific *the-walker-who-did-not-return*. It's not considered a failure — the Steppe chooses who comes back.
 
@@ -1467,7 +1467,7 @@ Then, one by one, people speak. A memory. A name. A piece of lost knowledge. The
 
 **Audio note:** Long stretches of silence, broken by individual voices. The sound of grief — not loud, but heavy. The meal at the end should sound subdued, intimate, quietly warm.
 
-**The Feast of Tested Blades** — *Drathian Clans*
+**The Feast of Tested Blades** — *Dravik Clans*
 
 Held every spring, this is the Clans' celebration of martial skill and the bonds between warriors. Competitions in weapon forms, archery, wrestling, and mounted combat. Winners receive honor, not prizes — their names are recited in the evening's song, and they're given first choice of seating at the feast.
 
@@ -1489,7 +1489,7 @@ Since the invasion, many paper boats now carry the names of those lost to the Ho
 
 **The Keldar Run** — A mountain pass connecting the Keldara Holds to the Sunward Coast, used primarily for metal trade. Dangerous in winter (avalanches, ice), lucrative in summer (Keldaran steel, rare ores, gemstones). Caravans hire mountain guides and guards. Travel time: 8 days, weather permitting.
 
-**The Northern Circuit (defunct)** — Before the Sundering, this route connected the Northern Reaches, the Drathian Steppe, and Aelindra in a triangular trade network. It's now completely severed. The northern half is lost to Hollow corruption; the southern half ends at the Ashmark. Merchants who ran the Northern Circuit before the fall are now either dead, refugees, or working other routes. Some still talk about the old days when you could cross the continent in 20 days and profit from goods no southern merchant had access to.
+**The Northern Circuit (defunct)** — Before the Sundering, this route connected the Northern Reaches, the Dravik Steppe, and Aelindra in a triangular trade network. It's now completely severed. The northern half is lost to Hollow corruption; the southern half ends at the Ashmark. Merchants who ran the Northern Circuit before the fall are now either dead, refugees, or working other routes. Some still talk about the old days when you could cross the continent in 20 days and profit from goods no southern merchant had access to.
 
 **The Islander Network** — Not a single route but a web of sea lanes connecting the Shattered Isles to each other and to the mainland. Thessyn navigators have memorized routes through reefs, around volcanic zones, and across open ocean. Mainlanders who try to sail these routes without Islander guides tend to wreck, get lost, or give up. The network is the Isles' strategic and economic advantage — they control the shipping.
 
@@ -1499,8 +1499,8 @@ Since the invasion, many paper boats now carry the names of those lost to the Ho
 |---|---|---|---|
 | **Sunward Coast / Accord of Tides** | Finished goods, luxury items, textiles, preserved foods, books | Raw materials, metals, exotic goods | Economic hub, refinement and distribution |
 | **Keldaran Holds** | Steel, iron, gemstones, tools, weapons, armor | Food, timber, luxury goods | Industrial backbone, military supply |
-| **Drathian Steppe** | Horses, livestock, leather, soldiers-for-hire | Metalwork, grain, medical supplies | Martial export, cavalry culture |
-| **Thornveld** | Herbs, alchemical components, rare woods, poisons, antidotes | Manufactured goods, metal tools | Specialist knowledge economy |
+| **Dravik Steppe** | Horses, livestock, leather, soldiers-for-hire | Metalwork, grain, medical supplies | Martial export, cavalry culture |
+| **Thornwall** | Herbs, alchemical components, rare woods, poisons, antidotes | Manufactured goods, metal tools | Specialist knowledge economy |
 | **Shattered Isles** | Tropical fruits, exotic woods, spices, seafood, navigation services | Everything else | Luxury goods, shipping control |
 | **Pale Marshes** | *Officially*: medicinal herbs, preserved fish. *Unofficially*: information, secrets, smuggled goods | Whatever they need, acquired quietly | Shadow economy, intelligence |
 | **Dawnspire Highlands** | Healing services, medicinal knowledge, sanctuary | Food, donations, goodwill | Service-based, nonprofit |
@@ -1535,7 +1535,7 @@ The invasion broke trade patterns that had been stable for centuries. Key change
 
 **The Accord of Tides and the Shattered Isles** — Natural trade partners with a history of cooperation and occasional friction. The Isles control the shipping; the Accord controls the ports. They need each other, but negotiations over tariffs, docking rights, and trade agreements are constant. Since the invasion, this relationship has strengthened — mutual survival trumps old grievances.
 
-**The Keldaran Holds and the Drathian Clans** — Respectful but wary. Both are martial cultures, but the Keldara value stability and craftsmanship while the Drathians value mobility and adaptability. They trade extensively (the Clans need Keldaran steel; the Holds need Drathian horses), but they don't particularly *like* each other. Too much pride on both sides.
+**The Keldaran Holds and the Dravik Clans** — Respectful but wary. Both are martial cultures, but the Keldara value stability and craftsmanship while the Dravik value mobility and adaptability. They trade extensively (the Clans need Keldaran steel; the Holds need Dravik horses), but they don't particularly *like* each other. Too much pride on both sides.
 
 **The Thornwardens and the Pale Marshes** — Minimal interaction. The Thornwardens are communal, open, proud of their connection to nature. The Marsh Kindred are secretive, insular, and private. When they do interact, it's transactional and brief. Neither trusts the other's motives.
 
@@ -1557,15 +1557,15 @@ This wasn't paradise. There were still border disputes, bandit raids, droughts, 
 
 **What normal life looked like:**
 
-Trade routes crisscrossed the continent, stable enough that merchant families could plan voyages a generation in advance. The Keldaran Holds supplied metalwork to the Sunward Coast; the Thornveld exported rare herbs and alchemical components; the Shattered Isles sent tropical fruits, exotic woods, and sailing expertise. Aelindra was the hub — knowledge flowed through the Crown of Aethos the way goods flowed through the Accord of Tides.
+Trade routes crisscrossed the continent, stable enough that merchant families could plan voyages a generation in advance. The Keldaran Holds supplied metalwork to the Sunward Coast; the Thornwall exported rare herbs and alchemical components; the Shattered Isles sent tropical fruits, exotic woods, and sailing expertise. Aelindra was the hub — knowledge flowed through the Crown of Aethos the way goods flowed through the Accord of Tides.
 
-Festivals honored the gods not out of desperate need but out of gratitude and tradition. Harvest celebrations. Remembrance days. The Feast of First Light, when Orenthel's followers gathered at dawn to welcome the longest day of the year. The Forging, when Aelora's crafters competed in friendly rivalry to create the year's finest work.
+Festivals honored the gods not out of desperate need but out of gratitude and tradition. Harvest celebrations. Remembrance days. The Feast of First Light, when Orenthel's followers gathered at dawn to welcome the longest day of the year. The Forging, when Kindra's crafters competed in friendly rivalry to create the year's finest work.
 
 Young people grew up expecting to live longer than their parents, to see their children grow, to die in their beds surrounded by family. Soldiers trained for border skirmishes and anti-bandit operations, not for an existential war. Mages studied magic as an art and a science, not as a weapon of survival.
 
 **The gods were present but distant.** They spoke to their high priests, blessed their most devoted followers, intervened when disasters struck. But they didn't need to be constantly active — the world was running smoothly. Temples were places of learning, contemplation, community. Not fortresses. Not field hospitals.
 
-**Aelindra in its prime** was the jewel of this age. A city where anyone could study, regardless of birth or wealth. The great library was open to all who could read — and if you couldn't, the scribes would teach you. Scholars from the Drathian Steppe debated philosophy with Thornwarden druids. Korath artificers collaborated with Elari enchanters. It wasn't perfect — academic politics were vicious, funding was always contentious, there were factions and rivalries — but it *worked*. Knowledge grew. Understanding deepened.
+**Aelindra in its prime** was the jewel of this age. A city where anyone could study, regardless of birth or wealth. The great library was open to all who could read — and if you couldn't, the scribes would teach you. Scholars from the Dravik Steppe debated philosophy with Thornwarden druids. Korath artificers collaborated with Elari enchanters. It wasn't perfect — academic politics were vicious, funding was always contentious, there were factions and rivalries — but it *worked*. Knowledge grew. Understanding deepened.
 
 People alive during this time remember it with aching clarity: a world where the future felt open, where problems had solutions, where you could plan for next year and the year after that. Where the dark was just the absence of light, not a manifestation of existential dread.
 
@@ -1650,7 +1650,7 @@ Each god's awakening is their first memory — emerging into consciousness fully
 
 The world itself was already built when the gods awoke — the continents shaped, the oceans filled, the sky in place. But it was empty. No mortals, no animals, no plants. Just raw, perfect geography waiting to be inhabited.
 
-The gods' first task was to **give the world life**. They shaped ecosystems, set the cycles of seasons, wove the flows of magic into the world's fabric. Thyra made the first forests. Nythera filled the oceans. Aelora laid the first roads (long before mortals walked them). This age lasted millennia — the gods learning to work together, learning the scope and limits of their power, preparing the world for the beings who would inherit it.
+The gods' first task was to **give the world life**. They shaped ecosystems, set the cycles of seasons, wove the flows of magic into the world's fabric. Thyra made the first forests. Nythera filled the oceans. Kindra laid the first roads (long before mortals walked them). This age lasted millennia — the gods learning to work together, learning the scope and limits of their power, preparing the world for the beings who would inherit it.
 
 **Then the mortals came.** Not born — arrived. The first generation of mortals appeared in Aethos fully formed, just as the gods had. Adults with language, skills, and knowledge but no childhood, no parents, no memories before their first moment of waking. The gods guided them, taught them, helped them build the first cities.
 

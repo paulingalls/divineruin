@@ -9,7 +9,7 @@
   },
   {
     "id": "loot_hollow_rend",
-    "description": "Shared rend-Hollow table. Mawlings, rends, hollowed scouts — they leave a rend shard and the odd cold bone fragment.",
+    "description": "Shared rend-Hollow table. Gnashers, rends, hollowed scouts — they leave a rend shard and the odd cold bone fragment.",
     "hollow_residue": true,
     "drops": [
       { "item_id": "rend_shard", "chance": 0.75, "quantity": 1, "requires": [{ "skill": "crafting", "tier": "expert" }] },
@@ -195,8 +195,8 @@
     ]
   },
   {
-    "id": "loot_thornveld_stalker",
-    "description": "Spec harvest and equipment drops for thornveld stalker.",
+    "id": "loot_thornwall_stalker",
+    "description": "Spec harvest and equipment drops for thornwall stalker.",
     "drops": [
       {
         "item_id": "stalker_pelt",
@@ -218,8 +218,8 @@
     ]
   },
   {
-    "id": "loot_corrupted_treant",
-    "description": "Spec harvest and equipment drops for corrupted treant.",
+    "id": "loot_corrupted_barkwalker",
+    "description": "Spec harvest and equipment drops for corrupted barkwalker.",
     "drops": [
       {
         "item_id": "ironwood_bark",
@@ -244,7 +244,7 @@
         ]
       },
       {
-        "item_id": "thornveld_amber",
+        "item_id": "thornwall_amber",
         "chance": 0.25,
         "quantity": 1,
         "requires": [
@@ -342,11 +342,11 @@
     ]
   },
   {
-    "id": "loot_cave_wyrm",
-    "description": "Spec harvest drops for Cave Wyrm.",
+    "id": "loot_cave_drake",
+    "description": "Spec harvest drops for Cave Drake.",
     "drops": [
       {
-        "item_id": "cave_wyrm_scales",
+        "item_id": "cave_drake_scales",
         "chance": 1.0,
         "quantity": "1d6",
         "requires": [
@@ -357,7 +357,7 @@
         ]
       },
       {
-        "item_id": "wyrm_acid_gland",
+        "item_id": "drake_acid_gland",
         "chance": 0.5,
         "quantity": 1,
         "requires": [
@@ -368,7 +368,7 @@
         ]
       },
       {
-        "item_id": "wyrm_teeth",
+        "item_id": "drake_teeth",
         "chance": 1.0,
         "quantity": "1d4",
         "requires": []
@@ -700,8 +700,8 @@
     ]
   },
   {
-    "id": "loot_hollow_mawling",
-    "description": "Mawling harvest: a rend shard and occasionally its dissolution membrane.",
+    "id": "loot_hollow_gnasher",
+    "description": "Gnasher harvest: a rend shard and occasionally its dissolution membrane.",
     "hollow_residue": true,
     "drops": [
       {
@@ -799,12 +799,12 @@
     ]
   },
   {
-    "id": "loot_hollow_veilrender",
-    "description": "Veilrender spec harvest from the collapsed corruption field.",
+    "id": "loot_hollow_riftbreaker",
+    "description": "Riftbreaker spec harvest from the collapsed corruption field.",
     "hollow_residue": true,
     "drops": [
       {
-        "item_id": "veilrender_carapace",
+        "item_id": "riftbreaker_carapace",
         "quantity": "2d4",
         "chance": 1.0,
         "requires": []

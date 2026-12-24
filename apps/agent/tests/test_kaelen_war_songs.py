@@ -7,14 +7,14 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import attack, game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, game_tools
 from acceptance._capstone_helpers import _d20, _damage_die
 from sample_fixtures import make_context
-from test_aelora_gift import _live_party
 from test_encounter_facts_damage import GOBLIN, Fight, fight
+from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant, place_actors
 from weapon_fixtures import DAGGER
 
@@ -202,7 +202,7 @@ async def test_exploration_inspire_survives_combat_hydration(world: SimpleNamesp
     lifecycle = _live_party(session, host, guest)
     f = Fight(SimpleNamespace(ids=world.ids, ctx=SimpleNamespace(userdata=session)))
     try:
-        await game_tools(session, enter_mode)("enter_mode", mode="combat", encounter_id="ruins_mawling_pair")
+        await game_tools(session, enter_mode)("enter_mode", mode="combat", encounter_id="ruins_gnasher_pair")
         state = session.combat_state
         assert state is not None
         f.combat_id = state.combat_id
@@ -210,7 +210,7 @@ async def test_exploration_inspire_survives_combat_hydration(world: SimpleNamesp
         place_actors(state)
         await db_mutations.save_combat_state(state.combat_id, state.to_dict())
         await f.reload()
-        await strike(f, guest, 6, foe="mawling_1")
+        await strike(f, guest, 6, foe="gnasher_1")
         await game_tools(session, end_combat)("end_combat", outcome="fled")
         assert not any(c["type"] == "inspired" for c in (await row(world, 1)).get("conditions", []))
     finally:
@@ -223,7 +223,7 @@ async def test_exploration_inspire_survives_combat_hydration(world: SimpleNamesp
 async def test_keep_original_after_reload(world: SimpleNamespace, settlement: str) -> None:
     async with fight(world, "kaelen", archetype="bard", ally_hp=20) as f:
         await land(f, f.hero, "bard_inspire", f.ally, upgrade=True)
-        await configure(world, "zhael", "warrior", index=1)
+        await configure(world, "kismet", "warrior", index=1)
         session = f.session
         lifecycle = _live_party(session, *world.ids)
         try:
@@ -249,7 +249,7 @@ async def test_keep_original_after_reload(world: SimpleNamespace, settlement: st
                 if settlement == "activate":
                     with session._bind_authenticated_actor(f.ally, 1, lifecycle.require_authorized):
                         result = await f.call(
-                            "activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original"
+                            "activate", id="kismet_fates_thread", offer_id=offer["offer_id"], keep="original"
                         )
                 else:
                     result = await resume_original(world, f.combat_id)

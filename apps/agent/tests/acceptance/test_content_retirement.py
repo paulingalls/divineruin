@@ -9,7 +9,7 @@ from unittest.mock import MagicMock
 
 import httpx
 import pytest
-from _zhael_fate_fixtures import game_tools
+from _kismet_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt, start_server
 from acceptance.purification_harness import worker_services
 from acceptance.release_snapshot_fixtures import apply, replace_row

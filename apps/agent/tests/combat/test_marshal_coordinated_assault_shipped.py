@@ -8,9 +8,9 @@ from combat.test_marshal_coordinated_assault import assert_attack, assert_pincer
 from combat.test_marshal_direct_strike import arrange, attack, declare_round, hp, pending, round_packets
 from combat.test_marshal_orders import marshal as marshal
 from combat.test_marshal_orders import mock_combat_agent_factory as mock_combat_agent_factory
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
-# Zhael's authored Fate offer holds both paired-strike settlements.
+# Kismet's authored Fate offer holds both paired-strike settlements.
 pytestmark = pytest.mark.pack_acceptance
 
 
@@ -30,9 +30,9 @@ async def test_fate_keeps_one_second_hit_and_one_deferred_die_after_reload(fate_
     host, second, first = fight.players
     foe = fight.enemies[0]
     await round_packets(fight, coordinate(host, first, second), attack(first, foe), faces=(2, 16), damage=(("1d8", 4),))
-    await set_favor(fight, "zhael", 40)
+    await set_favor(fight, "kismet", 40)
     await declare_round(fight, attack(second, foe))
-    ability = {"id": "zhael_fates_thread"}
+    ability = {"id": "kismet_fates_thread"}
     with (
         patch("check_resolution.dice_roll", side_effect=map(_d20, (2, original, 2, 16))) as d20,
         patch("check_resolution_attack.dice_roll", side_effect=map(_damage_die, (4, 3, 5))) as dice,
@@ -76,12 +76,12 @@ async def test_deferred_fortitude_hold_reloads_without_repeating_the_attack(fate
     target.unholy_fortitude = {"save": "CON", "dc": 10, "increment": 5, "narration_cue": "It rises."}
     await fight.persist()
     await round_packets(fight, coordinate(host, first, second), attack(first, foe), faces=(2, 16), damage=(("1d8", 4),))
-    await set_favor(fight, "zhael", 40)
+    await set_favor(fight, "kismet", 40)
     await declare_round(fight, attack(second, foe))
 
     async def keep(offer: dict) -> dict:
         return await fight.command(
-            "activate", {"id": "zhael_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
+            "activate", {"id": "kismet_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
         )
 
     with (

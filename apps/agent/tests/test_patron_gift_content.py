@@ -9,14 +9,14 @@ pytestmark = pytest.mark.pack_acceptance
 
 GIFT_FIELDS = {"id", "name", "effect", "trigger", "recharge", "status"}
 EXPECTED_MECHANICS = {
-    "aelora": {"kind": "skill_check_bonus", "amount": 1, "requires": "ally_present"},
+    "kindra": {"kind": "skill_check_bonus", "amount": 1, "requires": "ally_present"},
     "kaelen": {"kind": "low_hp_surge", "threshold": 0.25, "amount": 2, "duration_phases": 2},
 }
 ENGINE_GIFTS = {
     "mortaen": "mortaen_deaths_awareness",
     "nythera": "nythera_horizon_sense",
     "orenthel": "orenthel_dawns_resilience",
-    "zhael": "zhael_fates_thread",
+    "kismet": "kismet_fates_thread",
 }
 MECHANICS_KINDS = {mechanics["kind"] for mechanics in EXPECTED_MECHANICS.values()}
 

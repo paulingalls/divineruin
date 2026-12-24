@@ -16,7 +16,7 @@ async def test_pending_registered_clause_retains_base(world, monkeypatch):
         active = json.loads(await _check_impl(world.ctx, "skill", skill="crafting", difficulty="moderate"))
         row = get_archetype_synergy("bard", patron)
         assert row is not None
-        implementation = "aelora_common_bond_crafting"
+        implementation = "kindra_common_bond_crafting"
         clause = next(clause for clause in row["clauses"] if clause.get("implementation_id") == implementation)
         assert active["crafting_synergy"] == {"id": implementation, "name": row["name"], "bonus": 1}
         assert active["total"] == 12

@@ -5,8 +5,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import attack, defend
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, defend
 from acceptance._capstone_helpers import _d20, _enemy
 from combat.test_synergy_crit_edges import dice_events
 from combat.test_synergy_spell_edges import authored_clause, configure_caster
@@ -47,17 +47,17 @@ async def strike(world: SimpleNamespace, case: str, damage: int, radiant: int, n
             hero.type = "temporary_hollowed"
             target = ally
             declarations = [attack(f.hero, f.ally)]
-        if case in ("veilrender", "immune"):
+        if case in ("riftbreaker", "immune"):
             boss = creature_participant(
                 await load_creature_enemy(
-                    "hollow_veilrender", encounter_id=f.combat_id, enemy_id=GOBLIN, role="standard"
+                    "hollow_riftbreaker", encounter_id=f.combat_id, enemy_id=GOBLIN, role="standard"
                 )
             )
             state.participants[state.participants.index(target)] = boss
             target = boss
             boss.hp_current = 100
             for actor in state.participants:
-                actor.veilrender_turn_round = state.round_number
+                actor.riftbreaker_turn_round = state.round_number
             if case == "immune":
                 target.damage_affinities = {"immune": ["radiant"]}
         place_actors(state)
@@ -94,13 +94,13 @@ async def strike(world: SimpleNamespace, case: str, damage: int, radiant: int, n
             assert saved.encounter_facts == {**EMPTY, "attacked": [GOBLIN], "opening_actors": {GOBLIN: f.hero}}
         if case == "fallen_enemy":
             assert participant(saved, third.id).is_fallen
-        if case in ("veilrender", "immune"):
+        if case in ("riftbreaker", "immune"):
             assert participant(saved, GOBLIN).radiant_suppression_pending == bool(radiant)
             await f.call("resolve_phase")
             next_round = f.session.combat_state
             for actor in next_round.participants:
                 if actor.id != GOBLIN:
-                    actor.veilrender_turn_round = next_round.round_number
+                    actor.riftbreaker_turn_round = next_round.round_number
             packets = await f.round(faces=())
             effect = next(
                 e for row in packets for e in row.get("turn_start_effects", []) if e["effect"] == "regeneration"
@@ -129,7 +129,7 @@ SCENARIOS = {OATH: ("patron_synergy_combat:outnumbered_rider", kaelen_valor, [()
         pytest.param("fallen_ally", 8, 2, ("1d8", "1d6"), id="fallen-ally"),
         pytest.param("fallen_enemy", 3, 0, ("1d8", "1d8"), id="fallen-enemy"),
         pytest.param("echo", 6, 0, ("1d8",), id="echo"),
-        pytest.param("veilrender", 10, 4, ("1d8", "1d6"), id="veilrender"),
+        pytest.param("riftbreaker", 10, 4, ("1d8", "1d6"), id="riftbreaker"),
         pytest.param("immune", 6, 0, ("1d8", "1d6"), id="immune"),
     ],
 )

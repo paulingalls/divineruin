@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 from acceptance._capstone_helpers import _d20
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from livekit.agents import AgentSession
 from pack_files import wilds_location
 
@@ -20,7 +20,7 @@ from session_data import SessionData
 WILDS_LOCATION = wilds_location()
 
 
-Fight = tuple[MawlingHarness, str, str, str]
+Fight = tuple[GnasherHarness, str, str, str]
 
 
 @pytest.fixture
@@ -34,7 +34,7 @@ async def fight(reset_db_pool, monkeypatch: pytest.MonkeyPatch, request: pytest.
     player_class, action = getattr(request, "param", ("rogue", "Entomb"))
     entomb = action == "Entomb"
     location = "ashmark_architect_works" if entomb else WILDS_LOCATION
-    harness = MawlingHarness()
+    harness = GnasherHarness()
     try:
         await harness.prepare((5,), companion=None, location=location)
         victim = harness.players[0]
@@ -77,7 +77,7 @@ def strike(actor: str, victim: str, action: str) -> dict:
     }
 
 
-async def declare(harness: MawlingHarness, actor: str, victim: str, action: str) -> None:
+async def declare(harness: GnasherHarness, actor: str, victim: str, action: str) -> None:
     state = await harness.reload()
     await harness.command(
         "declare_phase",
@@ -90,7 +90,7 @@ async def declare(harness: MawlingHarness, actor: str, victim: str, action: str)
     )
 
 
-async def fresh_session(harness: MawlingHarness) -> None:
+async def fresh_session(harness: GnasherHarness) -> None:
     state = await harness.reload()
     await harness.session.aclose()
     if harness.sd.background is not None:
@@ -107,7 +107,7 @@ async def fresh_session(harness: MawlingHarness) -> None:
     await harness.session.start(CombatAgent())
 
 
-async def advance(harness: MawlingHarness, *, expect_condition_window: bool) -> tuple[list[dict], dict | None]:
+async def advance(harness: GnasherHarness, *, expect_condition_window: bool) -> tuple[list[dict], dict | None]:
     state = harness.sd.combat_state
     assert state is not None
     round_number = state.round_number

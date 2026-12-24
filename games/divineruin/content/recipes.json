@@ -344,12 +344,12 @@
     }
   },
   {
-    "id": "wyrmtooth_warblade",
-    "name": "Wyrmtooth Warblade",
+    "id": "drakefang_warblade",
+    "name": "Drakefang Warblade",
     "category": "weapon",
     "tier": "expert",
     "materials": [
-      { "material_id": "wyrm_teeth", "quantity": 2, "tier_minimum": 3, "substitutable": false },
+      { "material_id": "drake_teeth", "quantity": 2, "tier_minimum": 3, "substitutable": false },
       { "material_id": "forged_steel", "quantity": 1, "tier_minimum": 3, "substitutable": true }
     ],
     "optional_materials": [
@@ -362,13 +362,13 @@
     "time": "4 days",
     "duration_min_seconds": 43200,
     "duration_max_seconds": 86400,
-    "output_item": "wyrmtooth_warblade",
+    "output_item": "drakefang_warblade",
     "output_quantity": 1,
     "study_cost": 4,
     "discovery_sources": ["dungeon_schematic"],
     "narration_cues": {
       "exceptional": "The fanged edge bites the air with a low predatory hiss.",
-      "success": "Wyrm teeth set in steel, serrated and cruel.",
+      "success": "Drake teeth set in steel, serrated and cruel.",
       "partial": "One tooth seats poorly and threatens to crack loose.",
       "failure": "The teeth shatter against the steel and scatter."
     }
@@ -482,7 +482,7 @@
     "category": "armor",
     "tier": "expert",
     "materials": [
-      { "material_id": "wyrm_scales", "quantity": 3, "tier_minimum": 2, "substitutable": true },
+      { "material_id": "drake_scales", "quantity": 3, "tier_minimum": 2, "substitutable": true },
       { "material_id": "iron_ingot", "quantity": 2, "tier_minimum": 1, "substitutable": false }
     ],
     "optional_materials": [],
@@ -512,7 +512,7 @@
     "materials": [
       { "material_id": "keldaran_steel", "quantity": 3, "tier_minimum": 2, "substitutable": false },
       {
-        "material_id": "veilrender_carapace",
+        "material_id": "riftbreaker_carapace",
         "quantity": 1,
         "tier_minimum": 3,
         "substitutable": false
@@ -1130,7 +1130,7 @@
     "discovery_sources": ["alchemist_npc"],
     "narration_cues": {
       "exceptional": "One drop on the tongue and the worst venom unclenches its grip.",
-      "success": "A pale tonic that purges even a wyrm's poison.",
+      "success": "A pale tonic that purges even a drake's poison.",
       "partial": "It works, but slowly, and the patient sweats it out hard.",
       "failure": "The reagent fights the cure and the dose turns toxic."
     }
@@ -1609,7 +1609,7 @@
     "tier": "master",
     "materials": [
       {
-        "material_id": "veilrender_carapace",
+        "material_id": "riftbreaker_carapace",
         "quantity": 1,
         "tier_minimum": 3,
         "substitutable": false
@@ -2168,13 +2168,13 @@
     }
   },
   {
-    "id": "thornveld_guardian_shield",
-    "name": "Thornveld Guardian Shield",
+    "id": "thornwall_guardian_shield",
+    "name": "Thornwall Guardian Shield",
     "category": "armor",
     "tier": "expert",
     "materials": [
       {
-        "material_id": "thornveld_ironwood",
+        "material_id": "thornwall_ironwood",
         "quantity": 2,
         "tier_minimum": 3,
         "substitutable": false
@@ -2186,7 +2186,7 @@
         "substitutable": false
       },
       {
-        "material_id": "thornveld_amber",
+        "material_id": "thornwall_amber",
         "quantity": 1,
         "tier_minimum": 3,
         "substitutable": false
@@ -2200,13 +2200,13 @@
     "time": "1 week",
     "duration_min_seconds": 57600,
     "duration_max_seconds": 115200,
-    "output_item": "thornveld_guardian_shield",
+    "output_item": "thornwall_guardian_shield",
     "output_quantity": 1,
     "study_cost": 4,
     "discovery_sources": ["master_artisan_npc"],
     "narration_cues": {
       "exceptional": "The living wood knits seamlessly; the shield grows a hand's breadth stronger in natural terrain.",
-      "success": "A Thornveld shield that creaks and settles as if still growing.",
+      "success": "A Thornwall shield that creaks and settles as if still growing.",
       "partial": "It guards true, but the purified heartwood leaves a soft dead patch.",
       "failure": "The corruption was not fully burned out and the wood splits, weeping black."
     }

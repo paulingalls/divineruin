@@ -177,7 +177,7 @@ def cast_cost(
 class CastEffectFacts:
     ward_active: bool = False
     patron_rows: Sequence[dict] = ()
-    vaelti_advantage: bool = False
+    fennick_advantage: bool = False
     simplest_mysteries: bool = False
     suppress_resonance_changed: bool = False
     cantrip_dice: str | None = None
@@ -203,7 +203,7 @@ def echo_roll_count(cost: CastCost, facts: CastEffectFacts) -> int:
     """Return the number of d20s the shell must draw in order."""
     if cost.band != "overreach":
         return 0
-    return max(_echo_choice_count(facts), 2 if facts.vaelti_advantage else 1)
+    return max(_echo_choice_count(facts), 2 if facts.fennick_advantage else 1)
 
 
 def cast_effects(cost: CastCost, spell: Spell, facts: CastEffectFacts, rolls: tuple[int, ...]) -> CastEffects:
@@ -244,8 +244,8 @@ def cast_effects(cost: CastCost, spell: Spell, facts: CastEffectFacts, rolls: tu
             cost.effective_resonance, facts.ward_active, rolls, choice_count=_echo_choice_count(facts)
         )
         # The background process voices these events in publication order.
-        if facts.vaelti_advantage:
-            events.append(E.VAELTI_ECHO_WARNING)
+        if facts.fennick_advantage:
+            events.append(E.FENNICK_ECHO_WARNING)
         if len(candidates) == 1:
             echo = candidates[0]
             packet["hollow_echo"] = {"band": echo.band, "name": echo.name, "effect": echo.effect}

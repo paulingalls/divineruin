@@ -6,7 +6,7 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance._enemy_opportunity_helpers import attack, declare, move, resolve_allies, strikes
 from acceptance._enemy_opportunity_helpers import fight as fight
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_entomb import favor
 from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import participant, reconnect
@@ -20,7 +20,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("fight", [{"player": {"class": "rogue"}}], indirect=True)
-async def test_cunning_disengage_survives_fate_reload_and_later_approach(fight: MawlingHarness) -> None:
+async def test_cunning_disengage_survives_fate_reload_and_later_approach(fight: GnasherHarness) -> None:
     mover = fight.players[0]
     await favor(fight)
     before = await db_queries.get_player(mover)
@@ -62,8 +62,8 @@ async def test_cunning_disengage_survives_fate_reload_and_later_approach(fight: 
 
 
 @pytest.mark.parametrize("fight", [{"bandit": "hollow_knight"}], indirect=True)
-async def test_opportunity_critical_save_spends_pending_rally(fight: MawlingHarness) -> None:
-    from _zhael_marshal_rally_fixtures import bonus, pending
+async def test_opportunity_critical_save_spends_pending_rally(fight: GnasherHarness) -> None:
+    from _kismet_marshal_rally_fixtures import bonus, pending
 
     mover, marshal = fight.players
     pending(await fight.reload(), mover, marshal)

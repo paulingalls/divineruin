@@ -151,7 +151,7 @@ async def test_source_only_and_preparation_packets_do_not_invent_self_hearing(ab
     assert result["effect"]
 
 
-@pytest.mark.parametrize("ability_id", ["guardian_inspiring_presence", "beastcaller_command_companion"])
+@pytest.mark.parametrize("ability_id", ["guardian_inspiring_presence", "beastmaster_command_companion"])
 @pytest.mark.asyncio
 async def test_authored_nonspoken_sources_remain_usable_when_silenced(ability_id):
     result, _, _ = await activate(

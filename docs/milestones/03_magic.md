@@ -24,7 +24,7 @@ Sprint-002 reconciled this milestone against `game_mechanics_magic.md` (542L) an
 ### Material gaps
 
 - **Historical `request_attack` was not a spell-cast tool.** It used an inventory token without spell catalog, Focus, Resonance, or concentration checks. The retired DM name was replaced by `declare_phase`; spell casting now uses `activate`. This earlier path does not count toward M3.3.
-- **`RaceData` schema gap.** `apps/agent/creation_races.py:8-15` `RaceData` has only `id/name/description/card_description/attribute_bonuses` — no Resonance fields. When M3.4 ships, either extend `RaceData` or seed via a separate `racial_resonance_bonuses` content file (per the milestone). Thessyn's 10+ session counter and Vaelti's 1-round advance warning need state plumbing the character record does not currently expose. <!-- see audit/phase-3-magic.md -->
+- **`RaceData` schema gap.** `apps/agent/creation_races.py:8-15` `RaceData` has only `id/name/description/card_description/attribute_bonuses` — no Resonance fields. When M3.4 ships, either extend `RaceData` or seed via a separate `racial_resonance_bonuses` content file (per the milestone). Thessyn's 10+ session counter and Fennick's 1-round advance warning need state plumbing the character record does not currently expose. <!-- see audit/phase-3-magic.md -->
 - **Draethar Inner Fire cost reconciled.** M3.4 now states the shipped −3 Resonance and 1d6 unpreventable self fire damage, once per encounter.
 - **Stale `gp` references in source spec.** Carried over from sprint-001 Phase 0 audit (`docs/milestones/audit/phase-0.md`). `magic.md:423` Revivify "Diamond (50 gp, consumed)" and `magic.md:432` Resurrection "Diamond (500 gp, consumed)" need migration to M0.3 economy units. These are M0.3 cleanup targets — flagged here for the spec-cleanup punch list, not edited in this story.
 - **NEW spec content not covered by any M3.x bullet** (milestone undercommits):
@@ -39,7 +39,7 @@ Sprint-002 reconciled this milestone against `game_mechanics_magic.md` (542L) an
 
 ### Cross-doc dependencies
 
-- **Magic ↔ Archetype spell slots** — Per-archetype source bindings (Mage/Artificer/Seeker = Arcane; Cleric/Paladin/Oracle = Divine; Druid/Beastcaller/Warden = Primal; Bard = cross-source) at `magic.md:39, 57, 86, 90` are presumed to live with archetypes. Veil Ward archetype sources at `magic.md:204-210` are the other cross-cutting dep. See `audit/phase-2-archetypes.md`.
+- **Magic ↔ Archetype spell slots** — Per-archetype source bindings (Mage/Artificer/Seeker = Arcane; Cleric/Paladin/Oracle = Divine; Druid/Beastmaster/Warden = Primal; Bard = cross-source) at `magic.md:39, 57, 86, 90` are presumed to live with archetypes. Veil Ward archetype sources at `magic.md:204-210` are the other cross-cutting dep. See `audit/phase-2-archetypes.md`.
 - **Magic ↔ Patron Layer 2 Resonance modifiers** — Veythar post-reveal 0.7× shift is the named example. Patron-driven Resonance modifications are Layer 2 patron mechanics. M3.x has no current hook for patron-side overrides — expose either a `patron_modifier` parameter on `calculate_resonance_generated` or a lookup helper. See `audit/phase-8-patrons.md`.
 - **Magic ↔ Race tables** — `creation_races.py:RACES` has no Resonance fields; M3.4 calls for a separate `racial_resonance_bonuses` table.
 - **Magic ↔ Skills (Arcana / Theology / Naturalist)** — `magic.md:280-293` defines a 4-tier Arcana sensing ladder; `apps/agent/rules_engine.py:175-200` already encodes ability narration strings, but mechanical effects aren't wired. M3.1 API shape should reserve a read-only `get_resonance_state` hook for the Arcana ladder.
@@ -167,7 +167,7 @@ Sprint-002 reconciled this milestone against `game_mechanics_magic.md` (542L) an
 - Racial Resonance interactions as pure functions:
   - Elari: Veil-sense — passive ability to feel ambient Resonance levels
   - Human: Adaptive decay — Resonance decays at -2/round instead of -1
-  - Vaelti: Hyper-awareness — 1-round advance warning before Hollow Echo triggers
+  - Fennick: Hyper-awareness — 1-round advance warning before Hollow Echo triggers
   - Korath: Earth-anchored — -1 Primal Resonance generation on earth/stone terrain (Phase 10 M10.2)
   - Draethar: Inner Fire — once per encounter, −3 Resonance + 1d6 unpreventable self fire damage
   - Thessyn: Deep Adaptation — permanent Resonance handling improvement accrued over 10+ sessions
@@ -182,7 +182,7 @@ Sprint-002 reconciled this milestone against `game_mechanics_magic.md` (542L) an
 - [x] Human racial modifier applies -2 decay per round (verified via `apply_resonance_decay`)
 - [x] Korath racial modifier reduces Primal Resonance generation by 1 on earth/stone terrain (Phase 10 M10.2 command acceptance)
 - [x] Draethar can dump Resonance via pressure valve at a defined cost. The shipped registration supplies the DM activation prompt and owns the once-per-encounter spend. Recorded spends survive reload and dormant scene reentry, and round rewind restores the checkpoint’s availability.
-- [x] Vaelti receive advance warning before Hollow Echo (integrated with `resolve_hollow_echo` from M3.2)
+- [x] Fennick receive advance warning before Hollow Echo (integrated with `resolve_hollow_echo` from M3.2)
 - [x] `racial_resonance_bonuses` table is seeded with all 6 racial entries
 - [x] Unit tests cover concentration saves, auto-fail on incapacitation, single-concentration enforcement, and all 6 racial modifiers
 

@@ -86,7 +86,7 @@ def test_catalog_fields_and_authored_attack_survive(source):
 
 @pytest.mark.parametrize("role", ["minion", "standard", "elite", "boss"])
 def test_translation_and_derivation_do_not_alias_source(role):
-    source = row("hollow_mawling")
+    source = row("hollow_gnasher")
     before = copy.deepcopy(source)
     enemy = translate(source, role)
     enemy["attributes"]["strength"] = 999
@@ -133,7 +133,7 @@ def test_selected_structured_mechanics():
     assert dirty["on_hit"] == {"applies_condition": "blinded", "duration": 1}
     for action in (rally, dirty):
         assert action["recharge"] == {"kind": "encounter", "uses": 1}
-    lunge = row("hollow_mawling")["attacks"][2]
+    lunge = row("hollow_gnasher")["attacks"][2]
     assert lunge["advantage"] is True and lunge["escape_dc"] == 13
     assert lunge["recharge"] == {"kind": "roll", "die": 6, "threshold": 5}
     assert row("hollow_warden")["attacks"][2]["self_heal"] == "damage_dealt"
@@ -192,7 +192,7 @@ def test_catalog_metadata_roundtrips_and_roster_exposes_effects(source):
 
 def test_dm_inventory_has_no_false_executables():
     expected = {
-        "hollow_hollowmoth": {
+        "hollow_dustwing": {
             ("attacks", "Distortion Flutter"),
             ("actives", "Blinding Swarm"),
             ("passives", "Swarm Signal"),
@@ -229,7 +229,7 @@ def test_dm_inventory_has_no_false_executables():
             ("passives", "Fragment Voice"),
             ("passives", "Remnant Tactics"),
         },
-        "hollow_mawling": {
+        "hollow_gnasher": {
             ("actives", "Lunge"),
             ("actives", "Scatter"),
             ("attacks", "Claw"),
@@ -268,7 +268,7 @@ def test_dm_inventory_has_no_false_executables():
                     "description": "On hit, 5 ft of ground becomes corrupted terrain for 1 minute.",
                 }
             assert effect["source"] == authored
-        if source["id"] == "hollow_mawling":
+        if source["id"] == "hollow_gnasher":
             assert [a["name"] for a in enemy["action_pool"]].count("Lunge") == 1
         if source["id"] == "bandit_captain":
             summary = _participant_roster([participant(enemy)])[0]
@@ -308,7 +308,7 @@ RIDER = {"save": "CON", "dc": 13, "dice": "1d4", "target": "selected_player_held
 def test_maw_durability_contract_survives_translation():
     from creature_combat_helpers import validate_creature_stat_block
 
-    source = row("hollow_mawling")
+    source = row("hollow_gnasher")
     assert validate_creature_stat_block(source) == []
     attack = next(a for a in translate(source)["action_pool"] if a["name"] == "Dissolution Maw")
     assert attack["durability_rider"] == RIDER
@@ -331,7 +331,7 @@ def test_maw_durability_contract_survives_translation():
 def test_maw_rejects_invalid_durability_contract(rider):
     from creature_combat_helpers import validate_creature_stat_block
 
-    source = copy.deepcopy(row("hollow_mawling"))
+    source = copy.deepcopy(row("hollow_gnasher"))
     source["attacks"][1]["durability_rider"] = rider
     assert validate_creature_stat_block(source)
 
@@ -339,7 +339,7 @@ def test_maw_rejects_invalid_durability_contract(rider):
 def test_maw_rejects_rider_on_nonattack():
     from creature_combat_helpers import validate_creature_stat_block
 
-    source = copy.deepcopy(row("hollow_mawling"))
+    source = copy.deepcopy(row("hollow_gnasher"))
     source["actives"][0] = {
         "name": "Preparation",
         "description": "Prepare a strike.",

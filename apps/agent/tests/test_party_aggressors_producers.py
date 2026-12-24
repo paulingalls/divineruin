@@ -2,7 +2,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
-from _zhael_fate_fixtures import attack, defend
+from _kismet_fate_fixtures import attack, defend
 from acceptance._capstone_helpers import _enemy
 from acceptance.test_catalog_combat_translation import reload
 from acceptance.test_catalog_combat_translation import runtime as runtime
@@ -46,7 +46,7 @@ async def test_still_successful_zone_save(still) -> None:
 
 
 async def test_corruption_field_success(runtime) -> None:
-    ctx, pid, eid, _ = await runtime("hollow_veilrender", "boss")
+    ctx, pid, eid, _ = await runtime("hollow_riftbreaker", "boss")
     state = ctx.userdata.combat_state
     other = _enemy("other_foe", 100)
     state.participants.append(other)

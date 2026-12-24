@@ -46,8 +46,8 @@ def inn_location() -> str:
     return selected_combat_world("fixture_inn", "millhaven_inn")
 
 
-def mawling_encounter() -> str:
-    return selected_combat_world("fixture_mawling_stream", "hollow_mawling_pack")
+def gnasher_encounter() -> str:
+    return selected_combat_world("fixture_gnasher_stream", "hollow_gnasher_pack")
 
 
 def scratch_pack(tmp_path: Path, monkeypatch, *, copy: bool = True) -> Path:

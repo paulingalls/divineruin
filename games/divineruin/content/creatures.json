@@ -114,8 +114,8 @@
   },
   {
     "terrains": ["ancient_forest", "forest", "grassland", "mountain", "coast", "wetland", "underground", "farmland", "village", "city"],
-    "id": "hollow_hollowmoth",
-    "name": "Hollowmoth",
+    "id": "hollow_dustwing",
+    "name": "Dustwing",
     "category": "hollow",
     "tier": 1,
     "description": "Airborne drift expressions. Patches of visual and auditory distortion that flutter in erratic patterns.",
@@ -151,21 +151,21 @@
     "passives": [
       {
         "name": "Swarm Signal",
-        "description": "Where hollowmoths gather, stronger Hollow follows within 1d4 hours. DM receives a staging cue to prepare the next encounter.",
+        "description": "Where dustwings gather, stronger Hollow follows within 1d4 hours. DM receives a staging cue to prepare the next encounter.",
         "narration_cue": "",
         "recharge": null,
         "audio": null
       },
       {
         "name": "High-Frequency Whine",
-        "description": "All creatures within 30 ft: -1 to Concentration checks. Stacks with multiple moths (max -3).",
+        "description": "All creatures within 30 ft: -1 to Concentration checks. Stacks with multiple dustwings (max -3).",
         "narration_cue": "",
         "recharge": null,
         "audio": null
       },
       {
         "name": "Drawn to Life",
-        "description": "Hollowmoths cluster around the creature with the highest current HP in range.",
+        "description": "Dustwings cluster around the creature with the highest current HP in range.",
         "narration_cue": "",
         "recharge": null,
         "audio": null
@@ -204,14 +204,14 @@
     "narration": {
       "first_sighting": "A high whine catches in your ears. Patches of air flutter at the edge of vision a fraction too slowly.",
       "attack_cue": "A papery rustle passes through you. Colors smear and edges blur, then snap back.",
-      "wounded_cue": "A sharp squeal cuts the air, and the moth flutters on as if untouched.",
-      "death_cue": "A tiny snap sounds as the moth blinks out. One less wrongness hangs in the air.",
+      "wounded_cue": "A sharp squeal cuts the air, and the patch of air flutters on.",
+      "death_cue": "A tiny snap sounds as the distortion blinks out. One less wrongness hangs in the air.",
       "ambient_cue": "A soft papery flutter and a whine just below hearing tighten your jaw."
     },
     "audio": {
       "ambient": "papery flutter loop + HLW high-frequency whine",
-      "attack": "moth attack",
-      "hit": "moth hit",
+      "attack": "dustwing attack",
+      "hit": "dustwing hit",
       "death": "brief pop/silence",
       "special": {}
     },
@@ -294,8 +294,8 @@
       "group_size": "Pack of 3-6",
       "environment": [
         "Greyvale forest",
-        "Thornveld edge",
-        "Drathian Steppe",
+        "Thornwall edge",
+        "Dravik Steppe",
         "mountain foothills"
       ]
     },
@@ -318,8 +318,8 @@
     "home_region": "greyvale",
     "regions": [
       "greyvale",
-      "thornveld",
-      "drathian_steppe",
+      "thornwall",
+      "dravik_steppe",
       "keldaran_mountains"
     ]
   },
@@ -384,7 +384,7 @@
       "environment": [
         "Greyvale farmlands",
         "forest edges",
-        "Thornveld outer"
+        "Thornwall outer"
       ]
     },
     "narration": {
@@ -406,7 +406,7 @@
     "home_region": "greyvale",
     "regions": [
       "greyvale",
-      "thornveld"
+      "thornwall"
     ]
   },
   {
@@ -488,7 +488,7 @@
         "Greyvale ruins",
         "caves",
         "dungeons",
-        "Thornveld canopy"
+        "Thornwall canopy"
       ]
     },
     "narration": {
@@ -511,7 +511,7 @@
     "regions": [
       "greyvale",
       "underground",
-      "thornveld"
+      "thornwall"
     ]
   },
   {
@@ -614,8 +614,8 @@
   },
   {
     "terrains": ["ancient_forest", "forest"],
-    "id": "thornveld_stalker",
-    "name": "Thornveld Stalker",
+    "id": "thornwall_stalker",
+    "name": "Thornwall Stalker",
     "category": "beast",
     "tier": 1,
     "description": "A tree-climbing forest predator that pounces on isolated travelers.",
@@ -644,7 +644,7 @@
         "damage": "1d6+3",
         "damage_type": "slashing",
         "special": null,
-        "audio": "thornveld_stalker_claw"
+        "audio": "thornwall_stalker_claw"
       },
       {
         "name": "Pounce",
@@ -654,7 +654,7 @@
         "damage": "1d8+3",
         "damage_type": "slashing",
         "special": "Requires 20 ft movement. Target DEX save DC 13 or knocked prone. If prone: free bite attack (1d6+3)",
-        "audio": "thornveld_stalker_pounce"
+        "audio": "thornwall_stalker_pounce"
       }
     ],
     "multiattack": null,
@@ -682,7 +682,7 @@
       "morale": "Flees if first pounce fails.",
       "group_size": "Solitary",
       "environment": [
-        "Thornveld",
+        "Thornwall",
         "deep Greyvale forest"
       ]
     },
@@ -700,18 +700,18 @@
       "death": "body thudding through branches",
       "special": {}
     },
-    "loot_table_id": "loot_thornveld_stalker",
+    "loot_table_id": "loot_thornwall_stalker",
     "xp_reward": 50,
-    "home_region": "thornveld",
+    "home_region": "thornwall",
     "regions": [
-      "thornveld",
+      "thornwall",
       "greyvale"
     ]
   },
   {
     "terrains": ["ancient_forest", "forest"],
-    "id": "corrupted_treant",
-    "name": "Corrupted Treant",
+    "id": "corrupted_barkwalker",
+    "name": "Corrupted Barkwalker",
     "category": "elemental",
     "tier": 2,
     "description": "A Hollow-touched grove guardian whose roots choke the ground around it.",
@@ -740,7 +740,7 @@
         "damage": "2d8+4",
         "damage_type": "bludgeoning",
         "special": "Target pushed 10 ft",
-        "audio": "corrupted_treant_slam"
+        "audio": "corrupted_barkwalker_slam"
       },
       {
         "name": "Thorn Barrage",
@@ -750,7 +750,7 @@
         "damage": "2d6",
         "damage_type": "piercing",
         "special": "DEX save DC 14. 15 ft cone. Half on success",
-        "audio": "corrupted_treant_thorn_barrage"
+        "audio": "corrupted_barkwalker_thorn_barrage"
       }
     ],
     "multiattack": null,
@@ -783,7 +783,7 @@
         "description": "All creatures within 15 ft: STR save DC 14 or Restrained. The ground erupts with roots.",
         "narration_cue": "Roots crack through the earth and coil around nearby legs.",
         "recharge": "Recharge 5-6",
-        "audio": "corrupted_treant_entangling_roots"
+        "audio": "corrupted_barkwalker_entangling_roots"
       }
     ],
     "reactions": [],
@@ -793,13 +793,13 @@
       "morale": "Fights to death defending its grove. Will not pursue beyond 100 ft of its tree.",
       "group_size": "Solitary (guarding 2-3 normal trees that are its grove)",
       "environment": [
-        "Thornveld corruption edges",
+        "Thornwall corruption edges",
         "Greyvale where Hollow meets forest"
       ]
     },
     "narration": {
       "first_sighting": "Wood groans deep in the grove, and sour rot cuts through the pine scent.",
-      "attack_cue": "Roots crack underfoot as the treant swings a heavy limb.",
+      "attack_cue": "Roots crack underfoot as the barkwalker swings a heavy limb.",
       "wounded_cue": "A splintering snap rings out while dark sap seeps from its trunk.",
       "death_cue": "A long creak subsides into silence as the great trunk falls.",
       "ambient_cue": "A slow grinding sound moves from tree to tree beneath the smell of spoiled sap."
@@ -811,11 +811,11 @@
       "death": "long creak and heavy fall",
       "special": {}
     },
-    "loot_table_id": "loot_corrupted_treant",
+    "loot_table_id": "loot_corrupted_barkwalker",
     "xp_reward": 200,
-    "home_region": "thornveld",
+    "home_region": "thornwall",
     "regions": [
-      "thornveld",
+      "thornwall",
       "greyvale"
     ],
     "damage_affinities": {
@@ -903,7 +903,7 @@
       "morale": "Flees after taking any damage (unless defending nest).",
       "group_size": "Pair or flock of 4-8",
       "environment": [
-        "Drathian Steppe",
+        "Dravik Steppe",
         "mountain passes",
         "open highlands"
       ]
@@ -924,9 +924,9 @@
     },
     "loot_table_id": "loot_steppe_razorwing",
     "xp_reward": 50,
-    "home_region": "drathian_steppe",
+    "home_region": "dravik_steppe",
     "regions": [
-      "drathian_steppe",
+      "dravik_steppe",
       "keldaran_mountains"
     ]
   },
@@ -936,7 +936,7 @@
     "name": "Steppe Bison",
     "category": "beast",
     "tier": 1,
-    "description": "A powerful herd beast of the Drathian grasslands.",
+    "description": "A powerful herd beast of the Dravik grasslands.",
     "level": 2,
     "hp": 28,
     "ac": 11,
@@ -983,7 +983,7 @@
       "morale": "Stampedes away from danger. Individual fights to death only if cornered.",
       "group_size": "Herd of 6-20 (only 1-2 fight; rest flee)",
       "environment": [
-        "Drathian Steppe",
+        "Dravik Steppe",
         "open grasslands"
       ]
     },
@@ -1003,9 +1003,9 @@
     },
     "loot_table_id": "loot_steppe_bison",
     "xp_reward": 50,
-    "home_region": "drathian_steppe",
+    "home_region": "dravik_steppe",
     "regions": [
-      "drathian_steppe"
+      "dravik_steppe"
     ]
   },
   {
@@ -1095,8 +1095,8 @@
   },
   {
     "terrains": ["mountain", "underground"],
-    "id": "cave_wyrm",
-    "name": "Cave Wyrm",
+    "id": "cave_drake",
+    "name": "Cave Drake",
     "category": "beast",
     "tier": 2,
     "description": "A hungry scaled predator that tunnels through mountain caves.",
@@ -1125,7 +1125,7 @@
         "damage": "1d10+3",
         "damage_type": "piercing",
         "special": "On crit: target grappled (escape DC 14)",
-        "audio": "cave_wyrm_bite"
+        "audio": "cave_drake_bite"
       },
       {
         "name": "Tail Sweep",
@@ -1135,7 +1135,7 @@
         "damage": "1d8+3",
         "damage_type": "bludgeoning",
         "special": "DEX save DC 14 or knocked prone. Reach 10 ft",
-        "audio": "cave_wyrm_tail_sweep"
+        "audio": "cave_drake_tail_sweep"
       },
       {
         "name": "Acid Spit",
@@ -1145,7 +1145,7 @@
         "damage": "2d6",
         "damage_type": "acid",
         "special": "Recharge 5-6. DEX save DC 13 for half. Corrodes metal armor (-1 AC until repaired)",
-        "audio": "cave_wyrm_acid_spit"
+        "audio": "cave_drake_acid_spit"
       }
     ],
     "multiattack": "2 attacks \u2014 one Bite and one Tail",
@@ -1176,7 +1176,7 @@
     "reactions": [],
     "hollow": null,
     "behavior": {
-      "tactics": "Ambush from tunnel walls or ceiling. Uses tremorsense to detect approaching prey. Fights aggressively \u2014 cave wyrms are always hungry.",
+      "tactics": "Ambush from tunnel walls or ceiling. Uses tremorsense to detect approaching prey. Fights aggressively \u2014 cave drakes are always hungry.",
       "morale": "Fights to 25% HP, then attempts to burrow and escape.",
       "group_size": "Solitary or mated pair",
       "environment": [
@@ -1199,7 +1199,7 @@
       "death": "rattling breath",
       "special": {}
     },
-    "loot_table_id": "loot_cave_wyrm",
+    "loot_table_id": "loot_cave_drake",
     "xp_reward": 150,
     "home_region": "keldaran_mountains",
     "regions": [
@@ -1864,7 +1864,7 @@
       "morale": "Fights to death defending territory. Outside territory: retreats below 50% HP unless cubs nearby.",
       "group_size": "Solitary or mother with 1-2 cubs (cubs are non-combatants)",
       "environment": [
-        "Thornveld",
+        "Thornwall",
         "Keldaran mountain forests",
         "northern Greyvale"
       ]
@@ -1887,7 +1887,7 @@
     "xp_reward": 200,
     "home_region": "multi_region",
     "regions": [
-      "thornveld",
+      "thornwall",
       "keldaran_mountains",
       "greyvale"
     ],
@@ -1975,7 +1975,7 @@
       "morale": "Fights while regenerating. Flees if on fire.",
       "group_size": "Solitary or pair",
       "environment": [
-        "Thornveld",
+        "Thornwall",
         "mountain passes",
         "marshes",
         "ruins"
@@ -1999,7 +1999,7 @@
     "xp_reward": 200,
     "home_region": "multi_region",
     "regions": [
-      "thornveld",
+      "thornwall",
       "keldaran_mountains",
       "sunward_coast"
     ]
@@ -2129,7 +2129,7 @@
     "home_region": "multi_region",
     "regions": [
       "greyvale",
-      "thornveld"
+      "thornwall"
     ]
   },
   {
@@ -2222,7 +2222,7 @@
       "group_size": "Solitary or mated pair",
       "environment": [
         "Keldaran mountain peaks",
-        "Drathian Steppe (during storms)",
+        "Dravik Steppe (during storms)",
         "high altitude everywhere"
       ]
     },
@@ -2245,7 +2245,7 @@
     "home_region": "multi_region",
     "regions": [
       "keldaran_mountains",
-      "drathian_steppe"
+      "dravik_steppe"
     ],
     "damage_affinities": {
       "resistant": [],
@@ -2257,8 +2257,8 @@
   },
   {
     "terrains": ["ancient_forest", "forest", "grassland", "mountain", "coast", "wetland", "underground", "farmland", "village", "city"],
-    "id": "hollow_mawling",
-    "name": "Mawling",
+    "id": "hollow_gnasher",
+    "name": "Gnasher",
     "category": "hollow",
     "tier": 2,
     "description": "Probes defenses, feints, retreats from strong resistance, returns from different angle. In groups of 3+, one flanks while others engage. Uses Lunge to grab isolated targets.",
@@ -2338,7 +2338,7 @@
     "passives": [
       {
         "name": "Unsettling Silence",
-        "description": "Mawlings make no vocalizations. Advantage on Stealth in low-light.",
+        "description": "Gnashers make no vocalizations. Advantage on Stealth in low-light.",
         "narration_cue": "",
         "recharge": null,
         "audio": null
@@ -2350,14 +2350,14 @@
           "damage": "1d6",
           "damage_type": "necrotic"
         },
-        "description": "Creatures starting turn grappled by a mawling take 1d6 necrotic automatically.",
+        "description": "Creatures starting turn grappled by a gnasher take 1d6 necrotic automatically.",
         "narration_cue": "",
         "recharge": null,
         "audio": null
       },
       {
         "name": "Adaptive Learning",
-        "description": "If the same tactic is used against this mawling twice in one encounter, it gains advantage on saves/AC against that tactic for the rest of the fight.",
+        "description": "If the same tactic is used against this gnasher twice in one encounter, it gains advantage on saves/AC against that tactic for the rest of the fight.",
         "narration_cue": "",
         "recharge": null,
         "audio": null
@@ -2373,7 +2373,7 @@
       },
       {
         "name": "Scatter",
-        "description": "Requires 3+ mawlings. All mawlings reposition 15 ft without provoking reactions. Coordinated flank.",
+        "description": "Requires 3+ gnashers. All gnashers reposition 15 ft without provoking reactions. Coordinated flank.",
         "narration_cue": "",
         "recharge": "1/encounter",
         "audio": null
@@ -2405,7 +2405,7 @@
     "narration": {
       "first_sighting": "A scrape marks three footfalls where there should be two. A nearly human shape approaches on joints that bend backward, with a tear where its face should be.",
       "attack_cue": "A wet rasp tears through the air as its hand reaches too far. The air shimmers behind it.",
-      "wounded_cue": "A thin crackle follows the mawling as it staggers and flickers, momentarily transparent.",
+      "wounded_cue": "A thin crackle follows the gnasher as it staggers and flickers, momentarily transparent.",
       "death_cue": "A soft crunch folds its limbs inward. A dark smear remains, carrying the smell of absence.",
       "ambient_cue": "A scrape counts three steps where there should be two. A pause follows, then silence."
     },
@@ -2416,7 +2416,7 @@
       "death": "organic collapse and static burst",
       "special": {}
     },
-    "loot_table_id": "loot_hollow_mawling",
+    "loot_table_id": "loot_hollow_gnasher",
     "xp_reward": 100,
     "home_region": "ashmark",
     "regions": [
@@ -2687,7 +2687,7 @@
     "behavior": {
       "tactics": "Holds chokepoints, sends lesser Hollow to probe, flanks, and targets healers and casters first.",
       "morale": "fights_to_destruction",
-      "group_size": "solitary_with_mawlings_or_shadelings",
+      "group_size": "solitary_with_gnashers_or_shadelings",
       "environment": [
         "Ashmark front",
         "corrupted settlements",
@@ -2740,8 +2740,8 @@
       "village",
       "city"
     ],
-    "id": "hollow_veilrender",
-    "name": "Veilrender",
+    "id": "hollow_riftbreaker",
+    "name": "Riftbreaker",
     "category": "hollow",
     "tier": 3,
     "description": "Advances 100 yards per day converting territory. In combat stands ground and uses area denial. Radiant damage or Veil Ward suppresses regeneration.",
@@ -2823,7 +2823,7 @@
     "actives": [
       {
         "name": "Reality Crush",
-        "description": "20 ft radius centered on veilrender: DEX save DC 16. Failure: 4d8 force and prone; success: half damage, not prone. Ground cracks and structures collapse.",
+        "description": "20 ft radius centered on riftbreaker: DEX save DC 16. Failure: 4d8 force and prone; success: half damage, not prone. Ground cracks and structures collapse.",
         "narration_cue": "",
         "recharge": {
           "kind": "roll",
@@ -2919,7 +2919,7 @@
       "death": "implosion, silence, then returning sound",
       "special": {}
     },
-    "loot_table_id": "loot_hollow_veilrender",
+    "loot_table_id": "loot_hollow_riftbreaker",
     "xp_reward": 700,
     "home_region": "ashmark",
     "regions": [
@@ -4361,8 +4361,8 @@
       "village",
       "city"
     ],
-    "id": "hollow_mawling_young",
-    "name": "Young Mawling",
+    "id": "hollow_gnasher_young",
+    "name": "Young Gnasher",
     "category": "hollow",
     "tier": 1,
     "description": "A dry scrape repeats too close, followed by a faint wet rasp. A small body hangs between limbs that reach too far. Cold air tastes of old iron around its unfinished mouth.",
@@ -4435,9 +4435,9 @@
       ]
     },
     "narration": {
-      "first_sighting": "Two light scrapes answer from the stone. A young mawling tests the air with limbs longer than its small body.",
+      "first_sighting": "Two light scrapes answer from the stone. A young gnasher tests the air with limbs longer than its small body.",
       "attack_cue": "A wet rasp catches in its little maw. One thin arm darts forward, then pulls back.",
-      "wounded_cue": "Its rasp thins to a crackle. The young mawling feints toward you and skitters back.",
+      "wounded_cue": "Its rasp thins to a crackle. The young gnasher feints toward you and skitters back.",
       "death_cue": "A small crunch folds the long limbs inward. Static fades into a cold hush.",
       "ambient_cue": "A hesitant scrape repeats from the wrong side of the room. Then even the echo stops."
     },
@@ -4448,7 +4448,7 @@
       "death": "organic collapse and static burst",
       "special": {}
     },
-    "loot_table_id": "loot_hollow_mawling",
+    "loot_table_id": "loot_hollow_gnasher",
     "xp_reward": 25,
     "home_region": "ashmark",
     "regions": [

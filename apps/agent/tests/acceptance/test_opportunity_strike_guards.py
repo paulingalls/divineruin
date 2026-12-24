@@ -3,7 +3,7 @@ from unittest.mock import patch
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import favor, pos
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_opportunity_strike import (
     MOVER,
     STRIKE,
@@ -22,10 +22,10 @@ from combat_structures import add_wall
 
 @pytest.mark.parametrize(
     "fight,ceiling,reacts",
-    [("steppe_razorwing", False, False), ("steppe_razorwing", True, True), ("hollow_hollowmoth", False, True)],
+    [("steppe_razorwing", False, False), ("steppe_razorwing", True, True), ("hollow_dustwing", False, True)],
     indirect=["fight"],
 )
-async def test_flyby_depends_on_effective_mode(fight: MawlingHarness, ceiling: bool, reacts: bool) -> None:
+async def test_flyby_depends_on_effective_mode(fight: GnasherHarness, ceiling: bool, reacts: bool) -> None:
     warrior, target = fight.players
     state = await fight.reload()
     require_spatial(state)["positions"][target] = pos(13)
@@ -63,7 +63,7 @@ async def test_flyby_depends_on_effective_mode(fight: MawlingHarness, ceiling: b
 
 
 @pytest.mark.parametrize("origin,target_x", [(-8, 25), (3, 9)])
-async def test_segment_must_start_inside_and_end_outside(fight: MawlingHarness, origin: int, target_x: int) -> None:
+async def test_segment_must_start_inside_and_end_outside(fight: GnasherHarness, origin: int, target_x: int) -> None:
     state = await fight.reload()
     require_spatial(state)["positions"].update({MOVER: pos(origin), fight.players[1]: pos(target_x)})
     require_spatial(state)["speeds"][MOVER] = 40
@@ -80,7 +80,7 @@ async def test_segment_must_start_inside_and_end_outside(fight: MawlingHarness, 
         assert result["next"]["waiting_on"]["stage"] == "post_roll"
 
 
-async def test_diagonal_exit_at_weapon_reach(fight: MawlingHarness) -> None:
+async def test_diagonal_exit_at_weapon_reach(fight: GnasherHarness) -> None:
     state = await fight.reload()
     require_spatial(state)["positions"].update({MOVER: pos(1, 2, 2), fight.players[1]: pos(7, 14, 14)})
     await fight.persist()
@@ -91,7 +91,7 @@ async def test_diagonal_exit_at_weapon_reach(fight: MawlingHarness) -> None:
 
 
 @pytest.mark.parametrize("fight", ["party"], indirect=True)
-async def test_exits_in_path_order(fight: MawlingHarness) -> None:
+async def test_exits_in_path_order(fight: GnasherHarness) -> None:
     first, _, second = fight.players
     with (
         patch("check_resolution.dice_roll", side_effect=[_d20(15), _d20(1), _d20(18)]) as rolls,
@@ -122,7 +122,7 @@ async def test_exits_in_path_order(fight: MawlingHarness) -> None:
     assert rolls.call_count == 3
 
 
-async def test_ally_does_not_provoke(fight: MawlingHarness) -> None:
+async def test_ally_does_not_provoke(fight: GnasherHarness) -> None:
     await declare_attack(fight)
     await fight.command("resolve_phase", {})
     state = await fight.reload()
@@ -144,12 +144,12 @@ async def test_ally_does_not_provoke(fight: MawlingHarness) -> None:
     ],
 )
 async def test_coincident_spends_stop_on_fall_and_resume_from_completed_strike(
-    fight: MawlingHarness, drop: bool
+    fight: GnasherHarness, drop: bool
 ) -> None:
     await coincident_spends_stop_on_fall_and_resume_from_completed_strike(fight, drop)
 
 
-async def coincident_spends_stop_on_fall_and_resume_from_completed_strike(fight: MawlingHarness, drop: bool) -> None:
+async def coincident_spends_stop_on_fall_and_resume_from_completed_strike(fight: GnasherHarness, drop: bool) -> None:
     warrior, target, other = fight.players
     first, second = sorted((warrior, other))
     state = await fight.reload()
@@ -204,7 +204,7 @@ async def coincident_spends_stop_on_fall_and_resume_from_completed_strike(fight:
         damage.assert_called_once()
 
 
-async def test_a_wall_blocks_the_strike_without_blocking_the_approach(fight: MawlingHarness) -> None:
+async def test_a_wall_blocks_the_strike_without_blocking_the_approach(fight: GnasherHarness) -> None:
     _, target = fight.players
     state = await fight.reload()
     require_spatial(state)["positions"].update({MOVER: pos(3, 3), target: pos(25, 3)})
@@ -219,7 +219,7 @@ async def test_a_wall_blocks_the_strike_without_blocking_the_approach(fight: Maw
     assert require_spatial(await fight.reload())["positions"][MOVER] == pos(20, 3)
 
 
-async def test_a_full_speed_diagonal_approach_resumes_within_its_allowance(fight: MawlingHarness) -> None:
+async def test_a_full_speed_diagonal_approach_resumes_within_its_allowance(fight: GnasherHarness) -> None:
     # The two legs' floating costs can sum one ulp above the 30-foot allowance on this diagonal.
     state = await fight.reload()
     require_spatial(state)["positions"][fight.players[1]] = pos(30, -27)

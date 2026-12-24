@@ -19,20 +19,20 @@ from combat.test_marshal_sacrifice_play import (
     payment_receipt,
     sacrifice,
 )
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 import db_mutations_concentration
 
-# Zhael's authored Fate offer holds the concentration and attack settlements.
+# Kismet's authored Fate offer holds the concentration and attack settlements.
 pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture
 async def fate_fight(marshal):
     fight = await arrange_sacrifice(marshal, extra_attack=True)
-    await set_favor(fight, "zhael", 40)
+    await set_favor(fight, "kismet", 40)
     await fight.pool.execute(
-        """UPDATE players SET data=data || '{"patron_gifts":{"zhael_lucky":{"spent":true}}}'::jsonb
+        """UPDATE players SET data=data || '{"patron_gifts":{"kismet_lucky":{"spent":true}}}'::jsonb
         WHERE player_id=$1""",
         fight.players[0],
     )

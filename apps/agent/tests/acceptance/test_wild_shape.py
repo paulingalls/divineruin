@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from acceptance._capstone_helpers import _d20
 from acceptance._wild_shape_harness import ABILITY, SPELL, declare, enter, prepare, updates
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 
 import ability_registry
 import db
@@ -130,8 +130,8 @@ def mock_combat_agent_factory() -> None:
 
 
 @pytest.fixture
-async def walk(reset_db_pool: str) -> AsyncIterator[MawlingHarness]:
-    harness = MawlingHarness()
+async def walk(reset_db_pool: str) -> AsyncIterator[GnasherHarness]:
+    harness = GnasherHarness()
     try:
         await harness.prepare((5,), companion=None, tools=(activate,))
         harness.encounter_id = "bandit_ambush"
@@ -140,7 +140,7 @@ async def walk(reset_db_pool: str) -> AsyncIterator[MawlingHarness]:
         await harness.close()
 
 
-async def crossbow_receipt(walk: MawlingHarness, monkeypatch: pytest.MonkeyPatch, pid: str) -> dict:
+async def crossbow_receipt(walk: GnasherHarness, monkeypatch: pytest.MonkeyPatch, pid: str) -> dict:
     state = await walk.reload()
     attack = {
         "kind": "attack",
@@ -178,12 +178,12 @@ async def crossbow_receipt(walk: MawlingHarness, monkeypatch: pytest.MonkeyPatch
     [
         ("druid", 5, "grey_wolf", 11, 12, "Grey Wolf"),
         ("druid", 10, "dire_bear", 60, 14, "Dire Bear"),
-        ("beastcaller", 5, "steppe_bison", 28, 11, "Steppe Bison"),
+        ("beastmaster", 5, "steppe_bison", 28, 11, "Steppe Bison"),
         ("warden", 5, "steppe_bison", 28, 11, "Steppe Bison"),
     ],
 )
 async def test_transform(
-    walk: MawlingHarness,
+    walk: GnasherHarness,
     monkeypatch: pytest.MonkeyPatch,
     archetype: str,
     level: int,
@@ -270,7 +270,7 @@ async def test_transform(
 
 
 @pytest.mark.parametrize("archetype", ["druid", "warden"])
-async def test_activate_is_combat_only(walk: MawlingHarness, archetype: str) -> None:
+async def test_activate_is_combat_only(walk: GnasherHarness, archetype: str) -> None:
     pid = await prepare(walk, archetype)
     before = await db_queries.get_player(pid)
     action = ABILITY if archetype == "druid" else SPELL

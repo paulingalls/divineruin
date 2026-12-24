@@ -2,10 +2,10 @@ from unittest.mock import patch
 
 import pytest
 from _dawns_embrace_fixtures import EMBRACE, SPENT, aim, damage_ally, embrace_fight
+from _kismet_fate_fixtures import attack
 from _mortaen_threshold_fixtures import FOE, active, attack_event, declare, rolls
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack
 from test_patron_engine_death_ward import resolve_until
 
 import combat_hold_windows
@@ -23,7 +23,7 @@ async def test_ineligible_damage_does_not_spend(world, case):
         world,
         favor=74 if case == "tier" else 75,
         gifts=SPENT if case == "spent" else {},
-        donor_patron="aelora" if case == "patron" else "orenthel",
+        donor_patron="kindra" if case == "patron" else "orenthel",
     ) as call:
         session = world.ctx.userdata
         donor_id = world.ids[1]
@@ -87,7 +87,7 @@ async def test_terminal_donor_cannot_spend(world, death):
         await aim(world, call, donor_id, ally_id)
         with rolls(*[15] * 12):
             receipt = await resolve_until(
-                call, lambda r: next((p for p in r["packets"] if p["actor_id"] == "mawling_2" and "damage" in p), None)
+                call, lambda r: next((p for p in r["packets"] if p["actor_id"] == "gnasher_2" and "damage" in p), None)
             )
         donor = active(world).get_participant(donor_id)
         assert donor.is_dead if death == "instant" else donor.death_save_failures == 3

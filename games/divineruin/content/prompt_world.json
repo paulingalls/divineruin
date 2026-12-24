@@ -26,10 +26,10 @@
       "ipa": "ˈkeɪlən"
     },
     {
-      "name": "Aelora",
-      "say": "ay-LOR-uh",
+      "name": "Kindra",
+      "say": "KIN-druh",
       "hint": true,
-      "ipa": "eɪˈlɔːrə"
+      "ipa": "ˈkɪndrə"
     },
     {
       "name": "Syrath",
@@ -68,10 +68,10 @@
       "ipa": "ˈɔːrənθɛl"
     },
     {
-      "name": "Zhael",
-      "say": "ZHAYL",
-      "hint": true,
-      "ipa": "ʒeɪl"
+      "name": "Kismet",
+      "say": "KIZ-met",
+      "hint": false,
+      "ipa": "ˈkɪzmɛt"
     },
     {
       "name": "Lorekeeper",
@@ -143,10 +143,9 @@
       "ipa": "ˈθɛsɪn"
     },
     {
-      "name": "Vaelti",
-      "say": "VAYL-tee",
-      "hint": true,
-      "ipa": "ˈveɪlti"
+      "name": "Fennick",
+      "say": "FEN-ik",
+      "hint": true
     },
     {
       "name": "Aelindra",
@@ -161,10 +160,10 @@
       "ipa": "eɪˈlɪndrən"
     },
     {
-      "name": "Drathian",
-      "say": "DRAY-thee-un",
+      "name": "Dravik",
+      "say": "DRAV-ik",
       "hint": true,
-      "ipa": "ˈdreɪθiən"
+      "ipa": "ˈdrævɪk"
     },
     {
       "name": "Keldaran",
@@ -205,10 +204,9 @@
       "ipa": "ˈɡreɪveɪl"
     },
     {
-      "name": "Thornveld",
-      "say": "THORN-veld",
-      "hint": true,
-      "ipa": "ˈθɔːrnvɛld"
+      "name": "Thornwall",
+      "say": "THORN-wall",
+      "hint": false
     },
     {
       "name": "Ashmark",
@@ -398,19 +396,19 @@
       "hint": true
     },
     {
-      "name": "Hollowmoth",
-      "say": "HOLL-oh-moth",
+      "name": "Dustwing",
+      "say": "DUST-wing",
+      "hint": false
+    },
+    {
+      "name": "Gnasher",
+      "say": "NASH-er",
       "hint": true
     },
     {
-      "name": "Mawling",
-      "say": "MAW-ling",
-      "hint": true
-    },
-    {
-      "name": "Veilrender",
-      "say": "VAYL-ren-der",
-      "hint": true
+      "name": "Riftbreaker",
+      "say": "RIFT-bray-ker",
+      "hint": false
     },
     {
       "name": "Voidmaw",
@@ -423,16 +421,14 @@
       "hint": false
     },
     {
-      "name": "Treant",
-      "say": "TREE-ent",
-      "hint": true,
-      "ipa": "ˈtriːənt"
+      "name": "Barkwalker",
+      "say": "BARK-waw-ker",
+      "hint": false
     },
     {
-      "name": "Wyrm",
-      "say": "WURM",
-      "hint": true,
-      "ipa": "wɜːrm"
+      "name": "Drake",
+      "say": "DRAYK",
+      "hint": false
     },
     {
       "name": "Deepstone",
@@ -445,9 +441,9 @@
       "hint": false
     },
     {
-      "name": "Wyrmtooth",
-      "say": "WURM-tooth",
-      "hint": true
+      "name": "Drakefang",
+      "say": "DRAYK-fang",
+      "hint": false
     },
     {
       "name": "Warblade",
@@ -465,9 +461,9 @@
       "hint": false
     },
     {
-      "name": "Beastcaller",
-      "say": "BEEST-kaw-ler",
-      "hint": true
+      "name": "Beastmaster",
+      "say": "BEEST-mass-ter",
+      "hint": false
     },
     {
       "name": "Artificer",
@@ -691,11 +687,6 @@
     {
       "name": "Wick",
       "say": "WIK",
-      "hint": false
-    },
-    {
-      "name": "Thornwall",
-      "say": "THORN-wall",
       "hint": false
     },
     {

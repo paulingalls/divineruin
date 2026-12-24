@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import WORKS, pos
 from acceptance.test_architect_fight import enter as enter_architect
 from acceptance.test_architect_legendary import spend
@@ -27,7 +27,7 @@ from spell_voice_rules import is_silenced
 pytestmark = pytest.mark.pack_acceptance
 
 
-async def test_shadow_veil_blocks_geometry_strike(walk: MawlingHarness) -> None:
+async def test_shadow_veil_blocks_geometry_strike(walk: GnasherHarness) -> None:
     rogue, _ = walk.players
     walk.sd.location_id = WORKS
     state = await enter_architect(walk)
@@ -48,7 +48,7 @@ async def test_shadow_veil_blocks_geometry_strike(walk: MawlingHarness) -> None:
     assert await walk.snapshot() == before
 
 
-async def test_shadow_veil_blocks_serenitys_auto_hit(walk: MawlingHarness) -> None:
+async def test_shadow_veil_blocks_serenitys_auto_hit(walk: GnasherHarness) -> None:
     rogue, _ = walk.players
     walk.sd.location_id = "ashmark_still"
     state = await reveal_and_wake(walk, count=2, action=DAGGER["name"])
@@ -59,7 +59,7 @@ async def test_shadow_veil_blocks_serenitys_auto_hit(walk: MawlingHarness) -> No
     await refuse(walk, {**weapon_attack(owner, rogue, ""), "action": "Serenity's Touch"}, rogue)
 
 
-async def test_shadow_veil_blocks_single_target_saves_but_not_choir_silence(walk: MawlingHarness) -> None:
+async def test_shadow_veil_blocks_single_target_saves_but_not_choir_silence(walk: GnasherHarness) -> None:
     rogue, ally = walk.players
     opened = await walk.command("enter_mode", {"mode": "combat", "encounter_id": "hollow_choir"})
     search = next(a for a in opened["choir"]["search_actions"] if a["skill"] == "arcana")
@@ -92,11 +92,11 @@ async def test_shadow_veil_blocks_single_target_saves_but_not_choir_silence(walk
 
 
 @pytest.mark.parametrize("hold", ["post_roll", "fate"])
-async def test_shadow_veil_keeps_a_strike_whose_d20_is_committed(walk: MawlingHarness, hold: str) -> None:
+async def test_shadow_veil_keeps_a_strike_whose_d20_is_committed(walk: GnasherHarness, hold: str) -> None:
     rogue = walk.players[0]
     if hold == "fate":
         await walk.pool.execute(
-            """UPDATE players SET data = data || '{"divine_favor":{"patron":"zhael","level":40,"max":100}}'
+            """UPDATE players SET data = data || '{"divine_favor":{"patron":"kismet","level":40,"max":100}}'
             WHERE player_id = $1""",
             rogue,
         )

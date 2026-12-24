@@ -25,6 +25,6 @@ SCENARIOS = {
     "thyra_wild_kinship": (
         "patron_gifts:skill_gift",
         wild_kinship_adds_city_bonus,
-        [(a, s) for a in ("druid", "beastcaller", "warden") for s in ("perception", "survival")],
+        [(a, s) for a in ("druid", "beastmaster", "warden") for s in ("perception", "survival")],
     ),
 }

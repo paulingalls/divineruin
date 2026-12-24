@@ -38,7 +38,7 @@ SPEC = {
         ("DEX", "WIS"),
         (("Bite", "melee", 5, 4, "1d6+2", "piercing", "DC 11 STR save or knocked prone"),),
         "greyvale",
-        ("greyvale", "thornveld", "drathian_steppe", "keldaran_mountains"),
+        ("greyvale", "thornwall", "dravik_steppe", "keldaran_mountains"),
     ),
     "wild_boar": (
         "beast",
@@ -52,7 +52,7 @@ SPEC = {
         ("CON",),
         (("Tusk", "melee", 5, 4, "1d6+2", "slashing", "If charged 15+ ft before attack: +1d6 damage"),),
         "greyvale",
-        ("greyvale", "thornveld"),
+        ("greyvale", "thornwall"),
     ),
     "giant_spider": (
         "beast",
@@ -69,7 +69,7 @@ SPEC = {
             ("Web", "ranged", 30, 5, "0", "none", "Target Restrained (STR DC 12 or slash through, AC 10, 5 HP)"),
         ),
         "greyvale",
-        ("greyvale", "underground", "thornveld"),
+        ("greyvale", "underground", "thornwall"),
     ),
     "bandit": (
         "humanoid",
@@ -88,7 +88,7 @@ SPEC = {
         "greyvale",
         ("greyvale",),
     ),
-    "thornveld_stalker": (
+    "thornwall_stalker": (
         "beast",
         1,
         2,
@@ -110,10 +110,10 @@ SPEC = {
                 "Requires 20 ft movement. Target DEX save DC 13 or knocked prone. If prone: free bite attack (1d6+3)",
             ),
         ),
-        "thornveld",
-        ("thornveld", "greyvale"),
+        "thornwall",
+        ("thornwall", "greyvale"),
     ),
-    "corrupted_treant": (
+    "corrupted_barkwalker": (
         "elemental",
         2,
         6,
@@ -127,8 +127,8 @@ SPEC = {
             ("Slam", "melee", 10, 7, "2d8+4", "bludgeoning", "Target pushed 10 ft"),
             ("Thorn Barrage", "area", 30, 0, "2d6", "piercing", "DEX save DC 14. 15 ft cone. Half on success"),
         ),
-        "thornveld",
-        ("thornveld", "greyvale"),
+        "thornwall",
+        ("thornwall", "greyvale"),
     ),
 }
 
@@ -150,11 +150,11 @@ LOOT = {
         ("spider_chitin", "1d4", 1.0, None),
     ),
     "bandit": (("leather_armor_basic", 1, 0.5, None), ("shortsword_basic", 1, 0.75, None)),
-    "thornveld_stalker": (("stalker_pelt", 1, 1.0, "survival:trained"), ("stalker_claws", 2, 1.0, None)),
-    "corrupted_treant": (
+    "thornwall_stalker": (("stalker_pelt", 1, 1.0, "survival:trained"), ("stalker_claws", 2, 1.0, None)),
+    "corrupted_barkwalker": (
         ("ironwood_bark", "1d4", 1.0, "survival:trained"),
         ("corrupted_heartwood", 1, 0.5, "crafting:expert"),
-        ("thornveld_amber", 1, 0.25, "survival:expert"),
+        ("thornwall_amber", 1, 0.25, "survival:expert"),
     ),
 }
 
@@ -163,7 +163,7 @@ BEHAVIOR = {
         "Packs surround prey. Target prone creatures. Retreat if alpha falls.",
         "Flees at half pack size.",
         "Pack of 3-6",
-        ("Greyvale forest", "Thornveld edge", "Drathian Steppe", "mountain foothills"),
+        ("Greyvale forest", "Thornwall edge", "Dravik Steppe", "mountain foothills"),
         ("Pack Tactics", "Keen Hearing and Smell"),
         (),
     ),
@@ -171,7 +171,7 @@ BEHAVIOR = {
         "Territorial. Charges at intruders. Does not pursue beyond territory.",
         "Fights to death defending territory. Flees if encountered outside territory.",
         "Solitary or sounder of 2-4",
-        ("Greyvale farmlands", "forest edges", "Thornveld outer"),
+        ("Greyvale farmlands", "forest edges", "Thornwall outer"),
         ("Relentless", "Charge"),
         (),
     ),
@@ -179,7 +179,7 @@ BEHAVIOR = {
         "Ambush predator. Webs exits, waits on ceiling, drops on webbed prey. Climbs 30 ft. Retreats to web if threatened in open.",
         "Flees if web is destroyed.",
         "Solitary or pair (shared web)",
-        ("Greyvale ruins", "caves", "dungeons", "Thornveld canopy"),
+        ("Greyvale ruins", "caves", "dungeons", "Thornwall canopy"),
         ("Spider Climb", "Web Sense", "Darkvision"),
         (),
     ),
@@ -191,19 +191,19 @@ BEHAVIOR = {
         (),
         ("Dirty Fighting",),
     ),
-    "thornveld_stalker": (
+    "thornwall_stalker": (
         "Ambush predator. Climbs 20 ft, stalks from trees, and pounces on isolated targets. Will not attack groups of 4+.",
         "Flees if first pounce fails.",
         "Solitary",
-        ("Thornveld", "deep Greyvale forest"),
+        ("Thornwall", "deep Greyvale forest"),
         ("Keen Smell", "Forest Camouflage"),
         (),
     ),
-    "corrupted_treant": (
+    "corrupted_barkwalker": (
         "Territorial guardian of corrupted groves. Twisted by proximity to Hollow corruption; still natural, but warped and hostile. Prioritizes fire-users as threats.",
         "Fights to death defending its grove. Will not pursue beyond 100 ft of its tree.",
         "Solitary (guarding 2-3 normal trees that are its grove)",
-        ("Thornveld corruption edges", "Greyvale where Hollow meets forest"),
+        ("Thornwall corruption edges", "Greyvale where Hollow meets forest"),
         ("Vulnerability to Fire", "Resistance", "Rooted Aura"),
         ("Entangling Roots",),
     ),
@@ -238,8 +238,8 @@ ABILITIES = {
             ),
         ),
     ),
-    "thornveld_stalker": (("Advantage on Perception checks by smell.", "Advantage on Stealth in forest terrain."), ()),
-    "corrupted_treant": (
+    "thornwall_stalker": (("Advantage on Perception checks by smell.", "Advantage on Stealth in forest terrain."), ()),
+    "corrupted_barkwalker": (
         (
             "Takes double fire damage.",
             "Resists bludgeoning and piercing damage.",
@@ -360,7 +360,7 @@ def test_spec_stats_regions_and_behavior():
         )
         assert actual == expected, key
         assert row["multiattack"] == FINAL_MULTIATTACK.get(
-            key, "2 attacks — one Bite and one Tail" if key == "cave_wyrm" else None
+            key, "2 attacks — one Bite and one Tail" if key == "cave_drake" else None
         )
         assert row["hollow"] is None and row["reactions"] == []
         behavior = row["behavior"]
@@ -424,7 +424,7 @@ def assert_sound_first(cue, label):
 def test_narration_opens_with_sound_or_smell():
     rows = named_rows(catalog("creatures.json"))
     assert rows
-    assert {"hollow_mawling", "hollow_weaver", "hollow_knight", "hollow_veilrender"} <= rows.keys()
+    assert {"hollow_gnasher", "hollow_weaver", "hollow_knight", "hollow_riftbreaker"} <= rows.keys()
     for key in rows:
         for cue_name in ("first_sighting", "attack_cue", "wounded_cue", "death_cue", "ambient_cue"):
             assert_sound_first(rows[key]["narration"][cue_name], (key, cue_name))

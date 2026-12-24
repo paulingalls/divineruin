@@ -307,7 +307,7 @@
     "region_type": "city",
     "terrain": "city",
     "tags": ["religious", "social", "divine", "services", "sanctuary"],
-    "description": "A wide avenue lined with temples to the four gods. Incense drifts from open doorways. Acolytes sweep steps in the early light. The architecture shifts every few dozen paces \u2014 Veythar's sharp angles giving way to Kaelen's flowing curves, then Aelora's open arches, then Syrath's shadowed alcoves.",
+    "description": "A wide avenue lined with temples to the four gods. Incense drifts from open doorways. Acolytes sweep steps in the early light. The architecture shifts every few dozen paces \u2014 Veythar's sharp angles giving way to Kaelen's flowing curves, then Kindra's open arches, then Syrath's shadowed alcoves.",
     "atmosphere": "reverent, multi-faith, quietly competitive",
     "key_features": [
       "four distinct temples, each reflecting their god's aesthetic",
@@ -321,7 +321,7 @@
     },
     "conditions": {
       "time_night": {
-        "description_override": "Candlelight spills from temple doorways onto empty steps. The avenue is contemplative at night \u2014 distant chanting carries from Aelora's temple, and the incense is stronger in the stillness. A lone acolyte tends a shrine by lantern.",
+        "description_override": "Candlelight spills from temple doorways onto empty steps. The avenue is contemplative at night \u2014 distant chanting carries from Kindra's temple, and the incense is stronger in the stillness. A lone acolyte tends a shrine by lantern.",
         "atmosphere": "contemplative, candlelit, distant chanting"
       }
     },
@@ -695,13 +695,13 @@
     "ambient_sounds_night": "town_night"
   },
   {
-    "id": "thornveld_old_growth_grove",
+    "id": "thornwall_old_growth_grove",
     "corruption_level": 0,
-    "map_position": {"label": "Old-Growth Grove", "x": 150, "y": 650, "region": "Thornveld"},
+    "map_position": {"label": "Old-Growth Grove", "x": 150, "y": 650, "region": "Thornwall"},
     "name": "The Old-Growth Grove",
     "tier": 1,
-    "district": "thornveld_eaves",
-    "region": "thornveld",
+    "district": "thornwall_eaves",
+    "region": "thornwall",
     "region_type": "wilderness",
     "terrain": "ancient_forest",
     "tags": [
@@ -762,8 +762,8 @@
         "sageroot"
       ],
       "rare": [
-        "thornveld_ironwood",
-        "thornveld_amber"
+        "thornwall_ironwood",
+        "thornwall_amber"
       ]
     }
   },
@@ -784,12 +784,12 @@
       "mining",
       "outdoor"
     ],
-    "description": "Wind howls through the pass and throws your footsteps back at you off bare stone. Somewhere below, a pickaxe rings in a steady rhythm, and the cold air tastes of iron and snowmelt. The trail climbs west between grey cliffs toward the Thornveld, marked by cairns of stacked stone.",
+    "description": "Wind howls through the pass and throws your footsteps back at you off bare stone. Somewhere below, a pickaxe rings in a steady rhythm, and the cold air tastes of iron and snowmelt. Stone cairns mark the trail west between grey cliffs. Beyond the pass, the ancient Thornwall forest hems in the horizon.",
     "atmosphere": "cold, exposed, echoing, hard-working",
     "key_features": [
       "stone cairns marking the trail every few hundred paces, each topped with a scrap of red cloth",
       "the mouth of a working mine in the cliff face, where carts rattle out on iron rails",
-      "a waystation shrine shared by Aelora and Kaelen, a hearth-niche set beside a carved shield",
+      "a waystation shrine shared by Kindra and Kaelen, a hearth-niche set beside a carved shield",
       "a narrow ledge where the trail crosses a rockslide, loose scree shifting underfoot"
     ],
     "hidden_elements": [
@@ -813,7 +813,7 @@
         "destination": "greyvale_south_road"
       },
       "west": {
-        "destination": "thornveld_old_growth_grove"
+        "destination": "thornwall_old_growth_grove"
       }
     },
     "conditions": {
@@ -863,7 +863,7 @@
       "a tide line strewn with driftwood, kelp and broken crates washed out from the harbor",
       "rock pools at the low-water mark, cold and full of scuttling things",
       "a stone beacon tower where the harbor watch keeps a fire for ships at night",
-      "a fishers' shrine to Aelora, a cairn of white shells left for those lost at sea"
+      "a fishers' shrine to Kindra, a cairn of white shells left for those lost at sea"
     ],
     "hidden_elements": [
       {

@@ -4,7 +4,7 @@ import pytest
 from _prompt_render_fixtures import text_instructions
 from acceptance._livekit_client import CleanupStack
 from acceptance.first_episode_harness import _delete_saved_player, episode, prepare_persisted_player, until
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from aethos_clock_fixture import dial_instant
 from sample_fixtures import published_payloads
 
@@ -120,7 +120,7 @@ async def test_first_greeting_leaves_time_to_the_scene(livekit_server, reset_db_
 
 @pytest.mark.parametrize("destination", [DOCK, "accord_forge"])
 async def test_arrival_keeps_first_period_across_nightfall(reset_db_pool, monkeypatch, destination):
-    walk = MawlingHarness()
+    walk = GnasherHarness()
     try:
         await walk.prepare(location=MARKET, tools=[wrap_tool(move_player)])
         location = await db_content_queries.get_location(destination)

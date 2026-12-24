@@ -3,7 +3,7 @@
 from unittest.mock import AsyncMock, patch
 
 import asyncpg
-from _zhael_fate_fixtures import game_tools
+from _kismet_fate_fixtures import game_tools
 from pack_files import selected_combat_world
 from sample_fixtures import make_context
 

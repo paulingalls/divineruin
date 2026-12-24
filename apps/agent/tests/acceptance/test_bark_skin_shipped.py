@@ -4,10 +4,10 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_bark_skin import (
+    BARKWALKER,
     SPELL,
-    TREANT,
     attack_face,
     blow,
     declare,
@@ -28,13 +28,13 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("scenario", ["reload", "library_reload"])
-async def test_applied_hit_survives_reload(fight: MawlingHarness, scenario: str) -> None:
+async def test_applied_hit_survives_reload(fight: GnasherHarness, scenario: str) -> None:
     expected = attack_face(fight, BANDIT, 2)
     face, total, ac = expected
-    followup, _, _ = attack_face(fight, TREANT, 1)
+    followup, _, _ = attack_face(fight, BARKWALKER, 1)
     before = await pools(fight)
     focus_before = await focus(fight)
-    await declare(fight, BANDIT, TREANT)
+    await declare(fight, BANDIT, BARKWALKER)
     with (
         patch("check_resolution.dice_roll", side_effect=[_d20(face), _d20(7), _d20(followup)]) as dice,
         patch("check_resolution_attack.dice_roll", return_value=_damage_die(7)) as damage,
@@ -87,7 +87,7 @@ async def test_applied_hit_survives_reload(fight: MawlingHarness, scenario: str)
     )
     assert attack["concentration_broken"] == SPELL
     assert effect(packets, ability_id) == "round_ac_bonus"
-    assert (blow(packets, TREANT)["hit"], blow(packets, TREANT)["target_ac"]) == (False, ac + 2)
+    assert (blow(packets, BARKWALKER)["hit"], blow(packets, BARKWALKER)["target_ac"]) == (False, ac + 2)
     assert (await pools(fight))[0][0] == before[0][0] - original["damage"]
     assert await focus(fight) == focus_before - 2
     if scenario == "library_reload":

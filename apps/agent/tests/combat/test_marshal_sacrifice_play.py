@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from combat.test_marshal_direct_strike import attack, declare_round, hp, order, pending, round_packets
 from combat.test_marshal_orders import SACRIFICE, enter, pools
@@ -19,12 +19,12 @@ from condition_catalog import IRON_STANCE
 NAME = "Sacrifice Play"
 HP = 100
 PAYMENT = 8
-FATE = "zhael_fates_thread"
+FATE = "kismet_fates_thread"
 
 
 async def arrange_sacrifice(
     marshal, *, health: int = HP, extra_attack: bool = False, resistant: bool = False
-) -> MawlingHarness:
+) -> GnasherHarness:
     fight = await marshal(8, stamina=4, owned=(SACRIFICE,))
     await enter(fight)
     host, ally, _ = fight.players
@@ -51,19 +51,19 @@ async def arrange_sacrifice(
     return fight
 
 
-def sacrifice(fight: MawlingHarness, order_id: str = SACRIFICE) -> dict:
+def sacrifice(fight: GnasherHarness, order_id: str = SACRIFICE) -> dict:
     host, ally, _ = fight.players
     return dict(kind="ability", actor_id=host, action=order_id, targets=[ally], argument_type="", reshape=[])
 
 
-async def assert_ally_hp(fight: MawlingHarness, expected: int) -> None:
+async def assert_ally_hp(fight: GnasherHarness, expected: int) -> None:
     state, (_, ally, _) = await fight.snapshot()
     assert ally is not None
     assert ally["hp"]["current"] == expected
     assert next(p for p in state["participants"] if p["id"] == fight.players[1])["hp_current"] == expected
 
 
-async def assert_cost_paid(fight: MawlingHarness) -> None:
+async def assert_cost_paid(fight: GnasherHarness) -> None:
     host = (await fight.snapshot())[1][0]
     assert host is not None
     assert pools(host) == {"stamina": 0, "focus": 8}

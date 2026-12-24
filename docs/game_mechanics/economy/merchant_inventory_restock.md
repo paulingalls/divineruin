@@ -133,7 +133,7 @@ Inventory pools are content data stored in the `inventory_pools` PostgreSQL tabl
 | Item | Availability | Restock |
 |---|---|---|
 | Greater Healing Potion (4d4+4 HP) | Cities only, 50% chance present | Daily restock check |
-| Specialty antidotes (Hollow toxin, Mawling venom) | Border towns and cities, 25% chance | Weekly check |
+| Specialty antidotes (Hollow toxin, Gnasher venom) | Border towns and cities, 25% chance | Weekly check |
 | Custom-mixed potions | Commission-only, requires Expert Alchemist | Made on demand, 1-3 days |
 
 #### Pool: `exotic_goods`
@@ -153,7 +153,7 @@ Inventory pools are content data stored in the `inventory_pools` PostgreSQL tabl
 
 | Item | Availability | Notes |
 |---|---|---|
-| Rotating "feature item" — varies by merchant | 1 unique item per merchant at any time | Restocks 1 per Aethos week. Examples: a ceremonial blade from the Drathian Steppe, a Keldaran mining tool, an Aelindran star-chart, a sealed reliquary from a destroyed temple |
+| Rotating "feature item" — varies by merchant | 1 unique item per merchant at any time | Restocks 1 per Aethos week. Examples: a ceremonial blade from the Dravik Steppe, a Keldaran mining tool, an Aelindran star-chart, a sealed reliquary from a destroyed temple |
 
 #### Pool: `jeweler_goods`
 

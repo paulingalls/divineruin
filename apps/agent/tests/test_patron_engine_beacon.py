@@ -2,11 +2,11 @@ from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from _kismet_fate_fixtures import attack, defend, game_tools
 from _patron_engine_fixtures import configure
-from _zhael_fate_fixtures import attack, defend, game_tools
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
-from test_aelora_gift import _live_party
+from test_kindra_gift import _live_party
 
 import conditions
 import db_mutations
@@ -171,7 +171,7 @@ async def prepared_and_held(world):
     host, guest = world.ids
     lifecycle = _live_party(session, host, guest)
     try:
-        async with beacon_fight(world, guest_patron="zhael", host_class="rogue") as call:
+        async with beacon_fight(world, guest_patron="kismet", host_class="rogue") as call:
             state = session.combat_state
             combat_id = state.combat_id
             assert "rogue_uncanny_dodge" in required_player(state, host).reaction_ids

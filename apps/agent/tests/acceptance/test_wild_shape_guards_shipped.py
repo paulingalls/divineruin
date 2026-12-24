@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock
 import asyncpg
 import pytest
 from acceptance._wild_shape_harness import ABILITY, SPELL, declare, enter, prepare, updates
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_wild_shape import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_wild_shape import test_activate_is_combat_only, test_transform
 from acceptance.test_wild_shape import (
@@ -29,7 +29,7 @@ __all__ = ["test_activate_is_combat_only", "test_invalid_selection", "test_trans
 
 @pytest.mark.parametrize(("archetype", "action"), [("druid", ABILITY), ("warden", SPELL)])
 async def test_seeded_transform_hook_supplies_receipt(
-    walk: MawlingHarness, monkeypatch: pytest.MonkeyPatch, archetype: str, action: str
+    walk: GnasherHarness, monkeypatch: pytest.MonkeyPatch, archetype: str, action: str
 ) -> None:
     manifest = json.loads(await walk.pool.fetchval("SELECT data FROM ability_modules WHERE id = 'ability_modules'"))
     provider = sys.modules[manifest["wild_shape"]]
@@ -77,7 +77,7 @@ async def test_seeded_transform_hook_supplies_receipt(
 
 @pytest.mark.parametrize("archetype", ["druid", "warden"])
 async def test_failed_save_rolls_back_form_costs_and_thyras_grant(
-    walk: MawlingHarness, monkeypatch: pytest.MonkeyPatch, archetype: str
+    walk: GnasherHarness, monkeypatch: pytest.MonkeyPatch, archetype: str
 ) -> None:
     pid = await prepare(walk, archetype)
     await follow_thyra(walk, pid)

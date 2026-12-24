@@ -9,7 +9,7 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import favor, pos
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import declare
 from acceptance.test_opportunity_strike import MOVER, STRIKE, advance_to_departure, participant, reconnect, stamina
 from acceptance.test_weapon_proficiency_equip import declare_weapon
@@ -24,8 +24,8 @@ DEVASTATING = "warrior_devastating_strike"
 
 
 @pytest.fixture(params=[ASHMARK, "longsword_guild"], ids=["magical", "mundane"])
-async def fight(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[tuple[MawlingHarness, dict]]:
-    harness = MawlingHarness()
+async def fight(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[tuple[GnasherHarness, dict]]:
+    harness = GnasherHarness()
     try:
         await harness.prepare((6, 6), companion=None, tools=(transact, activate))
         actor, victim = harness.players
@@ -84,13 +84,13 @@ async def fight(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIter
     ids=["ordinary"],
 )
 async def test_equipped_weapon_damage(
-    fight: tuple[MawlingHarness, dict], kind: str, raw_damage: int, cost: int, held: bool
+    fight: tuple[GnasherHarness, dict], kind: str, raw_damage: int, cost: int, held: bool
 ) -> None:
     await equipped_weapon_damage(fight, kind, raw_damage, cost, held)
 
 
 async def equipped_weapon_damage(
-    fight: tuple[MawlingHarness, dict], kind: str, raw_damage: int, cost: int, held: bool
+    fight: tuple[GnasherHarness, dict], kind: str, raw_damage: int, cost: int, held: bool
 ) -> None:
     harness, weapon = fight
     actor = harness.players[0]
