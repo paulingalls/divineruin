@@ -37,12 +37,14 @@ def tokens(text: str) -> list[str]:
 
 
 def labels(snapshot: dict[str, Any]) -> Iterator[tuple[str, str, str, str]]:
+    from world_cultures import culture_name
+
     for catalog, identity, field in LABEL_FIELDS:
         filename = f"{catalog}.json"
         for row in snapshot[filename]:
             label = row[field]
             if catalog == "cultures":
-                label = label.replace("_", " ").title()
+                label = culture_name(label)
             yield filename, row[identity], field, label
     filename = "settlement_templates.json"
     for row in snapshot[filename]:
