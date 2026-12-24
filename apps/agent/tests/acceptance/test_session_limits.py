@@ -267,7 +267,7 @@ async def test_end_triggers_share_one_task(livekit_server, reset_db_pool, early,
         register_data_packet_collector(job.player, topic="game_events", queue=queue)
         deadline = 600
         if limit_first and not early:
-            for seconds in (500, 1000, 1500, 2000, 2500, 3000):
+            for seconds in range(500, 3600, 500):
                 await harness.advance(seconds)
                 await harness.speech(job)
             deadline = 3600
@@ -276,7 +276,8 @@ async def test_end_triggers_share_one_task(livekit_server, reset_db_pool, early,
         calls = []
 
         async def held(*args, **kwargs):
-            calls.append(1)
+            handles = [h for r, h in harness.handles if "closing line" in r.get("instructions", "")]
+            calls.append([h.done() and not h.interrupted and h.exception() is None for h in handles])
             entered.set()
             await release.wait()
             return await original(*args, **kwargs)
@@ -302,6 +303,8 @@ async def test_end_triggers_share_one_task(livekit_server, reset_db_pool, early,
                     await closing
                 assert sd.session_end_task is task
                 assert len(calls) == (1 if limit_first or not early else 0)
+                if limit_first:
+                    assert calls == [[True]]
                 if calls:
                     assert (await end_packet(queue))["summary"] == "Fresh bells rang."
                 while not queue.empty():
