@@ -11,13 +11,13 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from acceptance._seed_snapshot import seed_content
 from acceptance.first_episode_harness import episode, prepare_persisted_player, until
 from acceptance.recording_synthesis import recording_synthesis
 from acceptance.release_snapshot_fixtures import apply
 from acceptance.release_snapshot_fixtures import authored_release as authored_release
 from acceptance.seeds import seed_player
 from acceptance.test_artificer_slot_e2e import CRAFT, _begin, _craft_setup
-from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
 from pack_files import scratch_pack
 from tts_http_capture import inworld_requests as inworld_requests
