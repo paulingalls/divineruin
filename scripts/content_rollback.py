@@ -4,7 +4,6 @@ import json
 import os
 from collections import defaultdict
 from pathlib import Path
-from urllib.parse import urlsplit
 from urllib.request import urlopen
 
 import asyncpg
@@ -94,15 +93,7 @@ def retained_remote(pack: Path, catalog: str, row: dict) -> bytes:
         if byte_facts(data) == {"sha256": row["sha256"], "size_bytes": row["size_bytes"]}:
             return data
     base = os.environ.get("MEDIA_BASE_URL", "").rstrip("/")
-    url = urlsplit(base)
-    if (
-        url.scheme not in ("http", "https")
-        or not url.hostname
-        or url.username
-        or url.password
-        or url.query
-        or url.fragment
-    ):
+    if not base:
         raise ValueError(f"{row['asset']!r}: set MEDIA_BASE_URL to retrieve retained media")
     key = object_key(catalog, row)
     with urlopen(f"{base}/{key}", timeout=30) as reply:
