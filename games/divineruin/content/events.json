@@ -122,7 +122,7 @@
         "greyvale",
         "sunward_coast"
       ],
-      "daily_chance": 0.0140,
+      "daily_chance": 0.0224,
       "active_min_days": 14,
       "active_max_days": 14,
       "recovery_days": 3,
@@ -186,7 +186,7 @@
         "greyvale",
         "sunward_coast"
       ],
-      "daily_chance": 0.0052,
+      "daily_chance": 0.0083,
       "active_min_days": 7,
       "active_max_days": 14,
       "recovery_days": 7,
@@ -216,7 +216,7 @@
       "regions": [
         "sunward_coast"
       ],
-      "daily_chance": 0.0100,
+      "daily_chance": 0.016,
       "active_min_days": 7,
       "active_max_days": 14,
       "recovery_days": 3,
@@ -246,7 +246,7 @@
       "regions": [
         "greyvale"
       ],
-      "daily_chance": 0.0260,
+      "daily_chance": 0.0416,
       "active_min_days": 14,
       "active_max_days": 14,
       "recovery_days": 7,
@@ -278,7 +278,7 @@
       "regions": [
         "sunward_coast"
       ],
-      "daily_chance": 0.0084,
+      "daily_chance": 0.0134,
       "active_min_days": 14,
       "active_max_days": 28,
       "recovery_days": 7,
@@ -309,7 +309,7 @@
         "greyvale",
         "sunward_coast"
       ],
-      "daily_chance": 0.0176,
+      "daily_chance": 0.0282,
       "active_min_days": 1,
       "active_max_days": 3,
       "recovery_days": 2,
