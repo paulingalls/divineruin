@@ -106,7 +106,10 @@ export function bindSessionMedia(id?: string, beds?: Readonly<Record<string, str
         warm?.release();
       };
     });
-    return () => sources.forEach((release) => release());
+    return () => {
+      prefetchSessionMedia([]);
+      sources.forEach((release) => release());
+    };
   });
 }
 
@@ -115,12 +118,13 @@ let stopPrefetch: (() => void) | undefined;
 export function prefetchSessionMedia(ids: readonly string[]): void {
   const binding = mediaRelease();
   stopPrefetch?.();
+  stopPrefetch = undefined;
   if (!binding || ids.length === 0) {
     replaceMediaPrefetch([]);
     return;
   }
 
-  const unsubscribe = watchMediaRows(binding, (rows) => {
+  stopPrefetch = watchMediaRows(binding, (rows) => {
     const byId = new Map<string, MediaRow[]>();
     for (const row of rows) {
       if (row.kind !== "soundscape" && row.kind !== "location_art") continue;
@@ -130,18 +134,6 @@ export function prefetchSessionMedia(ids: readonly string[]): void {
     }
     replaceMediaPrefetch(ids.flatMap((id) => byId.get(id) ?? []));
   });
-  const stop = () => {
-    unsubscribe();
-    binding.stop.signal.removeEventListener("abort", clearPrefetch);
-    stopPrefetch = undefined;
-  };
-  stopPrefetch = stop;
-  binding.stop.signal.addEventListener("abort", clearPrefetch, { once: true });
-
-  function clearPrefetch(): void {
-    stop();
-    replaceMediaPrefetch([]);
-  }
 }
 
 export function isLoopingMusic(id: string): boolean {
