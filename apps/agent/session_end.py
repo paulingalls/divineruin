@@ -34,6 +34,14 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("divineruin.session_end")
 
+# Allow a full reply already in playout, then model and voice startup and a brief goodbye.
+CLOSING_LINE_SECONDS = 45.0
+
+
+async def _closing_deadline() -> None:
+    await asyncio.sleep(CLOSING_LINE_SECONDS)
+    logger.warning("Session closing line dropped: it exceeded the %g-second deadline", CLOSING_LINE_SECONDS)
+
 
 def ensure_session_end(sd: SessionData, *, session=None, closing: str | None = None) -> asyncio.Task[None]:
     """The one end path for Leave, close callbacks and session caps; never retry a recap."""
@@ -48,7 +56,9 @@ async def _end(sd, session, closing) -> None:
             from speech_delivery import deliver_speech
 
             try:
-                await deliver_speech(session, closing, logger, "Session closing line", tool_choice="none")
+                await deliver_speech(
+                    session, closing, logger, "Session closing line", revoked=_closing_deadline, tool_choice="none"
+                )
             except Exception:
                 await session_outcome.complete(sd.primary_player_id, sd.session_id, "failed")
                 raise
