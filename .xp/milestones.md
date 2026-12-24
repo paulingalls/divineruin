@@ -16,7 +16,8 @@ cheapest feedback), One owner per rule M16.1, Engine stands apart from content,
 Testable design, SessionData split by actor, Narrated-only mechanics, Archetype
 synergies, Core residuals, Test helpers stand apart from the pack, Prompt caching
 on every LLM path, Each LLM use runs on a model chosen by eval, Every provider call is costed,
-Catalog admission from one registry, Packs load only the families they register, Session init samples derive from one base.
+Catalog admission from one registry, Packs load only the families they register, Session init samples derive from one base,
+Names are easy to say and hear.
 
 - **Stage A. Content is a release.** Outcome: a fixture region goes live on a
   running stack with no code change. Live world M17.1 (with One owner M16.2),
@@ -282,3 +283,10 @@ Goal: a game pack loads no code for an encounter family its `encounter_families.
 Measure: python3 -c 'import ast,json,sys; sys.path.insert(0,"scripts"); from encounter_import_guard import AGENT, content_modules; R=lambda p: set(json.load(open(p+"/content/encounter_families.json"))); s=R("games/divineruin")-R("games/fixture"); c=content_modules(); fam=lambda n: n.split("_")[0] in s; nm=lambda x,a: ((a.name if isinstance(x,ast.Import) else x.module) or "").split(".")[0]; e=sorted({(p.stem,nm(x,a)) for p in AGENT.glob("*.py") if p.stem not in c and not fam(p.stem) for x in ast.walk(ast.parse(p.read_text())) if isinstance(x,(ast.Import,ast.ImportFrom)) and getattr(x,"level",0)==0 for a in (x.names if isinstance(x,ast.Import) else [x]) if fam(nm(x,a))}); assert s and c, "measure inputs missing"; print("distance=%d importers=%d" % (len(e),len({a for a,_ in e})))'
 `distance` counts import edges from non-content agent modules (outside `encounter_import_guard.content_modules()`) into modules of a family the shipped pack registers and the fixture pack does not. Lazy imports count. Reading at creation (sprint-creature-families 9db80d52b, 2026-12-15): distance=10 importers=8. Target: 0.
 Blind spots: the Measure excludes content modules, and the fresh-process fixture-pack test (`test_fixture_pack.py`) covers that exclusion. The Still's executable action contract was renamed at sprint-pack-families close from `action_contracts_still` to `still_action_contracts`. It now follows the `still_*` naming rule, so the Measure's prefix rule and the import guard see it. The guard reads every `games/*/content/encounter_families.json`.
+
+## Names are easy to say and hear
+
+Goal: "this is an audio first game, and we don't want screw ups just because a name is hard to pronounce" (human 2026-12-23). Every name a player says or hears is on one list in the pack with its pronunciation, the voices say it that way, the speech recognizer hears it, and a new name passes the same test before it ships.
+Measure: python3 scripts/names_measure.py
+`distance` is `retired` plus `untested`. `retired` counts tracked files that hold one of the twelve names replaced on 2026-12-23, in text or path, outside history records. `untested` counts shipped names without a passing voice test: 5 clips in 6 heard correctly, over at least 6. Before the pack has a `names` list it counts `spoken_names`.
+Candidates: people saying the names in a real room, and the live recognizer stream; the trials used synthetic voices and one-request recognition. Near neighbours that both pass but a person may mix up: Kael and Kaelen, Hessa and Ressa, Torin and Doran.
