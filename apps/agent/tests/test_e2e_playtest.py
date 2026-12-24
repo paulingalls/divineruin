@@ -81,6 +81,7 @@ class TestNewPlayerHandoffChain:
             side_effect=lambda ids, **_: {pid: SAMPLE_PLAYER for pid in ids}
         )
         mock_queries.get_targets_at_location = AsyncMock(return_value=[])
+        mock_queries.get_settlement_market = AsyncMock(return_value=[])
         mock_queries.get_npc_dispositions = AsyncMock(return_value={})
         mock_queries.get_active_player_quests = AsyncMock(return_value=[])
         mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))
@@ -186,6 +187,7 @@ class TestNewPlayerHandoffChain:
             side_effect=lambda ids, **_: {pid: SAMPLE_PLAYER for pid in ids}
         )
         mock_queries.get_targets_at_location = AsyncMock(return_value=[])
+        mock_queries.get_settlement_market = AsyncMock(return_value=[])
         mock_queries.get_npc_dispositions = AsyncMock(return_value={})
         mock_queries.get_active_player_quests = AsyncMock(return_value=[])
         mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))

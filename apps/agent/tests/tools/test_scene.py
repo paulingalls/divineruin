@@ -53,6 +53,7 @@ def _make_scene_mocks(location=SAMPLE_LOCATION, npcs=None, dispositions=None, ta
     mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], npcs or [], {}))
     mock_queries.get_npc_dispositions = AsyncMock(return_value=dispositions if dispositions is not None else {})
     mock_queries.get_targets_at_location = AsyncMock(return_value=targets if targets is not None else [])
+    mock_queries.get_settlement_market = AsyncMock(return_value=[])
     mock_queries.get_player = AsyncMock(return_value=player)
     return mock_content, mock_queries
 

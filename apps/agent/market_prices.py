@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from math import prod
 
-from market_phase import LivePhase, MarketPhase, Occurrence
+from market_phase import LivePhase, MarketEntry, MarketPhase, Occurrence
 
 
 @dataclass(frozen=True)
@@ -14,6 +14,10 @@ class MarketMatch:
     phase: LivePhase
     tag: str
     factor: Fraction
+
+    @property
+    def is_surplus(self) -> bool:
+        return self.factor < 1
 
 
 @dataclass(frozen=True)
@@ -26,7 +30,20 @@ class MarketPrice:
 
     @property
     def has_surplus(self) -> bool:
-        return any(match.factor < 1 for match in self.matches)
+        return any(match.is_surplus for match in self.matches)
+
+    def narration(self, *, surplus_only: bool = False) -> list[MarketEntry]:
+        return [
+            match.occurrence.narration(match.phase) for match in self.matches if not surplus_only or match.is_surplus
+        ]
+
+
+def market_field(entries: list[MarketEntry]) -> dict[str, list[MarketEntry]]:
+    return {"market": entries} if entries else {}
+
+
+def regional_market(occurrences: Iterable[Occurrence], today: int) -> list[MarketEntry]:
+    return [event.narration(phase) for event, _, phase in live_occurrences(occurrences, today)]
 
 
 def live_occurrences(

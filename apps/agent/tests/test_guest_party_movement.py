@@ -68,6 +68,7 @@ def _mocks(*, navigation="established_road", players=None):
         get_players_for_update=AsyncMock(side_effect=lambda ids, **_: {pid: rows[pid] for pid in ids if pid in rows}),
         get_npc_presence=AsyncMock(return_value=NPCPresence([], [], {})),
         get_targets_at_location=AsyncMock(return_value=[]),
+        get_settlement_market=AsyncMock(return_value=[]),
         get_npc_dispositions=AsyncMock(return_value={}),
     )
     return SimpleNamespace(

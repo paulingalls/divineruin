@@ -67,6 +67,7 @@ class TestMovePlayer:
         mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))
         mock_queries.get_npc_dispositions = AsyncMock(return_value={})
         mock_queries.get_targets_at_location = AsyncMock(return_value=[])
+        mock_queries.get_settlement_market = AsyncMock(return_value=[])
         mock_queries.get_player = AsyncMock(return_value=SAMPLE_PLAYER)
         mock_queries.get_players_for_update = AsyncMock(
             side_effect=lambda ids, **_: {pid: SAMPLE_PLAYER for pid in ids}

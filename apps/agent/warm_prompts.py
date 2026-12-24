@@ -13,6 +13,7 @@ from combat_resolution import hp_threshold_status
 from companion_relationship import effective_tier_rank, tier_name
 from exit_policy import exit_allowed
 from guidance_ladder import QuestObjective, current_stage, rank_objectives, stage_target_location
+from market_phase import MarketEntry
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 from sanitize import sanitize_for_prompt
 from session_data import CombatState
@@ -245,6 +246,7 @@ async def build_warm_layer(
     players: dict[str, dict] | None = None,
     away_npcs: list[dict] | None = None,
     npc_locations: dict[str, str | None] | None = None,
+    market: list[MarketEntry] | None = None,
 ) -> str:
     import asyncio
 
@@ -301,6 +303,11 @@ async def build_warm_layer(
             f"{narr.get('description', '')}\n"
             f"Atmosphere: {narr.get('atmosphere', '')}"
         )
+
+        if market:
+            sections.append(
+                "LOCAL MARKET\n" + "\n".join(f"{entry['name']} ({entry['phase']}): {entry['line']}" for entry in market)
+            )
 
         # REGISTER — Region: the ambient narration register for this Stage's region,
         # sourced from the location's region_type (the Stage dict), not a caller param, so
