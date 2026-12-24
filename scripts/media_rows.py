@@ -30,26 +30,24 @@ def file_facts(path: Path) -> dict[str, str | int]:
     return {"sha256": hashlib.sha256(data).hexdigest(), "size_bytes": len(data)}
 
 
-def validate_media(root: Path, indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
+def validate_media(root: Path, indexes: dict, report: Callable[[str, str, str, str], None]) -> set[str]:
+    unplayable: set[str] = set()
     for catalog in MEDIA:
         seen: dict[Path, str] = {}
         for identity, row in (indexes[catalog] or {}).items():
-            if "asset" not in row:
-                continue
             asset = row["asset"]
             try:
                 target = asset_path(root, catalog, asset)
                 facts = file_facts(target)
-            except ValueError as error:
-                report(catalog, identity, "/asset", str(error))
-                continue
-            except OSError as error:
-                report(
-                    catalog,
-                    identity,
-                    "/asset",
-                    f"cannot read bundled asset {asset!r}: {error.strerror}",
+            except (OSError, ValueError) as error:
+                if catalog == "audio_manifest":
+                    unplayable.add(identity)
+                message = (
+                    f"cannot read bundled asset {asset!r}: {error.strerror}"
+                    if isinstance(error, OSError)
+                    else str(error)
                 )
+                report(catalog, identity, "/asset", message)
                 continue
             if target in seen:
                 report(
@@ -67,6 +65,8 @@ def validate_media(root: Path, indexes: dict, report: Callable[[str, str, str, s
                         f"/{field}",
                         f"expected {actual} for {asset!r}, got {row[field]}",
                     )
+
+    return unplayable
 
 
 def duration_ms(path: Path) -> int:
@@ -100,8 +100,6 @@ def refresh() -> None:
         rows = json.loads(path.read_text())
         changed = False
         for row in rows:
-            if catalog == "audio_manifest" and row["status"] == "owed":
-                continue
             try:
                 target = asset_path(ROOT, catalog, row["asset"])
                 facts = file_facts(target)

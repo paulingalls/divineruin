@@ -15,11 +15,31 @@ PROLOGUE = (ROOT / "assets/audio/prologue.mp3").read_bytes()
 @pytest.mark.parametrize(
     ("catalog", "identity", "change", "diagnostic"),
     [
+        ("locations", "fixture_quay", {"ambient_sounds": None}, "ambient_sounds: required ambience is missing"),
+        (
+            "locations",
+            "fixture_quay",
+            {"ambient_sounds_night": None},
+            "ambient_sounds_night: required ambience is missing",
+        ),
+        (
+            "audio_manifest",
+            "harbor_quiet",
+            {"asset": None},
+            (
+                "audio_manifest.json: harbor_quiet: /asset: required property is missing",
+                "locations.json: fixture_quay: ambient_sounds: unknown soundscape in audio manifest 'harbor_quiet'",
+            ),
+        ),
         (
             "audio_manifest",
             "harbor_quiet",
             {"asset": "apps/mobile/assets/sounds/missing.mp3"},
-            "/asset: cannot read bundled asset",
+            (
+                "audio_manifest.json: harbor_quiet: /asset: cannot read bundled asset",
+                "locations.json: fixture_quay: ambient_sounds: cannot play soundscape 'harbor_quiet'",
+                "locations.json: fixture_inn: ambient_sounds_night: cannot play soundscape 'harbor_quiet'",
+            ),
         ),
         (
             "location_art",
@@ -31,7 +51,10 @@ PROLOGUE = (ROOT / "assets/audio/prologue.mp3").read_bytes()
             "audio_manifest",
             "harbor_quiet",
             {"asset": str(ROOT / "apps/mobile/assets/sounds/soundscapes/harbor_quiet.mp3")},
-            "/asset: expected a .mp3 path under apps/mobile/assets/sounds",
+            (
+                "audio_manifest.json: harbor_quiet: /asset: expected a .mp3 path under apps/mobile/assets/sounds",
+                "locations.json: fixture_quay: ambient_sounds: cannot play soundscape 'harbor_quiet'",
+            ),
         ),
         (
             "audio_manifest",
@@ -71,27 +94,9 @@ PROLOGUE = (ROOT / "assets/audio/prologue.mp3").read_bytes()
             {"kind": "soundscape", "textures": []},
             "action_sounds.json: action_ability: /asset: unknown bundled sfx or texture 'spell_cast'",
         ),
-        (
-            "audio_manifest",
-            "spell_cast",
-            {"status": "owed", "asset": None, "sha256": None, "size_bytes": None, "duration_ms": None},
-            "action_sounds.json: action_ability: /asset: unknown bundled sfx or texture 'spell_cast'",
-        ),
-        (
-            "audio_manifest",
-            "water_drip",
-            {"status": "owed", "asset": None, "sha256": None, "size_bytes": None, "duration_ms": None},
-            "audio_manifest.json: harbor_quiet: /textures/0/texture_id: unknown bundled texture 'water_drip'",
-        ),
         ("audio_manifest", "harbor_quiet", {"textures": None}, "/textures: required property is missing"),
         ("audio_manifest", "harbor_quiet", {"kind": "music", "textures": None}, "/loop: required property is missing"),
         ("audio_manifest", "harbor_quiet", {"duration_ms": None}, "/duration_ms: required property is missing"),
-        (
-            "audio_manifest",
-            "harbor_quiet",
-            {"status": "owed"},
-            "/asset: 'apps/mobile/assets/sounds/soundscapes/harbor_quiet.mp3' should not be valid",
-        ),
         (
             "audio_manifest",
             "harbor_quiet",
@@ -118,7 +123,7 @@ PROLOGUE = (ROOT / "assets/audio/prologue.mp3").read_bytes()
         ),
         (
             "audio_manifest",
-            "forge_hammering",
+            "harbor_quiet",
             {"generation": None},
             "/generation: required property is missing",
         ),
@@ -142,7 +147,7 @@ async def test_seed_refuses_invalid_media(
     catalog: str,
     identity: str,
     change: dict,
-    diagnostic: str,
+    diagnostic: str | tuple[str, ...],
 ) -> None:
     content = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
@@ -157,19 +162,28 @@ async def test_seed_refuses_invalid_media(
         else:
             target[key] = value
     write_catalog(content, catalog, catalog_rows)
-    expected = f"{catalog}.json: {row['id']}: {diagnostic}" if diagnostic.startswith("/") else diagnostic
+    if isinstance(diagnostic, str):
+        expected = (diagnostic if ".json: " in diagnostic else f"{catalog}.json: {row['id']}: {diagnostic}",)
+    else:
+        expected = diagnostic
     await assert_seed_refusal(fresh_migrated_db, capsys, expected, original)
 
 
-async def assert_seed_refusal(dsn: str, capsys: pytest.CaptureFixture[str], expected: str, original: dict) -> None:
+async def assert_seed_refusal(
+    dsn: str, capsys: pytest.CaptureFixture[str], expected: tuple[str, ...], original: dict
+) -> None:
     from content_check import main as check  # type: ignore[import-not-found]
 
     assert check() == 1
-    assert expected in capsys.readouterr().out
+    output = capsys.readouterr().out
+    for message in expected:
+        assert message in output
     with pytest.raises(SystemExit) as refusal:
         await seed_content.main()
     assert refusal.value.code == 1
-    assert expected in capsys.readouterr().out
+    output = capsys.readouterr().out
+    for message in expected:
+        assert message in output
     assert await rows(dsn) == original
 
 
@@ -184,6 +198,6 @@ async def test_seed_refuses_two_picture_rows_for_one_file(
     await assert_seed_refusal(
         fresh_migrated_db,
         capsys,
-        "location_art.json: fixture_path: /asset: bundled asset already used by 'fixture_quay'",
+        ("location_art.json: fixture_path: /asset: bundled asset already used by 'fixture_quay'",),
         original,
     )

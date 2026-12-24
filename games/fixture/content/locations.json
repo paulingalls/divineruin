@@ -94,6 +94,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "wind_ruins",
+    "ambient_sounds_night": "wind_ruins",
     "exits": {
       "west": {
         "destination": "fixture_quay"
@@ -129,6 +130,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "dungeon_ancient_hum",
+    "ambient_sounds_night": "dungeon_ancient_hum",
     "exits": {
       "up": {
         "destination": "fixture_path"
@@ -169,6 +171,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {
       "west": {
         "destination": "fixture_quay"
@@ -200,6 +203,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {
       "south": {
         "destination": "fixture_quay"
@@ -231,6 +235,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {
       "out": {
         "destination": "fixture_quay"
@@ -262,6 +267,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {
       "out": {
         "destination": "fixture_quay"
@@ -293,6 +299,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {
       "west": {
         "destination": "fixture_quay"
@@ -332,6 +339,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {
       "west": {
         "destination": "fixture_road"
@@ -377,6 +385,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {
       "north": {
         "destination": "fixture_path"
@@ -407,6 +416,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {
       "west": {
         "destination": "fixture_cave"
@@ -437,6 +447,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {
       "back": {
         "destination": "fixture_quay"
@@ -471,6 +482,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {
       "back": {
         "destination": "fixture_exchange"
@@ -502,6 +514,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {
       "back": {
         "destination": "fixture_supply_lane"
@@ -533,6 +546,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {
       "back": {
         "destination": "fixture_quay"
@@ -567,6 +581,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {
       "back": {
         "destination": "fixture_quay"
@@ -598,6 +613,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {
       "back": {
         "destination": "fixture_quay"
@@ -631,6 +647,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {
       "west": {
         "destination": "fixture_road"
@@ -662,6 +679,7 @@
     "hidden_elements": [],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "exits": {}
   }
 ]

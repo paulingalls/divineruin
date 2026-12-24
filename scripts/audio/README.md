@@ -12,7 +12,7 @@ python3 scripts/audio/generate_spell_sfx_stableaudio.py --dry-run --keys spell_f
 
 Dry-run prints one JSON object per selected id and works with standard Python.
 It needs no model, token, network or output directory. Omit `--keys` to select
-every row, including owed sounds. To try a different recipe, edit the row or
+every row. To try a different recipe, edit the row or
 point `GAME_PACK_DIR` at a scratch pack with `content/audio_manifest.json`.
 Keep `cfg_scale` near 1.0: at 7 the output clips and buzzes.
 
@@ -30,8 +30,9 @@ documented small-sfx variant (`40673dfca`). Those two families lack a complete
 settings record. The low-HP heartbeat and weapon miss were made with SA3
 (`f66ae848e` and the 0.13.0 release notes), and their matching recipes choose
 small-sfx. Rows with incomplete history use matching durations and settings
-where needed and carry `recorded: false`. The same flag marks the prospective
-recipes for the two owed soundscapes.
+where needed and carry `recorded: false`. Imported soundscapes record the
+original take and known settings under `provenance.source`. The manifest
+records gain and any limiter under `provenance.levelling`.
 
 ## Render with Stable Audio 3
 

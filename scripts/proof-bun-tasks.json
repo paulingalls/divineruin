@@ -697,7 +697,7 @@
     "needs": ["bun-stack"]
   },
   "mobile-wire-world-events": {
-    "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun test --cwd apps/mobile src/__tests__/wire-world-events.integration.test.ts",
+    "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun test --cwd apps/mobile src/__tests__/wire-world-events.integration.test.ts src/__tests__/wire-place-sounds.integration.test.ts",
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
     "keyed": ["{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**}"],
@@ -714,7 +714,15 @@
         "imports-of": "apps/agent/tests/wire_world_event_packets.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
       },
-      "games/fixture/content/*.json"
+      {
+        "imports-of": "apps/mobile/src/__tests__/wire-place-sounds.integration.test.ts"
+      },
+      {
+        "imports-of": "apps/agent/tests/wire_place_sound_packets.py",
+        "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
+      },
+      "games/fixture/content/*.json",
+      "games/divineruin/content/*.json"
     ],
     "needs": ["bun-stack"]
   },

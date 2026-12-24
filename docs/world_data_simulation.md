@@ -31,7 +31,7 @@ A checklist for adding a row to `games/divineruin/content/locations.json`. The s
 - `key_features`: concrete things the DM reveals when the player investigates.
 - `hidden_elements`: `{id, discover_skill, dc, description, attaches_to}`. The id is a local discovery name, not an item id. `attaches_to` is a word that appears whole in one of the `key_features`, so the discovery surfaces when the player examines that feature.
 - `conditions.time_night` can supply `description_override`, `atmosphere` and an absolute `danger_level`. When there is only a `danger_level_add`, the scene uses the top-level danger plus the signed adjustment, clamped to 0–3. Errand dispatch and resurrection use top-level danger.
-- `ambient_sounds` (optional `ambient_sounds_night`) and `danger_level` (integer 0-3).
+- `ambient_sounds` and `ambient_sounds_night` name the day and night soundscape ids. Both are required at pack admission. Repeat the day id for locations with the same sound at night. `danger_level` is an integer from 0 to 3.
 - Wilderness rows: `navigation` and a `resource_table` of `common`/`uncommon`/`rare` lists of `games/divineruin/content/materials_catalog.json` ids. Gathering takes the first id of a bucket, so put the most typical material first.
 - Settlement rows (`region_type: city`) carry `settlement_tier` and `personality`; dungeon and wilderness rows omit both.
 

@@ -22,10 +22,8 @@ def media_references(indexes: dict, report: Callable[[str, str, str, str], None]
     manifest = indexes["audio_manifest"]
     if manifest is None:
         return
-    textures = {
-        identity for identity, row in manifest.items() if row["kind"] == "texture" and row["status"] == "bundled"
-    }
-    sfx = {identity for identity, row in manifest.items() if row["kind"] == "sfx" and row["status"] == "bundled"}
+    textures = {identity for identity, row in manifest.items() if row["kind"] == "texture"}
+    sfx = {identity for identity, row in manifest.items() if row["kind"] == "sfx"}
     for identity, row in manifest.items():
         for index, texture in enumerate(row.get("textures", [])):
             target = texture["texture_id"]
@@ -61,17 +59,18 @@ def media_references(indexes: dict, report: Callable[[str, str, str, str], None]
 def check_ambience(
     manifest: dict | None,
     location: dict,
+    unplayable: set[str],
     error: Callable[[str, str], None],
-    notice: Callable[[str, str], None],
 ) -> None:
     if manifest is None:
         return
     for field in ("ambient_sounds", "ambient_sounds_night"):
-        sound = location.get(field)
-        if sound is None:
+        if field not in location:
+            error(field, "required ambience is missing")
             continue
-        entry = manifest.get(sound) if isinstance(sound, str) else None
+        sound = location[field]
+        entry = manifest.get(sound)
         if entry is None or entry.get("kind") != "soundscape":
             error(field, f"unknown soundscape in audio manifest {sound!r}")
-        elif entry.get("status") == "owed":
-            notice(field, f"owed ambience {sound!r}")
+        elif sound in unplayable:
+            error(field, f"cannot play soundscape {sound!r}")

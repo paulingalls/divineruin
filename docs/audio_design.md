@@ -77,7 +77,7 @@ At any given moment, the player's audio experience is a mix of up to seven simul
 
 ## Environmental Soundscapes
 
-Every location in the game has a base soundscape — a looping audio bed that establishes the identity of the place. This is the foundation of the player's spatial understanding. Over time, players learn to recognize locations by sound alone: "That's the market. That's the forest. That's the ruins."
+Every location in the game has a base soundscape — a looping audio bed that establishes the identity of the place. Author a day and night bed for each location. Use the same id for both when the room sounds the same, and let the world clock switch beds while the player stays in place. This is the foundation of the player's spatial understanding. Over time, players learn to recognize locations by sound alone: "That's the market. That's the forest. That's the ruins."
 
 ### Soundscape Structure
 
@@ -87,7 +87,7 @@ Each location's soundscape is built from three sub-layers:
 
 **2. Texture (semi-random).** Intermittent sounds that give the environment life. A bird call. A distant hammer. A creak in the floorboards. A child's laugh from another street. These fire at randomized intervals (every 5-30 seconds) with randomized selection from a pool. They prevent the soundscape from feeling like a static loop.
 
-**3. Condition overlay (state-driven).** Modifications based on current conditions: time of day, weather, corruption level, quest state. Rain adds a rain layer. Night replaces daytime textures (birdsong → crickets, market bustle → quiet). Corruption adds a subsonic hum and removes natural sounds. These overlay on the base soundscape, not replace it — the bed stays, the textures shift.
+**3. Condition overlay (state-driven).** Modifications based on current conditions: time of day, weather, corruption level, quest state. Rain adds a rain layer. Night replaces daytime textures (birdsong → crickets, market bustle → quiet). Corruption adds a subsonic hum and removes natural sounds. Weather and corruption can layer on the bed. A distinct night bed crossfades in when the clock reaches night.
 
 ### Soundscape Specifications by Location Type
 

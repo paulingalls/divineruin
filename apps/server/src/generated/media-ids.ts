@@ -2,14 +2,20 @@
 export const DEBUG_SOUNDSCAPES = [
   "dungeon_ancient_hum",
   "dungeon_resonance_deep",
+  "forest_night",
+  "forge_hammering",
   "guild_hall_bustle",
   "harbor_activity",
   "harbor_quiet",
   "hollow_wrongness",
   "market_bustle",
   "rural_town_uneasy",
+  "still_meadow",
   "tavern_busy",
   "temple_row_chanting",
+  "town_night",
+  "training_hall_practice",
+  "village_night",
   "wind_ruins",
 ];
 export const DEBUG_SFX = [
