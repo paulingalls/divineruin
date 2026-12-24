@@ -30,7 +30,7 @@ documented small-sfx variant (`40673dfca`). Those two families lack a complete
 settings record. The low-HP heartbeat and weapon miss were made with SA3
 (`f66ae848e` and the 0.13.0 release notes), and their matching recipes choose
 small-sfx. Rows with incomplete history use matching durations and settings
-where needed and carry `recorded: false`. Imported soundscapes record the
+where needed and carry `recorded: false`. Imported sounds record the
 original take and known settings under `provenance.source`. The manifest
 records gain and any limiter under `provenance.levelling`.
 

@@ -520,7 +520,7 @@ produces `.wav`. Both drop straight into `apps/mobile/assets/sounds/` as-is.
 - **Bundled sound rows.** Place the MP3 under `apps/mobile/assets/sounds/` and add
   its id, kind and repo-relative path to the pack's `audio_manifest.json`.
   Add its `generation` prompt, engine, duration in seconds, settings and
-  recorded flag on the same row. Imported soundscapes can record the source
+  recorded flag on the same row. Imported sounds can record the source
   engine and take under `provenance.source` and reuse the recipe prompt. Null
   source settings are unknown. Record gain and any limiter under `provenance.levelling`.
   Author music's loop flag or the soundscape's ordered textures on the same row.

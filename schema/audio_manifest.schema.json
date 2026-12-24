@@ -236,9 +236,6 @@
         "properties": {
           "textures": {
             "not": {}
-          },
-          "provenance": {
-            "not": {}
           }
         }
       }

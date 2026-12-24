@@ -203,6 +203,22 @@ async def test_seed_refuses_two_picture_rows_for_one_file(
     )
 
 
+def test_content_check_admits_levelling_for_non_soundscapes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from content_check import main as check  # type: ignore[import-not-found]
+
+    content = scratch_pack(tmp_path, monkeypatch)
+    manifest = read_catalog(content, "audio_manifest")
+    shipped = read_catalog(ROOT / "games/divineruin/content", "audio_manifest")
+    manifest.append(next(row for row in shipped if row["kind"] == "music"))
+    for kind in ("music", "sfx", "texture"):
+        row = next(row for row in manifest if row["kind"] == kind)
+        row["provenance"] = {"levelling": {"method": "ffmpeg volume", "gain_db": 0}}
+    write_catalog(content, "audio_manifest", manifest)
+    assert check() == 0, capsys.readouterr().out
+
+
 def test_content_check_admits_mixing_at_the_speech_ceiling(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
