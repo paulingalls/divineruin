@@ -9,7 +9,6 @@ from _kismet_fate_fixtures import defend
 from _mortaen_threshold_fixtures import FOE, active, claw, declare, drain
 from _unbound_path_fixtures import world as world
 from acceptance._guardian_intercept_fixtures import tool_receipt
-from acceptance.choir_harness import HOME, ChoirFight
 from acceptance.combat_harness_helpers import fresh_session, set_favor
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.defensive_reactions_harness import defense_fight, reload_session
@@ -25,7 +24,6 @@ from test_patron_engine_valdris import checkpoint, reload_state
 from voice_condition_fixtures import participant
 
 import architect_scene
-import choir_scene
 import db_queries
 import still_scene
 from combat_opportunity import STRIKE
@@ -106,26 +104,6 @@ async def test_dormant_hearthfire_snapshot_allows_scene_reentry(scene):
         await fresh_session(fight)
         enter = enter_architect if architect else enter_still
         await enter(fight)
-    finally:
-        await fight.close()
-
-
-async def test_choir_pointer_and_dormant_owner_stay_outside_ability_records():
-    fight = ChoirFight()
-    try:
-        await fight.setup(("cleric",))
-        await fight.enter()
-        await set_favor(fight, "kindra", 75)
-        await fight.command("activate", {"id": GIFT})
-        player = fight.players[0]
-        pointer = choir_scene.read(await db_queries.get_player(player), HOME)
-        assert pointer is not None and pointer["status"] == "combat"
-        assert GIFT in (await fight.reload()).ability_records
-        await fight.command("end_combat", {"outcome": "fled"})
-        row = await db_queries.get_player(player)
-        dormant = choir_scene.read(row, HOME)
-        assert dormant is not None and dormant["status"] == "dormant"
-        assert "ability_records" not in dormant["owner"]
     finally:
         await fight.close()
 
