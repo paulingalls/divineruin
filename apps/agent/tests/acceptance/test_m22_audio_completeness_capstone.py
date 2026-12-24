@@ -78,7 +78,7 @@ def test_every_manifest_row_has_a_cli_recipe(tmp_path: Path) -> None:
 
 def test_dry_run_uses_the_edited_pack_recipe(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     rows = json.loads(pack_file("audio_manifest.json").read_text())
-    row = next(row for row in rows if row["status"] == "bundled")
+    row = rows[0]
     recipe = row["generation"]
     recipe.update(
         prompt=f"Scratch recipe for {row['id']}",

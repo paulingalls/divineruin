@@ -147,7 +147,7 @@ async def test_arrival_keeps_first_period_across_nightfall(reset_db_pool, monkey
 
 
 @pytest.mark.parametrize(
-    "scenario", ["ordinary", "first_pass", "paused", "combat", "fallback", "retry", "stale", "guest"]
+    "scenario", ["ordinary", "first_pass", "paused", "combat", "unchanged_ambience", "retry", "stale", "guest"]
 )
 async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_aethos_clock, monkeypatch, scenario):
     import asyncio
@@ -174,7 +174,7 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
     if scenario == "first_pass":
         monkeypatch.setattr(background_process.BackgroundProcess, "_run", delay_first_pass)
 
-    location_id = "accord_guild_hall" if scenario == "fallback" else MARKET
+    location_id = "accord_guild_hall" if scenario == "unchanged_ambience" else MARKET
 
     async def prepare(player_id):
         if scenario == "combat":
@@ -291,7 +291,7 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
             "location_id": location_id,
             "time_of_day": "night",
             "atmosphere": location["conditions"]["time_night"]["atmosphere"],
-            "ambient_sounds": "guild_hall_bustle" if scenario == "fallback" else "harbor_quiet",
+            "ambient_sounds": "guild_hall_bustle" if scenario == "unchanged_ambience" else "harbor_quiet",
         }
         if scenario == "guest":
             hall = await db_content_queries.get_location(guest_location)

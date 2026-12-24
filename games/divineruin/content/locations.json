@@ -120,7 +120,8 @@
         "key_features_add": ["townsfolk packing carts and arguing about whether to flee south"]
       }
     },
-    "ambient_sounds": "rural_town_uneasy"
+    "ambient_sounds": "rural_town_uneasy",
+    "ambient_sounds_night": "village_night"
   },
   {
     "id": "greyvale_ruins_entrance",
@@ -179,7 +180,8 @@
         "danger_level_add": 2
       }
     },
-    "ambient_sounds": "dungeon_ancient_hum"
+    "ambient_sounds": "dungeon_ancient_hum",
+    "ambient_sounds_night": "dungeon_ancient_hum"
   },
   {
     "id": "hollow_incursion_site",
@@ -213,7 +215,8 @@
       }
     },
     "conditions": {},
-    "ambient_sounds": "hollow_wrongness"
+    "ambient_sounds": "hollow_wrongness",
+    "ambient_sounds_night": "hollow_wrongness"
   },
   {
     "id": "accord_guild_hall",
@@ -257,7 +260,8 @@
         "atmosphere": "subdued, late-working, quieter but not empty"
       }
     },
-    "ambient_sounds": "guild_hall_bustle"
+    "ambient_sounds": "guild_hall_bustle",
+    "ambient_sounds_night": "guild_hall_bustle"
   },
   {
     "id": "accord_training_hall",
@@ -287,7 +291,8 @@
         "destination": "accord_guild_hall"
       }
     },
-    "ambient_sounds": "training_hall_practice"
+    "ambient_sounds": "training_hall_practice",
+    "ambient_sounds_night": "training_hall_practice"
   },
   {
     "id": "accord_temple_row",
@@ -320,7 +325,8 @@
         "atmosphere": "contemplative, candlelit, distant chanting"
       }
     },
-    "ambient_sounds": "temple_row_chanting"
+    "ambient_sounds": "temple_row_chanting",
+    "ambient_sounds_night": "temple_row_chanting"
   },
   {
     "id": "accord_dockside",
@@ -394,7 +400,8 @@
         "atmosphere": "loud, crowded, peak evening energy"
       }
     },
-    "ambient_sounds": "tavern_busy"
+    "ambient_sounds": "tavern_busy",
+    "ambient_sounds_night": "tavern_busy"
   },
   {
     "id": "greyvale_ruins_exterior",
@@ -423,6 +430,7 @@
       }
     },
     "ambient_sounds": "wind_ruins",
+    "ambient_sounds_night": "wind_ruins",
     "danger_level": 1,
     "navigation": "unmarked_wilderness",
     "resource_table": {
@@ -454,7 +462,8 @@
         "destination": "greyvale_ruins_entrance"
       }
     },
-    "ambient_sounds": "dungeon_resonance_deep"
+    "ambient_sounds": "dungeon_resonance_deep",
+    "ambient_sounds_night": "dungeon_resonance_deep"
   },
   {
     "id": "greyvale_wilderness_north",
@@ -522,6 +531,7 @@
       }
     },
     "ambient_sounds": "rural_town_uneasy",
+    "ambient_sounds_night": "village_night",
     "danger_level": 0,
     "navigation": "established_road",
     "resource_table": {
@@ -551,6 +561,7 @@
       }
     },
     "ambient_sounds": "tavern_busy",
+    "ambient_sounds_night": "tavern_busy",
     "danger_level": 0
   },
   {
@@ -573,7 +584,8 @@
         "destination": "accord_guild_hall"
       }
     },
-    "ambient_sounds": "guild_hall_bustle"
+    "ambient_sounds": "guild_hall_bustle",
+    "ambient_sounds_night": "guild_hall_bustle"
   },
   {
     "id": "yanna_farmhouse",
@@ -595,7 +607,8 @@
         "destination": "millhaven"
       }
     },
-    "ambient_sounds": "rural_town_uneasy"
+    "ambient_sounds": "rural_town_uneasy",
+    "ambient_sounds_night": "village_night"
   },
   {
     "id": "emris_study",
@@ -617,7 +630,8 @@
         "destination": "accord_dockside"
       }
     },
-    "ambient_sounds": "harbor_activity"
+    "ambient_sounds": "harbor_activity",
+    "ambient_sounds_night": "harbor_quiet"
   },
   {
     "id": "accord_forge",
@@ -654,7 +668,8 @@
         "atmosphere": "quiet, embers, cooling metal"
       }
     },
-    "ambient_sounds": "forge_hammering"
+    "ambient_sounds": "forge_hammering",
+    "ambient_sounds_night": "town_night"
   },
   {
     "id": "grimjaw_quarters",
@@ -676,7 +691,8 @@
         "destination": "accord_forge"
       }
     },
-    "ambient_sounds": "forge_hammering"
+    "ambient_sounds": "forge_hammering",
+    "ambient_sounds_night": "town_night"
   },
   {
     "id": "thornveld_old_growth_grove",
@@ -732,6 +748,7 @@
       }
     },
     "ambient_sounds": "wind_ruins",
+    "ambient_sounds_night": "forest_night",
     "danger_level": 2,
     "navigation": "dense_forest",
     "resource_table": {
@@ -806,6 +823,7 @@
       }
     },
     "ambient_sounds": "wind_ruins",
+    "ambient_sounds_night": "wind_ruins",
     "danger_level": 1,
     "navigation": "known_trail",
     "resource_table": {
@@ -878,6 +896,7 @@
       }
     },
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "danger_level": 0,
     "navigation": "known_trail",
     "resource_table": {
@@ -946,6 +965,7 @@
       }
     },
     "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "harbor_quiet",
     "danger_level": 1,
     "navigation": "unmarked_wilderness",
     "resource_table": {
@@ -986,6 +1006,7 @@
       }
     },
     "ambient_sounds": "guild_hall_bustle",
+    "ambient_sounds_night": "guild_hall_bustle",
     "key_features": [
       "a narrow cot behind a wooden screen",
       "a basin of warm water"
@@ -1022,6 +1043,7 @@
     },
     "conditions": {},
     "ambient_sounds": "hollow_wrongness",
+    "ambient_sounds_night": "hollow_wrongness",
     "danger_level": 3,
     "recommended_level": 14,
     "navigation": "unmarked_wilderness",
@@ -1046,6 +1068,8 @@
     "tags": ["wilderness", "dangerous", "choir"],
     "description": "Voices call from the ash, each almost familiar. Your name returns in a dozen mouths, half a breath apart. Cold grit settles on your tongue. Broken stones ring a hollow in the dead grass.",
     "atmosphere": "overlapping familiar voices and cold ash",
+    "ambient_sounds": "hollow_wrongness",
+    "ambient_sounds_night": "hollow_wrongness",
     "exits": {
       "southwest": {
         "destination": "ashmark_corrupted_front"
@@ -1074,6 +1098,8 @@
     "tags": ["wilderness", "dangerous", "still"],
     "description": "Birdsong rises in perfect harmony over the clear rush of a brook. Warm wind brushes your face, like spring where nothing should be growing. The same notes return, down to the breath between them.",
     "atmosphere": "gentle warmth and impossibly perfect birdsong",
+    "ambient_sounds": "hollow_wrongness",
+    "ambient_sounds_night": "hollow_wrongness",
     "exits": {
       "northwest": {
         "destination": "ashmark_architect_works"
@@ -1105,6 +1131,8 @@
     "tags": ["wilderness", "dangerous", "architect"],
     "description": "Stone scrapes on stone. Three measured knocks echo above you. Dust tastes of chalk. A freestanding wall shifts in the dark.",
     "atmosphere": "patient scraping and measured knocks",
+    "ambient_sounds": "hollow_wrongness",
+    "ambient_sounds_night": "hollow_wrongness",
     "exits": {
       "southeast": {
         "destination": "ashmark_still"

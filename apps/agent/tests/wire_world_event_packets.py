@@ -5,10 +5,11 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 from _paid_tests import install_paid_call_guard
 from aethos_clock_fixture import fixed_clock
+from wire_room_packets import reliable_game_packets
 
 
 async def capture_world() -> dict[str, Any]:
@@ -145,18 +146,9 @@ async def capture_at_clock() -> dict[str, Any]:
         player = await db_queries.get_player(pid)
         assert player is not None
 
-        publish = sd.room.local_participant.publish_data
-        assert isinstance(publish, AsyncMock)
-        packets = []
-        for call in publish.await_args_list:
-            raw = call.args[0].decode()
-            assert call.kwargs["reliable"] is True and call.kwargs["topic"] == "game_events"
-            recipients = call.kwargs.get("destination_identities")
-            assert recipients is None or recipients == [pid], recipients
-            packets.append(raw)
         return {
             "playerId": pid,
-            "packets": packets,
+            "packets": reliable_game_packets(sd.room, pid),
             "location": destination,
             "classOptions": offered["options"],
             "chosenClass": chosen,

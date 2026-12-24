@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["id", "kind", "status", "generation"],
+  "required": ["id", "kind", "generation", "asset", "sha256", "size_bytes", "duration_ms"],
   "properties": {
     "id": {
       "type": "string",
@@ -9,9 +9,6 @@
     },
     "kind": {
       "enum": ["soundscape", "music", "sfx", "texture"]
-    },
-    "status": {
-      "enum": ["bundled", "owed"]
     },
     "generation": {
       "type": "object",
@@ -98,79 +95,114 @@
         },
         "additionalProperties": false
       }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["levelling"],
+      "properties": {
+        "source": {
+          "type": "object",
+          "required": [
+            "engine",
+            "take",
+            "variant_index",
+            "seed_offset",
+            "seed",
+            "steps",
+            "cfg_scale"
+          ],
+          "properties": {
+            "engine": {
+              "type": "string",
+              "minLength": 1
+            },
+            "take": {
+              "type": "string",
+              "minLength": 1
+            },
+            "variant_index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "seed_offset": {
+              "type": ["integer", "null"]
+            },
+            "seed": {
+              "type": ["integer", "null"]
+            },
+            "steps": {
+              "type": ["integer", "null"]
+            },
+            "cfg_scale": {
+              "type": ["number", "null"]
+            }
+          },
+          "additionalProperties": false
+        },
+        "levelling": {
+          "type": "object",
+          "required": ["method", "gain_db"],
+          "properties": {
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "gain_db": {
+              "type": "number"
+            },
+            "limiter": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false,
-  "if": {
-    "properties": {
-      "status": {
-        "const": "bundled"
-      }
-    }
-  },
-  "then": {
-    "required": ["asset", "sha256", "size_bytes", "duration_ms"],
-    "allOf": [
-      {
-        "if": {
-          "properties": {
-            "kind": {
-              "const": "music"
-            }
-          }
-        },
-        "then": {
-          "required": ["loop"]
-        },
-        "else": {
-          "properties": {
-            "loop": {
-              "not": {}
-            }
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "music"
           }
         }
       },
-      {
-        "if": {
-          "properties": {
-            "kind": {
-              "const": "soundscape"
-            }
-          }
-        },
-        "then": {
-          "required": ["textures"]
-        },
-        "else": {
-          "properties": {
-            "textures": {
-              "not": {}
-            }
+      "then": {
+        "required": ["loop"]
+      },
+      "else": {
+        "properties": {
+          "loop": {
+            "not": {}
           }
         }
       }
-    ]
-  },
-  "else": {
-    "properties": {
-      "asset": {
-        "not": {}
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "soundscape"
+          }
+        }
       },
-      "sha256": {
-        "not": {}
+      "then": {
+        "required": ["textures"]
       },
-      "size_bytes": {
-        "not": {}
-      },
-      "duration_ms": {
-        "not": {}
-      },
-      "loop": {
-        "not": {}
-      },
-      "textures": {
-        "not": {}
+      "else": {
+        "properties": {
+          "textures": {
+            "not": {}
+          },
+          "provenance": {
+            "not": {}
+          }
+        }
       }
     }
-  }
+  ]
 }

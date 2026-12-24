@@ -92,7 +92,7 @@ class ReferenceCheck:
                         "missing frame for allowed errand",
                     )
 
-    def locations(self) -> None:
+    def locations(self, unplayable: set[str]) -> None:
         name = "locations"
         locations = self.entities(name)
         coordinates: dict[tuple[float, float], str] = {}
@@ -132,7 +132,7 @@ class ReferenceCheck:
                     "scenes",
                     "scene",
                 )
-            check_ambience(self.indexes["audio_manifest"], row, error, notice)
+            check_ambience(self.indexes["audio_manifest"], row, unplayable, error)
             for rarity, materials in row.get("resource_table", {}).items():
                 for i, item in enumerate(materials):
                     self.reference(
@@ -450,10 +450,11 @@ def validate_rows(
     registry = check.entities("scene_encounters").get("scene_encounters")
     check_retirement_references(check.indexes, check.error, scene_manifest=registry, requirements=requirements)
     check.errors.extend(voice_reference_errors(check.indexes))
+    unplayable: set[str] = set()
     if check_assets:
         check_catalog_parsers(rows, check.indexes, root, check.error)
-        validate_media(root, check.indexes, check.error)
-    check.locations()
+        unplayable = validate_media(root, check.indexes, check.error)
+    check.locations(unplayable)
     check.cultures()
     check.starting_kits()
     check.npcs()

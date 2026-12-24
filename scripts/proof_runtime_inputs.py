@@ -325,6 +325,8 @@ def runtime_inputs(inventory, runtime):
                         "apps/agent/action_sound_content.py",
                     }
                 )
+            if path.startswith("apps/mobile/assets/sounds/soundscapes/"):
+                modules.add(ACCEPTANCE + "test_every_place_sounds.py")
             if path.startswith("apps/mobile/assets/sounds/textures/"):
                 modules.add("apps/agent/action_sound_content.py")
         if path == "assets/audio/prologue.mp3":

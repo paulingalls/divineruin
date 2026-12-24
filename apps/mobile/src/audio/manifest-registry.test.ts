@@ -16,7 +16,6 @@ type BundledRow = {
   id: string;
   asset: string;
   kind: "sfx" | "texture" | "soundscape" | "music";
-  status: "bundled" | "owed";
   loop: boolean;
   duration_ms: number;
   textures: {
@@ -28,7 +27,6 @@ type BundledRow = {
 };
 
 const rows = (await Bun.file(packFile("audio_manifest.json")).json()) as BundledRow[];
-const bundled = rows.filter((row) => row.status === "bundled");
 type AssetRow = Pick<BundledRow, "id" | "asset">;
 const aliases = (
   await Promise.all(
@@ -48,18 +46,18 @@ test("bundled media rows resolve to their files and playback settings", () => {
   };
   for (const kind of ["texture", "soundscape", "music"] as const) {
     expect([...idsByKind[kind]].sort()).toEqual(
-      bundled
+      rows
         .filter((row) => row.kind === kind)
         .map(({ id }) => id)
         .sort(),
     );
   }
-  const sourceById = new Map(bundled.map((row) => [row.id, source(row.asset)]));
-  const sfx = new Map(bundled.filter(({ kind }) => kind === "sfx").map(({ id }) => [id, id]));
+  const sourceById = new Map(rows.map((row) => [row.id, source(row.asset)]));
+  const sfx = new Map(rows.filter(({ kind }) => kind === "sfx").map(({ id }) => [id, id]));
   for (const { id, asset } of aliases) sfx.set(id, asset);
   expect([...knownSoundNames()].sort()).toEqual([...sfx.keys()].sort());
   for (const [id, asset] of sfx) expect(lookupSound(id)).toEqual(sourceById.get(asset)!);
-  for (const row of bundled) {
+  for (const row of rows) {
     if (row.kind === "texture") expect(lookupTexture(row.id)).toEqual(sourceById.get(row.id)!);
     if (row.kind === "music") {
       expect(lookupMusic(row.id)).toEqual({

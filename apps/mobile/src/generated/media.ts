@@ -89,69 +89,79 @@ const asset43 = require("../../assets/sounds/soundscapes/dungeon_ancient_hum.mp3
 
 const asset44 = require("../../assets/sounds/soundscapes/dungeon_resonance_deep.mp3") as number;
 
-const asset45 = require("../../assets/sounds/soundscapes/guild_hall_bustle.mp3") as number;
+const asset45 = require("../../assets/sounds/soundscapes/forest_night.mp3") as number;
 
-const asset46 = require("../../assets/sounds/soundscapes/harbor_activity.mp3") as number;
+const asset46 = require("../../assets/sounds/soundscapes/forge_hammering.mp3") as number;
 
-const asset47 = require("../../assets/sounds/soundscapes/harbor_quiet.mp3") as number;
+const asset47 = require("../../assets/sounds/soundscapes/guild_hall_bustle.mp3") as number;
 
-const asset48 = require("../../assets/sounds/soundscapes/hollow_wrongness.mp3") as number;
+const asset48 = require("../../assets/sounds/soundscapes/harbor_activity.mp3") as number;
 
-const asset49 = require("../../assets/sounds/soundscapes/market_bustle.mp3") as number;
+const asset49 = require("../../assets/sounds/soundscapes/harbor_quiet.mp3") as number;
 
-const asset50 = require("../../assets/sounds/soundscapes/rural_town_uneasy.mp3") as number;
+const asset50 = require("../../assets/sounds/soundscapes/hollow_wrongness.mp3") as number;
 
-const asset51 = require("../../assets/sounds/soundscapes/tavern_busy.mp3") as number;
+const asset51 = require("../../assets/sounds/soundscapes/market_bustle.mp3") as number;
 
-const asset52 = require("../../assets/sounds/soundscapes/temple_row_chanting.mp3") as number;
+const asset52 = require("../../assets/sounds/soundscapes/rural_town_uneasy.mp3") as number;
 
-const asset53 = require("../../assets/sounds/soundscapes/wind_ruins.mp3") as number;
+const asset53 = require("../../assets/sounds/soundscapes/tavern_busy.mp3") as number;
 
-const asset54 = require("../../assets/sounds/spell_arcane_force.mp3") as number;
+const asset54 = require("../../assets/sounds/soundscapes/temple_row_chanting.mp3") as number;
 
-const asset55 = require("../../assets/sounds/spell_cast.mp3") as number;
+const asset55 = require("../../assets/sounds/soundscapes/town_night.mp3") as number;
 
-const asset56 = require("../../assets/sounds/spell_fire.mp3") as number;
+const asset56 = require("../../assets/sounds/soundscapes/training_hall_practice.mp3") as number;
 
-const asset57 = require("../../assets/sounds/spell_generic.mp3") as number;
+const asset57 = require("../../assets/sounds/soundscapes/village_night.mp3") as number;
 
-const asset58 = require("../../assets/sounds/spell_heal.mp3") as number;
+const asset58 = require("../../assets/sounds/soundscapes/wind_ruins.mp3") as number;
 
-const asset59 = require("../../assets/sounds/spell_ice.mp3") as number;
+const asset59 = require("../../assets/sounds/spell_arcane_force.mp3") as number;
 
-const asset60 = require("../../assets/sounds/spell_nature.mp3") as number;
+const asset60 = require("../../assets/sounds/spell_cast.mp3") as number;
 
-const asset61 = require("../../assets/sounds/spell_radiant.mp3") as number;
+const asset61 = require("../../assets/sounds/spell_fire.mp3") as number;
 
-const asset62 = require("../../assets/sounds/success_sting.mp3") as number;
+const asset62 = require("../../assets/sounds/spell_generic.mp3") as number;
 
-const asset63 = require("../../assets/sounds/sword_clash.mp3") as number;
+const asset63 = require("../../assets/sounds/spell_heal.mp3") as number;
 
-const asset64 = require("../../assets/sounds/tavern.mp3") as number;
+const asset64 = require("../../assets/sounds/spell_ice.mp3") as number;
 
-const asset65 = require("../../assets/sounds/textures/bird_call_01.mp3") as number;
+const asset65 = require("../../assets/sounds/spell_nature.mp3") as number;
 
-const asset66 = require("../../assets/sounds/textures/bird_call_02.mp3") as number;
+const asset66 = require("../../assets/sounds/spell_radiant.mp3") as number;
 
-const asset67 = require("../../assets/sounds/textures/bird_call_03.mp3") as number;
+const asset67 = require("../../assets/sounds/success_sting.mp3") as number;
 
-const asset68 = require("../../assets/sounds/textures/branch_crack.mp3") as number;
+const asset68 = require("../../assets/sounds/sword_clash.mp3") as number;
 
-const asset69 = require("../../assets/sounds/textures/cart_wheel.mp3") as number;
+const asset69 = require("../../assets/sounds/tavern.mp3") as number;
 
-const asset70 = require("../../assets/sounds/textures/dog_bark_distant.mp3") as number;
+const asset70 = require("../../assets/sounds/textures/bird_call_01.mp3") as number;
 
-const asset71 = require("../../assets/sounds/textures/fire_crackle.mp3") as number;
+const asset71 = require("../../assets/sounds/textures/bird_call_02.mp3") as number;
 
-const asset72 = require("../../assets/sounds/textures/footstep_stone.mp3") as number;
+const asset72 = require("../../assets/sounds/textures/bird_call_03.mp3") as number;
 
-const asset73 = require("../../assets/sounds/textures/insect_buzz.mp3") as number;
+const asset73 = require("../../assets/sounds/textures/branch_crack.mp3") as number;
 
-const asset74 = require("../../assets/sounds/textures/water_drip.mp3") as number;
+const asset74 = require("../../assets/sounds/textures/cart_wheel.mp3") as number;
 
-const asset75 = require("../../assets/sounds/textures/wind_gust.mp3") as number;
+const asset75 = require("../../assets/sounds/textures/dog_bark_distant.mp3") as number;
 
-const asset76 = require("../../assets/sounds/weapon_miss.mp3") as number;
+const asset76 = require("../../assets/sounds/textures/fire_crackle.mp3") as number;
+
+const asset77 = require("../../assets/sounds/textures/footstep_stone.mp3") as number;
+
+const asset78 = require("../../assets/sounds/textures/insect_buzz.mp3") as number;
+
+const asset79 = require("../../assets/sounds/textures/water_drip.mp3") as number;
+
+const asset80 = require("../../assets/sounds/textures/wind_gust.mp3") as number;
+
+const asset81 = require("../../assets/sounds/weapon_miss.mp3") as number;
 
 export const SFX = {
   ["arrow_loose"]: asset18,
@@ -171,115 +181,120 @@ export const SFX = {
   ["potion_use"]: asset40,
   ["quest_sting"]: asset41,
   ["shield_block"]: asset42,
-  ["spell_arcane_force"]: asset54,
-  ["spell_cast"]: asset55,
-  ["spell_fire"]: asset56,
-  ["spell_generic"]: asset57,
-  ["spell_heal"]: asset58,
-  ["spell_ice"]: asset59,
-  ["spell_nature"]: asset60,
-  ["spell_radiant"]: asset61,
-  ["success_sting"]: asset62,
-  ["sword_clash"]: asset63,
-  ["tavern"]: asset64,
-  ["weapon_miss"]: asset76,
+  ["spell_arcane_force"]: asset59,
+  ["spell_cast"]: asset60,
+  ["spell_fire"]: asset61,
+  ["spell_generic"]: asset62,
+  ["spell_heal"]: asset63,
+  ["spell_ice"]: asset64,
+  ["spell_nature"]: asset65,
+  ["spell_radiant"]: asset66,
+  ["success_sting"]: asset67,
+  ["sword_clash"]: asset68,
+  ["tavern"]: asset69,
+  ["weapon_miss"]: asset81,
 };
 
 export const TEXTURES = {
-  ["bird_call_01"]: asset65,
-  ["bird_call_02"]: asset66,
-  ["bird_call_03"]: asset67,
-  ["branch_crack"]: asset68,
-  ["cart_wheel"]: asset69,
-  ["dog_bark_distant"]: asset70,
-  ["fire_crackle"]: asset71,
-  ["footstep_stone"]: asset72,
-  ["insect_buzz"]: asset73,
-  ["water_drip"]: asset74,
-  ["wind_gust"]: asset75,
+  ["bird_call_01"]: asset70,
+  ["bird_call_02"]: asset71,
+  ["bird_call_03"]: asset72,
+  ["branch_crack"]: asset73,
+  ["cart_wheel"]: asset74,
+  ["dog_bark_distant"]: asset75,
+  ["fire_crackle"]: asset76,
+  ["footstep_stone"]: asset77,
+  ["insect_buzz"]: asset78,
+  ["water_drip"]: asset79,
+  ["wind_gust"]: asset80,
 };
 
 export const SOUNDSCAPES = {
   ["dungeon_ancient_hum"]: {
     asset: asset43,
     textures: [
-      { asset: asset74, minInterval: 8, maxInterval: 20, volumeScale: 0.7 },
-      { asset: asset72, minInterval: 25, maxInterval: 60, volumeScale: 0.6 },
+      { asset: asset79, minInterval: 8, maxInterval: 20, volumeScale: 0.7 },
+      { asset: asset77, minInterval: 25, maxInterval: 60, volumeScale: 0.6 },
     ],
   },
   ["dungeon_resonance_deep"]: {
     asset: asset44,
     textures: [
-      { asset: asset74, minInterval: 6, maxInterval: 15, volumeScale: 0.8 },
-      { asset: asset72, minInterval: 20, maxInterval: 50, volumeScale: 0.7 },
+      { asset: asset79, minInterval: 6, maxInterval: 15, volumeScale: 0.8 },
+      { asset: asset77, minInterval: 20, maxInterval: 50, volumeScale: 0.7 },
     ],
   },
+  ["forest_night"]: { asset: asset45, textures: [] },
+  ["forge_hammering"]: { asset: asset46, textures: [] },
   ["guild_hall_bustle"]: {
-    asset: asset45,
+    asset: asset47,
     textures: [
-      { asset: asset72, minInterval: 10, maxInterval: 25, volumeScale: 0.6 },
-      { asset: asset70, minInterval: 40, maxInterval: 80, volumeScale: 0.6 },
+      { asset: asset77, minInterval: 10, maxInterval: 25, volumeScale: 0.6 },
+      { asset: asset75, minInterval: 40, maxInterval: 80, volumeScale: 0.6 },
     ],
   },
   ["harbor_activity"]: {
-    asset: asset46,
+    asset: asset48,
     textures: [
-      { asset: asset74, minInterval: 8, maxInterval: 18, volumeScale: 0.7 },
-      { asset: asset65, minInterval: 15, maxInterval: 40, volumeScale: 0.7 },
-      { asset: asset75, minInterval: 20, maxInterval: 45, volumeScale: 0.6 },
+      { asset: asset79, minInterval: 8, maxInterval: 18, volumeScale: 0.7 },
+      { asset: asset70, minInterval: 15, maxInterval: 40, volumeScale: 0.7 },
+      { asset: asset80, minInterval: 20, maxInterval: 45, volumeScale: 0.6 },
     ],
   },
   ["harbor_quiet"]: {
-    asset: asset47,
+    asset: asset49,
     textures: [
-      { asset: asset74, minInterval: 10, maxInterval: 25, volumeScale: 0.7 },
-      { asset: asset75, minInterval: 20, maxInterval: 45, volumeScale: 0.6 },
-      { asset: asset66, minInterval: 25, maxInterval: 55, volumeScale: 0.7 },
+      { asset: asset79, minInterval: 10, maxInterval: 25, volumeScale: 0.7 },
+      { asset: asset80, minInterval: 20, maxInterval: 45, volumeScale: 0.6 },
+      { asset: asset71, minInterval: 25, maxInterval: 55, volumeScale: 0.7 },
     ],
   },
   ["hollow_wrongness"]: {
-    asset: asset48,
+    asset: asset50,
     textures: [
-      { asset: asset68, minInterval: 15, maxInterval: 45, volumeScale: 0.8 },
-      { asset: asset75, minInterval: 10, maxInterval: 30, volumeScale: 0.7 },
+      { asset: asset73, minInterval: 15, maxInterval: 45, volumeScale: 0.8 },
+      { asset: asset80, minInterval: 10, maxInterval: 30, volumeScale: 0.7 },
     ],
   },
   ["market_bustle"]: {
-    asset: asset49,
+    asset: asset51,
     textures: [
-      { asset: asset69, minInterval: 15, maxInterval: 40, volumeScale: 0.6 },
-      { asset: asset65, minInterval: 20, maxInterval: 50, volumeScale: 0.7 },
-      { asset: asset70, minInterval: 30, maxInterval: 60, volumeScale: 0.6 },
+      { asset: asset74, minInterval: 15, maxInterval: 40, volumeScale: 0.6 },
+      { asset: asset70, minInterval: 20, maxInterval: 50, volumeScale: 0.7 },
+      { asset: asset75, minInterval: 30, maxInterval: 60, volumeScale: 0.6 },
     ],
   },
   ["rural_town_uneasy"]: {
-    asset: asset50,
+    asset: asset52,
     textures: [
-      { asset: asset73, minInterval: 12, maxInterval: 30, volumeScale: 0.6 },
-      { asset: asset67, minInterval: 20, maxInterval: 50, volumeScale: 0.7 },
-      { asset: asset68, minInterval: 30, maxInterval: 70, volumeScale: 0.8 },
+      { asset: asset78, minInterval: 12, maxInterval: 30, volumeScale: 0.6 },
+      { asset: asset72, minInterval: 20, maxInterval: 50, volumeScale: 0.7 },
+      { asset: asset73, minInterval: 30, maxInterval: 70, volumeScale: 0.8 },
     ],
   },
   ["tavern_busy"]: {
-    asset: asset51,
+    asset: asset53,
     textures: [
-      { asset: asset71, minInterval: 5, maxInterval: 15, volumeScale: 0.7 },
-      { asset: asset70, minInterval: 30, maxInterval: 70, volumeScale: 0.6 },
+      { asset: asset76, minInterval: 5, maxInterval: 15, volumeScale: 0.7 },
+      { asset: asset75, minInterval: 30, maxInterval: 70, volumeScale: 0.6 },
     ],
   },
   ["temple_row_chanting"]: {
-    asset: asset52,
+    asset: asset54,
     textures: [
-      { asset: asset71, minInterval: 8, maxInterval: 20, volumeScale: 0.7 },
-      { asset: asset72, minInterval: 20, maxInterval: 50, volumeScale: 0.6 },
+      { asset: asset76, minInterval: 8, maxInterval: 20, volumeScale: 0.7 },
+      { asset: asset77, minInterval: 20, maxInterval: 50, volumeScale: 0.6 },
     ],
   },
+  ["town_night"]: { asset: asset55, textures: [] },
+  ["training_hall_practice"]: { asset: asset56, textures: [] },
+  ["village_night"]: { asset: asset57, textures: [] },
   ["wind_ruins"]: {
-    asset: asset53,
+    asset: asset58,
     textures: [
-      { asset: asset75, minInterval: 8, maxInterval: 25, volumeScale: 0.8 },
-      { asset: asset68, minInterval: 20, maxInterval: 50, volumeScale: 0.7 },
-      { asset: asset67, minInterval: 25, maxInterval: 60, volumeScale: 0.6 },
+      { asset: asset80, minInterval: 8, maxInterval: 25, volumeScale: 0.8 },
+      { asset: asset73, minInterval: 20, maxInterval: 50, volumeScale: 0.7 },
+      { asset: asset72, minInterval: 25, maxInterval: 60, volumeScale: 0.6 },
     ],
   },
 };

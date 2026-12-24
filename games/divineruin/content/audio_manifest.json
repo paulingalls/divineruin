@@ -2,7 +2,6 @@
   {
     "id": "arrow_loose",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/arrow_loose.mp3",
     "sha256": "09442bbfffe4da10ecc536b0fbe38f463f47cef2389129af078658c3354380ed",
     "size_bytes": 33062,
@@ -21,7 +20,6 @@
   {
     "id": "bird_call_01",
     "kind": "texture",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/textures/bird_call_01.mp3",
     "sha256": "b39fc1ee817aa3ffbcd81e9eacbdef3c02d70237c9dc6f285935dad78f804d92",
     "size_bytes": 33062,
@@ -40,7 +38,6 @@
   {
     "id": "bird_call_02",
     "kind": "texture",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/textures/bird_call_02.mp3",
     "sha256": "b133d959b9971aae54e90d77bdc74a1dd329bd2ab9178b6c481356552478c27b",
     "size_bytes": 33062,
@@ -59,7 +56,6 @@
   {
     "id": "bird_call_03",
     "kind": "texture",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/textures/bird_call_03.mp3",
     "sha256": "c2826a216396f5ee0af3a6b751392974acfa25e2ee20cc807a422dd5c4a84577",
     "size_bytes": 33062,
@@ -78,7 +74,6 @@
   {
     "id": "branch_crack",
     "kind": "texture",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/textures/branch_crack.mp3",
     "sha256": "703e64b3099e279316fc3dab18a7818513d49e3054c9b75981a21aa254e22341",
     "size_bytes": 33062,
@@ -97,7 +92,6 @@
   {
     "id": "cart_wheel",
     "kind": "texture",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/textures/cart_wheel.mp3",
     "sha256": "75710ce2d3518f8532bacbe3ef36cd8b5cc822e5e1f6ae4b01e95c80838a1607",
     "size_bytes": 56886,
@@ -116,7 +110,6 @@
   {
     "id": "combat_boss",
     "kind": "music",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/music/combat_boss.mp3",
     "loop": true,
     "sha256": "2c7678da0d71af01f43763bbfbcdb5ecd59668dc23470c4e340156d30c689604",
@@ -136,7 +129,6 @@
   {
     "id": "combat_standard",
     "kind": "music",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/music/combat_standard.mp3",
     "loop": true,
     "sha256": "b2d4a4a6a12ac9ac2ec116498c746047549fe6ee8fa934d9747be23819ff6245",
@@ -156,7 +148,6 @@
   {
     "id": "critical_hit_sting",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/critical_hit_sting.mp3",
     "sha256": "bed63ca4bafbc46389f206830584e829b97233088e2ca6e67818a1460dafd403",
     "size_bytes": 33062,
@@ -175,7 +166,6 @@
   {
     "id": "dice_roll",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/dice_roll.mp3",
     "sha256": "4382e7517874c4ca54a4a8d80f42f60255882ecc4c84ea358c765ea6fce2087d",
     "size_bytes": 48945,
@@ -194,7 +184,6 @@
   {
     "id": "discovery_chime",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/discovery_chime.mp3",
     "sha256": "f732f27166e6296e53f6a06cc5d0d3aa60c89a34b76440800512c792d85b49d1",
     "size_bytes": 48945,
@@ -213,7 +202,6 @@
   {
     "id": "dog_bark_distant",
     "kind": "texture",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/textures/dog_bark_distant.mp3",
     "sha256": "33e71c0bc89b06e5d5530e3010f1bb5ccb64ea4f53a3c64fe24628bb6120e8dd",
     "size_bytes": 33062,
@@ -232,7 +220,6 @@
   {
     "id": "door_creak",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/door_creak.mp3",
     "sha256": "8480b9d698a46ae64b5b09dbe3d94fb42c78baee1d255239d086f9f77f8e950c",
     "size_bytes": 48945,
@@ -251,7 +238,6 @@
   {
     "id": "dungeon_ancient_hum",
     "kind": "soundscape",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/soundscapes/dungeon_ancient_hum.mp3",
     "textures": [
       {
@@ -284,7 +270,6 @@
   {
     "id": "dungeon_resonance_deep",
     "kind": "soundscape",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/soundscapes/dungeon_resonance_deep.mp3",
     "textures": [
       {
@@ -317,7 +302,6 @@
   {
     "id": "exploration",
     "kind": "music",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/music/exploration.mp3",
     "loop": true,
     "sha256": "c60385f96697b265423e5a767917268f6d00de400bf0470ca1c2797431384a2e",
@@ -337,7 +321,6 @@
   {
     "id": "fail_sting",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/fail_sting.mp3",
     "sha256": "ce1f0486bd8fdaa8397fc957ed62700e414cae821d18248b52aab372ea9ea202",
     "size_bytes": 48945,
@@ -356,7 +339,6 @@
   {
     "id": "fire_crackle",
     "kind": "texture",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/textures/fire_crackle.mp3",
     "sha256": "2d10826637edaaa64acf7753e3a3d095e15b512e2354154788a0d6c7e8b7cb78",
     "size_bytes": 56886,
@@ -375,7 +357,6 @@
   {
     "id": "footstep_stone",
     "kind": "texture",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/textures/footstep_stone.mp3",
     "sha256": "bf1b8125aa0e785d836381f6dc857c0e82d99a5db1cd5bd8f6a6c3fe296bfd30",
     "size_bytes": 33062,
@@ -392,11 +373,12 @@
     }
   },
   {
-    "id": "forge_hammering",
+    "id": "forest_night",
     "kind": "soundscape",
-    "status": "owed",
+    "asset": "apps/mobile/assets/sounds/soundscapes/forest_night.mp3",
+    "textures": [],
     "generation": {
-      "prompt": "Steady forge workshop ambience. Uneven hammer strikes ring on an anvil over a low coal-fire roar. Leather bellows wheeze and hot metal hisses in water. Seamless background loop, no voices or music.",
+      "prompt": "Ambient soundscape for a forest road at night with no supernatural element — just the natural world after dark. Foundation of night wind through trees — more prominent than daytime wind, the canopy moving more freely. Layered with: dense nocturnal insect sounds with crickets and other night insects at the edge of perception, an owl call in the middle distance with a two-syllable call then silence then again, the occasional rustle of small creatures in underbrush, the crack of a branch somewhere in the dark that could be a deer. The sounds are continuous and natural — no silences, no wrong notes. The darkness is simply darkness: inhabited, normal, slightly wild. Mood: the comfortable unease of being outside at night. Seamless loop.",
       "engine": "stable-audio-3-medium",
       "duration": 47,
       "settings": {
@@ -404,12 +386,63 @@
         "cfg_scale": 1
       },
       "recorded": false
-    }
+    },
+    "provenance": {
+      "source": {
+        "engine": "stable-audio-open-1.0",
+        "take": "forest_road_night_normal_v1_ENV-008.mp3",
+        "variant_index": 0,
+        "seed_offset": null,
+        "seed": null,
+        "steps": null,
+        "cfg_scale": null
+      },
+      "levelling": {
+        "method": "ffmpeg volume",
+        "gain_db": -13.89
+      }
+    },
+    "sha256": "2ee1caee23ccfc183a3fc458ac8de57c92b4dd80dd513a6c8f36949303099510",
+    "size_bytes": 753206,
+    "duration_ms": 46997
+  },
+  {
+    "id": "forge_hammering",
+    "kind": "soundscape",
+    "generation": {
+      "prompt": "Interior ambience of a small medieval blacksmith workshop. Heat shimmer in the air creating a subtle hissing warmth, the ring of cooling metal, bellows breathing slowly, the occasional hammer strike on an anvil with bright metallic ring. Intimate space — close reverb, warm. The crackle and roar of the forge fire underneath. Mood: industrious, warm, the sound of craft and creation. Seamless loop.",
+      "engine": "stable-audio-3-medium",
+      "duration": 47,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": false
+    },
+    "asset": "apps/mobile/assets/sounds/soundscapes/forge_hammering.mp3",
+    "textures": [],
+    "provenance": {
+      "source": {
+        "engine": "stable-audio-open-1.0",
+        "take": "blacksmith_shop_interior_v1_ENV-014.mp3",
+        "variant_index": 0,
+        "seed_offset": null,
+        "seed": null,
+        "steps": null,
+        "cfg_scale": null
+      },
+      "levelling": {
+        "method": "ffmpeg volume",
+        "gain_db": -6.83
+      }
+    },
+    "sha256": "cba8bb64547ca6fa775efb6ae05ce3f99f5a775882d52c0c39b0b65ad3cc3f0a",
+    "size_bytes": 753206,
+    "duration_ms": 46997
   },
   {
     "id": "god_whisper_stinger",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/god_whisper_stinger.mp3",
     "sha256": "7be0486a6aca9fa5838a7282a09eb35e66f9bf582d4f2275b2e2bfb6344927f1",
     "size_bytes": 48945,
@@ -428,7 +461,6 @@
   {
     "id": "guild_hall_bustle",
     "kind": "soundscape",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/soundscapes/guild_hall_bustle.mp3",
     "textures": [
       {
@@ -461,7 +493,6 @@
   {
     "id": "harbor_activity",
     "kind": "soundscape",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/soundscapes/harbor_activity.mp3",
     "textures": [
       {
@@ -500,7 +531,6 @@
   {
     "id": "harbor_quiet",
     "kind": "soundscape",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/soundscapes/harbor_quiet.mp3",
     "textures": [
       {
@@ -539,7 +569,6 @@
   {
     "id": "heartbeat_low_hp",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/heartbeat_low_hp.mp3",
     "sha256": "d1b1465112f2aaeef9fb3a53b8b2db84e590b192e41d2c55fdf78fb1849b4fc9",
     "size_bytes": 33062,
@@ -558,7 +587,6 @@
   {
     "id": "hit_taken",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/hit_taken.mp3",
     "sha256": "6afe01a54c104dee8c9e675b897a4fabfdf71bf96dad81b522184d648a43f5d8",
     "size_bytes": 33062,
@@ -577,7 +605,6 @@
   {
     "id": "hollow_dissolution",
     "kind": "music",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/music/hollow_dissolution.mp3",
     "loop": false,
     "sha256": "b668d39aea47d15b389ac62b1503ab714f3efc220e1f5899dad9ebacac774cdb",
@@ -597,7 +624,6 @@
   {
     "id": "hollow_wrongness",
     "kind": "soundscape",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/soundscapes/hollow_wrongness.mp3",
     "textures": [
       {
@@ -630,7 +656,6 @@
   {
     "id": "insect_buzz",
     "kind": "texture",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/textures/insect_buzz.mp3",
     "sha256": "627d27447a8f077ba7d83e556ae09faf2add394466550f136445b33d763c5312",
     "size_bytes": 56886,
@@ -649,7 +674,6 @@
   {
     "id": "item_pickup",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/item_pickup.mp3",
     "sha256": "36a1a2bcc043d11e97aacf5ee5af2e1a5e60d23aaf936d7f51d0d9927177b089",
     "size_bytes": 48945,
@@ -668,7 +692,6 @@
   {
     "id": "level_up_sting",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/level_up_sting.mp3",
     "sha256": "585b32510cc8d3ad8f822089440a8ceb8dbea66b474204c01c06709a2d0275a2",
     "size_bytes": 112893,
@@ -687,7 +710,6 @@
   {
     "id": "market_bustle",
     "kind": "soundscape",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/soundscapes/market_bustle.mp3",
     "textures": [
       {
@@ -726,7 +748,6 @@
   {
     "id": "menu_close",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/menu_close.mp3",
     "sha256": "e68968f062cd39f0038b88cb943b9e78f08f06e3a255fca1124ef340ed3e4160",
     "size_bytes": 33062,
@@ -745,7 +766,6 @@
   {
     "id": "menu_open",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/menu_open.mp3",
     "sha256": "a457161e73f85b44d02e6adde75a380d597347251387f07ca620487baeb6c973",
     "size_bytes": 33062,
@@ -764,7 +784,6 @@
   {
     "id": "notification",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/notification.mp3",
     "sha256": "4e52841853e259d8610b6c4eba8864626df9244d67a503ba7797d5a4bb4e35bb",
     "size_bytes": 33062,
@@ -783,7 +802,6 @@
   {
     "id": "potion_use",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/potion_use.mp3",
     "sha256": "13604c2af74d967bf8c702f0cd24f79710c0e07a22ebcf159b70216287adc3a4",
     "size_bytes": 48945,
@@ -802,7 +820,6 @@
   {
     "id": "quest_sting",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/quest_sting.mp3",
     "sha256": "d8bfa53d433e82d2fe07c6cb27cc961ba94a007eded00a4e58ef34d810d8722d",
     "size_bytes": 81128,
@@ -821,7 +838,6 @@
   {
     "id": "rural_town_uneasy",
     "kind": "soundscape",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/soundscapes/rural_town_uneasy.mp3",
     "textures": [
       {
@@ -860,7 +876,6 @@
   {
     "id": "shield_block",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/shield_block.mp3",
     "sha256": "254eea1d681f140bf41268457c51f260d4d8435fc3b952d43634444401d09c68",
     "size_bytes": 33062,
@@ -879,7 +894,6 @@
   {
     "id": "sorrow",
     "kind": "music",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/music/sorrow.mp3",
     "loop": true,
     "sha256": "7aec8f6f8af8cf65cbe428592c63c72fa110af8dfab3aec2f2857896662f6ead",
@@ -899,7 +913,6 @@
   {
     "id": "spell_arcane_force",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/spell_arcane_force.mp3",
     "sha256": "533758def91e8fb2604af20b3cdf861eced4ef1752a18148a5dd3e16735225f6",
     "size_bytes": 33062,
@@ -918,7 +931,6 @@
   {
     "id": "spell_cast",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/spell_cast.mp3",
     "sha256": "843575fce87406476fdec772dee50d3bbe85824ea26ab523694a17ab78c2e388",
     "size_bytes": 48945,
@@ -937,7 +949,6 @@
   {
     "id": "spell_fire",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/spell_fire.mp3",
     "sha256": "9d485b4ffbf52784ede5606c9bc0e2b55ab1702be00c9eb3e1ba21aca47e7b71",
     "size_bytes": 33062,
@@ -956,7 +967,6 @@
   {
     "id": "spell_generic",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/spell_generic.mp3",
     "sha256": "4b115993d788acf2a63347df784decb0af9c229a1d098c5523cf0bb3c3ac6ce7",
     "size_bytes": 33062,
@@ -975,7 +985,6 @@
   {
     "id": "spell_heal",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/spell_heal.mp3",
     "sha256": "1fcf38aa223af9db564c6db4baffb35922bfc65ecac30695466717f1deb2966a",
     "size_bytes": 33062,
@@ -994,7 +1003,6 @@
   {
     "id": "spell_ice",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/spell_ice.mp3",
     "sha256": "f11a9acce8b9b404aeef7988c9a92893ab36cc8e671b81bc71404ea759768491",
     "size_bytes": 33062,
@@ -1013,7 +1021,6 @@
   {
     "id": "spell_nature",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/spell_nature.mp3",
     "sha256": "d0765a1ab834a9d3bce849df6015d0b45b2d599b195a3831b6646a0e46eec3ed",
     "size_bytes": 33062,
@@ -1032,7 +1039,6 @@
   {
     "id": "spell_radiant",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/spell_radiant.mp3",
     "sha256": "fa16b8dbb16d5666565d788ae7b63f8d2d89035529a0500c259849b8d4639535",
     "size_bytes": 33062,
@@ -1051,7 +1057,6 @@
   {
     "id": "success_sting",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/success_sting.mp3",
     "sha256": "b9e0405f4243555316c0655e0607cbc6cd70840d7956ba2c9752e4b1e0cf0cac",
     "size_bytes": 48945,
@@ -1070,7 +1075,6 @@
   {
     "id": "sword_clash",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/sword_clash.mp3",
     "sha256": "2e1b9eeb96e4d0ff3fa4317669a51878eb6f9ed897f2613d521e5f9843125a0e",
     "size_bytes": 33062,
@@ -1089,7 +1093,6 @@
   {
     "id": "tavern",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/tavern.mp3",
     "sha256": "e94c3069fdfb107fdb2153023ce4da63313d0affe3b4911336ed093c91724603",
     "size_bytes": 753206,
@@ -1108,7 +1111,6 @@
   {
     "id": "tavern_busy",
     "kind": "soundscape",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/soundscapes/tavern_busy.mp3",
     "textures": [
       {
@@ -1141,7 +1143,6 @@
   {
     "id": "temple_row_chanting",
     "kind": "soundscape",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/soundscapes/temple_row_chanting.mp3",
     "textures": [
       {
@@ -1174,7 +1175,6 @@
   {
     "id": "tension",
     "kind": "music",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/music/tension.mp3",
     "loop": true,
     "sha256": "f330bf5f5ddb4ec1fa9f348e417370b4abb3359b1e278c1ed201ac303a06c2c5",
@@ -1194,7 +1194,6 @@
   {
     "id": "title",
     "kind": "music",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/music/title.mp3",
     "loop": true,
     "sha256": "3690517ceebe25918e247d5c9e8eb48b6e46bd9265bb300b4493df99a7e61ba1",
@@ -1212,9 +1211,42 @@
     }
   },
   {
+    "id": "town_night",
+    "kind": "soundscape",
+    "asset": "apps/mobile/assets/sounds/soundscapes/town_night.mp3",
+    "textures": [],
+    "generation": {
+      "prompt": "Ambient soundscape for a small medieval town at night. Quiet and still but not empty. Foundation of nighttime open-air room tone — cooler, more reverberant than daytime. Layered with: crickets and night insects, distant muffled tavern music with lute and voices very faint, a guard's slow footsteps on stone passing through, an occasional dog bark in the distance, wind through narrow streets, the creak and tap of a hanging shop sign. Mood: peaceful but watchful. Seamless loop.",
+      "engine": "stable-audio-3-medium",
+      "duration": 47,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": false
+    },
+    "provenance": {
+      "source": {
+        "engine": "stable-audio-open-1.0",
+        "take": "town_night_v1_ENV-002.mp3",
+        "variant_index": 0,
+        "seed_offset": null,
+        "seed": null,
+        "steps": null,
+        "cfg_scale": null
+      },
+      "levelling": {
+        "method": "ffmpeg volume",
+        "gain_db": -11.42
+      }
+    },
+    "sha256": "4c3ed0f8f7ecadf2b6d5927ad67297f56d172416df0fd32e6792ce3a735aca24",
+    "size_bytes": 753206,
+    "duration_ms": 46997
+  },
+  {
     "id": "training_hall_practice",
     "kind": "soundscape",
-    "status": "owed",
     "generation": {
       "prompt": "Indoor practice hall ambience. Blunted weapons clack in staggered drills, boots shuffle over chalked stone, and a rack rattles between bouts. Seamless background loop, no intelligible voices or music.",
       "engine": "stable-audio-3-medium",
@@ -1223,13 +1255,59 @@
         "steps": 8,
         "cfg_scale": 1
       },
+      "recorded": true,
+      "seed": 42
+    },
+    "asset": "apps/mobile/assets/sounds/soundscapes/training_hall_practice.mp3",
+    "textures": [],
+    "provenance": {
+      "levelling": {
+        "method": "ffmpeg volume",
+        "gain_db": 2.15,
+        "limiter": "alimiter=limit=0.62:attack=5:release=50:level=false:latency=true"
+      }
+    },
+    "sha256": "533c52f40c5f3eb9772eaf4c032671c30e3bb8262213e1e9b31ff243623bec5c",
+    "size_bytes": 753206,
+    "duration_ms": 47000
+  },
+  {
+    "id": "village_night",
+    "kind": "soundscape",
+    "asset": "apps/mobile/assets/sounds/soundscapes/village_night.mp3",
+    "textures": [],
+    "generation": {
+      "prompt": "Ambient soundscape for a small farming village at night. Quieter than town — this place goes to sleep early. Foundation of night air with a light breeze. Layered with: crickets and night insects dense and immersive, a dog settling with occasional quiet movement, wind through thatched roofs with a soft dry whisper, the creak of a farmhouse timber adjusting to cooler temperatures, very occasional lowing from a barn. No voices, no footsteps — everyone is inside. The isolation is deliberate — this is a small place, and the dark between settlements is vast. Mood: quiet, familiar, slightly lonely. Seamless loop.",
+      "engine": "stable-audio-3-medium",
+      "duration": 47,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
       "recorded": false
-    }
+    },
+    "provenance": {
+      "source": {
+        "engine": "stable-audio-open-1.0",
+        "take": "millhaven_village_night_v1_ENV-005.mp3",
+        "variant_index": 0,
+        "seed_offset": null,
+        "seed": null,
+        "steps": null,
+        "cfg_scale": null
+      },
+      "levelling": {
+        "method": "ffmpeg volume",
+        "gain_db": -9.82
+      }
+    },
+    "sha256": "7cfa5799c8415e72160abe3c974a98859e99ee422d93129b328e805853db2cd1",
+    "size_bytes": 753206,
+    "duration_ms": 46997
   },
   {
     "id": "water_drip",
     "kind": "texture",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/textures/water_drip.mp3",
     "sha256": "3d11486419f96cfe1e91ebf9c75f23452b60552029ddc26f3efdd00f0669c5a3",
     "size_bytes": 33062,
@@ -1248,7 +1326,6 @@
   {
     "id": "weapon_miss",
     "kind": "sfx",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/weapon_miss.mp3",
     "sha256": "b8e48f7c853b8073ca5ac38bcd2640b279ad0f17bac2a13788d4db6a1da6f74e",
     "size_bytes": 33062,
@@ -1267,7 +1344,6 @@
   {
     "id": "wind_gust",
     "kind": "texture",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/textures/wind_gust.mp3",
     "sha256": "1043361011dba199685da532c72fa4f65f8349e0d4dfb2ae12467e90e435e42b",
     "size_bytes": 56886,
@@ -1286,7 +1362,6 @@
   {
     "id": "wind_ruins",
     "kind": "soundscape",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/soundscapes/wind_ruins.mp3",
     "textures": [
       {
@@ -1325,7 +1400,6 @@
   {
     "id": "wonder",
     "kind": "music",
-    "status": "bundled",
     "asset": "apps/mobile/assets/sounds/music/wonder.mp3",
     "loop": false,
     "sha256": "70c89ec701d33a7dd62aa169346727e64dc26d555be85699825dbda1e78ec844",
