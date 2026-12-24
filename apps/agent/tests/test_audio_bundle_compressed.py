@@ -25,6 +25,8 @@ _PIPELINE_SAMPLE_RATE = 44_100
 
 
 def test_no_wav_files_in_bundled_sounds_dir() -> None:
+    for root in [_SOUNDS_DIR, *_PACK_SOUNDS]:
+        assert any(root.rglob("*.mp3")), f"no sounds under {root}"
     wavs = sorted(path for root in [_SOUNDS_DIR, *_PACK_SOUNDS] for path in root.rglob("*.wav"))
     assert not wavs, f"uncompressed .wav found in bundled sounds dir: {wavs}"
 
