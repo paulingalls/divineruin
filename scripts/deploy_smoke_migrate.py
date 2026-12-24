@@ -14,7 +14,7 @@ from game_pack import pack_file
 from seed_policy import TABLE_MAP
 
 PACK_MOUNT = "/review/game-pack"
-REVIEW_LOCATION = "Deployment smoke pack location"
+REVIEW_LOCATION = "Accord Training Market"
 
 SERVICES = ("server", "agent", "worker", "world")
 

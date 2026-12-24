@@ -74,13 +74,42 @@ from world_schema import ContentSchemaError
         ("prompt_world", "prompt_world", [], "/ambient_idle_chatter", None),
         ("prompt_world", "prompt_world", [42], "/ambient_idle_chatter", "/ambient_idle_chatter/0"),
         ("prompt_world", "prompt_world", [" "], "/ambient_idle_chatter", "/ambient_idle_chatter/0"),
-        ("prompt_world", "prompt_world", MISSING, "/spoken_names", None),
-        ("prompt_world", "prompt_world", "Name", "/spoken_names", None),
-        ("prompt_world", "prompt_world", [], "/spoken_names", None),
-        ("prompt_world", "prompt_world", [42], "/spoken_names", "/spoken_names/0"),
-        ("prompt_world", "prompt_world", [" "], "/spoken_names", "/spoken_names/0"),
-        ("prompt_world", "prompt_world", ["Name", "Name"], "/spoken_names", None),
-        ("prompt_world", "prompt_world", [f"Name {i}" for i in range(51)], "/spoken_names", None),
+        ("prompt_world", "prompt_world", [], "/names", "/names: [] should be non-empty"),
+        (
+            "prompt_world",
+            "prompt_world",
+            [{"name": " ", "say": "name", "hint": False}],
+            "/names",
+            "/names/0/name: ' ' does not match",
+        ),
+        (
+            "prompt_world",
+            "prompt_world",
+            [{"name": "Name", "say": "name", "hint": 1}],
+            "/names",
+            "/names/0/hint: 1 is not of type 'boolean'",
+        ),
+        (
+            "prompt_world",
+            "prompt_world",
+            [{"name": "Name", "say": "name", "hint": True}, {"name": " NAME", "say": "naym", "hint": False}],
+            "/names",
+            "/names/1/name: duplicate name ' NAME'",
+        ),
+        (
+            "prompt_world",
+            "prompt_world",
+            [{"name": "Name", "say": "name", "hint": False, "typo": True}],
+            "/names",
+            "/names/0/typo: unknown property",
+        ),
+        (
+            "prompt_world",
+            "prompt_world",
+            [{"name": f"Name {i}", "say": f"name {i}", "hint": True} for i in range(51)],
+            "/names",
+            "/names: Too many items match the given schema (expected at most 50)",
+        ),
         ("world_clock", "world_clock", -1, "/day_start_hour", None),
         ("world_clock", "world_clock", 24, "/day_start_hour", None),
         ("world_clock", "world_clock", 0, "/day_length_hours", None),
@@ -163,7 +192,9 @@ async def test_agent_preflight_names_invalid_seeded_row(
         ):
             await production_preflight(command)
         assert refusal.value.code == 1
-        assert f"Content preflight failed: {table}.json: {row_id}: {diagnostic or pointer}:" in caplog.text
+        location = f"Content preflight failed: {table}.json: {row_id}:"
+        expected = diagnostic if diagnostic and ": " in diagnostic else f"{diagnostic or pointer}:"
+        assert f"{location} {expected}" in caplog.text
         assert "preflight complete" not in caplog.text
 
 

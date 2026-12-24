@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 
+from content_names import passed
 from game_pack import ROOT
 
 RETIRED = re.compile(
@@ -21,13 +22,6 @@ HISTORY = (
     "docs/research/",
     "scripts/names_measure.py",
 )
-PASS_RATE = 5 / 6
-MIN_CLIPS = 6
-
-
-def passed(row: dict) -> bool:
-    hits, clips = row.get("heard", (0, 0))
-    return clips >= MIN_CLIPS and hits / clips >= PASS_RATE
 
 
 def git_files(*command: str, empty_ok: bool = False) -> set[str]:
@@ -49,7 +43,7 @@ def retired_files() -> int:
 def untested_names() -> int:
     for pack in ("divineruin", "fixture"):
         row = json.loads((ROOT / "games" / pack / "content/prompt_world.json").read_text())
-        names = row.get("names") or [{"name": name} for name in row["spoken_names"]]
+        names = row["names"]
         if not names:
             raise RuntimeError(f"{pack} lists no names")
         if pack == "divineruin":

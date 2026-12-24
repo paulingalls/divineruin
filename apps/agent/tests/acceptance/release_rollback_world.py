@@ -4,6 +4,7 @@ from pathlib import Path
 
 from acceptance.content_plan_state import read_catalog, write_catalog
 from acceptance.release_snapshot_fixtures import replace_row
+from pack_files import edit_plain_words
 
 QUAY = "fixture_quay"
 ANNEX = "rollback_annex"
@@ -32,6 +33,7 @@ def add_place(content: Path, *, connected: bool) -> None:
         "exits": {"quay": {"destination": QUAY}} if connected else {},
     }
     append_row(content, "locations", annex)
+    edit_plain_words(content, "annex")
     if connected:
         replace_row(content, "locations", QUAY, exits={**quay["exits"], "annex": {"destination": ANNEX}})
 
@@ -85,6 +87,7 @@ def author_rollback_world(content: Path, lamps: dict) -> None:
         },
     }
     append_row(content, "npcs", giver)
+    edit_plain_words(content, "keeper")
     replace_row(content, "npcs", "fixture_guide", knowledge={**guide["knowledge"], "free": ["Listen for B."]})
     replace_row(content, "items", "spear_common", name="Spear of B")
     quest = catalog_row(content, "quests", "fixture_beacon_watch")

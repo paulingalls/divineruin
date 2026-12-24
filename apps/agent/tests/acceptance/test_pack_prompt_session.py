@@ -3,30 +3,30 @@
 import json
 from collections.abc import AsyncIterator
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 from _prompt_render_fixtures import prompt_baseline_path, render_prompts, text_instructions
 from acceptance.first_episode_harness import episode, prepare_persisted_player
+from acceptance.pack_recognizers import session_keyterms
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
-from livekit.agents import utils
-from livekit.plugins import deepgram
-from pack_files import pack_file, scratch_pack
+from pack_files import scratch_pack
+from sample_fixtures import make_context
 
 import ability_registry
 import db
 import prompt_world
-import session_startup
 from blacksmith_agent import BlacksmithAgent
 from combat_agent import CombatAgent
 from creation_agent import CreationAgent
+from creation_tools import push_creation_cards
 from dispatch_agent import DispatchAgent
 from exploration_agent import ExplorationAgent
 from merchant_agent import MerchantAgent
 from onboarding_agent import OnboardingAgent
 from production_preflight import production_preflight
-from session_data import SessionData
+from session_data import CreationState
 
 # Pins the reviewed shipped prompt render and world/gift content.
 pytestmark = pytest.mark.pack_acceptance
@@ -66,40 +66,16 @@ async def test_shipped_pack_preflight_matches_reviewed_render(cold_catalogs) -> 
     assert render_prompts() == json.loads(prompt_baseline_path().read_text())
 
 
-async def test_shipped_session_recognizers_use_seeded_spoken_names(
-    cold_catalogs, monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def test_shipped_session_recognizers_use_seeded_hints(cold_catalogs, monkeypatch: pytest.MonkeyPatch) -> None:
     await seed_content.main()
     with patch.object(ability_registry, "_installed", None):
         await production_preflight("agent")
-    expected = json.loads(pack_file("prompt_world.json").read_text())["spoken_names"]
-    monkeypatch.setenv("DEEPGRAM_API_KEY", "offline-recognizer-test")
-    monkeypatch.setattr(session_startup, "create_gameplay_llm", MagicMock(return_value=None))
-    monkeypatch.setattr(session_startup, "_make_tts", MagicMock(return_value=None))
-    monkeypatch.setattr(session_startup, "start_session", AsyncMock())
-    lifecycle = MagicMock(aclose=AsyncMock())
-    monkeypatch.setattr(session_startup, "_setup_party_join", MagicMock(return_value=lifecycle))
-    room = MagicMock(remote_participants={})
-    userdata = SessionData(player_id="player", location_id="road")
-
-    async with utils.http_context.open():
-        session = session_startup._make_agent_session("unused", userdata)
-        owner = await session_startup.start_gameplay_session(room, session, None, userdata)
-        try:
-            solo = session.stt
-            participant = owner.transcriber.stt
-            assert isinstance(solo, deepgram.STT)
-            assert isinstance(participant, deepgram.STT)
-            stream = participant.stream()
-            try:
-                stream_terms = stream._opts.keyterm[:]
-            finally:
-                await stream.aclose()
-            assert solo._opts.model == participant._opts.model == "nova-3"
-            assert (solo._opts.keyterm, participant._opts.keyterm, stream_terms) == (expected, expected, expected)
-        finally:
-            await owner.aclose()
-            await session.aclose()
+    keyterms = await session_keyterms(monkeypatch)
+    context = make_context()
+    context.userdata.creation_state = CreationState()
+    offer = json.loads(await push_creation_cards(context, "race"))
+    people = {option["name"] for option in offer["options"] if option["id"] != "human"}
+    assert people and people <= set(keyterms)
 
 
 async def test_session_renders_seeded_world_for_every_prompt(

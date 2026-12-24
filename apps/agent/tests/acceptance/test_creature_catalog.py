@@ -8,7 +8,7 @@ import asyncpg
 import pytest
 from creature_combat_helpers import validate_creature_stat_block
 from db_reset import reset_db_globals
-from pack_files import pack_file, scratch_pack
+from pack_files import edit_plain_words, pack_file, scratch_pack
 from test_creature_spec_pins_encounter_authored import SIGNATURE_PINS
 
 import db
@@ -242,6 +242,7 @@ def test_seed_admits_world_rows(fresh_migrated_db, tmp_path, monkeypatch):
     pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     region = {"id": "test_frontier", "name": "Test Frontier", "gathering_dc": 17}
+    edit_plain_words(pack, "test", "frontier", "folk")
     culture = {
         "id": "test_frontier_folk",
         "starting_location": "accord_guild_hall",

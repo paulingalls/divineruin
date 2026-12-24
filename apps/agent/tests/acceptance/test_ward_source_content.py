@@ -14,7 +14,7 @@ from acceptance.test_creature_catalog import seed_content
 from catalog_fixtures import install_session_catalogs, install_test_catalogs
 from db_reset import reset_db_globals
 from livekit.agents import Agent, AgentSession
-from pack_files import scratch_pack
+from pack_files import edit_plain_words, scratch_pack
 from sample_fixtures import make_mock_room, published_payloads
 
 import db
@@ -61,6 +61,7 @@ def author_wards(pack: Path) -> None:
             }
         )
     archetype_path.write_text(json.dumps(archetypes))
+    edit_plain_words(pack, "scratch", "timewarder", "warder")
 
     ability_path = pack / "archetype_abilities.json"
     abilities = json.loads(ability_path.read_text())

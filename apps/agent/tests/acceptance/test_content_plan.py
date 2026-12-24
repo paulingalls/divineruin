@@ -12,17 +12,19 @@ from acceptance._seed_snapshot import production_mode, seed_content
 # isort: split
 import seed_policy  # type: ignore[import-not-found]
 from acceptance.content_plan_state import (
+    PLAN_LABEL_WORDS,
     PlanState,
     catalog_lines,
     comparable_delta,
     plan_command,
     read_catalog,
     release,
+    removable_rows,
     snapshot,
     write_catalog,
 )
 from acceptance.quest_edit_walk import quest_pack_fixture, quest_walk_fixture  # noqa: F401
-from pack_files import scratch_pack
+from pack_files import edit_plain_words, scratch_pack
 
 from db_mutations_gathering import deplete_node_quantity, mark_node_discovered
 
@@ -33,43 +35,6 @@ def world(fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     production_mode(monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     return content, fresh_migrated_db
-
-
-def removable_rows(content: Path) -> dict[str, list[dict]]:
-    originals = {
-        kind: read_catalog(content, kind)
-        for kind in (
-            "action_sounds",
-            "combat_sounds",
-            "cultures",
-            "regions",
-            "voice_registry",
-            "locations",
-        )
-    }
-    extras = {
-        "action_sounds": dict(originals["action_sounds"][0], id="action_plan_probe", export="ACTION_PLAN_PROBE"),
-        "combat_sounds": dict(originals["combat_sounds"][0], id="combat_plan_probe", export="SOUND_PLAN_PROBE"),
-        "cultures": dict(originals["cultures"][0], id="fixture_plan_culture", tie_order=900),
-        "regions": dict(originals["regions"][0], id="fixture_plan_region", name="Plan Region"),
-        "voice_registry": dict(
-            originals["voice_registry"][0],
-            character_id="PLAN_PROBE",
-            voice_id="PLAN_PROBE",
-            inworld_voice="PlanProbe",
-            prompt_order=900,
-        ),
-        "locations": dict(
-            originals["locations"][0],
-            id="fixture_plan_location",
-            exits={},
-            name="Plan Location",
-            map_position=dict(originals["locations"][0]["map_position"], x=97),
-        ),
-    }
-    for kind, original in originals.items():
-        write_catalog(content, kind, [*original, extras[kind]])
-    return originals
 
 
 async def test_plan_matches_production_seed(
@@ -85,6 +50,7 @@ async def test_plan_matches_production_seed(
     await seed_content.main()
     for kind, original in originals.items():
         write_catalog(content, kind, original)
+    edit_plain_words(content, remove=PLAN_LABEL_WORDS)
     items = read_catalog(content, "items")
     item = items[0]
     item["weight"] = int(item["weight"])
@@ -215,6 +181,7 @@ async def test_unretired_npc_and_location_omissions_block_other_removals(
     await seed_content.main()
     for kind, rows in originals.items():
         write_catalog(content, kind, rows)
+    edit_plain_words(content, remove=PLAN_LABEL_WORDS)
     write_catalog(content, "npcs", npcs)
     write_catalog(content, "voice_registry", voices)
     artifact = release(content, tmp_path / "retire-voice.json")

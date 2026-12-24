@@ -5,54 +5,833 @@
   "navigation_exit_example": "Not \"north: guild_hall\" but \"The road continues north toward the guild hall.\"",
   "navigation_blocked_example": "\"The inner door is sealed — you feel a ward humming beneath the stone\" not \"requires veythar_seal_mark.discovered.\"",
   "travel_example": "Example: player says \"go to Millhaven\" from Market Square — call move_player to the south road with a brief road sentence, then call move_player to Millhaven with the full arrival scene.",
-  "spoken_names": [
-    "Greyvale",
-    "Torin",
-    "Guildmaster Torin",
-    "Ashmark",
-    "Keldaran",
-    "Greyvale Ruins",
-    "Greyvale Ruins Exterior",
-    "Millhaven",
-    "Thornveld",
-    "Sunward Coast",
-    "Drathian Steppe",
-    "Veythar",
-    "Kaelen",
-    "Aelora",
-    "Syrath",
-    "Mortaen",
-    "Thyra",
-    "Valdris",
-    "Nythera",
-    "Orenthel",
-    "Zhael",
-    "Kael",
-    "Lira",
-    "Tam",
-    "Sable",
-    "Yanna",
-    "Emris",
-    "Grimjaw",
-    "Neris",
-    "Maren",
-    "Nella",
-    "Bryn",
-    "Selene",
-    "Aldric",
-    "Nyx",
-    "Theron",
-    "Dara",
-    "Hessa",
-    "Doran",
-    "Senna",
-    "Marek"
-  ],
   "ambient_idle_chatter": [
     "A faint breeze stirs dust motes in the lamplight. Nothing stirs.",
     "Somewhere down the hall, someone drops a tankard. Then silence.",
     "Candlelight flickers across old maps pinned to the wall.",
     "A distant bell marks the hour. The guild hall settles deeper into silence.",
     "The floorboards creak as the building breathes in the wind."
+  ],
+  "names": [
+    {
+      "name": "Veythar",
+      "say": "VAY-thar",
+      "hint": true,
+      "ipa": "ˈveɪθɑːr"
+    },
+    {
+      "name": "Kaelen",
+      "say": "KAY-len",
+      "hint": true,
+      "ipa": "ˈkeɪlən"
+    },
+    {
+      "name": "Aelora",
+      "say": "ay-LOR-uh",
+      "hint": true,
+      "ipa": "eɪˈlɔːrə"
+    },
+    {
+      "name": "Syrath",
+      "say": "SEER-ath",
+      "hint": true,
+      "ipa": "ˈsɪəræθ"
+    },
+    {
+      "name": "Mortaen",
+      "say": "mor-TAYN",
+      "hint": true,
+      "ipa": "mɔːrˈteɪn"
+    },
+    {
+      "name": "Thyra",
+      "say": "THIGH-ruh",
+      "hint": true,
+      "ipa": "ˈθaɪrə"
+    },
+    {
+      "name": "Valdris",
+      "say": "VAL-driss",
+      "hint": true,
+      "ipa": "ˈvældrɪs"
+    },
+    {
+      "name": "Nythera",
+      "say": "nigh-THEER-uh",
+      "hint": true,
+      "ipa": "naɪˈθɪərə"
+    },
+    {
+      "name": "Orenthel",
+      "say": "OR-en-thel",
+      "hint": true,
+      "ipa": "ˈɔːrənθɛl"
+    },
+    {
+      "name": "Zhael",
+      "say": "ZHAYL",
+      "hint": true,
+      "ipa": "ʒeɪl"
+    },
+    {
+      "name": "Lorekeeper",
+      "say": "LOR-kee-per",
+      "hint": false
+    },
+    {
+      "name": "Ironhand",
+      "say": "EYE-urn-hand",
+      "hint": false
+    },
+    {
+      "name": "Hearthkeeper",
+      "say": "HARTH-kee-per",
+      "hint": false
+    },
+    {
+      "name": "Veilwatcher",
+      "say": "VAYL-wotch-er",
+      "hint": false
+    },
+    {
+      "name": "Wildmother",
+      "say": "WYLD-muth-er",
+      "hint": false
+    },
+    {
+      "name": "Scalebearer",
+      "say": "SKAYL-bair-er",
+      "hint": false
+    },
+    {
+      "name": "Tidecaller",
+      "say": "TYD-kaw-ler",
+      "hint": false
+    },
+    {
+      "name": "Dawnbringer",
+      "say": "DAWN-bring-er",
+      "hint": false
+    },
+    {
+      "name": "Fatespinner",
+      "say": "FAYT-spin-er",
+      "hint": false
+    },
+    {
+      "name": "Draethar",
+      "say": "DRAY-thar",
+      "hint": true,
+      "ipa": "ˈdreɪθɑːr"
+    },
+    {
+      "name": "Elari",
+      "say": "eh-LAR-ee",
+      "hint": true,
+      "ipa": "ɛˈlɑːri"
+    },
+    {
+      "name": "Korath",
+      "say": "KOR-ath",
+      "hint": true,
+      "ipa": "ˈkɔːræθ"
+    },
+    {
+      "name": "Thessyn",
+      "say": "THESS-in",
+      "hint": true,
+      "ipa": "ˈθɛsɪn"
+    },
+    {
+      "name": "Vaelti",
+      "say": "VAYL-tee",
+      "hint": true,
+      "ipa": "ˈveɪlti"
+    },
+    {
+      "name": "Aelindra",
+      "say": "ay-LIN-druh",
+      "hint": true,
+      "ipa": "eɪˈlɪndrə"
+    },
+    {
+      "name": "Aelindran",
+      "say": "ay-LIN-drun",
+      "hint": true,
+      "ipa": "eɪˈlɪndrən"
+    },
+    {
+      "name": "Drathian",
+      "say": "DRAY-thee-un",
+      "hint": true,
+      "ipa": "ˈdreɪθiən"
+    },
+    {
+      "name": "Keldaran",
+      "say": "kel-DAR-un",
+      "hint": true,
+      "ipa": "kɛlˈdɑːrən"
+    },
+    {
+      "name": "Thornwarden",
+      "say": "THORN-war-den",
+      "hint": false
+    },
+    {
+      "name": "Tideborn",
+      "say": "TYD-born",
+      "hint": true
+    },
+    {
+      "name": "Dawnsworn",
+      "say": "DAWN-sworn",
+      "hint": true
+    },
+    {
+      "name": "Thornwatch",
+      "say": "THORN-wotch",
+      "hint": false
+    },
+    {
+      "name": "Aethos",
+      "say": "AY-thoss",
+      "hint": true,
+      "ipa": "ˈeɪθɒs"
+    },
+    {
+      "name": "Greyvale",
+      "say": "GRAY-vayl",
+      "hint": false,
+      "ipa": "ˈɡreɪveɪl"
+    },
+    {
+      "name": "Thornveld",
+      "say": "THORN-veld",
+      "hint": true,
+      "ipa": "ˈθɔːrnvɛld"
+    },
+    {
+      "name": "Ashmark",
+      "say": "ASH-mark",
+      "hint": false
+    },
+    {
+      "name": "Millhaven",
+      "say": "MILL-hay-ven",
+      "hint": false
+    },
+    {
+      "name": "Greyhaven",
+      "say": "GRAY-hay-ven",
+      "hint": false
+    },
+    {
+      "name": "Ironpeak",
+      "say": "EYE-urn-peek",
+      "hint": false
+    },
+    {
+      "name": "Kael",
+      "say": "KAYL",
+      "hint": true,
+      "ipa": "keɪl"
+    },
+    {
+      "name": "Lira",
+      "say": "LEER-uh",
+      "hint": true,
+      "ipa": "ˈlɪərə"
+    },
+    {
+      "name": "Tam",
+      "say": "TAM",
+      "hint": false
+    },
+    {
+      "name": "Sable",
+      "say": "SAY-bul",
+      "hint": false
+    },
+    {
+      "name": "Torin",
+      "say": "TOR-in",
+      "hint": false,
+      "ipa": "ˈtɔːrɪn"
+    },
+    {
+      "name": "Yanna",
+      "say": "YAH-nuh",
+      "hint": true,
+      "ipa": "ˈjɑːnə"
+    },
+    {
+      "name": "Emris",
+      "say": "EM-riss",
+      "hint": true,
+      "ipa": "ˈɛmrɪs"
+    },
+    {
+      "name": "Maren",
+      "say": "MAIR-en",
+      "hint": false,
+      "ipa": "ˈmɛərən"
+    },
+    {
+      "name": "Neris",
+      "say": "NAIR-iss",
+      "hint": true,
+      "ipa": "ˈnɛərɪs"
+    },
+    {
+      "name": "Grimjaw",
+      "say": "GRIM-jaw",
+      "hint": false
+    },
+    {
+      "name": "Bryn",
+      "say": "BRIN",
+      "hint": true,
+      "ipa": "brɪn"
+    },
+    {
+      "name": "Selene",
+      "say": "seh-LEEN",
+      "hint": true,
+      "ipa": "səˈliːn"
+    },
+    {
+      "name": "Aldric",
+      "say": "ALL-drick",
+      "hint": true,
+      "ipa": "ˈɔːldrɪk"
+    },
+    {
+      "name": "Nyx",
+      "say": "NIX",
+      "hint": true,
+      "ipa": "nɪks"
+    },
+    {
+      "name": "Theron",
+      "say": "THAIR-on",
+      "hint": true,
+      "ipa": "ˈθɛərɒn"
+    },
+    {
+      "name": "Dara",
+      "say": "DAR-uh",
+      "hint": false,
+      "ipa": "ˈdɑːrə"
+    },
+    {
+      "name": "Hessa",
+      "say": "HESS-uh",
+      "hint": true,
+      "ipa": "ˈhɛsə"
+    },
+    {
+      "name": "Doran",
+      "say": "DOR-an",
+      "hint": true,
+      "ipa": "ˈdɔːræn"
+    },
+    {
+      "name": "Senna",
+      "say": "SEN-uh",
+      "hint": true,
+      "ipa": "ˈsɛnə"
+    },
+    {
+      "name": "Marek",
+      "say": "MAR-ek",
+      "hint": false,
+      "ipa": "ˈmɑːrɛk"
+    },
+    {
+      "name": "Nella",
+      "say": "NEL-uh",
+      "hint": false,
+      "ipa": "ˈnɛlə"
+    },
+    {
+      "name": "Ressa",
+      "say": "RESS-uh",
+      "hint": true,
+      "ipa": "ˈrɛsə"
+    },
+    {
+      "name": "Corrow",
+      "say": "KOR-oh",
+      "hint": true,
+      "ipa": "ˈkɔːroʊ"
+    },
+    {
+      "name": "Corvell",
+      "say": "kor-VEL",
+      "hint": true,
+      "ipa": "kɔːrˈvɛl"
+    },
+    {
+      "name": "Voss",
+      "say": "VOSS",
+      "hint": false,
+      "ipa": "vɒs"
+    },
+    {
+      "name": "Stormhand",
+      "say": "STORM-hand",
+      "hint": false
+    },
+    {
+      "name": "Ironvein",
+      "say": "EYE-urn-vayn",
+      "hint": false
+    },
+    {
+      "name": "Rootwarden",
+      "say": "ROOT-war-den",
+      "hint": false
+    },
+    {
+      "name": "Shadeling",
+      "say": "SHAYD-ling",
+      "hint": true
+    },
+    {
+      "name": "Hollowmoth",
+      "say": "HOLL-oh-moth",
+      "hint": true
+    },
+    {
+      "name": "Mawling",
+      "say": "MAW-ling",
+      "hint": true
+    },
+    {
+      "name": "Veilrender",
+      "say": "VAYL-ren-der",
+      "hint": true
+    },
+    {
+      "name": "Voidmaw",
+      "say": "VOYD-maw",
+      "hint": true
+    },
+    {
+      "name": "Razorwing",
+      "say": "RAY-zer-wing",
+      "hint": false
+    },
+    {
+      "name": "Treant",
+      "say": "TREE-ent",
+      "hint": true,
+      "ipa": "ˈtriːənt"
+    },
+    {
+      "name": "Wyrm",
+      "say": "WURM",
+      "hint": true,
+      "ipa": "wɜːrm"
+    },
+    {
+      "name": "Deepstone",
+      "say": "DEEP-stohn",
+      "hint": false
+    },
+    {
+      "name": "Stillheart",
+      "say": "STILL-hart",
+      "hint": false
+    },
+    {
+      "name": "Wyrmtooth",
+      "say": "WURM-tooth",
+      "hint": true
+    },
+    {
+      "name": "Warblade",
+      "say": "WAR-blayd",
+      "hint": false
+    },
+    {
+      "name": "Sageroot",
+      "say": "SAYJ-root",
+      "hint": true
+    },
+    {
+      "name": "Voidfall",
+      "say": "VOYD-fall",
+      "hint": false
+    },
+    {
+      "name": "Beastcaller",
+      "say": "BEEST-kaw-ler",
+      "hint": true
+    },
+    {
+      "name": "Artificer",
+      "say": "ar-TIF-iss-er",
+      "hint": false,
+      "ipa": "ɑːrˈtɪfɪsər"
+    },
+    {
+      "name": "Alden",
+      "say": "ALL-den",
+      "hint": false
+    },
+    {
+      "name": "Ashby",
+      "say": "ASH-bee",
+      "hint": false
+    },
+    {
+      "name": "Bera",
+      "say": "BAIR-uh",
+      "hint": false,
+      "ipa": "ˈbɛərə"
+    },
+    {
+      "name": "Dunmore",
+      "say": "DUN-mor",
+      "hint": false
+    },
+    {
+      "name": "Edrin",
+      "say": "ED-rin",
+      "hint": false,
+      "ipa": "ˈɛdrɪn"
+    },
+    {
+      "name": "Fara",
+      "say": "FAR-uh",
+      "hint": false,
+      "ipa": "ˈfɑːrə"
+    },
+    {
+      "name": "Garrow",
+      "say": "GAIR-oh",
+      "hint": false,
+      "ipa": "ˈɡæroʊ"
+    },
+    {
+      "name": "Hesta",
+      "say": "HESS-tuh",
+      "hint": false,
+      "ipa": "ˈhɛstə"
+    },
+    {
+      "name": "Holloway",
+      "say": "HOLL-oh-way",
+      "hint": false
+    },
+    {
+      "name": "Iven",
+      "say": "EYE-ven",
+      "hint": false,
+      "ipa": "ˈaɪvən"
+    },
+    {
+      "name": "Jora",
+      "say": "JOR-uh",
+      "hint": false,
+      "ipa": "ˈdʒɔːrə"
+    },
+    {
+      "name": "Larkin",
+      "say": "LAR-kin",
+      "hint": false
+    },
+    {
+      "name": "Lysa",
+      "say": "LEE-suh",
+      "hint": false,
+      "ipa": "ˈliːsə"
+    },
+    {
+      "name": "Nera",
+      "say": "NAIR-uh",
+      "hint": false,
+      "ipa": "ˈnɛərə"
+    },
+    {
+      "name": "Nyle",
+      "say": "NYL",
+      "hint": false,
+      "ipa": "naɪl"
+    },
+    {
+      "name": "Orin",
+      "say": "OR-in",
+      "hint": false,
+      "ipa": "ˈɔːrɪn"
+    },
+    {
+      "name": "Osric",
+      "say": "OZ-rick",
+      "hint": false,
+      "ipa": "ˈɒzrɪk"
+    },
+    {
+      "name": "Ostry",
+      "say": "OSS-tree",
+      "hint": false,
+      "ipa": "ˈɒstri"
+    },
+    {
+      "name": "Pella",
+      "say": "PEL-uh",
+      "hint": false,
+      "ipa": "ˈpɛlə"
+    },
+    {
+      "name": "Soren",
+      "say": "SOR-en",
+      "hint": false,
+      "ipa": "ˈsɔːrən"
+    },
+    {
+      "name": "Talia",
+      "say": "TAH-lee-uh",
+      "hint": false,
+      "ipa": "ˈtɑːliə"
+    },
+    {
+      "name": "Ulric",
+      "say": "ULL-rick",
+      "hint": false,
+      "ipa": "ˈʌlrɪk"
+    },
+    {
+      "name": "Veya",
+      "say": "VAY-uh",
+      "hint": false,
+      "ipa": "ˈveɪə"
+    },
+    {
+      "name": "Yara",
+      "say": "YAR-uh",
+      "hint": false,
+      "ipa": "ˈjɑːrə"
+    },
+    {
+      "name": "Corin",
+      "say": "KOR-in",
+      "hint": false,
+      "ipa": "ˈkɔːrɪn"
+    },
+    {
+      "name": "Dessa",
+      "say": "DESS-uh",
+      "hint": false,
+      "ipa": "ˈdɛsə"
+    },
+    {
+      "name": "Galen",
+      "say": "GAY-len",
+      "hint": false,
+      "ipa": "ˈɡeɪlən"
+    },
+    {
+      "name": "Bram",
+      "say": "BRAM",
+      "hint": false
+    },
+    {
+      "name": "Quill",
+      "say": "KWILL",
+      "hint": false
+    },
+    {
+      "name": "Wren",
+      "say": "REN",
+      "hint": false
+    },
+    {
+      "name": "Brookes",
+      "say": "BROOKS",
+      "hint": false
+    },
+    {
+      "name": "Carrow",
+      "say": "KAIR-oh",
+      "hint": false,
+      "ipa": "ˈkæroʊ"
+    },
+    {
+      "name": "Mere",
+      "say": "MEER",
+      "hint": false
+    },
+    {
+      "name": "Pike",
+      "say": "PYK",
+      "hint": false
+    },
+    {
+      "name": "Quarry",
+      "say": "KWOR-ee",
+      "hint": false
+    },
+    {
+      "name": "Redd",
+      "say": "RED",
+      "hint": false
+    },
+    {
+      "name": "Thatch",
+      "say": "THATCH",
+      "hint": false
+    },
+    {
+      "name": "Vance",
+      "say": "VANSS",
+      "hint": false
+    },
+    {
+      "name": "Wick",
+      "say": "WIK",
+      "hint": false
+    },
+    {
+      "name": "Thornwall",
+      "say": "THORN-wall",
+      "hint": false
+    },
+    {
+      "name": "Thornwardens",
+      "say": "THORN-war-denz",
+      "hint": false
+    },
+    {
+      "name": "Tidecallers",
+      "say": "TYD-kaw-lerz",
+      "hint": false
+    }
+  ],
+  "plain_words": [
+    "accord",
+    "architect",
+    "archivist",
+    "authority",
+    "bandit",
+    "bard",
+    "bear",
+    "bison",
+    "boar",
+    "bosun",
+    "breach",
+    "captain",
+    "cartwright",
+    "cave",
+    "chamber",
+    "choir",
+    "clans",
+    "cleric",
+    "coast",
+    "corrupted",
+    "crawler",
+    "cult",
+    "cultist",
+    "diaspora",
+    "diplomat",
+    "dire",
+    "dockside",
+    "druid",
+    "eel",
+    "elder",
+    "entrance",
+    "exterior",
+    "fanatic",
+    "farmhouse",
+    "forge",
+    "front",
+    "giant",
+    "golem",
+    "grey",
+    "grove",
+    "growth",
+    "guardian",
+    "guild",
+    "guildmaster",
+    "hall",
+    "hearthstone",
+    "holds",
+    "hollow",
+    "hollowed",
+    "human",
+    "independent",
+    "infirmary",
+    "inn",
+    "inner",
+    "investigator",
+    "kindred",
+    "knight",
+    "leader",
+    "lost",
+    "lurker",
+    "mage",
+    "market",
+    "marsh",
+    "marshal",
+    "master",
+    "mountains",
+    "northern",
+    "of",
+    "old",
+    "oracle",
+    "paladin",
+    "pass",
+    "quarter",
+    "quarters",
+    "reed",
+    "rider",
+    "road",
+    "rock",
+    "rogue",
+    "row",
+    "ruins",
+    "saltmarsh",
+    "scout",
+    "seeker",
+    "sergeant",
+    "shore",
+    "skirmisher",
+    "soldier",
+    "south",
+    "southern",
+    "spider",
+    "spy",
+    "square",
+    "stalker",
+    "steppe",
+    "still",
+    "study",
+    "sunward",
+    "surface",
+    "tavern",
+    "temple",
+    "the",
+    "threshold",
+    "thunderbird",
+    "tidal",
+    "training",
+    "troll",
+    "umbral",
+    "underground",
+    "viper",
+    "voices",
+    "war",
+    "warden",
+    "warleader",
+    "warrior",
+    "weaver",
+    "whisper",
+    "wild",
+    "wisp",
+    "wolf",
+    "works",
+    "wounded",
+    "young"
   ]
 }
