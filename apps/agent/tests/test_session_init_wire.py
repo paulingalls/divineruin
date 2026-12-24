@@ -13,6 +13,7 @@ import event_types as E
 from db_session_queries import get_session_init_payload
 from event_bus import EventBus
 from game_events import publish_game_event
+from world_schema import schema_validator
 
 
 async def test_seeded_session_init_publication(dev_db_pool, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -33,6 +34,8 @@ async def test_seeded_session_init_publication(dev_db_pool, monkeypatch: pytest.
 
     async with seeded_session_inits() as payloads:
         caster = json.loads(await capture(payloads["caster"]))
+        # A memoized validator would hide a registry rebuilt for each event type.
+        schema_validator.cache_clear()
         with monkeypatch.context() as warm:
             warm.setattr(Registry, "crawl", count_crawl)
             warm.setattr(Path, "read_text", track_schema_read)
