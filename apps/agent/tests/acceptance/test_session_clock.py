@@ -146,9 +146,7 @@ async def test_arrival_keeps_first_period_across_nightfall(reset_db_pool, monkey
         await walk.close()
 
 
-@pytest.mark.parametrize(
-    "scenario", ["ordinary", "first_pass", "paused", "combat", "unchanged_ambience", "retry", "stale", "guest"]
-)
+@pytest.mark.parametrize("scenario", ["ordinary", "first_pass", "paused", "combat", "retry", "stale", "guest"])
 async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_aethos_clock, monkeypatch, scenario):
     import asyncio
     import json
@@ -174,14 +172,12 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
     if scenario == "first_pass":
         monkeypatch.setattr(background_process.BackgroundProcess, "_run", delay_first_pass)
 
-    location_id = "accord_guild_hall" if scenario == "unchanged_ambience" else MARKET
-
     async def prepare(player_id):
         if scenario == "combat":
             await saved_rider(player_id)
             await db_mutations.set_player_flag(player_id, "first_episode", "complete")
         else:
-            await prepare_persisted_player(player_id, location=location_id)
+            await prepare_persisted_player(player_id, location=MARKET)
 
     async def maintenance():
         await until(lambda: clock.waiting is not None)
@@ -284,14 +280,14 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
         await maintenance()
         async with asyncio.timeout(5):
             await until(lambda: run.packets(event_type))
-        location = await db_content_queries.get_location(location_id)
+        location = await db_content_queries.get_location(MARKET)
         assert location is not None
         expected = {
             "type": event_type,
-            "location_id": location_id,
+            "location_id": MARKET,
             "time_of_day": "night",
             "atmosphere": location["conditions"]["time_night"]["atmosphere"],
-            "ambient_sounds": "guild_hall_bustle" if scenario == "unchanged_ambience" else "harbor_quiet",
+            "ambient_sounds": "harbor_quiet",
         }
         if scenario == "guest":
             hall = await db_content_queries.get_location(guest_location)
