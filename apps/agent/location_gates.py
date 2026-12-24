@@ -103,9 +103,13 @@ async def describe_gates(
             eligible.update((way.key(gate), gate["open_hint"]) for gate in way.gates())
     if crossed is not None and blocking_gate(crossed.edge, crossed.destination, facts) is None:
         eligible.update((crossed.key(gate), gate["open_hint"]) for gate in crossed.gates())
+    return await claim_openings(roster, eligible)
+
+
+async def claim_openings(roster: Sequence[str], eligible: dict[str, str], *, conn: Connection | None = None) -> dict:
     if not eligible or not roster:
         return {}
-    connection = await db.get_pool()
+    connection = conn or await db.get_pool()
     removed = await connection.fetch(
         """
         DELETE FROM public.gate_refusals

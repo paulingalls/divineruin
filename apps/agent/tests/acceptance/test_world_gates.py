@@ -200,6 +200,36 @@ async def test_second_hop_place_gate_controls_media_and_current_directions(world
         await restore(pinned_pool, old_pinned, schema=snapshot)
 
 
+async def test_both_gates_must_open_before_either_opening_is_described(world, monkeypatch):
+    pool, player, session, call = world
+    location = await gate(pool, ROAD, {"player_flag": FLAG})
+    door = "A beam still braces the door."
+    unbarred = "The beam lifts with a scrape."
+    origin = await gate(pool, QUAY, {"item": ITEM}, direction="road", blocked_hint=door, open_hint=unbarred)
+    try:
+        assert (await call("move_player", destination_id=ROAD))["message"] == CLOSED
+        await db_mutations.set_player_flag(player, FLAG, True)
+        assert (await call("move_player", destination_id=ROAD))["message"] == door
+        assert "gate_openings" not in await call("enter_location", location_id=QUAY)
+
+        await db_mutations.add_inventory_item(player, ITEM, 1, tainted=False)
+        warm = await build_warm_layer(QUAY, player, "day", npcs_raw=[], quests=[])
+        assert f"road → {ROAD}" in warm
+        assert OPEN not in warm and unbarred not in warm
+
+        with monkeypatch.context() as failure:
+            failure.setattr("scene_tools.describe_absences", AsyncMock(side_effect=RuntimeError("scene unavailable")))
+            with pytest.raises(RuntimeError, match="scene unavailable"):
+                await call("enter_location", location_id=QUAY)
+        scene = await call("enter_location", location_id=QUAY)
+        assert set(scene["gate_openings"]["lines"]) == {OPEN, unbarred}
+        assert "gate_openings" not in await call("enter_location", location_id=QUAY)
+        assert session.location_id == QUAY
+    finally:
+        await restore(pool, origin)
+        await restore(pool, location)
+
+
 async def test_nested_leaves_need_present_holders_and_refusals_follow_each_player(world, monkeypatch):
     pool, host, session, call = world
     guest = await seed_player(pool, player_id=f"guest_{uuid4().hex}", location_id=QUAY)

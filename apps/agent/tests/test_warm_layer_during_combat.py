@@ -49,6 +49,7 @@ def _mock_db():
         patch("db_queries.get_player", new_callable=AsyncMock, return_value=None),
         patch("db_activity_queries.get_player_activities", new_callable=AsyncMock, return_value=[]),
         patch(DB_SEAMS[0], new_callable=AsyncMock, return_value=[]) as quests,
+        patch("db_content_queries.get_all_locations", new_callable=AsyncMock, return_value={}),
         patch(DB_SEAMS[1], new_callable=AsyncMock, return_value=SAMPLE_LOCATION) as location,
         patch(DB_SEAMS[2], new_callable=AsyncMock, return_value=NPCPresence([], [], {})) as npcs,
         patch(DB_SEAMS[3], new_callable=AsyncMock, return_value=[]) as training,
