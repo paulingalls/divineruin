@@ -486,9 +486,10 @@ def main():
     unkeyed = restored | content | SHARED_INPUTS | runtime_sources
     include_migrate_image(tasks["agent-acceptance:test_release_pickup"], unkeyed, SHARED_KEY)
     # Proof drains earlier tasks and releases their providers before admitting a solo task.
-    native = tasks.pop("native-maestro")
-    native["keyed"] = [*sorted(unkeyed - fixture_content), SHARED_KEY, f"{SHIPPED}/media/**"]
-    tasks["native-maestro"] = native
+    native = {name: tasks.pop(name) for name in ("native-maestro", "native-microphone")}
+    for name, task in native.items():
+        task["keyed"] = [*sorted(unkeyed - fixture_content), SHARED_KEY, f"{SHIPPED}/media/**"]
+        tasks[name] = task
     output = {
         "unkeyed": sorted(unkeyed),
         "tasks": tasks,

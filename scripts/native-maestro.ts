@@ -23,8 +23,9 @@ import { runPreparedLiveMaterial } from "../apps/mobile/scripts/verify-live-mate
 import { runMediaDownloadJourney } from "../apps/mobile/scripts/verify-media-download";
 import { exportAndVerifySoundscapes } from "../apps/mobile/scripts/verify-exported-soundscapes";
 
-const flows = [
-  "native-transport.yaml",
+// Only this journey needs a BlackHole 2ch device, so it is its own Proof task.
+const microphoneFlow = "native-transport.yaml";
+const simulatorFlows = [
   "launch.yaml",
   "auth-form.yaml",
   "session-gestures.yaml",
@@ -37,7 +38,10 @@ const flows = [
   "media-download.yaml",
 ] as const;
 
-type Flow = (typeof flows)[number];
+type Flow = typeof microphoneFlow | (typeof simulatorFlows)[number];
+
+const microphone = Bun.argv.includes("--microphone");
+const flows: readonly Flow[] = microphone ? [microphoneFlow] : simulatorFlows;
 
 async function resolveMaestro() {
   const fallback = join(homedir(), ".maestro/bin/maestro");
@@ -168,24 +172,26 @@ async function runJourneys(
   };
   const flowDir = join(root, "apps/mobile/.maestro");
   const files = (await readdir(flowDir)).filter((name) => name.endsWith(".yaml")).sort();
-  if (JSON.stringify(files) !== JSON.stringify([...flows].sort()))
+  if (JSON.stringify(files) !== JSON.stringify([microphoneFlow, ...simulatorFlows].sort()))
     throw new Error(`Native Maestro journey list differs from ${flowDir}: ${files.join(", ")}`);
 
   const prepared = { launchUrl, spawnMaestro, results };
-  // Route before another journey can open the app audio session.
-  await journey("native-transport.yaml", () =>
-    withLoopbackInput(scope, root, udid, (deviceUID) =>
-      runScenario(
-        scope,
-        root,
-        environment,
-        udid,
-        "none",
-        loopbackTransport(deviceUID, results),
-        prepared,
+  if (microphone) {
+    await journey(microphoneFlow, () =>
+      withLoopbackInput(scope, root, udid, (deviceUID) =>
+        runScenario(
+          scope,
+          root,
+          environment,
+          udid,
+          "none",
+          loopbackTransport(deviceUID, results),
+          prepared,
+        ),
       ),
-    ),
-  );
+    );
+    return;
+  }
   await journey("launch.yaml");
   await journey("auth-form.yaml");
   await journey("session-gestures.yaml", async () => {
@@ -270,7 +276,7 @@ async function runNativeMaestro() {
         await withNativeOwnedBackend(scope, root, environment, results, async (backend) => {
           const proxy = createInventoryProxy(backend.EXPO_PUBLIC_API_URL);
           try {
-            await exportAndVerifySoundscapes(scope, root, results, backend);
+            if (!microphone) await exportAndVerifySoundscapes(scope, root, results, backend);
             console.log(
               `Native provider: API ${proxy.origin}, Postgres port ${new URL(provider.DATABASE_URL).port}, ` +
                 `Valkey port ${new URL(provider.REDIS_URL).port}, LiveKit ${provider.PROOF_LIVEKIT_WS}`,
