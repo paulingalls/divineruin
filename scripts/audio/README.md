@@ -14,6 +14,7 @@ Dry-run prints one JSON object per selected id and works with standard Python.
 It needs no model, token, network or output directory. Omit `--keys` to select
 every row, including owed sounds. To try a different recipe, edit the row or
 point `GAME_PACK_DIR` at a scratch pack with `content/audio_manifest.json`.
+Keep `cfg_scale` near 1.0: at 7 the output clips and buzzes.
 
 `duration` is the requested render length in seconds. `duration_ms` measures
 the bundled file. `settings` holds the diffusion steps and classifier-free
@@ -41,7 +42,8 @@ scripts/audio/.venv-sa3/bin/python scripts/audio/generate_spell_sfx_stableaudio.
 ```
 
 Accept the gated Hugging Face terms for the selected models and make a token
-available in the Hugging Face cache or `HF_TOKEN`. The first render for each
+available in the Hugging Face cache or `HF_TOKEN`. A quote-wrapped `HF_TOKEN`
+fails with a 403, so strip the quotes. The first render for each
 model downloads its weights. The script loads one model at a time. Output
 defaults to MP3 via `ffmpeg`. Use `--format wav` to keep the Int16 PCM render.
 Files are named `<id>.mp3` or `<id>_v<N>.mp3` with multiple variants. Existing
