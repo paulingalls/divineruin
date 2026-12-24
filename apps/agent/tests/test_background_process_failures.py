@@ -333,6 +333,7 @@ async def test_apply_warm_failure_ends_loop_and_logs(caplog):
             assert str(exception) == "apply broke"
             _assert_failure_record(caplog, exception)
             assert agent.update_instructions.await_count == 2
+            assert "warm-2" in agent.update_instructions.await_args.args[0]
         finally:
             await _finish(process)
 
@@ -394,9 +395,14 @@ async def test_tolerated_fetch_failure_logs_and_next_rebuild_succeeds(caplog, fa
         process.start()
         try:
             await _wait(initial_applied)
+            initial_prompt = agent.update_instructions.await_args.args[0]
+            assert "warm-1" in initial_prompt
             _publish_rebuild(sd)
             await _wait(waiting_for_next_event)
             assert agent.update_instructions.await_count == 1
+            replay = MagicMock(static_prompt=lambda _: "STATIC", update_instructions=AsyncMock())
+            await process.apply_cached_warm(replay)
+            replay.update_instructions.assert_awaited_once_with(initial_prompt)
             _publish_rebuild(sd)
             await _wait(rebuilt)
             assert process._task is not None and not process._task.done()

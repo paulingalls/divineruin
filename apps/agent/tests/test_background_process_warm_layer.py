@@ -72,9 +72,51 @@ class TestWarmLayerRebuild:
     @pytest.mark.asyncio
     async def test_handoff_reports_failed_warm_rebuild(self):
         bp = BackgroundProcess(MagicMock(), SessionData(player_id="p2", location_id="tavern"))
-        with patch.object(bp, "_rebuild_warm_layer", new_callable=AsyncMock, return_value=False):
-            with pytest.raises(RuntimeError, match="warm layer"):
-                await bp.primary_changed()
+        with (
+            _mock_db_for_warm_layer(),
+            patch("db_content_queries.get_location", side_effect=OSError("DB down")),
+            pytest.raises(RuntimeError, match="Primary hand-off could not rebuild the warm layer"),
+        ):
+            await bp.primary_changed()
+
+    @pytest.mark.parametrize("crossing", ["build", "apply"])
+    @pytest.mark.asyncio
+    async def test_handoff_during_rebuild_does_not_publish_old_host_quests(self, crossing):
+        sd = SessionData(player_id="host", location_id="tavern")
+        sd.party.members.append(SessionData(player_id="p2", location_id="tavern").party.primary)
+        agent = MagicMock(static_prompt=lambda _: "STATIC", update_instructions=AsyncMock())
+        bp = BackgroundProcess(MagicMock(current_agent=agent), sd)
+        quest = {
+            "quest_id": "host-quest",
+            "quest_name": "The gate",
+            "type": "main",
+            "updated_at": None,
+            "stages": [{"id": 0, "objective": "Open the gate"}],
+        }
+
+        async def render(*args, **kwargs):
+            if crossing == "build":
+                sd.handoff_primary("host")
+            return "old host warm"
+
+        async def apply(_instructions):
+            if crossing == "apply":
+                sd.handoff_primary("host")
+
+        agent.update_instructions.side_effect = apply
+        with (
+            _mock_db_for_warm_layer(quests=[quest]),
+            patch("background_process.build_warm_layer", side_effect=render),
+        ):
+            rebuilt = await bp._rebuild_warm_layer()
+        assert sd.primary_player_id == "p2"
+        if crossing == "build":
+            agent.update_instructions.assert_not_awaited()
+        else:
+            agent.update_instructions.assert_awaited_once()
+        assert bp._quest_cache == []
+        assert not bp._guidance.has_objectives
+        assert not rebuilt
 
     @pytest.mark.asyncio
     async def test_rebuild_warm_layer_updates_agent_instructions(self):
