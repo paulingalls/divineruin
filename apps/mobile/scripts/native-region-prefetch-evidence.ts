@@ -46,11 +46,18 @@ export async function verifyRegionQueue(
 
   await publish("init");
   const beforeForge = requests.length;
+  const beforeForgePlayback = observations.length;
   await publish("accord_forge");
   const forge = pending.get(loops.forge)!;
   await until(scope, "forge demand alongside speculative dockside", () => forge.arrived);
   if (!requests.slice(beforeForge).includes(loops.forge) || gates.peak !== 2)
     throw new Error("Forge demand did not start in the remaining transfer slot");
+
+  await until(scope, "forge bed playback while its loop is downloading", () =>
+    startedSince(observations, beforeForgePlayback, runtime, (uri) =>
+      uri.includes("guild_hall_bustle"),
+    ),
+  );
 
   const beforeReturn = observations.length;
   await publish("accord_market_square");
