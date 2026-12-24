@@ -253,6 +253,11 @@ def pinned_content_release() -> int | None:
     return None
 
 
+def pinned_media_release() -> dict[str, str]:
+    release_id = pinned_content_release()
+    return {"release_id": str(release_id)} if release_id is not None else {}
+
+
 def content_cache_key(key: str) -> str:
     prefix = os.environ.get("CONTENT_CACHE_PREFIX", "")
     if (release_id := pinned_content_release()) is not None:

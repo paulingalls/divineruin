@@ -122,7 +122,12 @@ async def serve(server: dict[str, str], folder: Path, *, location: str, preserve
             registered = game_tools(sd, *run.session.current_agent.tools)
             trade = game_tools(sd, agent=MerchantAgent())
             reply(
-                {"player_id": run.player_id, "session_id": sd.session_id, "release_id": sd.versions.content_release_id}
+                {
+                    "player_id": run.player_id,
+                    "session_id": sd.session_id,
+                    "release_id": sd.versions.content_release_id,
+                    "init": run.packets(events.SESSION_INIT)[-1],
+                }
             )
             while line := await asyncio.to_thread(sys.stdin.readline):
                 action, args = json.loads(line)
@@ -149,10 +154,15 @@ async def serve(server: dict[str, str], folder: Path, *, location: str, preserve
                 elif action == "gather":
                     with scripted_rolls({20: args["face"]}):
                         reply(await game_tools(sd, check)("check", roll={"kind": "gather", "category": "any"}))
-                elif action == "reconnect":
+                elif action in ("reconnect", "reconnect-init"):
+                    previous = len(run.packets(events.SESSION_INIT))
                     await run.reconnect()
                     await until(lambda: run.instructed("The player reconnected after a brief drop."))
-                    reply(sd.versions.content_release_id)
+                    if action == "reconnect-init":
+                        await until(lambda previous=previous: len(run.packets(events.SESSION_INIT)) > previous)
+                        reply(run.packets(events.SESSION_INIT)[-1])
+                    else:
+                        reply(sd.versions.content_release_id)
                 elif action == "guest":
                     _, packets = await run.connect_member(args["player_id"])
                     await until(

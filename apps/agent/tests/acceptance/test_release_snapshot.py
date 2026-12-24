@@ -408,6 +408,7 @@ async def test_host_and_guest_hydrate_the_session_release_projection(
     assert "standard" in await tiers()
     async with release_session(livekit_server, tmp_path, "original", location="fixture_cave") as (a, session):
         assert session["release_id"] == first
+        assert session["init"]["release_id"] == str(first)
         mage = next(
             row for row in json.loads((authored_release / "archetypes.json").read_text()) if row["id"] == "mage"
         )
@@ -428,6 +429,8 @@ async def test_host_and_guest_hydrate_the_session_release_projection(
 
         packet = await a.request("guest", player_id=guest)
         assert packet["character"]["player_id"] == guest
+        assert packet["release_id"] == str(first)
+        assert packet["soundscape_beds"]["dungeon_ancient_hum"] == "wind_ruins"
         assert any(
             item["id"] == "silver_release_spear" and item["name"] == "Silver Release Spear"
             for item in packet["inventory"]
@@ -448,10 +451,14 @@ async def test_host_and_guest_hydrate_the_session_release_projection(
             "silver_release_spear": (1, False),
             "spear_common": (1, True),
         }
+        reconnected = await a.request("reconnect-init")
+        assert reconnected["character"]["player_id"] == host
+        assert reconnected["release_id"] == str(first)
 
     async with release_session(livekit_server, tmp_path, "new-host", location="fixture_cave", player_id=guest) as (
         _,
         session,
     ):
         assert session["release_id"] == second
+        assert session["init"]["release_id"] == str(second)
         assert "standard" not in await tiers()
