@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.131.6
+
+Test timeouts identify the stalled step and report how long earlier steps took. Inventory tests share one Python startup, and sign-in and takeover tests give setup its own time budget.
+
+Release steps: none.
+
 ## 0.131.5
 
 If the Dungeon Master's goodbye stalls when a session reaches its time or idle limit, the game drops the goodbye and saves your recap.
