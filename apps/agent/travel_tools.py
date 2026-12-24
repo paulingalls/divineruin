@@ -160,7 +160,7 @@ async def _travel_impl(
 
     async with db_mod.transaction() as conn:
         session.validate_acting_player(speaker_id)
-        players = await require_party_departure(member_ids, destination_id, queries=queries, conn=conn)
+        players = await require_party_departure(member_ids, destination_id, content=content, queries=queries, conn=conn)
 
     warning = await party_level_warning(destination, member_ids, queries=queries, known_players=players)
     roll = None
@@ -466,9 +466,7 @@ async def _publish_travel_result(
         if roll.gift_name:
             payload["gift_name"] = roll.gift_name
     if arrived:
-        for family in encounter_registry.installed_families():
-            if family.arrival is not None:
-                payload.update(
-                    await family.arrival(session, queries=queries, location_id=destination_id, location=destination)
-                )
+        payload.update(
+            await encounter_registry.arrival(session, queries=queries, location_id=destination_id, location=destination)
+        )
     return payload

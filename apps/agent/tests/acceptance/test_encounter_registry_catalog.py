@@ -201,6 +201,22 @@ async def test_startup_refuses_invalid_creature_rules(reset_db_pool, caplog, mon
         await conn.close()
 
 
+async def test_admission_refuses_choir_facts_without_a_place(reset_db_pool, caplog, capsys, monkeypatch):
+    module = json.loads(pack_file("encounter_families.json").read_text())["choir"]
+    provider = importlib.import_module(module)
+    places = provider.PLACES
+    monkeypatch.setattr(provider, "PLACES", replace(places, location_facts=replace(places.location_facts, tags=())))
+    diagnostic = f"encounter family 'choir' module {module!r}: PLACES.location_facts: requires a place selector"
+    with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit) as refusal:
+        await production_preflight("agent")
+    assert refusal.value.code == 1
+    assert diagnostic in caplog.text
+    assert "preflight complete" not in caplog.text
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[4] / "scripts"))
+    assert importlib.import_module("content_check").main() == 1
+    assert diagnostic in capsys.readouterr().out
+
+
 def write_ability_provider(tmp_path: Path, module: str, source: str) -> None:
     (tmp_path / f"{module}.py").write_text(source)
 

@@ -11,6 +11,7 @@ from livekit.agents.llm import ToolError
 import db_content_queries
 import db_mutations_resonance
 import db_queries
+from encounter_places import AtPlace, FamilyPlaces
 
 # Nythera's Gateway ability and its transaction boundaries.
 pytestmark = pytest.mark.pack_acceptance
@@ -26,7 +27,7 @@ async def test_gateway_rolls_back_spend_party_arrival_and_resonance(world, monke
     ) -> None:
         await mutations.set_player_flag(follower, flag, destination_id, conn=conn)
 
-    replace_family(monkeypatch, "architect", entry=record_entry)
+    replace_family(monkeypatch, "architect", places=FamilyPlaces(entry=AtPlace(record_entry, ids=(MILL,))))
     before = await snapshot(world, agent)
     revisions = [await db_queries.get_player_at_patron_revision(pid) for pid in world.ids]
     update = db_mutations_resonance.update_player_resonance
@@ -60,10 +61,16 @@ async def test_gateway_respects_other_registered_departure_guard(world, monkeypa
     def refuse_departure(players: dict[str, dict], destination_id: str) -> None:
         raise ToolError("The Architect has sealed the passage.")
 
-    replace_family(monkeypatch, "architect", departure_guard=refuse_departure)
+    replace_family(
+        monkeypatch, "architect", places=FamilyPlaces(departure_guard=AtPlace(refuse_departure, ids=(MARKET,)))
+    )
     with pytest.raises(ToolError, match="The Architect has sealed the passage"):
         await cross(world, agent)
     assert await snapshot(world, agent) == before
+    replace_family(
+        monkeypatch, "architect", places=FamilyPlaces(departure_guard=AtPlace(refuse_departure, ids=(MILL,)))
+    )
+    assert (await cross(world, agent))["location"]["id"] == MILL
 
 
 async def test_gateway_omits_and_refuses_a_retired_destination(world, monkeypatch) -> None:
@@ -113,10 +120,10 @@ async def test_gateway_saves_each_party_member_on_still_entry(world, rolls) -> N
 
 async def test_gateway_locks_earlier_party_member_before_follower(world):
     earlier, follower = sorted(world.ids)
-    agent = await prepare(world, follower_index=world.ids.index(follower))
+    agent = await prepare(world, follower_index=world.ids.index(follower), origin="ashmark_still")
     async with asyncio.TaskGroup() as tasks:
         async with world.pool.acquire() as blocker, blocker.transaction():
-            await charm(world, earlier, conn=blocker)
+            await charm(world, earlier, "ashmark_still", conn=blocker)
             crossing = tasks.create_task(refused_crossing(world, agent, follower))
             async with asyncio.timeout(5):
                 while not await world.pool.fetchval(
@@ -133,7 +140,7 @@ async def test_gateway_locks_earlier_party_member_before_follower(world):
                     == follower
                 )
     rows = await party_rows(world)
-    assert {row["location_id"] for row in rows.values()} == {MARKET}
+    assert {row["location_id"] for row in rows.values()} == {"ashmark_still"}
     assert GIFT not in rows[follower]["patron_gifts"] and rows[follower]["resonance"]["current"] == 9
 
 
