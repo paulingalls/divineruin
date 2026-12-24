@@ -104,13 +104,6 @@ async def test_millhaven_start_reconnect_and_border(
         assert "media_prefetch" not in instructions
         assert "market_bustle" not in instructions
 
-        inn = "millhaven_inn"
-        await apply_arrival(run.session.userdata, inn, await db_content_queries.get_location(inn))
-        before = len(run.packets(E.SESSION_INIT))
-        await run.command("rest", {"rest_type": "short", "use_song_of_rest": False})
-        await until(lambda: len(run.packets(E.SESSION_INIT)) > before)
-        assert run.packets(E.SESSION_INIT)[-1]["media_prefetch"][:2] == ["tavern_busy", inn]
-
 
 @pytest.mark.usefixtures("local_release")
 async def test_guest_key_controls_delivered_media(
@@ -165,6 +158,15 @@ async def test_guest_key_controls_delivered_media(
             _, rejoin = await run.connect_member(guest)
             await until(lambda: packets(rejoin, E.SESSION_INIT))
             assert locked_media.issubset(packets(rejoin, E.SESSION_INIT)[-1]["media_prefetch"])
+
+            inn = "millhaven_inn"
+            await apply_arrival(run.session.userdata, inn, await db_content_queries.get_location(inn))
+            before = len(run.packets(E.SESSION_INIT))
+            await run.command("rest", {"rest_type": "short", "use_song_of_rest": False})
+            await until(lambda: len(run.packets(E.SESSION_INIT)) > before)
+            rested = run.packets(E.SESSION_INIT)[-1]["media_prefetch"]
+            assert rested[:2] == ["tavern_busy", inn]
+            assert locked_media.issubset(rested)
     finally:
         await _delete_saved_player(guest)
 
