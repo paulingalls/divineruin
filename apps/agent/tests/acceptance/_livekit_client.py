@@ -20,6 +20,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import ParamSpec
 
+from _test_steps import HANG_LIMIT
 from livekit import api, rtc
 
 _CleanupArgs = ParamSpec("_CleanupArgs")
@@ -110,7 +111,7 @@ async def wait_for_peer(
     room: rtc.Room,
     *,
     identity: str,
-    timeout: float = 5.0,
+    timeout: float = HANG_LIMIT,
 ) -> rtc.RemoteParticipant:
     """Wait until a remote participant with `identity` is visible in `room`.
 

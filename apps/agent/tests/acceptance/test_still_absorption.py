@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from _test_steps import HANG_LIMIT, TestSteps
 from acceptance.seeds import neutral_attributes
 from acceptance.test_still_actions import reveal_and_wake
 from acceptance.test_still_anchors import declare, destroy, enter, search_round, strike
@@ -109,12 +110,12 @@ async def background(walk):
         if seen:
             done.set()
 
-    async def tick():
+    async def tick(limit: float | None = 5):
         run = process._task
         assert run is not None
         done.clear()
         walk.sd.event_bus.publish(GameEvent(pulse, {}))
-        async with asyncio.timeout(5):
+        async with asyncio.timeout(limit):
             waiter = asyncio.create_task(done.wait())
             try:
                 await asyncio.wait((waiter, run), return_when=asyncio.FIRST_COMPLETED)
@@ -148,9 +149,9 @@ async def independent_guest(walk, guest, zone):
         await other.session.aclose()
 
 
-async def parked(wait):
-    """Park inside an open transaction for at most 5 s, so a lost wake-up fails instead of holding row locks."""
-    async with asyncio.timeout(5):
+async def parked(wait, limit: float = 5):
+    """Bound lost wake-ups inside open transactions to release their row locks."""
+    async with asyncio.timeout(limit):
         return await wait
 
 
@@ -435,13 +436,13 @@ async def test_destroyed_still_stops_dwell_for_guest(paradise, clock, save_faces
             row = await get_player(pid, for_update=for_update, conn=conn)
             if due_tick and not cleanup_first:
                 first_locked.set()
-                await parked(second_requested.wait())
+                await parked(second_requested.wait(), 2 * HANG_LIMIT)
             return row
 
         async def clear_after_lock(*args, **kwargs):
             if cleanup_first:
                 first_locked.set()
-                await parked(second_requested.wait())
+                await parked(second_requested.wait(), 2 * HANG_LIMIT)
             return await clear(*args, **kwargs)
 
         async def lock_party(*args, **kwargs):
@@ -461,10 +462,20 @@ async def test_destroyed_still_stops_dwell_for_guest(paradise, clock, save_faces
             patch.object(still_charm, "clear", side_effect=clear_after_lock),
             patch.object(db_queries, "get_players_for_update", side_effect=lock_party),
         ):
-            async with asyncio.timeout(5), asyncio.TaskGroup() as race:
-                race.create_task(destroy(walk, last) if cleanup_first else tick())
-                await first_locked.wait()
-                race.create_task(tick() if cleanup_first else destroy(walk, last))
+            steps = TestSteps()
+            async with asyncio.TaskGroup() as race:
+                if cleanup_first:
+                    cleanup = race.create_task(destroy(walk, last))
+                else:
+                    dwell = race.create_task(tick(None))
+                await steps.wait("acquire first row lock", first_locked.wait())
+                if cleanup_first:
+                    dwell = race.create_task(tick(None))
+                else:
+                    cleanup = race.create_task(destroy(walk, last))
+                await steps.wait("request second row lock", second_requested.wait())
+                race.create_task(steps.wait("complete dwell tick", dwell))
+                race.create_task(steps.wait("complete Still destruction", cleanup))
 
         expected_saves = 24 if cleanup_first else 25
         assert len(rolls) == expected_saves and losses == [4]

@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from types import TracebackType
 from unittest.mock import patch
 
+from _test_steps import HANG_LIMIT
 from acceptance._livekit_client import aclose_room, connect_room, mint_access_token
 from acceptance.first_episode_harness import Episode, close_setup_clients
 from acceptance.multiplayer_voice.test_guest_leaves import ToneTTS
@@ -55,7 +56,8 @@ class Job:
         self.player = await connect_room(server["ws_url"], token(self.player_id))
         if self.prepare_player is not None:
             await self.prepare_player(self)
-        await close_setup_clients()
+        async with asyncio.timeout(HANG_LIMIT):
+            await close_setup_clients()
 
         async def entry(ctx):
             try:
@@ -80,7 +82,8 @@ class Job:
         self.client.initialize()
         sync.detach()
         self.transport = await aio.duplex_unix._AsyncDuplex.open(parent)
-        await arecv_message(self.transport, IPC_MESSAGES)
+        async with asyncio.timeout(HANG_LIMIT):
+            await arecv_message(self.transport, IPC_MESSAGES)
         self.task = asyncio.create_task(self.client._monitor_task())
 
         async def drain():
@@ -104,11 +107,12 @@ class Job:
             worker_id="recap-test",
             fake_job=False,
         )
-        await asend_message(self.transport, request)
+        async with asyncio.timeout(HANG_LIMIT):
+            await asend_message(self.transport, request)
         return self
 
     async def wait(self):
-        async with asyncio.timeout(25):
+        async with asyncio.timeout(HANG_LIMIT):
             await self.ready.wait()
         if self.error:
             raise self.error

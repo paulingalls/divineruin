@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
+from _test_steps import HANG_LIMIT, TestSteps
 from acceptance._livekit_client import (
     CleanupStack,
     aclose_audio,
@@ -118,7 +119,7 @@ async def close_setup_clients() -> None:
 
 async def until(predicate, describe: Callable[[], str] | None = None):
     try:
-        async with asyncio.timeout(25):
+        async with asyncio.timeout(HANG_LIMIT):
             while not predicate():
                 await asyncio.sleep(0.02)
     except TimeoutError as exc:
@@ -289,8 +290,11 @@ async def episode(
             return listening_room
         return await connect_room(server["ws_url"], token)
 
-    player = run.player = await connect(run.player_id)
-    room = await connect("episode-agent")
+    steps = TestSteps()
+    with steps.step("connect player"):
+        player = run.player = await connect(run.player_id)
+    with steps.step("connect episode agent"):
+        room = await connect("episode-agent")
     queue = asyncio.Queue()
     unregister: Callable[[], None] | None = register_data_packet_collector(player, topic="game_events", queue=queue)
     publication: rtc.LocalTrackPublication | None
@@ -381,9 +385,13 @@ async def episode(
     ):
         try:
             # The first session_init can be sent during dm_session startup.
+            async def see_peer(room, identity, label):
+                with steps.step(label):
+                    await wait_for_peer(room, identity=identity)
+
             await asyncio.gather(
-                wait_for_peer(room, identity=run.player_id),
-                wait_for_peer(player, identity="episode-agent"),
+                see_peer(room, run.player_id, "agent sees player"),
+                see_peer(player, "episode-agent", "player sees episode agent"),
             )
             with fake_job_context(room=room, job_metadata=json.dumps({"player_id": run.player_id})) as ctx:
                 await agent.dm_session(ctx)

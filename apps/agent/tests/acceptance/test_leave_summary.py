@@ -3,11 +3,13 @@
 import asyncio
 import json
 import logging
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
 import pytest
+from _test_steps import HANG_LIMIT, TestSteps
 from acceptance._livekit_client import register_data_packet_collector
 from acceptance.fresh_recap_harness import RecapHarness
 
@@ -153,7 +155,13 @@ async def server_request(player, operation, room):
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
-    stdout, stderr = await asyncio.wait_for(proc.communicate(), 15)
+    try:
+        stdout, stderr = await asyncio.wait_for(proc.communicate(), HANG_LIMIT)
+    finally:
+        if proc.returncode is None:
+            with suppress(ProcessLookupError):
+                proc.kill()
+            await proc.wait()
     assert proc.returncode == 0, stderr.decode()
     return json.loads(stdout.decode().split("BOUNDARY:")[-1])
 
@@ -227,55 +235,68 @@ async def test_party_leaves(livekit_server, reset_db_pool, monkeypatch, delivery
                         job.episode.session, "generate_reply", wraps=job.episode.session.generate_reply
                     ) as reply,
                 ):
+                    steps = TestSteps()
                     try:
-                        async with asyncio.timeout(15):
-                            await send(departing_room)
-                            if delivery != "recap":
-                                packet = await end_packet(queue, seen)
-                                await removing.wait()
-                            if delivery == "takeover":
+                        await steps.wait("send leave", send(departing_room))
+                        if delivery != "recap":
+                            with steps.step("receive session-end packet"):
+                                packet = await wait_for_game_event(queue, E.SESSION_END, timeout=HANG_LIMIT, seen=seen)
+                            await steps.wait("enter room removal", removing.wait())
+                        if delivery == "takeover":
 
-                                async def prepare_replacement(next_job):
+                            async def prepare_replacement(next_job, *, steps=steps):
+                                with steps.step("request replacement token"):
                                     response = await server_request(next_job.player_id, "token", next_job.room_name)
-                                    assert response["status"] == 200, response
-
-                                next_room = await harness.start(leaver, prepare_player=prepare_replacement)
-                                replacement_name = next_room.room_name
-                                assert (await next_room.wait()).session_id != sd.session_id
-                            if removal_fails:
-                                removal_gate.set()
-                                assert sd.departure_task is not None
-                                with pytest.raises(RuntimeError, match="room removal rejected"):
-                                    await sd.departure_task
-                                cancelled = await end_packet(queue, seen)
-                                reply.assert_any_call(
-                                    instructions="Tell the party briefly that the departure failed and they can try again."
-                                )
-                                assert cancelled == {**CANCELLED, "player_id": leaver}
-                                assert departing_room.isconnected() and not disconnected.is_set()
-                                assert sd.primary_player_id == host and sd.party.member_ids == [host, guest]
-                                assert await lifecycle.authorize(leaver) is not None
-                                response = await server_request(leaver, "recap", job.room_name)
-                                assert response["status"] == (
-                                    202 if primary_leaves or delivery == "takeover" else 404
-                                ), response
-                                row = await db_quest_queries.get_last_session_summary(leaver)
-                                assert (
-                                    row and row["session_id"] == sd.session_id and row["summary"] == packet["summary"]
-                                )
-                                continue
-                            if delivery == "packet":
-                                removal_gate.set()
-                            await disconnected.wait()
-                            if delivery == "recap":
-                                response = await server_request(leaver, "recap", job.room_name)
                                 assert response["status"] == 200, response
-                                packet = response["body"]
-                                while not queue.empty():
-                                    assert json.loads(queue.get_nowait()[0])["type"] != E.SESSION_END
-                            assert sd.departure_task is not None
+
+                            with steps.step("start replacement session"):
+                                next_room = await harness.start(leaver, prepare_player=prepare_replacement)
+                            replacement_name = next_room.room_name
+                            with steps.step("wait for replacement readiness"):
+                                assert (await next_room.wait()).session_id != sd.session_id
+                        if removal_fails:
                             removal_gate.set()
-                            await sd.departure_task
+                            assert sd.departure_task is not None
+                            with steps.step("settle rejected room removal"):
+                                async with asyncio.timeout(HANG_LIMIT):
+                                    with pytest.raises(RuntimeError, match="room removal rejected"):
+                                        await sd.departure_task
+                            with steps.step("receive cancellation packet"):
+                                cancelled = await wait_for_game_event(
+                                    queue, E.SESSION_END, timeout=HANG_LIMIT, seen=seen
+                                )
+                            reply.assert_any_call(
+                                instructions="Tell the party briefly that the departure failed and they can try again."
+                            )
+                            assert cancelled == {**CANCELLED, "player_id": leaver}
+                            assert departing_room.isconnected() and not disconnected.is_set()
+                            assert sd.primary_player_id == host and sd.party.member_ids == [host, guest]
+                            assert (
+                                await steps.wait("authorize departing member", lifecycle.authorize(leaver)) is not None
+                            )
+                            with steps.step("request recap"):
+                                response = await server_request(leaver, "recap", job.room_name)
+                            assert response["status"] == (202 if primary_leaves or delivery == "takeover" else 404), (
+                                response
+                            )
+                            row = await steps.wait(
+                                "read stored recap", db_quest_queries.get_last_session_summary(leaver)
+                            )
+                            assert row and row["session_id"] == sd.session_id and row["summary"] == packet["summary"]
+                            continue
+                        if delivery == "packet":
+                            removal_gate.set()
+                        await steps.wait("wait for disconnect", disconnected.wait())
+                        if delivery == "recap":
+                            with steps.step("request recap"):
+                                response = await server_request(leaver, "recap", job.room_name)
+                            assert response["status"] == 200, response
+                            packet = response["body"]
+                            while not queue.empty():
+                                assert json.loads(queue.get_nowait()[0])["type"] != E.SESSION_END
+                        assert sd.departure_task is not None
+                        removal_gate.set()
+                        await steps.wait("settle room removal", sd.departure_task)
                     except TimeoutError as error:
                         raise AssertionError(
                             f"leave stalled after {seen}; departing={sd.departing_player_id} "
