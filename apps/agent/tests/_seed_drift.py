@@ -16,6 +16,7 @@ if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 import seed_content  # type: ignore[import-not-found]  # noqa: E402
 import seed_policy  # type: ignore[import-not-found]  # noqa: E402
+from content_world_rows import EMPTY_ROW_CATALOGS  # type: ignore[import-not-found]  # noqa: E402
 
 
 def _authored_catalogs() -> dict[str, str]:
@@ -29,8 +30,8 @@ def _authored_catalogs() -> dict[str, str]:
         except (OSError, ValueError, seed_policy.InvalidContent) as error:
             raise ValueError(f"{table} ({filename}): {error}") from error
         ids = [pk for pk, _ in rows]
-        if not rows or len(set(ids)) != len(ids):
-            raise ValueError(f"{table} ({filename}): expected nonempty rows with unique ids")
+        if (not rows and table not in EMPTY_ROW_CATALOGS) or len(set(ids)) != len(ids):
+            raise ValueError(f"{table} ({filename}): expected catalog rows with unique ids")
         catalogs[table] = json.dumps([{"id": pk, "data": data} for pk, data in rows])
     if not catalogs:
         raise ValueError("Seed catalog has no authored tables")

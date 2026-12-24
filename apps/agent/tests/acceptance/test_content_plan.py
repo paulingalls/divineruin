@@ -1,5 +1,6 @@
 """Preview checked releases through the operator CLI against PostgreSQL."""
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -12,12 +13,14 @@ from acceptance._seed_snapshot import production_mode, seed_content
 # isort: split
 import seed_policy  # type: ignore[import-not-found]
 from acceptance.content_plan_state import (
+    ROOT,
     PlanState,
     catalog_lines,
     comparable_delta,
     plan_command,
     read_catalog,
     release,
+    removable_rows,
     snapshot,
     write_catalog,
 )
@@ -33,43 +36,6 @@ def world(fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     production_mode(monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     return content, fresh_migrated_db
-
-
-def removable_rows(content: Path) -> dict[str, list[dict]]:
-    originals = {
-        kind: read_catalog(content, kind)
-        for kind in (
-            "action_sounds",
-            "combat_sounds",
-            "cultures",
-            "regions",
-            "voice_registry",
-            "locations",
-        )
-    }
-    extras = {
-        "action_sounds": dict(originals["action_sounds"][0], id="action_plan_probe", export="ACTION_PLAN_PROBE"),
-        "combat_sounds": dict(originals["combat_sounds"][0], id="combat_plan_probe", export="SOUND_PLAN_PROBE"),
-        "cultures": dict(originals["cultures"][0], id="fixture_plan_culture", tie_order=900),
-        "regions": dict(originals["regions"][0], id="fixture_plan_region", name="Plan Region"),
-        "voice_registry": dict(
-            originals["voice_registry"][0],
-            character_id="PLAN_PROBE",
-            voice_id="PLAN_PROBE",
-            inworld_voice="PlanProbe",
-            prompt_order=900,
-        ),
-        "locations": dict(
-            originals["locations"][0],
-            id="fixture_plan_location",
-            exits={},
-            name="Plan Location",
-            map_position=dict(originals["locations"][0]["map_position"], x=97),
-        ),
-    }
-    for kind, original in originals.items():
-        write_catalog(content, kind, [*original, extras[kind]])
-    return originals
 
 
 async def test_plan_matches_production_seed(
@@ -98,8 +64,19 @@ async def test_plan_matches_production_seed(
     new_node = dict(node, id="fixture_plan_node")
     write_catalog(content, "gathering_nodes", [*nodes, new_node])
     manifest = read_catalog(content, "audio_manifest")
-    manifest.append({"id": "fixture_preview_score", "kind": "music", "status": "owed"})
+    bed = next(row for row in manifest if row["id"] == "harbor_quiet")
+    bed["textures"][0]["min_interval"] += 1
     write_catalog(content, "audio_manifest", manifest)
+    art = read_catalog(content, "location_art")
+    picture = "apps/mobile/assets/images/locations/greyvale_south_road.png"
+    pixels = (ROOT / picture).read_bytes()
+    new_picture = {
+        "id": "fixture_path",
+        "asset": picture,
+        "sha256": hashlib.sha256(pixels).hexdigest(),
+        "size_bytes": len(pixels),
+    }
+    write_catalog(content, "location_art", [*art, new_picture])
     gods = read_catalog(content, "gods")
     gods[0]["description"] = "An anvil rings twice."
     write_catalog(content, "gods", gods)
@@ -130,7 +107,8 @@ async def test_plan_matches_production_seed(
         assert forecast["items"] == {item["id"]: "changed [description, lore]", new_item["id"]: "added"}
         assert forecast["gathering_nodes"] == {node["id"]: "changed [respawn_days]", new_node["id"]: "added"}
         assert forecast["gods"] == {gods[0]["god_id"]: "changed [description]"}
-        assert "audio_manifest" not in forecast
+        assert forecast["audio_manifest"] == {"harbor_quiet": "changed [textures]"}
+        assert forecast["location_art"] == {"fixture_path": "added"}
         assert forecast["npc_state"] == {new_state["npc_id"]: "added"}
         assert forecast["locations"] == {"fixture_plan_location": "removed"}
         for kind in ("action_sounds", "combat_sounds", "cultures", "regions", "voice_registry"):
@@ -140,6 +118,8 @@ async def test_plan_matches_production_seed(
         monkeypatch.setenv("CONTENT_RELEASE", str(artifact))
         await seed_content.main()
         after = await snapshot(conn)
+        assert next(row["data"] for row in after["audio_manifest"] if row["id"] == bed["id"]) == bed
+        assert next(row["data"] for row in after["location_art"] if row["id"] == new_picture["id"]) == new_picture
         keys = {
             table: seed_policy.PK_COLUMN.get(table, "id")
             for table in seed_policy.TABLE_MAP.values()

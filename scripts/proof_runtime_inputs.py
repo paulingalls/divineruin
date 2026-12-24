@@ -8,7 +8,7 @@ from copy import deepcopy
 from functools import cache
 from pathlib import Path, PurePosixPath
 
-from proof_content_sql import SOUND_ASSET_KEYS
+from proof_content_sql import MEDIA_ASSET_KEYS
 from proof_family_selection import first_reader
 from proof_source_cache import source_ast, source_text
 
@@ -168,6 +168,7 @@ def runtime_inputs(inventory, runtime):
                 node_respawn,
                 ACCEPTANCE + "test_quest_hints_seed.py",
                 ACCEPTANCE + "test_seed_atomic.py",
+                ACCEPTANCE + "test_seed_media.py",
                 ACCEPTANCE + "test_seed_reseed_rollback.py",
                 ACCEPTANCE + "test_seed_production_atomic.py",
                 ACCEPTANCE + "test_epoch_guard.py",
@@ -178,6 +179,7 @@ def runtime_inputs(inventory, runtime):
                 ACCEPTANCE + "test_seed_content_cache.py",
                 ACCEPTANCE + "test_content_release.py",
                 ACCEPTANCE + "test_release_rollback.py",
+                ACCEPTANCE + "test_rollback_media.py",
                 ACCEPTANCE + "test_session_versions.py",
                 ACCEPTANCE + "release_snapshot_fixtures.py",
                 ACCEPTANCE + "test_content_plan.py",
@@ -323,10 +325,12 @@ def runtime_inputs(inventory, runtime):
                         "apps/agent/action_sound_content.py",
                     }
                 )
+            if path.startswith("apps/mobile/assets/sounds/soundscapes/"):
+                modules.add(ACCEPTANCE + "test_every_place_sounds.py")
             if path.startswith("apps/mobile/assets/sounds/textures/"):
                 modules.add("apps/agent/action_sound_content.py")
         if path == "assets/audio/prologue.mp3":
-            modules.add("apps/agent/prologue.py")
+            modules.update({"apps/agent/prologue.py", ACCEPTANCE + "test_seed_media.py"})
         if path.startswith("assets/images/"):
             modules.update(
                 module
@@ -379,5 +383,5 @@ def assign_runtime(tasks, inventory, runtime):
             tasks[task]["inputs"].append(path)
     for task, meta in inventory.items():
         if meta["family"] == "catalog-seeding":
-            tasks[task]["keyed"].append(SOUND_ASSET_KEYS)
+            tasks[task]["keyed"].append(MEDIA_ASSET_KEYS)
     return set(readers) | migrations.keys()

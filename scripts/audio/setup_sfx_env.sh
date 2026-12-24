@@ -33,5 +33,5 @@ Done. Before generating, one-time:
   2. Ensure a HuggingFace token is available (~/.cache/huggingface/token or \$HF_TOKEN).
 
 Generate the spell-cast palette:
-  "$VENV/bin/python" scripts/audio/generate_spell_sfx_stableaudio.py --out-dir apps/audio/spell_sfx
+  "$VENV/bin/python" scripts/audio/generate_spell_sfx_stableaudio.py --out-dir apps/audio/spell_sfx --keys spell_fire spell_ice spell_arcane_force spell_heal spell_radiant spell_nature spell_generic
 EOF

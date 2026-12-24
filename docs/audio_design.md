@@ -77,7 +77,7 @@ At any given moment, the player's audio experience is a mix of up to seven simul
 
 ## Environmental Soundscapes
 
-Every location in the game has a base soundscape — a looping audio bed that establishes the identity of the place. This is the foundation of the player's spatial understanding. Over time, players learn to recognize locations by sound alone: "That's the market. That's the forest. That's the ruins."
+Every location in the game has a base soundscape — a looping audio bed that establishes the identity of the place. Author a day and night bed for each location. Use the same id for both when the room sounds the same, and let the world clock switch beds while the player stays in place. This is the foundation of the player's spatial understanding. Over time, players learn to recognize locations by sound alone: "That's the market. That's the forest. That's the ruins."
 
 ### Soundscape Structure
 
@@ -87,7 +87,7 @@ Each location's soundscape is built from three sub-layers:
 
 **2. Texture (semi-random).** Intermittent sounds that give the environment life. A bird call. A distant hammer. A creak in the floorboards. A child's laugh from another street. These fire at randomized intervals (every 5-30 seconds) with randomized selection from a pool. They prevent the soundscape from feeling like a static loop.
 
-**3. Condition overlay (state-driven).** Modifications based on current conditions: time of day, weather, corruption level, quest state. Rain adds a rain layer. Night replaces daytime textures (birdsong → crickets, market bustle → quiet). Corruption adds a subsonic hum and removes natural sounds. These overlay on the base soundscape, not replace it — the bed stays, the textures shift.
+**3. Condition overlay (state-driven).** Modifications based on current conditions: time of day, weather, corruption level, quest state. Rain adds a rain layer. Night replaces daytime textures (birdsong → crickets, market bustle → quiet). Corruption adds a subsonic hum and removes natural sounds. Weather and corruption can layer on the bed. A distinct night bed crossfades in when the clock reaches night.
 
 ### Soundscape Specifications by Location Type
 
@@ -195,6 +195,26 @@ The Hollow is Divine Ruin's signature audio design challenge and its most import
 **Stage 3 — Intrusion.** New sounds enter that don't belong: the subsonic hum, metallic resonances, tonal drifts. These aren't aggressive — they're ambient, pervasive, like background radiation. The player can't point to a single sound and say "that's wrong," but the overall texture has shifted.
 
 **Stage 4 — Violation.** The mixing rules break. Sounds at wrong priority levels. Ambient textures that override voice briefly. Music that distorts. A sound that seems to come from inside the player's head rather than the game world. The companion says "Did you hear that?" — and the player isn't sure if the companion is scripted to say that or if the companion *actually heard something.*
+
+The bundled `audio_manifest.json` can give any soundscape or music row a `mixing`
+block. `level` scales its bus gain, above 0 through 1. `duck` scales that level
+during speech, from 0 through 1. Omitted values use full level and the bus's
+usual speech duck. The checker caps explicit `level × duck` at 0.60 per track at
+full sliders. This cap measures digital gain per track. Dialogue intelligibility
+also depends on the assets and the combined mix.
+
+`dropout` takes integer `interval_ms` (1,000–120,000) and `length_ms` (1–3,000,
+shorter than the interval). Gaps repeat from playback start and recover the
+current gain. A soundscape gap also cuts live textures and suspends new ones.
+A music gap silences its own track. `drift` applies a sine wave around rate 1
+with fractional `depth` above 0 through 0.05 and integer `period_ms`
+(4,000–120,000). Drift varies pitch and resets the rate on departure.
+
+The Hollow bed `hollow_wrongness` stays at level 0.60 under speech, drops out for
+750 ms every 12 seconds, and detunes by up to 2% over 16 seconds. The
+`hollow_dissolution` cue uses a 0.50 speech multiplier and detunes by up to 4%
+over 20 seconds. Pack edits reach playback when the media registry is regenerated
+and the app is rebuilt.
 
 **Stage 5 — Presence.** The Hollow has a voice. Not words — a presence in the audio field that feels aware. A sustained sound that responds to the player's actions (volume shifts when they speak, pitch changes when they move). The subsonic pressure becomes rhythmic, like breathing. The player feels watched through their ears.
 

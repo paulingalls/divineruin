@@ -232,7 +232,7 @@ async def gateway_scenario(world):
     assert arrival["region"] == location["region"] and arrival["tags"] == location["tags"]
     assert arrival["atmosphere"] == night["atmosphere"]
     assert arrival["connections"] == db.extract_exit_connections(location["exits"])
-    assert arrival["ambient_sounds"] == location["ambient_sounds"]
+    assert arrival["ambient_sounds"] == location["ambient_sounds_night"]
     assert arrival["time_of_day"] == "night"
     assert [event["caster_id"] for event in events if event["type"] == E.RESONANCE_CHANGED] == [follower]
     (patron,) = [event for event in events if event["type"] == E.PATRON_ABILITIES_UPDATED]

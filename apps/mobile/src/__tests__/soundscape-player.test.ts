@@ -1,28 +1,8 @@
-import { test, expect, beforeEach, mock } from "bun:test";
+import { test, expect, beforeEach, afterEach, jest } from "bun:test";
 import { sessionStore } from "@/stores/session-store";
 
-const mockPlayers: { volume: number; loop: boolean; removed: boolean; playing: boolean }[] = [];
-void mock.module("expo-audio", () => ({
-  createAudioPlayer: (_asset: number) => {
-    const player = {
-      volume: 0,
-      loop: false,
-      removed: false,
-      playing: false,
-      play() {
-        this.playing = true;
-      },
-      remove() {
-        this.removed = true;
-      },
-      addListener: () => ({ remove: () => {} }),
-    };
-    mockPlayers.push(player);
-    return player;
-  },
-}));
+import { mockPlayers } from "./audio-player.mock";
 
-// Must import after mock
 import {
   transitionToSoundscape,
   fadeOutSoundscape,
@@ -40,12 +20,17 @@ beforeEach(() => {
   sessionStore.getState().reset();
 });
 
+afterEach(() => {
+  _resetForTesting();
+  jest.useRealTimers();
+});
+
 test("transitionToSoundscape creates a looping player for known tag", () => {
   transitionToSoundscape("market_bustle");
   expect(_getState()).toBe("playing");
   expect(mockPlayers.length).toBe(1);
   expect(mockPlayers[0].loop).toBe(true);
-  expect(mockPlayers[0].playing).toBe(true);
+  expect(mockPlayers[0].playCalls).toBe(1);
 });
 
 test("transitionToSoundscape to unknown tag stays idle", () => {
@@ -81,14 +66,25 @@ test("fadeOutSoundscape transitions to idle", async () => {
   expect(mockPlayers[0].removed).toBe(true);
 });
 
-test("setDucking adjusts volume", () => {
+test("default duck ramps and releases without writing to a retired player", () => {
+  jest.useFakeTimers();
   transitionToSoundscape("market_bustle");
-  const player = mockPlayers[0];
-  player.volume = 0.8;
+  jest.advanceTimersByTime(33);
+  const old = mockPlayers[0];
+  expect(old.volume).toBeCloseTo(0.2);
   setDucking(true);
-  // After ducking ramp, volume should decrease
-  // We can't easily test the async ramp, but we verify it doesn't crash
+  jest.advanceTimersByTime(33);
+  expect(old.volume).toBeCloseTo(0.2 * (1 + ((0.4 - 1) * 33) / 50));
+  jest.advanceTimersByTime(33);
+  expect(old.volume).toBeCloseTo(0.2 * 0.4);
   setDucking(false);
+  transitionToSoundscape("harbor_quiet");
+  jest.advanceTimersByTime(33);
+  expect(old.removed).toBe(true);
+  const retiredVolume = old.volume;
+  jest.advanceTimersByTime(200);
+  expect(old.volume).toBe(retiredVolume);
+  expect(mockPlayers[1].volume).toBeCloseTo(0.2);
 });
 
 test("rapid transitions don't leak players", async () => {

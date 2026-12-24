@@ -1,40 +1,92 @@
-import { packAcceptanceFile } from "../../../../packages/shared/fixtures/pack-file";
-// Metro bundles the shipped manifest and its corresponding audio registries.
+import { DEBUG_SFX, DEBUG_SOUNDSCAPES } from "../../../../apps/server/src/generated/media-ids";
+import { packAcceptanceFile, packFile } from "../../../../packages/shared/fixtures/pack-file";
+import { expect, test } from "bun:test";
+import { resolveLocationArt } from "@/constants/location-art-registry";
+import type { MixingSettings } from "./mixing";
+import { knownMusicStates, lookupMusic } from "./music-registry";
+import { knownSoundNames, lookupSound } from "./sound-registry";
+import {
+  knownSoundscapeNames,
+  knownTextureNames,
+  lookupSoundscape,
+  lookupTexture,
+} from "./soundscape-registry";
+
 packAcceptanceFile();
 
-import { packFile } from "../../../../packages/shared/fixtures/pack-file";
-import { expect, test } from "bun:test";
-import { knownMusicStates } from "./music-registry";
-import { knownSoundNames } from "./sound-registry";
-import { knownSoundscapeNames, knownTextureNames } from "./soundscape-registry";
-
-const actionSounds = (await Bun.file(packFile("action_sounds.json")).json()) as {
+type BundledRow = {
   id: string;
   asset: string;
-  export: string;
-}[];
-const manifest = (await Bun.file(packFile("audio_manifest.json")).json()) as {
-  id: string;
-  kind: string;
-  status: string;
-}[];
-const combatSounds = (await Bun.file(packFile("combat_sounds.json")).json()) as {
-  id: string;
-  asset: string;
-  export: string;
-}[];
+  kind: "sfx" | "texture" | "soundscape" | "music";
+  loop: boolean;
+  duration_ms: number;
+  mixing?: MixingSettings;
+  textures: {
+    texture_id: string;
+    min_interval: number;
+    max_interval: number;
+    volume_scale: number;
+  }[];
+};
 
-test("bundled manifest ids match the playable registry entries by kind", () => {
-  const aliases = new Map([...combatSounds, ...actionSounds].map(({ id, asset }) => [id, asset]));
-  const registry = {
+const rows = (await Bun.file(packFile("audio_manifest.json")).json()) as BundledRow[];
+type AssetRow = Pick<BundledRow, "id" | "asset">;
+const aliases = (
+  await Promise.all(
+    ["combat_sounds", "action_sounds"].map(
+      (file) => Bun.file(packFile(`${file}.json`)).json() as Promise<AssetRow[]>,
+    ),
+  )
+).flat();
+const art = (await Bun.file(packFile("location_art.json")).json()) as AssetRow[];
+const source = (asset: string) => expect.stringMatching(`/${asset}$`) as unknown as number;
+
+test("bundled media rows resolve to their files and playback settings", () => {
+  const idsByKind = {
+    texture: knownTextureNames(),
     soundscape: knownSoundscapeNames(),
     music: knownMusicStates(),
-    sfx: [...knownSoundNames().map((name) => aliases.get(name) ?? name), ...knownTextureNames()],
   };
-  for (const kind of ["soundscape", "music", "sfx"] as const) {
-    const bundled = manifest
-      .filter((entry) => entry.status === "bundled" && entry.kind === kind)
-      .map((entry) => entry.id);
-    expect([...new Set(registry[kind])].sort()).toEqual(bundled.sort());
+  for (const kind of ["texture", "soundscape", "music"] as const) {
+    expect([...idsByKind[kind]].sort()).toEqual(
+      rows
+        .filter((row) => row.kind === kind)
+        .map(({ id }) => id)
+        .sort(),
+    );
+  }
+  const sourceById = new Map(rows.map((row) => [row.id, source(row.asset)]));
+  const sfx = new Map(rows.filter(({ kind }) => kind === "sfx").map(({ id }) => [id, id]));
+  for (const { id, asset } of aliases) sfx.set(id, asset);
+  expect([...DEBUG_SFX].sort()).toEqual([...sfx.keys()].sort());
+  expect([...DEBUG_SOUNDSCAPES].sort()).toEqual([...idsByKind.soundscape].sort());
+  expect([...knownSoundNames()].sort()).toEqual([...sfx.keys()].sort());
+  for (const [id, asset] of sfx) expect(lookupSound(id)).toEqual(sourceById.get(asset)!);
+  for (const row of rows) {
+    if (row.kind === "texture") expect(lookupTexture(row.id)).toEqual(sourceById.get(row.id)!);
+    if (row.kind === "music") {
+      expect(lookupMusic(row.id)).toEqual({
+        ...(row.mixing ? { mixing: row.mixing } : {}),
+        asset: sourceById.get(row.id)!,
+        loop: row.loop,
+        durationMs: row.duration_ms,
+      });
+    }
+    if (row.kind === "soundscape") {
+      expect(lookupSoundscape(row.id)).toEqual({
+        ...(row.mixing ? { mixing: row.mixing } : {}),
+        asset: sourceById.get(row.id)!,
+        textures: row.textures.map((texture) => ({
+          asset: sourceById.get(texture.texture_id)!,
+          minInterval: texture.min_interval,
+          maxInterval: texture.max_interval,
+          volumeScale: texture.volume_scale,
+        })),
+      });
+    }
+  }
+  for (const row of art) expect(resolveLocationArt(row.id)).toEqual(source(row.asset));
+  for (const cue of ["action_move", "action_travel", "action_begin_companion_errand"]) {
+    expect(lookupSound(cue)).toBe(lookupTexture("footstep_stone"));
   }
 });

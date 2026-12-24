@@ -125,7 +125,7 @@ core verb vocabulary, locations as dynamically-assembled stages.
 
 ---
 
-## audio_design.md (718 lines)
+## audio_design.md (738 lines)
 
 Soundscapes, SFX, music, voice design.
 
@@ -137,16 +137,16 @@ Additional topics: UI Sounds: Physical-feeling (wood, leather, parchment), dice 
 | Audio Philosophy | 18-47 | "Sound Is Sight", four channels, ducking rules |
 | The Audio Stack — What the Player Hears | 48-77 | Seven-layer priority hierarchy and mixing rules |
 | Environmental Soundscapes | 78-178 | Layered ambient (foundation + detail + motion + seasonal), corruption audio |
-| The Sound of the Hollow | 179-229 | Hollow breaks rules: reversed sounds, impossible frequencies |
-| Voice Design | 230-326 | DM narrator, companion voices (Kael, Sable), god voices, NPC pools |
-| Combat Audio | 327-378 | Spatial positioning, intensity layers, boss fights, critical hits |
-| Music Design | 379-432 | Adaptive stems (8 types), crossfade rules, layering |
-| UI and Feedback Audio | 433-470 | Non-diegetic UI sound principles and categories |
-| Spatial Audio Design | 471-496 | MVP stereo positioning and post-MVP binaural 3D audio |
-| Async Audio Design | 497-527 | The Catch-Up layer uses pre-rendered audio, not live voice. This audio has distinct design requirements from the real-time sync experience. |
-| Audio Asset Inventory — MVP Requirements | 528-669 | Complete asset list with IDs and generation prompts |
-| Audio Technical Requirements | 670-703 | Format, spatialization, mixing, and playback requirements. |
-| Open Audio Design Questions | 704-718 | Middleware, binaural library, generation consistency, accessibility and other open questions |
+| The Sound of the Hollow | 179-249 | Hollow breaks rules: reversed sounds, impossible frequencies |
+| Voice Design | 250-346 | DM narrator, companion voices (Kael, Sable), god voices, NPC pools |
+| Combat Audio | 347-398 | Spatial positioning, intensity layers, boss fights, critical hits |
+| Music Design | 399-452 | Adaptive stems (8 types), crossfade rules, layering |
+| UI and Feedback Audio | 453-490 | Non-diegetic UI sound principles and categories |
+| Spatial Audio Design | 491-516 | MVP stereo positioning and post-MVP binaural 3D audio |
+| Async Audio Design | 517-547 | The Catch-Up layer uses pre-rendered audio, not live voice. This audio has distinct design requirements from the real-time sync experience. |
+| Audio Asset Inventory — MVP Requirements | 548-689 | Complete asset list with IDs and generation prompts |
+| Audio Technical Requirements | 690-723 | Format, spatialization, mixing, and playback requirements. |
+| Open Audio Design Questions | 724-738 | Middleware, binaural library, generation consistency, accessibility and other open questions |
 
 ---
 
@@ -171,7 +171,7 @@ Investigation of Stable Audio 3 noise-only outputs and the resolved production p
 
 ---
 
-## audio_sfx_pipeline.md (549 lines)
+## audio_sfx_pipeline.md (558 lines)
 
 Sound-effect generation, asset keys, regeneration, and integration guidance.
 
@@ -182,8 +182,8 @@ Sound-effect generation, asset keys, regeneration, and integration guidance.
 | 2.5 Existing Divine Ruin Audio Pipeline (prior work — the actual recommended path) | 37-170 | Existing Stable Audio harness; SA3 Small SFX upgrade; one pipeline for all audio |
 | 3. Recommendation | 171-252 | Quality gates the choice; bake-off and SA3-medium spike findings |
 | 4. Keying Scheme (FROZEN CONTRACT for stories 002/003) | 253-395 | sound_id keyed by effect family; 7-key MVP palette; all 87 spells mapped |
-| 5. Regenerate Recipe | 396-510 | Recommended Stable Audio path, ElevenLabs secondary, procedural fallback |
-| 6. Integration Notes for Stories 002/003 | 511-549 | Asset SSOT location, bundling, family coverage matrix |
+| 5. Regenerate Recipe | 396-514 | Recommended Stable Audio path, ElevenLabs secondary, procedural fallback |
+| 6. Integration Notes for Stories 002/003 | 515-558 | Asset SSOT location, bundling, family coverage matrix |
 
 ---
 
@@ -408,7 +408,7 @@ Worktree bootstrap design brief and measured implementation outcome.
 
 ---
 
-## world_data_simulation.md (1046 lines)
+## world_data_simulation.md (1051 lines)
 
 DB schemas, JSON entity formats, world sim rules, content style guide.
 
@@ -417,12 +417,12 @@ Additional topics: Authoring a Location: required fields, terrain/region_type ru
 | Section | Lines | What's There |
 |---|---|---|
 | Purpose | 3-10 | Content authoring format, world simulation rules, and data model; sparse data, DM narrates |
-| Content Authoring Format | 11-534 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
-| Content Style Guide | 535-694 | Write for the ear, description limits, NPC content, Hollow wrongness |
-| World Simulation Rules | 695-909 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
-| Data Model | 910-1005 | PostgreSQL + Redis: 10 content tables, 12 state tables, 5 Redis patterns |
-| MVP Content Scope | 1006-1034 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
-| Cross-References | 1035-1046 | Where these schemas and rules connect to the other design docs |
+| Content Authoring Format | 11-539 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
+| Content Style Guide | 540-699 | Write for the ear, description limits, NPC content, Hollow wrongness |
+| World Simulation Rules | 700-914 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
+| Data Model | 915-1010 | PostgreSQL + Redis: 10 content tables, 12 state tables, 5 Redis patterns |
+| MVP Content Scope | 1011-1039 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
+| Cross-References | 1040-1051 | Where these schemas and rules connect to the other design docs |
 
 ---
 
@@ -836,7 +836,7 @@ Additional topics: When to use: The "reverted N times" worker warning + why the 
 
 ---
 
-## ops/production-deployment-architecture.md (187 lines)
+## ops/production-deployment-architecture.md (192 lines)
 
 Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, all-managed** — managed Postgres + Valkey, LiveKit Cloud, DO Spaces for assets; server, voice agent, activity worker and world scheduler as containers. Local infra maps to this target on unique dev ports (Postgres 55432, Valkey 56379). Resolves the AWS/GCP-vs-DO and LiveKit Cloud-vs-self-hosted contradictions.
 
@@ -848,12 +848,12 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 | Environment & secrets | 50-57 | Canonical required env set; platform secrets in prod |
 | Deploy checklist | 58-66 |  |
 | Migrations & seed on deploy | 67-91 | migrate.ts + seed_content.py as deploy steps |
-| Roll back a content release | 92-131 |  |
-| Stop writers for one-way releases | 132-147 | Writer shutdown before migration, reseed and restore |
-| Asset storage | 148-151 | Defers to the object-storage migration spec (DO Spaces) |
-| Contradictions this doc resolves | 152-159 | Provider, LiveKit hosting, cost-model follow-up |
-| Finding process errors | 160-182 |  |
-| Open follow-ups | 183-187 | cost_model recompute, asset migration, Dockerfiles |
+| Roll back a content release | 92-136 |  |
+| Stop writers for one-way releases | 137-152 | Writer shutdown before migration, reseed and restore |
+| Asset storage | 153-156 | Defers to the object-storage migration spec (DO Spaces) |
+| Contradictions this doc resolves | 157-164 | Provider, LiveKit hosting, cost-model follow-up |
+| Finding process errors | 165-187 |  |
+| Open follow-ups | 188-192 | cost_model recompute, asset migration, Dockerfiles |
 
 ---
 

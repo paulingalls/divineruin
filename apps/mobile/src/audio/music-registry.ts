@@ -1,64 +1,20 @@
+import type { MixingSettings } from "./mixing";
+import { MUSIC } from "@/generated/media";
+
 export type MusicState = string;
 
 export interface MusicEntry {
+  mixing?: MixingSettings;
   asset: number;
   loop: boolean;
   durationMs: number;
 }
 
-/* eslint-disable @typescript-eslint/no-unsafe-assignment -- RN require() returns any */
-const MUSIC: Partial<Record<string, MusicEntry>> = {
-  exploration: {
-    asset: require("@/assets/sounds/music/exploration.mp3"),
-    loop: true,
-    durationMs: 90_000,
-  },
-  tension: {
-    asset: require("@/assets/sounds/music/tension.mp3"),
-    loop: true,
-    durationMs: 60_000,
-  },
-  combat_standard: {
-    asset: require("@/assets/sounds/music/combat_standard.mp3"),
-    loop: true,
-    durationMs: 60_000,
-  },
-  combat_boss: {
-    asset: require("@/assets/sounds/music/combat_boss.mp3"),
-    loop: true,
-    durationMs: 90_000,
-  },
-  wonder: {
-    asset: require("@/assets/sounds/music/wonder.mp3"),
-    loop: false,
-    durationMs: 30_000,
-  },
-  sorrow: {
-    asset: require("@/assets/sounds/music/sorrow.mp3"),
-    loop: true,
-    durationMs: 60_000,
-  },
-  hollow_dissolution: {
-    asset: require("@/assets/sounds/music/hollow_dissolution.mp3"),
-    loop: false,
-    durationMs: 60_000,
-  },
-  title: {
-    asset: require("@/assets/sounds/music/title.mp3"),
-    loop: true,
-    durationMs: 120_000,
-  },
-};
-/* eslint-enable @typescript-eslint/no-unsafe-assignment */
+const PLAYABLE_MUSIC_STATES = Object.keys(MUSIC);
 
 export function lookupMusic(state: MusicState): MusicEntry | null {
-  if (state === "silence") return null;
-  return MUSIC[state] ?? null;
+  return Object.hasOwn(MUSIC, state) ? MUSIC[state as keyof typeof MUSIC] : null;
 }
-
-// The playable states that map to a bundled asset. `silence` is intentionally
-// absent from MUSIC (a non-asset state), so it is excluded here.
-const PLAYABLE_MUSIC_STATES = Object.keys(MUSIC);
 
 export function knownMusicStates(): MusicState[] {
   return PLAYABLE_MUSIC_STATES;

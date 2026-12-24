@@ -82,8 +82,8 @@ Each Measure is a proposal for `.xp/milestones.md`.
 
 - [x] Every content kind has one schema under `schema/` that Python and TypeScript both validate against (shared with Phase 16 M16.2).
   Ruling 7 applies the shared schema wherever a language reads the rows. The checker and Python readers validate creatures and loot tables. TypeScript has no creature or loot row reader. Mobile validates the same sound catalogs it bundles using Ajv at build verification.
-  `uv run --frozen --project scripts python scripts/content_check.py` validates every JSON file in the pack and reports 0 errors, 3 ambience notices and 0 unbound catalogs.
-- [x] `content check` validates every cross-reference: location → region, exit → location with a return exit, NPC → location, schedule and voice, quest → giver, scene and item, encounter → creature, ambience and sound ids → audio manifest. It names every broken reference in one run. Run `uv run --frozen --project scripts python scripts/content_check.py` to see the three owed ambience uses.
+  `uv run --frozen --project scripts python scripts/content_check.py` validates every JSON file in the pack and reports 0 errors, 0 notices and 0 unbound catalogs.
+- [x] `content check` validates every cross-reference: location → region, exit → location with a return exit, NPC → location, schedule and voice, quest → giver, scene and item, encounter → creature, ambience and sound ids → audio manifest. It names every broken reference in one run. A missing day or night soundscape names the location and field.
 - [x] `content check` runs at commit in under ten seconds and at release build. Proof task `content-check` runs the same checker as `deploy/migrate.Dockerfile`. The local CLI finished in 0.15 seconds, and the migrate image build reported zero errors.
 - [x] No non-test code reads the game pack's `content/*.json` from disk at runtime. The migrate and agent deployment smokes inspect both runtime image payloads and exercise seeded startup. Mobile’s two bundled sound imports remain in M17.3.
 - [x] No test pins the corpus by count or id list. Tests that need content use fixture packs.
@@ -128,15 +128,15 @@ The first-share offers, default race and calling patrons come from the seeded cr
 
 **Goal:** A new place sounds like itself without an app release. For this game, this is the content pipeline.
 
-- [ ] An audio manifest in content maps every soundscape, music, texture and SFX id to a file and hash. `content check` fails on an id with no asset. The two silent ids are fixed.
+- [x] An audio manifest in content maps every soundscape, music, texture and SFX id to a file and hash. `content check` fails on an id with no asset. The two silent ids are fixed.
 - [ ] The app fetches soundscapes, music and location art from object storage, caches them on device and prefetches a region's set on approach. A place never goes silent while a file downloads: a bundled bed plays until the real one arrives.
 - [ ] Latency-critical sounds (dice, UI, core combat hits) stay bundled.
 - [x] An NPC's voice is a content row. Adding a voiced NPC touches no code and no env var.
-- [ ] Every location has day and night ambience that resolves, and the session's time of day comes from the world clock (M11.1), so night is audible.
-- [ ] Soundscape and music generation is a script with the prompt stored beside the asset id, so any loop can be regenerated or matched.
-- [ ] The Hollow's rule-breaking audio stays expressible: a manifest entry can carry the mixing violations `audio_design.md` specifies.
+- [x] Every location has day and night ambience that resolves, and the session's time of day comes from the world clock (M11.1), so night is audible.
+- [x] Soundscape and music generation is a script with the prompt stored beside the asset id, so any loop can be regenerated or matched.
+- [x] Manifest rows express the Hollow's stage 4 mixing violations through speech ducking, timed gaps and pitch drift. The speech gain cap and both Hollow rows are checked. Stage 2 displacement and stage 5 reactive presence require a spatial or reactive audio engine beyond the mixer.
 
-**Measure:** content sound ids with no asset, plus code sites edited to add one soundscape. Reads 2 + 3 today.
+**Measure:** content sound ids with no asset, plus code sites edited to add one soundscape. Reads 0 + 0.
 
 ### Milestone 17.4 — A region lands as data
 

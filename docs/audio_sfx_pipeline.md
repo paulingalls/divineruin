@@ -395,10 +395,14 @@ option as a story-003 judgment call, not a blocker.
 
 ## 5. Regenerate Recipe
 
-### (a) Recommended path — existing Stable Audio Open 1.0 harness
+The shipped palette uses the local Stable Audio 3 CLI and the pack's
+`audio_manifest.json`. Use [the generation guide](../scripts/audio/README.md)
+to inspect a row with `--dry-run` or render a fresh take. The following examples
+record the earlier harness and alternatives explored during the M17 bake-off.
 
-This is the actual recommended generator (§2.5). Regenerate any spell-cast SFX
-from its prompt via the existing harness, keyed by `CMB-###` id:
+### (a) Earlier Stable Audio Open 1.0 harness
+
+The original harness keyed spell-cast prompts by `CMB-###` id:
 
 ```bash
 cd ~/src/clones/stable-audio-tools
@@ -513,16 +517,21 @@ produces `.wav`. Both drop straight into `apps/mobile/assets/sounds/` as-is.
 - **Source of truth:** generated assets land in `apps/audio/` (per the monorepo's
   reserved-for-future `apps/audio/` directory) as the SSOT, then get copied/bundled
   into `apps/mobile/assets/sounds/` for the client.
-- **Wiring is two lines per sound:** a `require()` entry in
-  `apps/mobile/src/audio/sound-registry.ts`'s `SOUNDS` map, plus one new
-  `SoundName` union member. No other client code changes.
-- **Cross-language `SoundName` desync (flag for story-003):** the agent's
-  `apps/agent/environment_tools.py` `SoundName` Literal currently has 11 entries;
-  the mobile `sound-registry.ts` `SoundName` union has 20. They are *already* out
-  of sync today, independent of this milestone. No test currently catches this
-  (story-003 is expected to add the cross-language guard). Story-003 should
-  reconcile both lists when it adds the 7 new `spell_*` keys, not just append to
-  one side.
+- **Bundled sound rows.** Place the MP3 under `apps/mobile/assets/sounds/` and add
+  its id, kind and repo-relative path to the pack's `audio_manifest.json`.
+  Add its `generation` prompt, engine, duration in seconds, settings and
+  recorded flag on the same row. Imported sounds can record the source
+  engine and take under `provenance.source` and reuse the recipe prompt. Null
+  source settings are unknown. Record gain and any limiter under `provenance.levelling`.
+  Author music's loop flag or the soundscape's ordered textures on the same row.
+  Add a row to `action_sounds.json` or `combat_sounds.json` when a cue needs an alias
+  for an existing file. Run `uv run --project scripts python scripts/media_rows.py refresh`
+  after adding or replacing a file. When refresh reports changed bytes, verify
+  that `generation` and `provenance` describe the new take. The command reads
+  the file's bytes and uses local `ffprobe` for MP3 duration. If the fixture
+  pack uses the same file, run refresh again with `GAME_PACK_DIR=games/fixture`.
+  Run `bun scripts/generate-media-registry.ts` from
+  the repository root and commit the generated modules with the rows.
 - **`sound_id` is additive JSONB** (per the seeding note below) — adding it to
   `games/divineruin/content/spells.json` needs no SQL migration, only a re-seed.
 - **No migration needed:** seeding is JSONB-based

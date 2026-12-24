@@ -1,64 +1,97 @@
-"""Validate the mobile audio inventory and resolve authored sound references."""
+"""Resolve authored references to bundled audio and location pictures."""
 
 from collections.abc import Callable
-from pathlib import Path
+from decimal import Decimal
 
-SOUND_ROOT = Path("apps/mobile/assets/sounds")
-AUDIO_CATALOGS = ("audio_manifest", "action_sounds", "combat_sounds")
+from world_content_references import admit_reference
 
 
-def validate_audio(
-    root: Path,
-    manifest: dict | None,
-    catalogs: dict,
-    error: Callable[[str, str, str, str], None],
-) -> None:
+def media_references(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
+    for identity in indexes["location_art"] or {}:
+        admit_reference(
+            indexes,
+            report,
+            "location_art",
+            identity,
+            "/id",
+            identity,
+            "locations",
+            "location",
+            allow_retired=True,
+        )
+
+    manifest = indexes["audio_manifest"]
     if manifest is None:
         return
-    for sound_id, row in manifest.items():
+    textures = {identity for identity, row in manifest.items() if row["kind"] == "texture"}
+    sfx = {identity for identity, row in manifest.items() if row["kind"] == "sfx"}
+    for identity, row in manifest.items():
+        mixing = row.get("mixing")
+        if mixing is not None:
+            dropout = mixing.get("dropout")
+            if dropout is not None and dropout["length_ms"] >= dropout["interval_ms"]:
+                report(
+                    "audio_manifest",
+                    identity,
+                    "/mixing/dropout/length_ms",
+                    "must be less than interval_ms",
+                )
+            if "duck" in mixing:
+                gain = Decimal(str(mixing.get("level", 1))) * Decimal(str(mixing["duck"]))
+                if gain > Decimal("0.60"):
+                    report(
+                        "audio_manifest",
+                        identity,
+                        "/mixing/duck",
+                        "gain under speech must be at most 0.60",
+                    )
 
-        def report(field: str, message: str, sound_id: str = sound_id) -> None:
-            error("audio_manifest", sound_id, field, message)
+        for index, texture in enumerate(row.get("textures", [])):
+            target = texture["texture_id"]
+            field = f"/textures/{index}"
+            if target not in textures:
+                report(
+                    "audio_manifest",
+                    identity,
+                    f"{field}/texture_id",
+                    f"unknown bundled texture {target!r}",
+                )
+            if texture["max_interval"] < texture["min_interval"]:
+                report(
+                    "audio_manifest",
+                    identity,
+                    f"{field}/max_interval",
+                    "must be at least min_interval",
+                )
 
-        if row["status"] == "bundled":
-            asset = row["asset"]
-            path = Path(asset)
-            target = (root / path).resolve()
-            if (
-                path.is_absolute()
-                or not path.is_relative_to(SOUND_ROOT)
-                or not target.is_relative_to(root / SOUND_ROOT)
-            ):
-                report("asset", f"expected a path under {SOUND_ROOT}: {asset!r}")
-            elif not target.is_file():
-                report("asset", f"missing bundled asset {asset!r}")
-    for catalog, rows in catalogs.items():
-        for alias, row in rows.items():
-            asset = row.get("asset")
-            target = manifest.get(asset) if isinstance(asset, str) else None
-            if target is None or target.get("kind") != "sfx" or target.get("status") != "bundled":
-                error(
+    alias_sources = sfx | textures
+    for catalog in ("combat_sounds", "action_sounds"):
+        for identity, row in (indexes[catalog] or {}).items():
+            target = row["asset"]
+            if target not in alias_sources:
+                report(
                     catalog,
-                    alias,
-                    "asset",
-                    f"unknown bundled sfx in audio manifest {asset!r}",
+                    identity,
+                    "/asset",
+                    f"unknown bundled sfx or texture {target!r}",
                 )
 
 
 def check_ambience(
     manifest: dict | None,
     location: dict,
+    unplayable: set[str],
     error: Callable[[str, str], None],
-    notice: Callable[[str, str], None],
 ) -> None:
     if manifest is None:
         return
     for field in ("ambient_sounds", "ambient_sounds_night"):
-        sound = location.get(field)
-        if sound is None:
+        if field not in location:
+            error(field, "required ambience is missing")
             continue
-        entry = manifest.get(sound) if isinstance(sound, str) else None
+        sound = location[field]
+        entry = manifest.get(sound)
         if entry is None or entry.get("kind") != "soundscape":
             error(field, f"unknown soundscape in audio manifest {sound!r}")
-        elif entry.get("status") == "owed":
-            notice(field, f"owed ambience {sound!r}")
+        elif sound in unplayable:
+            error(field, f"cannot play soundscape {sound!r}")

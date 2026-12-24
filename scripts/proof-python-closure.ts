@@ -1,3 +1,4 @@
+import { posix } from "path";
 import { closure } from "../node_modules/@pi-innovations/proof/src/imports";
 import { pythonClosure } from "../node_modules/@pi-innovations/proof/src/python";
 
@@ -55,29 +56,38 @@ const result = Object.fromEntries(
     ];
   }),
 );
-const unresolvedSounds = new Set<string>();
+const unresolvedMedia = new Set<string>();
 let runtimeSource = source;
 const runtime = Object.fromEntries(
   launches.map((entry) => {
     let found = closure(entry, runtimeSource);
     while (found.reason) {
       // Discover the remaining code dependencies so the commit checker can report the asset.
-      const match = /unresolved paths alias '@\/(assets\/sounds\/[\w/-]+\.mp3)'$/.exec(
+      const alias = /unresolved paths alias '@\/(assets\/sounds\/[\w/-]+\.mp3)'$/.exec(
         found.reason,
       );
-      const asset = match && `apps/mobile/${match[1]}`;
-      if (!asset || texts.has(asset) || unresolvedSounds.has(asset)) {
+      const relative = /^(apps\/mobile\/[^:]+): import '(\.[^']+)': Error: unresolved import$/.exec(
+        found.reason,
+      );
+      const asset = alias
+        ? `apps/mobile/${alias[1]}`
+        : relative
+          ? posix.join(posix.dirname(relative[1]!), relative[2]!)
+          : null;
+      const bundled =
+        asset && /^apps\/mobile\/assets\/(sounds\/.+\.mp3|images\/locations\/.+\.png)$/.test(asset);
+      if (!bundled || !asset || texts.has(asset) || unresolvedMedia.has(asset)) {
         throw new Error(`${entry}: ${found.reason}`);
       }
-      unresolvedSounds.add(asset);
+      unresolvedMedia.add(asset);
       runtimeSource = {
         ...source,
-        paths: [...available, ...unresolvedSounds],
-        mode: (path) => (unresolvedSounds.has(path) ? "100644" : source.mode(path)),
+        paths: [...available, ...unresolvedMedia],
+        mode: (path) => (unresolvedMedia.has(path) ? "100644" : source.mode(path)),
       };
       found = closure(entry, runtimeSource);
     }
-    return [entry, [...found.paths].filter((path) => !unresolvedSounds.has(path)).sort()];
+    return [entry, [...found.paths].filter((path) => !unresolvedMedia.has(path)).sort()];
   }),
 );
 await Bun.write(Bun.stdout, JSON.stringify({ graph: result, runtime }));

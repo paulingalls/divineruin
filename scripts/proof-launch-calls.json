@@ -197,15 +197,30 @@
       ]
     }
   ],
+  "apps/agent/tests/acceptance/test_every_place_sounds.py": [
+    {
+      "call": "subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name,sample_rate,bit_rate:format=duration', '-of', 'json', str(path)], check=True, capture_output=True, text=True, timeout=15)",
+      "roots": [],
+      "reason": "External ffprobe/ffmpeg executable; no launched repository code.",
+      "bindings": [
+        "path = ROOT / row['asset']",
+        "row = audio_manifest()[identity]"
+      ]
+    },
+    {
+      "call": "subprocess.run(['ffmpeg', '-hide_banner', '-i', str(path), '-af', 'loudnorm=print_format=json', '-f', 'null', '-'], check=True, capture_output=True, text=True, timeout=15)",
+      "roots": [],
+      "reason": "External ffprobe/ffmpeg executable; no launched repository code.",
+      "bindings": [
+        "path = ROOT / row['asset']",
+        "row = audio_manifest()[identity]"
+      ]
+    }
+  ],
   "apps/agent/tests/acceptance/test_m22_audio_completeness_capstone.py": [
     {
       "call": "subprocess.run([bun, 'scripts/emit-audio-registry-keys.ts'], cwd=_MOBILE_DIR, capture_output=True, text=True, timeout=180)",
-      "roots": [
-        "apps/mobile/scripts/emit-audio-registry-keys.ts",
-        "apps/mobile/pack-preload.ts",
-        "games/divineruin/content/action_sounds.json",
-        "games/divineruin/content/combat_sounds.json"
-      ],
+      "roots": ["apps/mobile/scripts/emit-audio-registry-keys.ts", "apps/mobile/bunfig.toml"],
       "reason": "Runtime import closure.",
       "bindings": [
         "_APPS_DIR = Path(__file__).resolve().parents[3]",
@@ -214,13 +229,18 @@
       ]
     },
     {
-      "call": "importlib.util.spec_from_file_location('generate_spell_sfx', _GENERATOR_PATH)",
-      "roots": [],
-      "reason": "Python load is covered by PATH_LOADED in proof_family_selection.py.",
+      "call": "subprocess.run([sys.executable, '-S', str(_GENERATOR_PATH), '--dry-run', '--keys', *keys], cwd=cwd, env={'GAME_PACK_DIR': str(pack), 'HOME': str(cwd)}, capture_output=True, text=True, timeout=10)",
+      "roots": ["scripts/audio/generate_spell_sfx_stableaudio.py"],
+      "reason": "Runtime import closure.",
       "bindings": [
         "_APPS_DIR = Path(__file__).resolve().parents[3]",
-        "_GENERATOR_PATH = _REPO_ROOT / 'scripts' / 'audio' / 'generate_spell_sfx.py'",
-        "_REPO_ROOT = _APPS_DIR.parents[0]"
+        "_GENERATOR_PATH = _REPO_ROOT / 'scripts' / 'audio' / 'generate_spell_sfx_stableaudio.py'",
+        "_REPO_ROOT = _APPS_DIR.parents[0]",
+        "keys = [row['id'] for row in rows]",
+        "manifest = pack_file('audio_manifest.json')",
+        "row = rows[0]",
+        "rows = json.loads(manifest.read_text())",
+        "rows = json.loads(pack_file('audio_manifest.json').read_text())"
       ]
     }
   ],
@@ -411,6 +431,20 @@
       "roots": ["apps/agent/tests/acceptance/_world_loop_process.py"],
       "reason": "World worker process through the production entry point with controlled jobs and time.",
       "bindings": ["ROOT = Path(__file__).resolve().parents[4]"]
+    }
+  ],
+  "scripts/media_rows.py": [
+    {
+      "call": "subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(path)], capture_output=True, text=True, check=False)",
+      "roots": [],
+      "reason": "External ffprobe executable; no launched repository code.",
+      "bindings": [
+        "asset = row['asset']",
+        "path = Path(asset)",
+        "path = pack_file(f'{catalog}.json')",
+        "rows = json.loads(path.read_text())",
+        "updates[path] = rows"
+      ]
     }
   ]
 }

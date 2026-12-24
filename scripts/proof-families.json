@@ -284,7 +284,7 @@
   {
     "name": "sessions",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:first_episode(?:_atomicity|_reentry)?|m35_session_persistence_capstone|m83_patrons_playable_capstone|player_session_persistence|rest_.*|hollowed_(?:progression|wis_drain)|fresh_recap|leave_summary|guidance_ladder|companion_(?:refusal|reinvitation)(?:_guards)?|session_clock|session_limits|session_versions|release_snapshot(?:_locks|_economy)?|retired_places|session_room_ownership|session_outcome_guards)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:first_episode(?:_atomicity|_reentry)?|m35_session_persistence_capstone|m83_patrons_playable_capstone|player_session_persistence|rest_.*|hollowed_(?:progression|wis_drain)|fresh_recap|leave_summary|guidance_ladder|companion_(?:refusal|reinvitation)(?:_guards)?|session_clock|every_place_sounds|session_limits|session_versions|release_snapshot(?:_locks|_economy)?|retired_places|session_room_ownership|session_outcome_guards)\\.py"
     ],
     "owns": [
       "apps/agent/(?:creation[^/]*|onboarding[^/]*|session[^/]*|participant[^/]*|rest[^/]*|hollowed_(?:hallucinations|progression)|first_episode[^/]*|character_creation[^/]*)\\.py"
@@ -390,6 +390,7 @@
     ],
     "reads": [
       "games/divineruin/content/audio_manifest.json",
+      "games/divineruin/content/location_art.json",
       "games/divineruin/content/action_sounds.json",
       "games/divineruin/content/archetype_abilities.json",
       "games/divineruin/content/archetypes.json",
@@ -415,7 +416,7 @@
   {
     "name": "catalog-seeding",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:catalog_runtime_admission|ward_source_runtime_admission|epoch_guard|content_release|release_pickup|release_rollback|content_plan|content_retirement|content_removal(?:_races)?|retirement_checks|combat_sound_collision|content_catalog_endpoint|encounter_templates_surface_entry|creature_catalog(?:_admission)?|creature_terrains|fixture_pack|pack_selection|merchant_stock_reseed|quest_hints_seed|pack_(?:prompt|voice)_session|seed_atomic|seed_reseed_rollback|seed_production_atomic|seed_voice_replacement|seed_content_cache|traveling_merchant_seed)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:catalog_runtime_admission|ward_source_runtime_admission|epoch_guard|content_release|release_pickup|release_rollback|rollback_media|content_plan|content_retirement|content_removal(?:_races)?|retirement_checks|combat_sound_collision|content_catalog_endpoint|encounter_templates_surface_entry|creature_catalog(?:_admission)?|creature_terrains|fixture_pack|pack_selection|merchant_stock_reseed|quest_hints_seed|pack_(?:prompt|voice)_session|seed_atomic|seed_media|seed_reseed_rollback|seed_production_atomic|seed_voice_replacement|seed_content_cache|traveling_merchant_seed)\\.py"
     ],
     "owns": [
       "scripts/(?:seed[^/]*|catalog[^/]*|content_(?:plan|removal|holdings)[^/]*)\\.py",
@@ -429,6 +430,7 @@
       "games/fixture/content/archetype_milestones.json",
       "games/fixture/content/archetypes.json",
       "games/fixture/content/audio_manifest.json",
+      "games/fixture/content/location_art.json",
       "games/fixture/content/combat_sounds.json",
       "games/fixture/content/companions.json",
       "games/fixture/content/creatures.json",
@@ -471,6 +473,7 @@
       "games/divineruin/content/cultures.json",
       "games/divineruin/content/regions.json",
       "games/divineruin/content/audio_manifest.json",
+      "games/divineruin/content/location_art.json",
       "games/divineruin/content/archetype_abilities.json",
       "games/divineruin/content/archetype_milestones.json",
       "games/divineruin/content/archetypes.json",
