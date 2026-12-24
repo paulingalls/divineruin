@@ -1,9 +1,10 @@
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import { lookupSound } from "./sound-registry";
 import { getEffectiveVolume } from "./volume";
+import { observePlayer } from "./player-observation";
 
 const MAX_CONCURRENT = 8;
-const activePlayers = new Set<AudioPlayer>();
+const activePlayers = new Map<AudioPlayer, () => void>();
 
 export class UnknownSoundError extends Error {
   constructor(soundName: string) {
@@ -23,13 +24,14 @@ export function playSfx(soundName: string): void {
   }
 
   const player = createAudioPlayer(source, { keepAudioSessionActive: true });
+  const stopObservation = observePlayer(player, source, soundName);
   player.volume = getEffectiveVolume("effects");
-  activePlayers.add(player);
 
   const cleanup = () => {
     subscription.remove();
     activePlayers.delete(player);
     player.remove();
+    stopObservation?.();
   };
 
   const subscription = player.addListener("playbackStatusUpdate", (status) => {
@@ -37,6 +39,7 @@ export function playSfx(soundName: string): void {
       cleanup();
     }
   });
+  activePlayers.set(player, cleanup);
 
   try {
     player.play();
@@ -46,10 +49,7 @@ export function playSfx(soundName: string): void {
 }
 
 export function releaseAllPlayers(): void {
-  for (const player of activePlayers) {
-    player.remove();
-  }
-  activePlayers.clear();
+  for (const cleanup of activePlayers.values()) cleanup();
 }
 
 export function activePlayerCount(): number {

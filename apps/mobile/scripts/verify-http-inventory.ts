@@ -46,22 +46,41 @@ async function ready(scope: OwnedProcesses, url: string, status = 200) {
   throw new Error(`Server did not become ready: ${url}`);
 }
 
+type Forward = (request: Request) => Promise<Response>;
+
 export function createInventoryProxy(origin: string) {
   let intercept: ((req: Request) => Promise<Response | undefined>) | undefined;
+  const forward: Forward = (request) => {
+    const { pathname, search } = new URL(request.url);
+    return fetch(new Request(`${origin}${pathname}${search}`, request));
+  };
   const proxy = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
     async fetch(req) {
       const response = await intercept?.(req);
       if (response) return response;
-      const { pathname, search } = new URL(req.url);
-      return fetch(new Request(`${origin}${pathname}${search}`, req));
+      return forward(req);
     },
   });
   const proxyOrigin = `http://127.0.0.1:${proxy.port}`;
   return {
     origin: proxyOrigin,
     stop: () => proxy.stop(true),
+    async withIntercept<T>(
+      handle: (request: Request, forward: Forward) => Promise<Response | undefined>,
+      run: () => Promise<T>,
+    ): Promise<T> {
+      intercept = (request) => {
+        proxy.timeout(request, 0);
+        return handle(request, forward);
+      };
+      try {
+        return await run();
+      } finally {
+        intercept = undefined;
+      }
+    },
     async run(
       scope: OwnedProcesses,
       databaseUrl: string | undefined,

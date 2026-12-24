@@ -5,6 +5,7 @@ the general-purpose reads that remain in db_queries.
 """
 
 import asyncio
+import json
 import logging
 
 import abilities
@@ -148,6 +149,23 @@ def _character_projection(player_id: str, player: dict, favor: dict | None, loca
     return character
 
 
+async def _media_projection() -> dict:
+    pin = db.pinned_media_release()
+    if not pin:
+        return {}
+    pool = await db.get_pool()
+    manifest = await pool.fetchval(
+        "SELECT catalogs->'audio_manifest.json' FROM public.content_releases WHERE id = $1",
+        int(pin["release_id"]),
+    )
+    beds = {
+        row["id"]: row["bed"]
+        for row in json.loads(manifest)
+        if row["kind"] == "soundscape" and row["delivery"] == "remote"
+    }
+    return {**pin, "soundscape_beds": beds}
+
+
 async def get_session_init_payload(player_id: str) -> dict:
     """Build the full session_init payload for a player."""
     instant = aethos_clock.now()
@@ -159,12 +177,13 @@ async def get_session_init_payload(player_id: str) -> dict:
     patron_snapshot = snapshot(player_id, player, revision)
     location_id = player.get("location_id", "") if player else ""
 
-    location, inventory, quests, map_progress, locations = await asyncio.gather(
+    location, inventory, quests, map_progress, locations, media = await asyncio.gather(
         db_content_queries.get_location(location_id) if location_id else asyncio.sleep(0),
         db_queries.get_inventory_snapshot(player_id),
         db_quest_queries.get_active_player_quests(player_id),
         db_activity_queries.get_player_map_progress(player_id),
         db_content_queries.get_all_locations(),
+        _media_projection(),
     )
 
     if location is not None:
@@ -212,6 +231,7 @@ async def get_session_init_payload(player_id: str) -> dict:
         "abilities": patron_snapshot["abilities"],
         "patron_revision": patron_snapshot["patron_revision"],
         "location": location if location_id else None,
+        **media,
         "quests": quests,
         **inventory,
         "map_progress": visible_progress(map_progress, visible_locations.keys()),

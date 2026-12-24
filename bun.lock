@@ -46,6 +46,7 @@
         "expo-dev-client": "58.0.22",
         "expo-device": "58.0.5",
         "expo-disable-pods-indexing": "github:paulingalls/expo-disable-pods-indexing",
+        "expo-file-system": "58.0.15",
         "expo-font": "58.0.12",
         "expo-glass-effect": "58.0.6",
         "expo-haptics": "58.0.8",

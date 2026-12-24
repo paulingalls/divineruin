@@ -3,6 +3,10 @@ export type SessionInit = HttpsSchemasDivineruinInvalidWireInventorySnapshotSche
   character: Character;
   abilities: Abilities;
   patron_revision: number;
+  release_id?: string;
+  soundscape_beds?: {
+    [k: string]: string;
+  };
   location: LocationSchema | null;
   quests: Quest[];
   map_progress: MapProgress[];

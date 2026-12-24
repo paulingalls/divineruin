@@ -192,6 +192,8 @@ def runtime_inputs(inventory, runtime):
             }
             if module == "scripts/seed_catalogs.py":
                 modules = callers
+            elif module == ACCEPTANCE + "release_snapshot_fixtures.py":
+                modules = {ACCEPTANCE + "test_release_snapshot.py"}
             elif module == ACCEPTANCE + "quest_marker_walk.py":
                 modules = {meta["path"] for meta in inventory.values() if module in meta["closure"]}
             else:

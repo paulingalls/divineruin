@@ -12,6 +12,7 @@ import { releaseAllPlayers } from "@/audio/sfx-player";
 import { startSoundscapeEngine, stopSoundscapeEngine } from "@/audio/soundscape-player";
 import { startMusicEngine, stopMusicEngine } from "@/audio/music-player";
 import { stopNarration } from "@/audio/narration-player";
+import { bindMediaRelease } from "@/media/media-catalog";
 
 import { fetchSessionRecap } from "./session-recap-api";
 import { mapSessionSummary } from "./session-summary";
@@ -83,6 +84,7 @@ export function useSessionExit(releaseRoom: () => void) {
       return;
     }
     stopSoundscapeEngine();
+    bindMediaRelease();
     stopMusicEngine();
     releaseRoom();
     sessionStore.getState().reset();
@@ -107,6 +109,7 @@ export function useSessionLifecycle(connectionState: ConnectionState, onLeave: (
   useEffect(() => {
     return () => {
       stopSoundscapeEngine();
+      bindMediaRelease();
       stopMusicEngine();
       stopNarration();
       releaseAllPlayers();

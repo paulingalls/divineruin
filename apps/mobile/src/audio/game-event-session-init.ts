@@ -8,6 +8,7 @@ import { characterStore } from "@/stores/character-store";
 import { panelStore } from "@/stores/panel-store";
 import { portraitStore } from "@/stores/portrait-store";
 import { extractExitConnections } from "./game-event-parsing";
+import { bindMediaRelease } from "@/media/media-catalog";
 
 export function handleSessionInit(event: SessionInit): void {
   const { character, location, companion, portraits } = event;
@@ -32,6 +33,7 @@ export function handleSessionInit(event: SessionInit): void {
   );
   if (!parsedSnapshot) return;
   const snapshot = rememberPatronSnapshot(parsedSnapshot);
+  bindMediaRelease(event.release_id, event.soundscape_beds);
 
   characterStore.getState().setCharacter({
     playerId: character.player_id,

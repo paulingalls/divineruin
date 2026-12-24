@@ -112,6 +112,7 @@ export default function RootLayout() {
           {__DEV__ && <Stack.Screen name="live-material-inventory-test" />}
           {__DEV__ && <Stack.Screen name="http-inventory-test" />}
           {__DEV__ && <Stack.Screen name="iron-resolve-test" />}
+          {__DEV__ && <Stack.Screen name="media-download-test" />}
         </Stack>
         <GrainOverlay />
       </GestureHandlerRootView>

@@ -13,7 +13,7 @@ from acceptance._seed_snapshot import release_history, seed_content
 from acceptance._server import start_server
 from acceptance.content_plan_state import read_catalog
 from acceptance.release_session_peer import ReleaseSession, release_session, tool
-from acceptance.release_snapshot_fixtures import apply, replace_row
+from acceptance.release_snapshot_fixtures import apply, playback_bytes, replace_fixture_loop, replace_row
 from acceptance.release_snapshot_fixtures import authored_release as authored_release
 from acceptance.test_content_release import edit_location
 from acceptance.test_training_catalog_cycle import authenticated_client
@@ -384,7 +384,11 @@ async def test_destructive_quest_edit_waits_for_live_session(
 
 
 async def test_host_and_guest_hydrate_the_session_release_projection(
-    fresh_migrated_db: str, authored_release: Path, livekit_server: dict[str, str], tmp_path: Path
+    fresh_migrated_db: str,
+    authored_release: Path,
+    livekit_server: dict[str, str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from datetime import UTC, datetime
     from uuid import uuid4
@@ -392,6 +396,8 @@ async def test_host_and_guest_hydrate_the_session_release_projection(
     import db_mutations
     from creation_rules import build_character_data
 
+    monkeypatch.delenv("SEED_PRODUCTION", raising=False)
+    monkeypatch.delenv("MEDIA_BASE_URL", raising=False)
     first = await apply(fresh_migrated_db)
     guest = f"projection-{uuid4().hex}"
     sheet = build_character_data("Vale", "human", "mage", "kaelen", "", created_at=datetime.now(UTC))
@@ -408,6 +414,7 @@ async def test_host_and_guest_hydrate_the_session_release_projection(
     assert "standard" in await tiers()
     async with release_session(livekit_server, tmp_path, "original", location="fixture_cave") as (a, session):
         assert session["release_id"] == first
+        assert session["init"]["release_id"] == str(first)
         mage = next(
             row for row in json.loads((authored_release / "archetypes.json").read_text()) if row["id"] == "mage"
         )
@@ -422,12 +429,15 @@ async def test_host_and_guest_hydrate_the_session_release_projection(
         template = next(row for row in items if row["id"] == "spear_common")
         items.append({**template, "id": "silver_release_spear", "name": "Silver Release Spear"})
         path.write_text(json.dumps(items))
+        original, changed = replace_fixture_loop(authored_release)
         second = await apply(fresh_migrated_db)
         assert "standard" not in await tiers()
         await db_mutations.add_inventory_item(guest, "silver_release_spear", 1, tainted=False)
 
         packet = await a.request("guest", player_id=guest)
         assert packet["character"]["player_id"] == guest
+        assert packet["release_id"] == str(first)
+        assert packet["soundscape_beds"]["dungeon_ancient_hum"] == "wind_ruins"
         assert any(
             item["id"] == "silver_release_spear" and item["name"] == "Silver Release Spear"
             for item in packet["inventory"]
@@ -448,10 +458,22 @@ async def test_host_and_guest_hydrate_the_session_release_projection(
             "silver_release_spear": (1, False),
             "spear_common": (1, True),
         }
+        reconnected = await a.request("reconnect-init")
+        assert reconnected["character"]["player_id"] == host
+        assert reconnected["release_id"] == str(first)
+        with closing(start_server(fresh_migrated_db)) as listening:
+            server = next(listening)
+            assert await playback_bytes(server, packet) == original
+            assert await playback_bytes(server, reconnected) == original
 
     async with release_session(livekit_server, tmp_path, "new-host", location="fixture_cave", player_id=guest) as (
         _,
         session,
     ):
         assert session["release_id"] == second
+        assert session["init"]["release_id"] == str(second)
+        with closing(start_server(fresh_migrated_db)) as listening:
+            server = next(listening)
+            assert await playback_bytes(server, session["init"]) == changed
+            assert await playback_bytes(server, {**session["init"], "release_id": "9223372036854775807"}) is None
         assert "standard" not in await tiers()

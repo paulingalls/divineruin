@@ -852,10 +852,11 @@
     "sets": ["land", "bun"],
     "links": ["node_modules", ".env", "apps/agent/.venv"],
     "keyed": [
-      "{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**,games/divineruin/media/**}"
+      "{apps/mobile/assets/sounds/**,apps/mobile/assets/images/locations/**,games/{divineruin,fixture}/media/**}"
     ],
     "inputs": [
       "$mobile-wire-db",
+      { "imports-of": "scripts/seed_catalogs.ts" },
       {
         "imports-of": "apps/agent/tests/wire_event_refusals.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
@@ -1048,6 +1049,30 @@
       "$bun-config",
       "$stack",
       "$seeded-data",
+      { "imports-of": "scripts/seed_catalogs.ts" },
+      "apps/mobile/**",
+      "apps/mobile/.maestro/*.yaml",
+      "apps/agent/**",
+      "apps/server/**",
+      "packages/**",
+      "assets/**",
+      "scripts/native-maestro.ts",
+      "scripts/maestro-acceptance.ts"
+    ]
+  },
+  "native-microphone": {
+    "run": "REQUIRE_EMULATOR=1 REQUIRE_BACKEND=1 exec bun --no-env-file scripts/native-maestro.ts --microphone",
+    "sets": ["super"],
+    "lane": "solo",
+    "needs": ["native-stack"],
+    "links": ["node_modules"],
+    "artifacts": ["test-results/native-maestro/**"],
+    "inputs": [
+      "scripts/game-pack.cjs",
+      "$bun-config",
+      "$stack",
+      "$seeded-data",
+      { "imports-of": "scripts/seed_catalogs.ts" },
       "apps/mobile/**",
       "apps/mobile/.maestro/*.yaml",
       "apps/agent/**",

@@ -197,10 +197,10 @@ test("rapid transitions don't leak players", async () => {
   transitionToMusic("combat_standard");
 
   expect(mockPlayers.length).toBe(3);
-  expect(mockPlayers[0].removed).toBe(true); // force-completed first crossfade
 
   await new Promise((r) => setTimeout(r, 50));
   expect(_getState()).toBe("playing");
+  expect(mockPlayers.map(({ removeCalls }) => removeCalls)).toEqual([1, 1, 0]);
 });
 
 test("overrideMusicState sets music and prevents auto-inference", () => {
