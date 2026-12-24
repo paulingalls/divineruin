@@ -104,6 +104,7 @@ async def test_dormant_hearthfire_snapshot_allows_scene_reentry(scene):
         await fresh_session(fight)
         enter = enter_architect if architect else enter_still
         await enter(fight)
+        assert GIFT not in (await fight.reload()).ability_records
     finally:
         await fight.close()
 
