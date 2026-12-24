@@ -526,7 +526,9 @@ produces `.wav`. Both drop straight into `apps/mobile/assets/sounds/` as-is.
   Author music's loop flag or the soundscape's ordered textures on the same row.
   Add a row to `action_sounds.json` or `combat_sounds.json` when a cue needs an alias
   for an existing file. Run `uv run --project scripts python scripts/media_rows.py refresh`
-  after adding or replacing a file. The command reads its bytes and uses local
+  after adding or replacing a file. When refresh reports changed bytes, verify
+  that `generation` and `provenance` describe the new take. The command reads
+  the file's bytes and uses local
   `ffprobe` for MP3 duration. Run `bun scripts/generate-media-registry.ts` from
   the repository root and commit the generated modules with the rows.
 - **`sound_id` is additive JSONB** (per the seeding note below) — adding it to

@@ -171,7 +171,7 @@ Investigation of Stable Audio 3 noise-only outputs and the resolved production p
 
 ---
 
-## audio_sfx_pipeline.md (555 lines)
+## audio_sfx_pipeline.md (557 lines)
 
 Sound-effect generation, asset keys, regeneration, and integration guidance.
 
@@ -183,7 +183,7 @@ Sound-effect generation, asset keys, regeneration, and integration guidance.
 | 3. Recommendation | 171-252 | Quality gates the choice; bake-off and SA3-medium spike findings |
 | 4. Keying Scheme (FROZEN CONTRACT for stories 002/003) | 253-395 | sound_id keyed by effect family; 7-key MVP palette; all 87 spells mapped |
 | 5. Regenerate Recipe | 396-514 | Recommended Stable Audio path, ElevenLabs secondary, procedural fallback |
-| 6. Integration Notes for Stories 002/003 | 515-555 | Asset SSOT location, bundling, family coverage matrix |
+| 6. Integration Notes for Stories 002/003 | 515-557 | Asset SSOT location, bundling, family coverage matrix |
 
 ---
 

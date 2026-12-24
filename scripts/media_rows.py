@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import subprocess
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -108,6 +109,12 @@ def refresh() -> None:
                 ):
                     if catalog == "audio_manifest":
                         facts["duration_ms"] = duration_ms(target)
+                        if "sha256" in row and row["sha256"] != facts["sha256"]:
+                            print(
+                                f"{path.name}: {row['id']}: file changed; verify that generation and provenance "
+                                "describe the new take.",
+                                file=sys.stderr,
+                            )
                     row.update(facts)
                     changed = True
             except (OSError, ValueError, OverflowError) as error:
