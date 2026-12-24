@@ -1055,6 +1055,32 @@
     }
   },
   {
+    "id": "still_meadow",
+    "kind": "soundscape",
+    "generation": {
+      "prompt": "Pristine spring meadow ambience. Clear songbirds in gentle harmony, close and beautiful. A bright shallow brook runs over smooth stones. Soft warm breeze through grass. Calm, inviting, unnaturally perfect. Seamless background loop, no voices, no insects, no music.",
+      "engine": "stable-audio-3-medium",
+      "duration": 47,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true,
+      "seed": 44
+    },
+    "asset": "apps/mobile/assets/sounds/soundscapes/still_meadow.mp3",
+    "textures": [],
+    "provenance": {
+      "levelling": {
+        "method": "ffmpeg volume",
+        "gain_db": 6.48
+      }
+    },
+    "sha256": "341d82159cdea39aa5e7cddbc856ea1135547e1a82fcf0c4f0fe2e1790e1b8e2",
+    "size_bytes": 753206,
+    "duration_ms": 47000
+  },
+  {
     "id": "success_sting",
     "kind": "sfx",
     "asset": "apps/mobile/assets/sounds/success_sting.mp3",

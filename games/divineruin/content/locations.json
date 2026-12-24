@@ -1098,8 +1098,8 @@
     "tags": ["wilderness", "dangerous", "still"],
     "description": "Birdsong rises in perfect harmony over the clear rush of a brook. Warm wind brushes your face, like spring where nothing should be growing. The same notes return, down to the breath between them.",
     "atmosphere": "gentle warmth and impossibly perfect birdsong",
-    "ambient_sounds": "hollow_wrongness",
-    "ambient_sounds_night": "hollow_wrongness",
+    "ambient_sounds": "still_meadow",
+    "ambient_sounds_night": "still_meadow",
     "exits": {
       "northwest": {
         "destination": "ashmark_architect_works"

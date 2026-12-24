@@ -10,6 +10,7 @@ export const DEBUG_SOUNDSCAPES = [
   "hollow_wrongness",
   "market_bustle",
   "rural_town_uneasy",
+  "still_meadow",
   "tavern_busy",
   "temple_row_chanting",
   "town_night",

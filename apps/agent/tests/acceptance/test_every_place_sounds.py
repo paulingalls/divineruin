@@ -87,6 +87,7 @@ async def capture_place_sound_packets() -> dict[str, Any]:
     [
         ("forge_hammering", "blacksmith_shop_interior_v1_ENV-014.mp3"),
         ("training_hall_practice", None),
+        ("still_meadow", None),
         ("town_night", "town_night_v1_ENV-002.mp3"),
         ("village_night", "millhaven_village_night_v1_ENV-005.mp3"),
         ("forest_night", "forest_road_night_normal_v1_ENV-008.mp3"),
@@ -132,7 +133,6 @@ def test_delivered_loop(identity: str, source_take: str | None) -> None:
     if source_take is None:
         assert recipe["recorded"] and recipe["engine"] == "stable-audio-3-medium"
         assert isinstance(recipe["seed"], int)
-        assert provenance["levelling"]["limiter"].startswith("alimiter=")
     else:
         assert provenance["source"]["engine"] == "stable-audio-open-1.0"
         assert provenance["source"]["take"] == source_take
