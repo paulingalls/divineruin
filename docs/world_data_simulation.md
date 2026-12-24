@@ -765,7 +765,7 @@ NPC presence resolves authored schedules at the requested Aethos instant. Servic
 
 Session snapshots and arrivals carry the current scene period. Active sessions publish `time_of_day_changed` when the period changes, and repair clients that receive an older scene. Shop services follow their NPC's presence.
 
-Ordinary content caching holds authored rows. Readers derive positions and scene overlays without writing them to Valkey or `npc_state`. Layer 2 owns the dawn crossing for restock.
+Ordinary content caching holds authored rows. Readers derive positions and scene overlays without writing them to Valkey or `npc_state`. The first trade with a merchant after dawn rolls its stock and purse for that day.
 
 ### Simulation Layer 2: Simulation Tick (every 10 minutes)
 
@@ -793,7 +793,6 @@ For each region:
 - This means relationships require maintenance — a merchant you befriended last week is slightly less warm if you haven't visited
 
 **Economy tick:**
-- Merchants restock from their `inventory_pool` (depleted items regenerate over time)
 - Prices adjust based on `value_modifiers` conditions (regional demand, corruption levels, supply disruptions)
 - Trade route events (caravan arrived, road blocked) shift availability
 

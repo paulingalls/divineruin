@@ -236,7 +236,7 @@ Personality traits stack on top of size multipliers:
 
 ### Daily Restock Mechanics
 
-Inventory restocks once per in-game day, at dawn (06:00 in-game time). The simulation tick layer 1 (time-driven) handles this.
+Inventory restocks once per in-game day, at dawn (06:00 in-game time). The first trade with a merchant after dawn computes it (Decision 137).
 
 #### Restock Process
 
@@ -513,7 +513,7 @@ This tells the player "the world has refreshed" without breaking immersion. Afte
 def daily_restock_at_dawn():
     """
     Runs once per in-game day at 06:00. Refreshes all merchant inventory and gold.
-    Called by simulation tick layer 1 (time-driven).
+    Computed per merchant at the first trade after dawn (Decision 137).
     """
     for merchant in get_all_merchants():
         settlement = get_settlement(merchant.location)

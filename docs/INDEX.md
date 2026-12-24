@@ -408,7 +408,7 @@ Worktree bootstrap design brief and measured implementation outcome.
 
 ---
 
-## world_data_simulation.md (1072 lines)
+## world_data_simulation.md (1071 lines)
 
 DB schemas, JSON entity formats, world sim rules, content style guide.
 
@@ -419,10 +419,10 @@ Additional topics: Authoring a Location: required fields, terrain/region_type ru
 | Purpose | 3-10 | Content authoring format, world simulation rules, and data model; sparse data, DM narrates |
 | Content Authoring Format | 11-540 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
 | Content Style Guide | 541-720 | Write for the ear, description limits, NPC content, Hollow wrongness |
-| World Simulation Rules | 721-935 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
-| Data Model | 936-1031 | PostgreSQL + Redis: 10 content tables, 12 state tables, 5 Redis patterns |
-| MVP Content Scope | 1032-1060 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
-| Cross-References | 1061-1072 | Where these schemas and rules connect to the other design docs |
+| World Simulation Rules | 721-934 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
+| Data Model | 935-1030 | PostgreSQL + Redis: 10 content tables, 12 state tables, 5 Redis patterns |
+| MVP Content Scope | 1031-1059 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
+| Cross-References | 1060-1071 | Where these schemas and rules connect to the other design docs |
 
 ---
 
@@ -623,7 +623,7 @@ Recipe learning, crafting resolution, durability, item catalog.
 
 ---
 
-## game_mechanics/game_mechanics_decisions.md (369 lines)
+## game_mechanics/game_mechanics_decisions.md (374 lines)
 
 Master reference for numbered game mechanics decisions and their reasoning.
 
@@ -652,7 +652,8 @@ Additional topics: Async Activities: Decisions 58-61: errand models, concurrency
 | World Clock (Decision 133) | 353-356 | Original shared epoch and dawn-based merchant days |
 | Carrying Capacity (Decision 134) | 357-361 | Unbounded carrying until the M14.2 carry rule ships; no purchase capacity refusal |
 | Aethos Day Length (Decision 135) | 362-366 | 48 real hours per day, five periods, and seven-day seasons |
-| Time-Driven Scene and Presence (Decision 136) | 367-369 | NPC presence and scene overlays computed on read; dispatch and resurrection use authored danger |
+| Time-Driven Scene and Presence (Decision 136) | 367-371 | NPC presence and scene overlays computed on read; dispatch and resurrection use authored danger |
+| Merchant Restock on Read (Decision 137) | 372-374 |  |
 
 ---
 

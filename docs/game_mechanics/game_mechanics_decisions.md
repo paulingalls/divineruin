@@ -367,3 +367,8 @@
 ## Time-Driven Scene and Presence (Decision 136)
 
 136. **Readers compute NPC presence and scene overlays from the shared clock.** This keeps one authored roster and location row and avoids keeping a second schedule position in sync. Live sessions publish period changes for lighting and ambience. Scene danger serves DM narration. Errand dispatch and resurrection read authored top-level danger for their mechanics.
+
+
+## Merchant Restock on Read (Decision 137)
+
+137. **The first trade with a merchant after dawn rolls its stock and purse for the current Aethos day.** Nobody can observe a merchant without trading, so a dawn sweep over every merchant would do work no player can hear. The merchant row lock makes concurrent visits roll once, and any number of missed dawns yields one roll. A traveling cart keeps the stock of its visit.
