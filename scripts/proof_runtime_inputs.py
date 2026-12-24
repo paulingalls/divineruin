@@ -148,7 +148,13 @@ def runtime_inputs(inventory, runtime):
     node_respawn = ACCEPTANCE + "test_node_respawn.py"
     world_loop = ACCEPTANCE + "test_world_loop.py"
     world_runbook = ACCEPTANCE + "test_ops_world_tick_runbook.py"
+    seed_atomic = ACCEPTANCE + "test_seed_atomic.py"
+    release_rollback = ACCEPTANCE + "test_release_rollback.py"
     readers = {
+        "games/fixture/content/events.json": {seed_atomic, release_rollback},
+        "games/fixture/content/items.json": {seed_atomic, release_rollback},
+        "games/fixture/content/inventory_pools.json": {seed_atomic},
+        "schema/event.schema.json": {seed_atomic, release_rollback},
         "games/divineruin/content/world_clock.json": {node_respawn},
         "games/divineruin/content/gathering_nodes.json": {node_respawn},
         "games/fixture/content/world_clock.json": {world_loop, world_runbook},

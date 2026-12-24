@@ -152,6 +152,7 @@ def content_check_task(checker, pack, registration_inputs):
         ],
         "keyed": [
             content_path(pack, "*.json"),
+            "schema/event.schema.json",
             "schema/vocabulary.schema.json",
             "schema/wire/events/world.schema.json",
             media_asset_keys(pack),

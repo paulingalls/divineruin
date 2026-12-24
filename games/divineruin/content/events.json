@@ -104,5 +104,223 @@
     },
     "world_effects": ["set_flag:millhaven_siege:active", "set_flag:greyvale_corruption:+2"],
     "once": true
+  },
+  {
+    "id": "bandit_activity",
+    "name": "Bandit Activity",
+    "type": "economic",
+    "trigger": "world_tick",
+    "description": "Bandits on the road. The caravans are turning back.",
+    "dm_instructions": {
+      "mood": "matter-of-fact",
+      "key_beats": []
+    },
+    "world_effects": [],
+    "once": false,
+    "market": {
+      "regions": [
+        "greyvale",
+        "sunward_coast"
+      ],
+      "daily_chance": 0.035,
+      "active_min_days": 14,
+      "active_max_days": 14,
+      "recovery_days": 3,
+      "cooldown_days": 18,
+      "multipliers": {
+        "travel": 1.4,
+        "weapons": 1.3,
+        "armor": 1.3,
+        "imported": 1.5
+      },
+      "active_line": "Bandits on the road. The caravans are turning back.",
+      "recovery_line": "The road's been quiet. Caravans are trying the pass again."
+    }
+  },
+  {
+    "id": "trade_route_disrupted",
+    "name": "Trade Route Disrupted",
+    "type": "economic",
+    "trigger": "world_tick",
+    "description": "The road's still cut. Nothing from across the pass is getting through.",
+    "dm_instructions": {
+      "mood": "matter-of-fact",
+      "key_beats": []
+    },
+    "world_effects": [],
+    "once": false,
+    "market": {
+      "regions": [
+        "greyvale",
+        "sunward_coast"
+      ],
+      "daily_chance": 0.18,
+      "active_min_days": 3,
+      "active_max_days": 7,
+      "recovery_days": 5,
+      "cooldown_days": 8,
+      "multipliers": {
+        "imported": 1.8,
+        "luxury": 1.5,
+        "crafting_material": 1.3
+      },
+      "active_line": "The road's still cut. Nothing from across the pass is getting through.",
+      "recovery_line": "The wagons are coming through again, though some drivers are still wary.",
+      "during": "bandit_activity"
+    }
+  },
+  {
+    "id": "disease_outbreak",
+    "name": "Disease Outbreak",
+    "type": "economic",
+    "trigger": "world_tick",
+    "description": "There's sickness going round. The healers are running short of supplies.",
+    "dm_instructions": {
+      "mood": "matter-of-fact",
+      "key_beats": []
+    },
+    "world_effects": [],
+    "once": false,
+    "market": {
+      "regions": [
+        "greyvale",
+        "sunward_coast"
+      ],
+      "daily_chance": 0.013,
+      "active_min_days": 7,
+      "active_max_days": 14,
+      "recovery_days": 7,
+      "cooldown_days": 25,
+      "multipliers": {
+        "healing": 1.7,
+        "divine": 1.3,
+        "food": 1.2
+      },
+      "active_line": "There's sickness going round. The healers are running short of supplies.",
+      "recovery_line": "The fever's breaking. The healers have time to restock."
+    }
+  },
+  {
+    "id": "religious_pilgrimage",
+    "name": "Religious Pilgrimage",
+    "type": "economic",
+    "trigger": "world_tick",
+    "description": "Hear the bells? The pilgrims have come to make their offerings.",
+    "dm_instructions": {
+      "mood": "matter-of-fact",
+      "key_beats": []
+    },
+    "world_effects": [],
+    "once": false,
+    "market": {
+      "regions": [
+        "sunward_coast"
+      ],
+      "daily_chance": 0.025,
+      "active_min_days": 7,
+      "active_max_days": 14,
+      "recovery_days": 3,
+      "cooldown_days": 15,
+      "multipliers": {
+        "divine": 1.5,
+        "food": 1.2,
+        "healing": 1.1
+      },
+      "active_line": "Hear the bells? The pilgrims have come to make their offerings.",
+      "recovery_line": "The pilgrims are heading home. The temple stalls are filling up again."
+    }
+  },
+  {
+    "id": "bumper_harvest",
+    "name": "Bumper Harvest",
+    "type": "economic",
+    "trigger": "world_tick",
+    "description": "Smell that grain? The barns are full and there's still more coming in.",
+    "dm_instructions": {
+      "mood": "matter-of-fact",
+      "key_beats": []
+    },
+    "world_effects": [],
+    "once": false,
+    "market": {
+      "regions": [
+        "greyvale"
+      ],
+      "daily_chance": 0.065,
+      "active_min_days": 14,
+      "active_max_days": 14,
+      "recovery_days": 7,
+      "cooldown_days": 25,
+      "multipliers": {
+        "food": 0.7,
+        "crafting_material": 0.85
+      },
+      "active_line": "Smell that grain? The barns are full and there's still more coming in.",
+      "recovery_line": "That last harvest cart is unloaded. We're back to drawing from the barns.",
+      "seasons": [
+        "autumn"
+      ]
+    }
+  },
+  {
+    "id": "successful_mining_operation",
+    "name": "Successful Mining Operation",
+    "type": "economic",
+    "trigger": "world_tick",
+    "description": "The miners struck a rich seam. You can hear the ore carts before dawn.",
+    "dm_instructions": {
+      "mood": "matter-of-fact",
+      "key_beats": []
+    },
+    "world_effects": [],
+    "once": false,
+    "market": {
+      "regions": [
+        "sunward_coast"
+      ],
+      "daily_chance": 0.021,
+      "active_min_days": 14,
+      "active_max_days": 28,
+      "recovery_days": 7,
+      "cooldown_days": 24,
+      "multipliers": {
+        "weapons": 0.85,
+        "armor": 0.85,
+        "crafting_material": 0.7
+      },
+      "active_line": "The miners struck a rich seam. You can hear the ore carts before dawn.",
+      "recovery_line": "The rush at the mine has eased. The smiths are working through what came in."
+    }
+  },
+  {
+    "id": "festival",
+    "name": "Festival",
+    "type": "economic",
+    "trigger": "world_tick",
+    "description": "Hear the drums? Every stall's set out its best for the feast.",
+    "dm_instructions": {
+      "mood": "matter-of-fact",
+      "key_beats": []
+    },
+    "world_effects": [],
+    "once": false,
+    "market": {
+      "regions": [
+        "greyvale",
+        "sunward_coast"
+      ],
+      "daily_chance": 0.044,
+      "active_min_days": 1,
+      "active_max_days": 3,
+      "recovery_days": 2,
+      "cooldown_days": 12,
+      "multipliers": {
+        "food": 0.85,
+        "luxury": 0.9,
+        "divine": 1.2
+      },
+      "active_line": "Hear the drums? Every stall's set out its best for the feast.",
+      "recovery_line": "The drums have gone quiet. The festival stalls are packing up."
+    }
   }
 ]

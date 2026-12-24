@@ -14,5 +14,62 @@
     },
     "world_effects": ["start_combat:fixture_bell_encounter"],
     "once": true
+  },
+  {
+    "id": "fixture_market_bandits",
+    "name": "Bandits Near the Quay",
+    "type": "economic",
+    "trigger": "world_tick",
+    "description": "Bandits have been stopping carts above the quay.",
+    "dm_instructions": {
+      "mood": "matter-of-fact",
+      "key_beats": []
+    },
+    "world_effects": [],
+    "once": false,
+    "market": {
+      "regions": [
+        "fixture_isle"
+      ],
+      "daily_chance": 0.1,
+      "active_min_days": 2,
+      "active_max_days": 3,
+      "recovery_days": 2,
+      "cooldown_days": 5,
+      "multipliers": {
+        "travel": 1.4
+      },
+      "active_line": "Bandits have been stopping carts above the quay.",
+      "recovery_line": "The carts are coming down to the quay again."
+    }
+  },
+  {
+    "id": "fixture_market_road",
+    "name": "The High Road Closes",
+    "type": "economic",
+    "trigger": "world_tick",
+    "description": "The drivers have given up on the high road for now.",
+    "dm_instructions": {
+      "mood": "matter-of-fact",
+      "key_beats": []
+    },
+    "world_effects": [],
+    "once": false,
+    "market": {
+      "regions": [
+        "fixture_isle"
+      ],
+      "daily_chance": 0.2,
+      "active_min_days": 1,
+      "active_max_days": 2,
+      "recovery_days": 3,
+      "cooldown_days": 4,
+      "multipliers": {
+        "imported": 1.5
+      },
+      "active_line": "The drivers have given up on the high road for now.",
+      "recovery_line": "A wagon made it through. The others will follow.",
+      "during": "fixture_market_bandits"
+    }
   }
 ]

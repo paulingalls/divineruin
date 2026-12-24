@@ -1,6 +1,21 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "economic_tag": {
+      "enum": [
+        "healing",
+        "anti-hollow",
+        "divine",
+        "weapons",
+        "armor",
+        "food",
+        "travel",
+        "luxury",
+        "crafting_material",
+        "imported",
+        "military"
+      ]
+    },
     "condition_name": {
       "enum": [
         "wounded",
