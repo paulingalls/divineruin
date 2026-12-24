@@ -21,6 +21,8 @@ import db
 import db_content_queries
 import event_types as E
 from db_session_queries import get_session_init_payload
+from dice import DiceResult
+from dice_roll_payloads import build_narrative_dice_roll_payload
 from game_events import publish_game_event
 from movement_tools import apply_arrival
 from native_transport.lifecycle import run_cancellable
@@ -86,7 +88,7 @@ async def run(player: str, run_id: str, ready: Path) -> None:
                 await publish_game_event(
                     room,
                     E.DICE_ROLL,
-                    {"roll": 11, "total": 11, "modifier": 0, "roll_type": "skill_check"},
+                    build_narrative_dice_roll_payload(DiceResult(notation="1d20", rolls=[11], dropped=[], total=11)),
                     session.event_bus,
                 )
                 for cue in ("quest_sting", "weapon_hit"):

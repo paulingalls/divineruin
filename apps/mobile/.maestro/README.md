@@ -1,6 +1,6 @@
 # Maestro acceptance flows
 
-The scheduled Proof `super` set runs all ten iOS journeys in one task after
+The scheduled Proof `super` set runs all eleven iOS journeys in one task after
 the other tasks and their providers finish. To run just the native task from
 the repository root:
 
@@ -42,6 +42,7 @@ failing flow fails the task.
 | `http-inventory-refresh.yaml` | Authenticated inventory shows clean and tainted material and pauses polling in the background. |
 | `http-inventory-resume.yaml` | The same app and fixture refresh on return and reject a stale held response. |
 | `live-material-inventory.yaml` | The inventory panel displays material state captured from a live agent event. |
+| `media-download.yaml` | Release soundscapes play from verified device files after a restart, and a newly published loop plays on the same client. |
 
 ## Manual smoke checks
 
