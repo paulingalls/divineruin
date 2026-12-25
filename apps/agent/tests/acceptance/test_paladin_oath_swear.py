@@ -1,3 +1,4 @@
+# proof-family: magic
 """Spoken offers and registered choices persist the speaker's accepted oath."""
 
 import asyncio

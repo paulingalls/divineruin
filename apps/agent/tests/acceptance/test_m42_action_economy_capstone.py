@@ -1,3 +1,4 @@
+# proof-family: combat
 """The lifecycle injects deterministic damage; the ability phase uses the real cast and resource writes.
 Damage adds the attribute modifier once, with proficiency reserved for to-hit."""
 

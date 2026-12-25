@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Execute slot capacity and learned-recipe writes against the seeded catalog and migration caps."""
 
 from __future__ import annotations

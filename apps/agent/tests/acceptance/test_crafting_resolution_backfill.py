@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Seed legacy rows before replaying the migration: normal harness startup runs its UPDATE against an empty table."""
 
 from __future__ import annotations

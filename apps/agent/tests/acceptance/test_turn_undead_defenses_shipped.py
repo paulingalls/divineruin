@@ -1,3 +1,4 @@
+# proof-family: combat
 """Shipped content coverage for turn undead hollow guards."""
 
 from copy import deepcopy

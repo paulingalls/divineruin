@@ -6,7 +6,7 @@ import re
 from functools import cache
 from pathlib import Path
 
-from pack_selection import FIXTURE, SHIPPED, content_path
+from pack_selection import ACCEPTANCE, FIXTURE, SHIPPED, content_path, split_proof_family, test_files
 from proof_content_sql import content_literals, sql_reads
 from proof_coverage_map import (
     first_reader,
@@ -80,13 +80,16 @@ def load_families(content):
         raise ValueError(f"{path}: expected nonempty family list")
     families = {}
     for row in rows:
-        if not isinstance(row, dict) or set(row) != {"name", "tests", "owns", "reads"}:
+        if not isinstance(row, dict) or "name" not in row:
             raise ValueError(f"{path}: invalid family schema: {row!r}")
         name = row["name"]
         if not isinstance(name, str) or not name.strip() or name in families:
             raise ValueError(f"{path}: empty or duplicate family name: {name!r}")
+        pattern_fields = ("tests", "owns") if name in E2E_FAMILIES else ("owns",)
+        if set(row) != {"name", "reads", *pattern_fields}:
+            raise ValueError(f"{path}: invalid family schema for {name}: {row!r}")
         patterns = {}
-        for field in ("tests", "owns"):
+        for field in pattern_fields:
             values = row[field]
             if not isinstance(values, list) or (field == "tests" and not values):
                 raise ValueError(f"family {name}: {field} must be a {'nonempty ' if field == 'tests' else ''}list")
@@ -112,8 +115,15 @@ def matches(patterns, path):
     return any(pattern.fullmatch(path) for pattern in patterns)
 
 
-def path_family(path, families):
-    owners = [name for name, family in families.items() if matches(family["tests"], str(path))]
+def acceptance_family(path, families):
+    name, _ = split_proof_family(path)
+    if name not in families or name in E2E_FAMILIES:
+        raise ValueError(f"{path}: unknown acceptance family {name!r}")
+    return name
+
+
+def e2e_family(path, families):
+    owners = [name for name, family in families.items() if matches(family.get("tests", ()), path)]
     if len(owners) != 1:
         raise ValueError(f"{path}: expected one family; matching families={owners}")
     return owners[0]
@@ -176,6 +186,7 @@ def task_inventory(acceptance, e2e, graph, families, packs):
     inventory = {}
     behavioral = {}
     content = content_inventory()
+    acceptance_families = {str(path): acceptance_family(path, families) for path in test_files(ACCEPTANCE)}
 
     @cache
     def load_roots(path):
@@ -195,7 +206,11 @@ def task_inventory(acceptance, e2e, graph, families, packs):
 
     for task, paths in {**{t: [p] for t, p in acceptance.items()}, **e2e}.items():
         pack = packs.get(task, SHIPPED)
-        memberships = {path_family(path, families) for path in paths}
+        memberships = (
+            {acceptance_families[acceptance[task]]}
+            if task in acceptance
+            else {e2e_family(path, families) for path in paths}
+        )
         if len(memberships) != 1:
             raise ValueError(f"task {task}: empty or conflicting families {sorted(memberships)}")
         entry = acceptance.get(task)

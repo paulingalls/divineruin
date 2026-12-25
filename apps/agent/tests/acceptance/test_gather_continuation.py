@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Live OpenAI continuation after a committed gather result.
 
 The provider-specific marker excludes this from the no-LLM lane without requiring an

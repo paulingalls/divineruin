@@ -1,3 +1,4 @@
+# proof-family: combat
 """Blade Flurry eligibility and preflight at the combat command boundary."""
 
 from unittest.mock import patch

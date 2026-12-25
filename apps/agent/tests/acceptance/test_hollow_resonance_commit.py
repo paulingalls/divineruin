@@ -1,3 +1,4 @@
+# proof-family: magic
 """Hollow death/cast ordering, rollback and reload against real Postgres."""
 
 from copy import deepcopy

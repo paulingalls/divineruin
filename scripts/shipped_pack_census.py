@@ -104,7 +104,7 @@ def python_census(family_filter: str | None, tasks: dict) -> None:
     if (ROOT / default_test_pack()).resolve() != ROOT / "games/fixture":
         raise ValueError("unflipped tree: the Python default is not the fixture pack")
 
-    from proof_family_selection import E2E_FAMILIES, content_inventory, load_families, path_family
+    from proof_family_selection import E2E_FAMILIES, acceptance_family, content_inventory, load_families
 
     files = python_files(TESTS)
     walked = set(test_files(TESTS))
@@ -118,7 +118,7 @@ def python_census(family_filter: str | None, tasks: dict) -> None:
     for path in sorted(files):
         marks = file_marks(path)
         if path.is_relative_to(ACCEPTANCE):
-            family = path_family(path, families)
+            family = acceptance_family(path, families)
             if not marks & PAID_MARKS:
                 deterministic.add(path)
         else:

@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Malformed persisted sale quotes cannot consume a craft or change its owner's gold."""
 
 from collections import deque

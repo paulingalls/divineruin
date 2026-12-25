@@ -1,3 +1,4 @@
+# proof-family: sessions
 """Hydrate the persisted bonus once; casts must not independently grant it again."""
 
 from __future__ import annotations

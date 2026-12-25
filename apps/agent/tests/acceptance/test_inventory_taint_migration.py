@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Upgrade stored rows through the shipped migrator."""
 
 import asyncio

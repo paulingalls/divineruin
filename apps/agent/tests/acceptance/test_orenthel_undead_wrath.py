@@ -1,3 +1,4 @@
+# proof-family: combat
 """Dawnward Strike through registered combat tools and persisted encounters."""
 
 from types import SimpleNamespace

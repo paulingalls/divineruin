@@ -1,3 +1,4 @@
+# proof-family: progression
 """Use unmet requirements alongside failed co-location so the winning refusal proves ordering."""
 
 from __future__ import annotations

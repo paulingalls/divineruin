@@ -1,3 +1,4 @@
+# proof-family: combat
 """Nythera vessel clauses through seeded discovery, combat entry, and settlement."""
 
 import json

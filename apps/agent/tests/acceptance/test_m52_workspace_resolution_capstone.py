@@ -1,3 +1,4 @@
+# proof-family: npc-workspaces
 """Crafting workspace access through registered tools and HTTP against real rentals."""
 
 from __future__ import annotations

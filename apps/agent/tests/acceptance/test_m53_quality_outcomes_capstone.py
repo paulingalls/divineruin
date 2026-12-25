@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Mock only the worker LLM/TTS boundary. Grant workspace access so its earlier gate cannot mask the tainted-Expert refusal."""
 
 from __future__ import annotations

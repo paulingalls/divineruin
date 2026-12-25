@@ -1,3 +1,4 @@
+# proof-family: magic
 """Persist target and caster separately, differing only in the target flag, so caster-keyed revival refusal cannot pass."""
 
 from __future__ import annotations

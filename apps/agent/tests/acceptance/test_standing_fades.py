@@ -1,3 +1,4 @@
+# proof-family: npc-social
 """Standing read through the DM's registered scene and NPC tools."""
 
 import json

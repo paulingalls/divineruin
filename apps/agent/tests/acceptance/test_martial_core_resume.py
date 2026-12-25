@@ -1,3 +1,4 @@
+# proof-family: combat
 """Martial packets across a saved combat continuation."""
 
 from unittest.mock import patch

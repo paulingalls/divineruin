@@ -1,3 +1,4 @@
+# proof-family: magic
 """Narrative patron bonuses through registered checks and patron discovery."""
 
 from types import SimpleNamespace

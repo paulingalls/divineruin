@@ -1,3 +1,4 @@
+# proof-family: sessions
 """Fault-inject a competing server transition at the shared Valkey boundary."""
 
 import asyncio

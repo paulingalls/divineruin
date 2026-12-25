@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Reseed over persisted rows: the runtime gate refuses an invalid or emptied catalog and commits nothing."""
 
 import asyncio

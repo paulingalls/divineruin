@@ -1,3 +1,4 @@
+# proof-family: combat
 """Pin the shared d20 seam only. Attack damage uses a separate seam; control kill timing via HP."""
 
 from __future__ import annotations

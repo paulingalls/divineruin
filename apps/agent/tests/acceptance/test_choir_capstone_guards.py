@@ -1,3 +1,4 @@
+# proof-family: combat
 """Early prerequisite: two spoken commands require two authenticated audio turns."""
 
 import asyncio

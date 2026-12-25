@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Registered combat entry refuses a corrupt creature without starting a fight."""
 
 from contextlib import AsyncExitStack

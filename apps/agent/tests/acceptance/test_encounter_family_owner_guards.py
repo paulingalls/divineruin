@@ -1,3 +1,4 @@
+# proof-family: combat
 """Family admission through content validation, registered combat entry and snapshot reload."""
 
 import json

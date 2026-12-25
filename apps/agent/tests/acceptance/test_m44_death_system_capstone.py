@@ -1,3 +1,4 @@
+# proof-family: combat
 """Inject lethality through the resolver seam; keep persistence, death and resurrection entry points real."""
 
 from __future__ import annotations

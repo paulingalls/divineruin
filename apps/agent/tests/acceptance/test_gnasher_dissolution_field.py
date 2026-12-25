@@ -1,3 +1,4 @@
+# proof-family: combat
 """Catalog field damage through typed, roomless CombatAgent commands."""
 
 import copy

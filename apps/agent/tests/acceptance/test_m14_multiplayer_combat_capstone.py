@@ -1,3 +1,4 @@
+# proof-family: multiplayer
 """Use distinct ids per scenario because reset_db_pool is function-scoped while its seeded database is session-scoped."""
 
 from __future__ import annotations

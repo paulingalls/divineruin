@@ -1,3 +1,4 @@
+# proof-family: combat
 """Still arrival and dwell saves across the lifetime of an encounter rally."""
 
 from unittest.mock import patch

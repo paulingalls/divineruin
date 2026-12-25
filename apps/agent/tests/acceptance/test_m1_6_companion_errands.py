@@ -1,3 +1,4 @@
+# proof-family: companions
 """pytest-bdd step defs for the M1.6 companion-errand acceptance scenarios.
 
 Drives the real DispatchAgent (Haiku) + a real Postgres testcontainer via the

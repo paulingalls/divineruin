@@ -1,3 +1,4 @@
+# proof-family: progression
 """Advance learning directly rather than invoking worker speech machinery outside this capstone's scope."""
 
 from __future__ import annotations

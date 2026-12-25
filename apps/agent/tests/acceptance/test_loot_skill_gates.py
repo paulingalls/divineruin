@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Skill-gated rewards through persisted CombatAgent victory commands."""
 
 import random

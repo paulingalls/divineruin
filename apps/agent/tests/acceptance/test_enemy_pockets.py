@@ -1,3 +1,4 @@
+# proof-family: combat
 """Enemy pockets through registered entry, resolution, rewind and victory commands."""
 
 import json

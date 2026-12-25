@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Use real seeded rows so the Python parser sees the content stored by the other language."""
 
 from __future__ import annotations

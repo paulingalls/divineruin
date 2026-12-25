@@ -1,3 +1,4 @@
+# proof-family: npc-repair
 """Durability accrual, blacksmith repair and retired route behavior against seeded content."""
 
 from __future__ import annotations

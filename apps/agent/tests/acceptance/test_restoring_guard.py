@@ -1,3 +1,4 @@
+# proof-family: combat
 """Restoring Guard through registered reaction tools and persisted combat."""
 
 from collections.abc import AsyncIterator

@@ -1,3 +1,4 @@
+# proof-family: combat
 """Marshal Rally at the registered combat boundary."""
 
 import json

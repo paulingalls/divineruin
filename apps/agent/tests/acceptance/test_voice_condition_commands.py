@@ -1,3 +1,4 @@
+# proof-family: magic
 """Fictional hearing/speech restrictions leave real microphone commands and DM receipts active."""
 
 import json

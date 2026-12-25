@@ -1,3 +1,4 @@
+# proof-family: combat
 """Rogue strike riders through the registered combat tools and persisted phases."""
 
 from contextlib import contextmanager

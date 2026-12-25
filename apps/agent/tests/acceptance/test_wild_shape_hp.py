@@ -1,3 +1,4 @@
+# proof-family: combat
 """Damage to a Wild Shape through registered encounter tools."""
 
 import pytest

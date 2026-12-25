@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Acquisition and continuation across releases through registered commands and REST."""
 
 import json

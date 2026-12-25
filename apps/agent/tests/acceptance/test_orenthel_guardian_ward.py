@@ -1,3 +1,4 @@
+# proof-family: combat
 """Sheltering Light at the registered attack and checkpoint boundaries."""
 
 from types import SimpleNamespace

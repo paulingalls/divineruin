@@ -1,3 +1,4 @@
+# proof-family: magic
 """Use distinct scope ids to isolate the shared database; a scope ward must never regain a second player-row home."""
 
 from __future__ import annotations

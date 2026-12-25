@@ -1,3 +1,4 @@
+# proof-family: combat
 """The level-20 reference party beats the shipped Architect on at least twelve seeds."""
 
 import json

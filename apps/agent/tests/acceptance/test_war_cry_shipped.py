@@ -1,3 +1,4 @@
+# proof-family: combat
 """Shipped content coverage for war cry."""
 
 from unittest.mock import patch

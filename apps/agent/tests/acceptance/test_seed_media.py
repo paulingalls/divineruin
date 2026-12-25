@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Admit authored media through the real content checker and seed command."""
 
 from pathlib import Path

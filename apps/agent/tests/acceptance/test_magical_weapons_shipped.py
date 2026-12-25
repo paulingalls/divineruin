@@ -1,3 +1,4 @@
+# proof-family: combat
 """Authored rules exercised by the magical weapons harness."""
 
 import pytest

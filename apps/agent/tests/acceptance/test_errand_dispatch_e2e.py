@@ -1,3 +1,4 @@
+# proof-family: npc-dispatch
 """Exercise errand admission across surfaces and narration through the worker."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# proof-family: combat
 """Field receipts, damage and events commit together across public retries."""
 
 import copy

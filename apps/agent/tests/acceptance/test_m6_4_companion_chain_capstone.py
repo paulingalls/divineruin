@@ -1,3 +1,4 @@
+# proof-family: companions
 """This companion chain has no TS runtime loader or endpoint; its persisted behavior is Python-only."""
 
 from __future__ import annotations

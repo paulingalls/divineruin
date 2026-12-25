@@ -1,10 +1,6 @@
 [
   {
     "name": "dice-rules",
-    "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:m45_dramatic_dice_capstone|dice_roll_payloads|skill_check_context)\\.py",
-      "apps/agent/tests/acceptance/test_roll_source\\.py"
-    ],
     "owns": ["apps/agent/(?:dice|dramatic|rules_engine)\\.py"],
     "reads": [
       "games/divineruin/content/items.json",
@@ -21,9 +17,6 @@
   },
   {
     "name": "merchant-sales",
-    "tests": [
-      "apps/agent/tests/acceptance/test_(?:market_prices|market_talk|buy_from_merchant|sell_to_merchant|fence_sale(?:_synergy)?|shop_browse|merchant_purse|merchant_restock|consignment|long_day_migration|traveling_merchant(?:_rumors)?)(?:_guards)?\\.py"
-    ],
     "owns": [
       "apps/agent/(?:market_prices|merchant_agent|merchant_tools|sale_pricing|sell_item|purchase_pricing|purchase_item|db_mutations_sink|merchant_purse|merchant_restock|db_mutations_merchant|consignment|traveling_merchant)\\.py"
     ],
@@ -40,9 +33,6 @@
   },
   {
     "name": "npc-repair",
-    "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:durability_e2e|exact_gold)\\.py"
-    ],
     "owns": [
       "apps/agent/(?:combat[^/]*|choir[^/]*|still[^/]*|encounter[^/]*|durability[^/]*|damage[^/]*|death[^/]*|enemy[^/]*|initiative[^/]*|reaction[^/]*|monster[^/]*)\\.py"
     ],
@@ -58,30 +48,6 @@
   },
   {
     "name": "combat",
-    "tests": [
-      "apps/agent/tests/acceptance/test_(?:spell_bless_lifecycle|spell_concentration_expiry|concentration_expiry_guard|bless_caster_guard|spell_lasting_buffs(?:_guards|_healers)?)\\.py",
-      "apps/agent/tests/acceptance/test_(?!quest_gates_shipped\\.py$)[a-z0-9_]+_shipped\\.py",
-      "apps/agent/tests/acceptance/test_spell_(?:hostile_conditions|condition_caster_guard|condition_shared_target|marks(?:_guards)?|new_conditions(?:_guards)?)\\.py",
-      "apps/agent/tests/acceptance/test_spell_natures_grasp(?:_guards)?\\.py",
-      "apps/agent/tests/acceptance/test_spell_counterspell\\.py",
-      "apps/agent/tests/acceptance/test_spell_reaction_offers(?:_guards)?\\.py",
-      "apps/agent/tests/acceptance/test_departed_member_leaves_fight(?:_guards)?\\.py",
-      "apps/agent/tests/acceptance/test_inner_fire_use_capstone\\.py",
-      "apps/agent/tests/acceptance/test_valdris_oath_breach\\.py",
-      "apps/agent/tests/acceptance/test_valdris_justice_at_stake(?:_saves|_guards)?\\.py",
-      "apps/agent/tests/acceptance/test_valdris_party_yield\\.py",
-      "apps/agent/tests/acceptance/test_valdris_party_yield_guards\\.py",
-      "apps/agent/tests/acceptance/test_valdris_sanctuary\\.py",
-      "apps/agent/tests/acceptance/test_valdris_witness\\.py",
-      "apps/agent/tests/acceptance/test_weapon_proficiency_equip\\.py",
-      "apps/agent/tests/acceptance/test_masterwork_weapons\\.py",
-      "apps/agent/tests/acceptance/test_nythera_(?:unseen_coast|first_order|vessel)\\.py",
-      "apps/agent/tests/acceptance/test_orenthel_guardian_ward\\.py",
-      "apps/agent/tests/acceptance/test_orenthel_mage_warding\\.py",
-      "apps/agent/tests/acceptance/test_orenthel_undead_wrath\\.py",
-      "apps/agent/tests/acceptance/test_orenthel_undead_wrath_guards\\.py",
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:legendary_resistance(?:_guards|_callers)?|spell_damage_commit|spell_last_enemy|spell_damage_riders(?:_guards)?|turn_undead_(?:hollow(?:_guards)?|patron)|catalog_action_runtime|catalog_combat_translation|creature_flight|structure_contact_(?:flight|budget)|roll_facts_migration|hearthfire_state|inner_fire_continuation_migration|catalog_encounter_cutover|encounter_(?:registry_catalog|kind_roles|family_owner(?:_guards)?)|encounter_(?:state_records|participant_marks)_migration|kismet_fate_commands|combat_cache_prefix|m29_combat_reactions|choir_.*|still_.*|architect_.*|slippery_restrain|guardian_intercept(?:_guards)?|bark_skin(?:_guards)?|spell_shield_of_faith|defensive_reactions(?:_guards)?|counter_reactions(?:_guards)?|disruption_reactions(?:_guards)?|restoring_guard|opportunity_strike(?:_guards)?|retreat|enemy_opportunity_attacks(?:_guards)?|enemy_pockets(?:_fault)?|quick_fingers(?:_fault|_resume|_wary)?|combat_spatial_entry|combat_structures_fight|combat_wall_lines(?:_areas)?|hollow_troops_fight|hollowed_knight_fight|magical_weapons|infuse_item(?:_guards)?|riftbreaker_fight|riftbreaker_absorb_commit|fallen_melee_failures|first_blood_atomicity|generated_combat(?:_movement)?|gnasher_.*|martial_(?:core_(?:kit|resume)|target_guards)|wild_shape(?:_attacks|_guards|_hp|_lifecycle|_state_migration|_damage_pool_guard)?|iron_stance(?:_fate|_expiry)?|self_buff_electives|self_buff_elective_guards|strike_riders(?:_guards)?|cleave_and_whirlwind(?:_guards)?|blade_flurry(?:_guards)?|taunt|war_cry|marshal_war_cry(?:_guards)?|marshal_rally(?:_guards)?|vanish(?:_guards)?|smoke_bomb(?:_guards)?|shadow_step(?:_guards)?|m(?:12|13|41|42|43|44|47|48)_.*)\\.py"
-    ],
     "owns": [
       "apps/agent/(?:combat[^/]*|choir[^/]*|still[^/]*|architect_[^/]*|encounter[^/]*|durability[^/]*|damage[^/]*|death[^/]*|enemy[^/]*|initiative[^/]*|reaction[^/]*|monster[^/]*)\\.py",
       "apps/agent/(?:spells|declarations|declaration_payloads|reshape_payloads|action_contracts(?:_still)?|creature_combat_effects|check_discovery|condition_sources|background_process|resurrection|db_mutations_resurrection|ability_tools|infusion|activate_tools|spell_reaction_activation|query_tools|check_resolution_(?:attack|save))\\.py"
@@ -115,10 +81,6 @@
   },
   {
     "name": "magic",
-    "tests": [
-      "apps/agent/tests/acceptance/test_synergy_context(?:_guards)?\\.py",
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:paladin_oath_swear|kismet_promised_hour(?:_transitions)?|patron_echo_choice_voice|concentration_persistence|greater_restoration|dispel_corruption(?:_atomicity)?|veythar_gift(?:_atomicity)?|syrath_gift(?:_atomicity)?|flickering_bonus_persistence|hollow_resonance_commit|m(?:11|17|24|31|32|33|34)_.*|veil_ward_persistence|ward_source_content|voice_condition_commands)\\.py"
-    ],
     "owns": [
       "apps/agent/(?:spell[^/]*|condition[^/]*|concentration[^/]*|patron[^/]*|oath[^/]*|corruption[^/]*|dispel[^/]*|veil_ward[^/]*|hollow_resonance[^/]*)\\.py"
     ],
@@ -138,9 +100,6 @@
   },
   {
     "name": "progression",
-    "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:equip_and_electives|attribute_increase_commit|patron_alignment_session|archetype_chassis|mentor_gating_e2e|mentor_variants|milestone_progression|spell_acquisition|spell_tier_projection_e2e|m28_xp_favor_capstone|m1_5_training_cycle|training_catalog_cycle|training_activity_shape_e2e|story_005_m22_ability_capstone)\\.py"
-    ],
     "owns": [
       "apps/agent/(?:choice_tools|elective_[^/]*|ability_persistence|quest_authority|combat_rewards|combat_end|combat_init_participants|combat_ability_gate|creation_rules|equipment_[^/]*|db_mutations_inventory|inventory_tools|query_tools)\\.py",
       "apps/agent/(?:unbound_autonomy|alignment_heartbeat|archetyp[^/]*|role_archetypes|progression[^/]*|mentor[^/]*|milestone[^/]*|level[^/]*|xp[^/]*|favor[^/]*|training[^/]*)\\.py"
@@ -168,9 +127,6 @@
   },
   {
     "name": "npc-workspaces",
-    "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:inventory_taint|inventory_stolen|inventory_snapshot_surfaces|m52_workspace_resolution_capstone)\\.py"
-    ],
     "owns": [
       "apps/agent/(?:inventory[^/]*|craft[^/]*|recipe[^/]*|loot[^/]*|material[^/]*|gather[^/]*|workspace[^/]*|quality[^/]*|equipment[^/]*|item[^/]*|artificer[^/]*)\\.py"
     ],
@@ -190,9 +146,6 @@
   },
   {
     "name": "inventory-crafting",
-    "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:artificer_slot_e2e|common_bond_crafting|craft_blessing_guards|crafted_decision_voice|crafted_sale_guards|crafting_.*|inventory_taint_migration|live_material_inventory|material_inventory|loot_.*|recipe_.*|gather_continuation|m46c_gathering_capstone|m53_quality_outcomes_capstone)\\.py"
-    ],
     "owns": [
       "apps/agent/(?:inventory[^/]*|craft[^/]*|recipe[^/]*|loot[^/]*|material[^/]*|gather[^/]*|workspace[^/]*|quality[^/]*|equipment[^/]*|item[^/]*|artificer[^/]*)\\.py"
     ],
@@ -215,9 +168,6 @@
   },
   {
     "name": "npc-social",
-    "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:disposition_event_owner|m46a_social_capstone|standing_fades|story_005_m6_npc_archetype_capstone)\\.py"
-    ],
     "owns": [
       "apps/agent/(?:world[^/]*|region[^/]*|terrain[^/]*|explor[^/]*|settlement[^/]*|reputation[^/]*|npc[^/]*|location[^/]*|travel[^/]*|social[^/]*)\\.py"
     ],
@@ -234,10 +184,6 @@
   },
   {
     "name": "world",
-    "tests": [
-      "apps/agent/tests/acceptance/test_family_location_facts\\.py",
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:npc_moves|event_triggers|event_session_entry|world_effects|world_gates|quest_gates(?:_shipped)?|deep_ashmark|location_recommended_level_guard|exploration_collapse|npc_hours(?:_authored)?|first_episode_settlement|greyvale_events|greyvale_arc_walk|lost_scout(?:_atomicity)?|scene_play|journal_atomicity|quest_decision_atomicity|quest_stage_identity|quest_live_edit|m15_deescalation_scene_capstone|m46b_.*|m62_settlement_capstone|reputation_writer_stance|terrain_commands|node_respawn|weather_scenes)\\.py"
-    ],
     "owns": [
       "apps/agent/(?:world[^/]*|region[^/]*|terrain[^/]*|explor[^/]*|settlement[^/]*|reputation[^/]*|npc[^/]*|location[^/]*|travel[^/]*|social[^/]*|scene_(?:play|state|phase|events)|guaranteed_discovery|check_discovery|choice_tools|combat_init|combat_resolve_phase|combat_end|event_rows|event_triggers|movement_tools|query_tools|scene_tools|weather)\\.py"
     ],
@@ -264,9 +210,6 @@
   },
   {
     "name": "companions",
-    "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:m1_6_companion_errands|kaelen_iron_resolve_capstone|m6_4_companion_chain_capstone)\\.py"
-    ],
     "owns": ["apps/agent/(?:companion[^/]*|db_mutations_companion[^/]*)\\.py"],
     "reads": [
       "games/divineruin/content/companions.json",
@@ -281,9 +224,6 @@
   },
   {
     "name": "sessions",
-    "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:opening_scene|first_episode(?:_atomicity|_reentry)?|m35_session_persistence_capstone|m83_patrons_playable_capstone|player_session_persistence|rest_.*|hollowed_(?:progression|wis_drain)|fresh_recap|leave_summary|guidance_ladder|companion_(?:refusal|reinvitation)(?:_guards)?|session_clock|every_place_sounds|region_prefetch|session_limits|closing_line_limit|session_versions|release_snapshot(?:_locks|_economy)?|retired_places|session_room_ownership|session_outcome_guards)\\.py"
-    ],
     "owns": [
       "apps/agent/(?:creation[^/]*|guided_scene[^/]*|scene_state|session[^/]*|participant[^/]*|rest[^/]*|hollowed_(?:hallucinations|progression)|character_creation[^/]*)\\.py"
     ],
@@ -313,7 +253,6 @@
   },
   {
     "name": "npc-guest",
-    "tests": ["apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:guest_verbs)\\.py"],
     "owns": ["apps/agent/(?:multiplayer[^/]*|guest[^/]*|host_handoff[^/]*)\\.py"],
     "reads": [
       "games/divineruin/content/gods.json",
@@ -334,9 +273,6 @@
   },
   {
     "name": "multiplayer",
-    "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:arbitration|dm_turn|guest_capstone|reaction|reconnection|transcription|guest_leaves|host_handoff|data_channel_roundtrip|m(?:14|18|20)_.*)\\.py"
-    ],
     "owns": ["apps/agent/(?:multiplayer[^/]*|guest[^/]*|host_handoff[^/]*)\\.py"],
     "reads": [
       "games/divineruin/content/factions.json",
@@ -358,9 +294,6 @@
   },
   {
     "name": "npc-dispatch",
-    "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:assigned_companion_guards|errand_dispatch_e2e|m26_dispatch_verbs_capstone)\\.py"
-    ],
     "owns": [
       "apps/agent/(?:voice[^/]*|audio[^/]*|narrat[^/]*|tts[^/]*|stt[^/]*|tool[^/]*|verb[^/]*)\\.py",
       "scripts/audio/[^/]+\\.py"
@@ -381,9 +314,6 @@
   },
   {
     "name": "voice-tools",
-    "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:m(?:22|25|27)_.*|narration_schema|strict_luna_gameplay|m5_verb_consolidation|m6_stage_schema|story_007_capstone)\\.py"
-    ],
     "owns": [
       "apps/agent/(?:voice[^/]*|audio[^/]*|narrat[^/]*|tts[^/]*|stt[^/]*|tool[^/]*|verb[^/]*)\\.py",
       "scripts/audio/[^/]+\\.py"
@@ -415,9 +345,6 @@
   },
   {
     "name": "catalog-seeding",
-    "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:catalog_runtime_admission|ward_source_runtime_admission|epoch_guard|content_release|release_pickup|region_lands|release_rollback|rollback_media|content_plan|content_retirement|content_removal(?:_races)?|retirement_checks|combat_sound_collision|content_catalog_endpoint|encounter_templates_surface_entry|creature_catalog(?:_admission)?|creature_terrains|fixture_pack|pack_selection|merchant_stock_reseed|quest_hints_seed|pack_(?:prompt|voice)_session|spoken_pronunciation|seed_atomic|seed_media|seed_reseed_rollback|seed_production_atomic|seed_voice_replacement|seed_content_cache|traveling_merchant_seed)\\.py"
-    ],
     "owns": [
       "scripts/(?:seed[^/]*|catalog[^/]*|content_(?:plan|removal|holdings)[^/]*)\\.py",
       "apps/agent/(?:catalog[^/]*|creature[^/]*|merchant_stock_reseed|production_preflight|prompt_world|spoken_names|_gods_content|voices)\\.py"
@@ -515,9 +442,6 @@
   },
   {
     "name": "operations",
-    "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:(?:async|idle)_activity_shape_e2e|async_purification(?:_atomicity)?|harness_db|migration_.*|ooc_lock_order_concurrency|ops_(?:async_reset|world_tick)_runbook|player_fk_backfill_cascade|player_known_recipes_cascade|redis_real_read|market_days|world_loop|corruption_creep|world_pass_time)\\.py"
-    ],
     "owns": [
       "apps/agent/(?:advisory_locks|market_phase|corruption_drift|world_loop(?:_worker|_market|_corruption)?|activity_templates|async_worker[^/]*|db|database[^/]*|redis[^/]*|worker[^/]*)\\.py"
     ],

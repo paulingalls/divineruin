@@ -1,3 +1,4 @@
+# proof-family: combat
 """Saved Fate rolls and reaction attack receipts for spell marks."""
 
 import json

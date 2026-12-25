@@ -1,3 +1,4 @@
+# proof-family: progression
 """The L5 fork cue has focused progression coverage; this capstone reaches the L10 auto-grant boundary."""
 
 from __future__ import annotations

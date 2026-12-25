@@ -10,6 +10,7 @@ from functools import cache
 from hashlib import sha256
 from pathlib import Path
 
+from pack_selection import ACCEPTANCE, split_proof_family, test_files
 from proof_source_cache import source_ast
 
 MAP = Path("scripts/proof-coverage-map.json")
@@ -54,7 +55,12 @@ def measurement_digest(paths, file_digests):
 
 def measurement_digests(inventory):
     paths = measurement_paths(inventory)
-    files = {path: sha256(Path(path).read_bytes()).hexdigest() for path in set().union(*paths.values())}
+    acceptance = set(map(str, test_files(ACCEPTANCE)))
+    files = {}
+    for source in set().union(*paths.values()):
+        path = Path(source)
+        data = split_proof_family(path)[1] if source in acceptance else path.read_bytes()
+        files[source] = sha256(data).hexdigest()
     return {task: measurement_digest(inputs, files) for task, inputs in paths.items()}
 
 

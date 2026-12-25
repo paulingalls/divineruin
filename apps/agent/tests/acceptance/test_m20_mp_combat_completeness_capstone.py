@@ -1,3 +1,4 @@
+# proof-family: multiplayer
 """Declare only PC attacks for the victory case; injected damage and guaranteed loot isolate recipient attribution."""
 
 from __future__ import annotations

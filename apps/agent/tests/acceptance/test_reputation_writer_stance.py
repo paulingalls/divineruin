@@ -1,3 +1,4 @@
+# proof-family: world
 """Use distinct players for before/after so no combat state leaks between stance checks."""
 
 from __future__ import annotations

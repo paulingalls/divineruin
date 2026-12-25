@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """A selected engine fixture reaches catalogs and seeded runtime readers."""
 
 import asyncio

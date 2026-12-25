@@ -1,3 +1,4 @@
+# proof-family: magic
 """An archetype added to a pack can raise its own ward through the registered tool."""
 
 import json

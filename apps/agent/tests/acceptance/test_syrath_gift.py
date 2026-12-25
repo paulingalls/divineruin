@@ -1,3 +1,4 @@
+# proof-family: magic
 """Shadow Veil through registered tools and durable combat rows."""
 
 import json

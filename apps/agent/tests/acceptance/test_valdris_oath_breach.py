@@ -1,3 +1,4 @@
+# proof-family: combat
 """Oath of Justice at the registered combat and patron boundaries."""
 
 import json

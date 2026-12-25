@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Seeded dialogue through the DM session and its real voice constructor."""
 
 import asyncio

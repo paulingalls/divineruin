@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Race live holding writes against catalog removal on separate connections."""
 
 import asyncio

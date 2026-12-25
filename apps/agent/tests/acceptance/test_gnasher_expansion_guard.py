@@ -1,3 +1,4 @@
+# proof-family: combat
 """An unexpanded composite must refuse rather than silently lose its strikes."""
 
 from unittest.mock import patch

@@ -1,3 +1,4 @@
+# proof-family: combat
 """Shipped content coverage for combat wall lines areas."""
 
 from random import Random

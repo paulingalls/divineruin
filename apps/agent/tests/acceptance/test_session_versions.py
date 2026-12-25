@@ -1,3 +1,4 @@
+# proof-family: sessions
 """Session release stamps survive reconnects, departures and summary replacement."""
 
 import asyncio

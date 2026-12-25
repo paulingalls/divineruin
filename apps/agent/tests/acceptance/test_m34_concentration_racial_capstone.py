@@ -1,3 +1,4 @@
+# proof-family: magic
 """Read the real seeded racial table rather than the JSON fixture."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """The default pack reaches import-time catalogs, seeded SQL and Redis."""
 
 import json

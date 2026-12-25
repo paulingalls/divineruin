@@ -1,3 +1,4 @@
+# proof-family: npc-social
 """Pin the argument d20; there is no separate CHA-versus-WIS contest to patch."""
 
 from __future__ import annotations

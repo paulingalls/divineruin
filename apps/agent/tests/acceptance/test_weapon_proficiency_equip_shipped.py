@@ -1,3 +1,4 @@
+# proof-family: combat
 """Shipped content coverage for weapon proficiency equip."""
 
 from types import SimpleNamespace

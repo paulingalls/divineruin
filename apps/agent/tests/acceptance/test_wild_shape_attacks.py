@@ -1,3 +1,4 @@
+# proof-family: combat
 """Natural attacks and restored weapons through the registered combat tools."""
 
 import json

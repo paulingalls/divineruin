@@ -1,3 +1,4 @@
+# proof-family: progression
 """Use the same seeded database for agent resource writes and strict Bun startup loading."""
 
 from __future__ import annotations

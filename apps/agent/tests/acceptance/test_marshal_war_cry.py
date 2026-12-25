@@ -1,3 +1,4 @@
+# proof-family: combat
 """Marshal War Cry at the registered combat and Fate tool boundaries."""
 
 from collections.abc import AsyncIterator

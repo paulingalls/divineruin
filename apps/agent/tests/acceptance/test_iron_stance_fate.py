@@ -1,3 +1,4 @@
+# proof-family: combat
 """A Lucky flip on a stanced warrior's death save keeps the flipped face and draws no fresh die."""
 
 import json
