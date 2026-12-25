@@ -143,7 +143,7 @@ The first-share offers, default race and calling patrons come from the seeded cr
 **Goal:** Prove the stance. A fixture region goes live on a running stack with a zero-line code diff.
 
 - [ ] A fixture pack (5 locations, 6 voiced NPCs, 2 quests, 3 encounters from existing creature kits, a soundscape set, a gathering node, one scripted scene) applies to a running stack and is playable through the acceptance harness.
-- [x] A generic trigger evaluator runs `events` content. The opening hour and the lost-scout scene and the wounded rider are scene and event data; their Python modules are deleted.
+- [x] A generic trigger evaluator runs `events` content. The opening hour, the lost-scout scene and the wounded rider are scene and event data; their Python modules are deleted.
 - [x] `enter_location` calls no module named for a boss or scene. Kits register for the locations they own. Evidence comes from the registered room receipts, Still move and travel, and first-episode exploration in `test_family_location_facts.py`, `test_scene_encounter_catalog.py`, `test_still_paradise_trap.py`, and `test_first_episode.py`.
 - [x] Gating grammar covers what a season needs: exits and locations can require a world flag, a campaign beat, a level band, a quest stage or a reputation tier. Quest starts use the same requirements and scheduled giver presence. Evidence comes from the registered movement, quest and offer receipts in `test_world_gates.py`, `test_quest_gates.py`, and `test_quest_gates_shipped.py`.
 - [x] A locked region is audible, not a menu: the DM has authored telegraph lines for "not yet" and for "now open". Registered movement and travel receipts, a later scene, and concurrent scene descriptions exercise both lines in `test_world_gates.py`.

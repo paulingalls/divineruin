@@ -78,6 +78,7 @@ def author_scene_errors(pack: Path) -> tuple[str, ...]:
         "quests.json: fixture_bell: /prerequisite/all/0/scene_state: scene_state requires an event condition",
         "events.json: fixture_lookout_scene_engagement: /scene_id",
         "events.json: fixture_lookout_scene_flight: /transition",
+        "events.json: fixture_bell_aftermath: /scene_id: scene 'fixture_bell_scene' has no aftermath",
         "events.json: fixture_bell_aftermath: world_effects[0]: unknown quest 'absent_quest'",
         "events.json: fixture_bell_aftermath: world_effects[1]: unknown item 'absent_item'",
         "scenes.json: fixture_lookout_scene: /hint_locations/0: unknown locations reference 'absent_hint_place'",

@@ -187,6 +187,10 @@ async def test_present_guest_gets_fragment_without_resetting_the_hosts_quest(fra
         assert any(p["type"] == E.INVENTORY_UPDATED and p["player_id"] == pid for p in packets)
     [start] = [p for p in packets if p["type"] == E.QUEST_UPDATED and p["new_stage"] == 0]
     assert set(start["members"]) == {guest_id}
+    # The host is already past stage 0, so a guest's start must not rewind the host's own record.
+    companion = ctx.userdata.companion
+    assert companion is not None and start["objective"] not in " ".join(companion.session_memories)
+    assert not any("advanced to stage 0" in event for event in ctx.userdata.recent_events)
     await store_opening_progress(guest_id, closed=True)
     for destination in ("accord_guild_hall", "accord_market_square"):
         assert "authored_events" not in await move_player(guest, destination)
@@ -216,7 +220,9 @@ async def test_disconnected_guest_can_later_start_the_rider_scene(fragment_playe
     from acceptance._gate_party import connect_gate_party
     from acceptance.first_episode_harness import store_opening_progress
     from acceptance.first_episode_settlement_harness import rider_state
+    from quest_fixtures import stored_quest_progress
 
+    from db_mutations import set_player_quest
     from movement_tools import move_player
 
     host = await fragment_player(fight=False)
@@ -232,8 +238,35 @@ async def test_disconnected_guest_can_later_start_the_rider_scene(fragment_playe
     assert not any(item["id"] == "greyvale_veil_fragment" for item in await db_queries.get_player_inventory(guest_id))
 
     await store_opening_progress(guest_id, closed=True)
+    # A finished quest leaves the player free to meet the rider.
+    finished = await stored_quest_progress("investigate_aldric", 0, status="completed")
+    await set_player_quest(guest_id, "investigate_aldric", finished)
     await move_player(guest, "accord_guild_hall")
     arrived = await move_player(guest, "accord_market_square")
     [cue] = json.loads(arrived)["authored_events"]["cues"]
     assert "Hooves stumble over the square cobbles." in cue["description"]
     assert cue["recipients"] == [guest_id]
+
+
+async def test_open_rider_scene_guides_only_its_authored_rooms(fragment_player):
+    from acceptance.first_episode_settlement_harness import save_rider_state
+
+    from hollowed_hallucinations import HallucinationSelections
+    from scene_beat_hints import hint_scene
+    from warm_layer import gather_warm_layer
+
+    ctx = await fragment_player(fight=False)
+    sd = ctx.userdata
+
+    async def guided(location_id):
+        sd.location_id = location_id
+        layer = await gather_warm_layer(sd, sd.primary_player_id, object(), HallucinationSelections())
+        assert layer is not None
+        hinted = hint_scene(layer.scene_cache, layer.scene_contexts, location_id, layer.open_scene_ids) is not None
+        assert ("Hooves stumble over the square cobbles." in layer.text) is hinted
+        return hinted
+
+    assert await guided("accord_market_square") and await guided("accord_guild_infirmary")
+    assert not await guided("accord_guild_hall")
+    await save_rider_state(sd.primary_player_id, closed=True)
+    assert not await guided("accord_market_square")

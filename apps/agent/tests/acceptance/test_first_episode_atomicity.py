@@ -99,3 +99,30 @@ async def test_rider_ignores_timing_but_refuses_a_retired_quest(fragment_player)
         await assert_settled(ctx)
     finally:
         await pool.execute("UPDATE quests SET data=$2::jsonb WHERE id=$1", quest_id, original)
+
+
+async def test_retired_quest_lets_its_holder_finish_but_never_reaches_a_guest(fragment_player, monkeypatch):
+    from acceptance._gate_party import connect_gate_party
+    from quest_fixtures import stored_quest_progress
+
+    from db_mutations import set_player_quest
+
+    quest_id = "greyvale_anomaly"
+    host = await fragment_player(fight=False)
+    guest = await fragment_player(receipt=None, fight=False)
+    host_id, guest_id = host.userdata.primary_player_id, guest.userdata.primary_player_id
+    await set_player_quest(host_id, quest_id, await stored_quest_progress(quest_id, 0))
+    lifecycle, participant = await connect_gate_party(host.userdata, host_id, guest_id, monkeypatch)
+    await enter_mode(host, "combat", "fragment_shade", "The oilcloth bundle")
+    pool = await db.get_pool()
+    original = await pool.fetchval("SELECT data FROM quests WHERE id=$1", quest_id)
+    await pool.execute("UPDATE quests SET data=data || '{\"retired\": {}}'::jsonb WHERE id=$1", quest_id)
+    try:
+        await end_combat(host, "fled")
+    finally:
+        await pool.execute("UPDATE quests SET data=$2::jsonb WHERE id=$1", quest_id, original)
+        lifecycle._on_disconnected(participant)
+    for pid in (host_id, guest_id):
+        assert (await rider_state(pid)).closed
+        assert any(row["id"] == "greyvale_veil_fragment" for row in await db_queries.get_player_inventory(pid))
+    assert await db_quest_queries.get_player_quest(guest_id, quest_id) is None

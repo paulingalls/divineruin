@@ -59,11 +59,12 @@ def record_started_quests(session: SessionData, response: dict) -> None:
     for cue in response.get("authored_events", {}).get("cues", ()):
         for quest in cue["quests_started"]:
             quest_id, members = quest["quest_id"], quest["members"]
-            if session.primary_player_id in members and quest_id not in session.session_quests_progressed:
-                session.session_quests_progressed.append(quest_id)
-            name = quest["quest_name"]
-            session.record_event(f"Quest '{name}' advanced to stage 0")
-            session.record_companion_memory(f"Quest '{name}' progressed to: {quest['objective']}")
+            if session.primary_player_id in members:
+                if quest_id not in session.session_quests_progressed:
+                    session.session_quests_progressed.append(quest_id)
+                name = quest["quest_name"]
+                session.record_event(f"Quest '{name}' advanced to stage 0")
+                session.record_companion_memory(f"Quest '{name}' progressed to: {quest['objective']}")
             for pid in members:
                 session.record_player_metric(pid, "quest_progress", quest_id)
 

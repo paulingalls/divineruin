@@ -78,7 +78,7 @@ async def reentry_and_defeat(server, tmp_path):
                 await store_opening_progress(pid, closed=onboarding == "complete")
             if active_quest:
                 await db_mutations.set_player_quest(
-                    pid, "greyvale_anomaly", await stored_quest_progress("greyvale_anomaly", 0, status="active")
+                    pid, "greyvale_anomaly", await stored_quest_progress("greyvale_anomaly", 0)
                 )
             else:
                 await pool.execute("DELETE FROM player_quests WHERE player_id=$1", pid)
