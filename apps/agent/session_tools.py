@@ -99,7 +99,9 @@ async def _update_npc_disposition_impl(
         new_disposition = shift_disposition(current, delta, off_ladder="neutral")
 
         session.validate_acting_player(player_id)
-        await mutations.set_npc_disposition(npc_id, player_id, new_disposition, reason, conn=conn)
+        # The write restarts the fade, so a mark that shifts nothing leaves the row alone.
+        if delta != 0:
+            await mutations.set_npc_disposition(npc_id, player_id, new_disposition, reason, conn=conn)
 
         if grievance != "none":
             session.validate_acting_player(player_id)

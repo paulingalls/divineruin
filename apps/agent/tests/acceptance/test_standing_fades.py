@@ -115,6 +115,13 @@ async def test_deed_refreshes_faded_and_capped_standing(reset_db_pool, set_aetho
         await insert_standing(world.pool, GUIDE, world.players[0], "trusted", anchor)
         set_aethos_clock(anchor + interval)
         before = await read_guide_row(world)
+        mark = await world.command(
+            "update_npc_disposition",
+            {"npc_id": GUIDE, "delta": 0, "reason": "Broke her word", "grievance": "broken_promise"},
+        )
+        assert (mark["previous"], mark["new"]) == ("friendly", "friendly")
+        assert mark["wrongdoing"]["kind"] == "broken_promise"
+        assert await read_guide_row(world) == before
         for previous in ("friendly", "trusted"):
             deed = await world.command(
                 "update_npc_disposition",

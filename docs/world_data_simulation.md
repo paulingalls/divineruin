@@ -792,7 +792,8 @@ last earned standing. The effective step moves toward the NPC's default by one
 for each full 14 Aethos days for tier 1 or tierless NPCs, and each full 7 days
 for tier 2 NPCs. It stops at the default. A deed starts at the effective step
 and renews the timestamp even when the step is already at the ladder's end.
-An unchanged social check leaves the row alone. Companions and other targets
+An unchanged social check, or a grievance marked with no shift, leaves the row
+alone. Companions and other targets
 without an NPC content row keep their stored standing.
 
 **Market events:** The worker evaluates economic templates at each Aethos dawn
