@@ -111,7 +111,9 @@ class ReconnectionLifecycle:
             )
 
     def _on_disconnect(self, participant: rtc.RemoteParticipant) -> None:
-        identity = participant.identity
+        self.member_dropped(participant.identity)
+
+    def member_dropped(self, identity: str) -> None:
         if not self.userdata.party.contains(identity) or identity in self._disconnected:
             return
         self._disconnected.add(identity)
@@ -310,7 +312,8 @@ class PartyLifecycle:
         pending = self._pending_joins.get(identity)
         if pending is not None:
             try:
-                await pending
+                # The speech input drops its wait when the player disconnects; the join still finishes.
+                await asyncio.shield(pending)
             except Exception as exc:
                 raise RuntimeError(f"party hydration failed for {identity!r}") from exc
         failure = self._join_failures.get(identity)
@@ -414,6 +417,9 @@ class PartyLifecycle:
             # Joiners inherit the live room's corruption because it is not persisted on the player.
             member.corruption_level = self.userdata.party.primary.corruption_level
             self.userdata.party.members.append(member)
+            # Their disconnect came before they were a member, so it started no grace.
+            if not self.is_live(identity) and self.userdata.reconnection_owner is not None:
+                self.userdata.reconnection_owner.member_dropped(identity)
         favor_loss = await session_hydration.apply_session_favor_decay(self.userdata, identity)
         await self._publish_member_snapshot(identity)
         if favor_loss or relocation:

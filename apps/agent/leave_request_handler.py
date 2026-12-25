@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from contextvars import copy_context
 from functools import partial
 
 from livekit import rtc
@@ -22,8 +23,10 @@ class LeaveRequestHandler:
     def __init__(self, room: rtc.Room, session: AgentSession, userdata: SessionData) -> None:
         self.room, self.session, self.sd = room, session, userdata
         self.close_task: asyncio.Task[None] | None = None
+        self._held: dict[str, int | None] = {}
 
     def start(self) -> None:
+        self.sd.leave_owner = self
         self.room.on("data_received", self._received)
 
     def stop(self, _event: object = None) -> None:
@@ -40,7 +43,27 @@ class LeaveRequestHandler:
             return
         if authorized_hint_actor(self.sd, sender) is None:
             return
-        if self.sd.session_end_task is not None or self.sd.departing_player_id is not None:
+        self._leave(sender)
+
+    def _generation(self, player_id: str) -> int | None:
+        owner = self.sd.multiplayer_owner
+        return None if owner is None else owner.lifecycle.current_generation(player_id)
+
+    def replay_held(self) -> None:
+        held, self._held = self._held, {}
+        # A farewell's done callback still carries its speaker's actor binding.
+        context = copy_context()
+        context.run(self.sd._actor_binding.set, None)
+        for sender, generation in held.items():
+            # A player who reconnected after asking to leave has come back to play.
+            if self.sd.party.contains(sender) and self._generation(sender) in (generation, None):
+                context.run(self._leave, sender)
+
+    def _leave(self, sender: str) -> None:
+        if self.sd.session_end_task is not None:
+            return
+        if self.sd.departing_player_id is not None:
+            self._held[sender] = self._generation(sender)
             return
         if self.sd.background is None:
             # Creation and guided scenes have no recap to publish; end the room for the player now

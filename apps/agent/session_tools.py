@@ -152,7 +152,7 @@ async def end_session(context: RunContext[SessionData], reason: str) -> str:
         if handle.interrupted or handle.exception() is not None:
             disconnected = sd.reconnection_owner is not None and sd.reconnection_owner.is_disconnected(actor_id)
             if not disconnected:
-                sd.departing_player_id = None
+                sd.settle_departure()
                 session.generate_reply(
                     instructions=f"Tell {actor_id} their farewell was interrupted and they can say goodbye again."
                 )

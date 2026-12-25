@@ -164,11 +164,11 @@ async def run_guest_departure(sd: SessionData, player_id: str, session) -> None:
         session.generate_reply(instructions=instruction)
         raise
     finally:
-        sd.departing_player_id = None
         # The leaver's own disconnect can land at any await above; clear it only once they are
         # out of the party, so a member still in it keeps the grace that retries their departure.
         if sd.reconnection_owner is not None and not sd.party.contains(player_id):
             sd.reconnection_owner.member_departed(player_id)
+        sd.settle_departure()
 
 
 async def _end_departing_concentration(sd: SessionData, player_id: str) -> None:
