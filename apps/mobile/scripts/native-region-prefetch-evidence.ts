@@ -141,6 +141,7 @@ export async function verifyPrefetchedEntry(
   observations: Observation[],
   publish: Publish,
   cache: NativeMediaCache,
+  music: string[],
 ): Promise<void> {
   await until(scope, "the Hollow loop on disk before the move", () => cache.exists(`${hash}.mp3`));
   const from = observations.length;
@@ -153,7 +154,8 @@ export async function verifyPrefetchedEntry(
   const first = observations
     .slice(from)
     .flatMap(({ events }) => events)
-    .find(({ event }) => event === "create");
+    // Music downloads on its own schedule, so the departed scene's track can start during the move.
+    .find(({ event, uri }) => event === "create" && !music.some((track) => localLoop(track)(uri)));
   if (!first || !hollow(first.uri) || gates.requests.slice(requests).includes(hash))
     throw new Error("The prefetched move started a different source or fetched the loop again");
 }

@@ -41,6 +41,7 @@ export async function runMediaDownloadJourney(
     join(root, "games/divineruin/content/audio_manifest.json"),
   ).json()) as {
     id: string;
+    kind: string;
     sha256: string;
   }[];
   const sound = (id: string) => {
@@ -50,13 +51,17 @@ export async function runMediaDownloadJourney(
   };
   const artRows = (await Bun.file(
     join(root, "games/divineruin/content/location_art.json"),
-  ).json()) as typeof authored;
+  ).json()) as { id: string; sha256: string }[];
   const picture = (id: string) => {
     const row = artRows.find((row) => row.id === id);
     if (!row) throw new Error(`Missing authored ${id} picture`);
     return row.sha256;
   };
-  const tracks = { standard: sound("combat_standard"), boss: sound("combat_boss") };
+  const tracks = {
+    standard: sound("combat_standard"),
+    boss: sound("combat_boss"),
+    all: authored.filter(({ kind }) => kind === "music").map(({ sha256 }) => sha256),
+  };
   const art: JourneyArt = {
     market: picture("accord_market_square"),
     departed: picture("emris_study"),
@@ -152,7 +157,7 @@ async function exercise(
   runId: string,
   apiToken: string,
   loops: RegionMediaLoops,
-  tracks: { standard: string; boss: string },
+  tracks: { standard: string; boss: string; all: string[] },
   art: JourneyArt,
   cache: NativeMediaCache,
   maestro: (route: string) => Promise<void>,
@@ -320,7 +325,16 @@ async function exercise(
     await until(scope, "the stationary village night loop", () =>
       progressing(observations, first, (uri) => uri.endsWith(`/${loops.village}.mp3`)),
     );
-    await verifyPrefetchedEntry(scope, first, loops.hollow, gates, observations, publish, cache);
+    await verifyPrefetchedEntry(
+      scope,
+      first,
+      loops.hollow,
+      gates,
+      observations,
+      publish,
+      cache,
+      tracks.all,
+    );
     const hollow = (uri: string) => uri.endsWith(`/${loops.hollow}.mp3`);
     await until(scope, "the downloaded Hollow loop to drift", () =>
       observations.some(({ players }) =>
