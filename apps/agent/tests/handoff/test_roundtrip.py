@@ -138,20 +138,21 @@ class TestRoundTrip:
         mock_save.assert_not_awaited()
 
 
+@pytest.mark.usefixtures("stub_guided_creation_io")
 class TestCreationOnboardingCityRoundTrip:
-    """Test the full Creation -> OnboardingAgent -> CityAgent handoff chain."""
+    """Test the full Creation -> GuidedSceneAgent -> CityAgent handoff chain."""
 
     @pytest.mark.asyncio
     @patch("creation_tools.db_session_queries.get_session_init_payload", new_callable=AsyncMock)
     @patch(
         "creation_tools.db_mutations.create_player",
         new_callable=AsyncMock,
-        side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_kite"}},
+        side_effect=lambda _pid, _account, data, **_kwargs: {**data, "companion": {"assigned_id": "fixture_kite"}},
     )
-    async def test_finalize_returns_onboarding_agent(self, mock_create_player, mock_get_payload):
-        """finalize_character returns OnboardingAgent at beat 1."""
+    async def test_finalize_returns_guided_scene_agent(self, mock_create_player, mock_get_payload):
+        """finalize_character returns GuidedSceneAgent at beat 1."""
         from creation_tools import finalize_character
-        from onboarding_agent import OnboardingAgent
+        from guided_scene_agent import GuidedSceneAgent
         from session_data import CreationState
 
         mock_get_payload.return_value = {
@@ -175,8 +176,8 @@ class TestCreationOnboardingCityRoundTrip:
         ctx.userdata = SessionData(player_id="player_1", location_id="", creation_state=cs)
 
         agent, _json_str = await finalize_character._func(ctx)
-        assert isinstance(agent, OnboardingAgent)
-        assert ctx.userdata.onboarding_beat == 1
+        assert isinstance(agent, GuidedSceneAgent)
+        assert agent.beat_id == "welcome"
         instructions = agent._instructions
         assert isinstance(instructions, str)
         assert "Kite" in instructions

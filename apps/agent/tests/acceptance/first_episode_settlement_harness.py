@@ -26,7 +26,7 @@ async def fragment_player(reset_db_pool):
     ):
         pid = f"fragment_{uuid4().hex}"
         row = build_character_data("Vale", "human", archetype, None, "", created_at=datetime(2026, 11, 1, tzinfo=UTC))
-        row.update(location_id=location, flags={"onboarding_beat": "complete"})
+        row.update(location_id=location, flags={})
         if receipt is not None:
             row["flags"]["first_episode"] = receipt
         row = await db_mutations.create_player(pid, None, row)

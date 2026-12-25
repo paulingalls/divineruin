@@ -12,12 +12,12 @@ import db_mutations
 import db_queries
 import db_quest_queries
 import event_types as E
+import scene_state
 from asset_utils import compute_item_image_url
 from bg_speech import SpeechPriority
 from combat_events import EventSink
 from first_episode_registration_ids import FRAGMENT, QUEST, SCENE
 from inventory_refresh import inventory_payload
-from onboarding_tools import ONBOARDING_COMPLETE
 from player_flag_effect import FIRST_EPISODE_WHISPER_SENT
 from quest_authority import PendingQuest, advance_quest_db
 from quest_completion import finish_quest
@@ -44,7 +44,7 @@ async def enter(session: SessionData) -> None:
         if player is None:
             raise RuntimeError(f"First episode player {pid!r} is missing")
         flags = player.get("flags", {})
-        if flags.get("onboarding_beat") != ONBOARDING_COMPLETE or "first_episode" in flags:
+        if "first_episode" in flags or not await scene_state.guided_progress(pid, closed=True, conn=conn):
             return
         if await db_quest_queries.get_active_player_quests(pid, conn=conn):
             return

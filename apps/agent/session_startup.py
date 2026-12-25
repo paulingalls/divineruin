@@ -41,7 +41,7 @@ def gameplay_room_options(userdata: SessionData) -> room_io.RoomOptions:
 
 
 def solo_room_options(userdata: SessionData) -> room_io.RoomOptions:
-    # Creation and onboarding run before any transcriber exists, so this session is the only
+    # Creation and guided scenes run before any transcriber exists, so this session is the only
     # thing listening: without room audio the player talks and the DM never answers.
     return _primary_room_options(userdata, audio_input=True)
 

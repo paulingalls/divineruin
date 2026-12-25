@@ -26,15 +26,15 @@ from creation_agent import CREATION_TOOLS
 from dispatch_agent import DISPATCH_TOOLS
 from exploration_agent import EXPLORATION_TOOLS
 from gameplay_llm import create_luna_llm
+from guided_scene_agent import GUIDED_SCENE_TOOLS
 from llm_config import MODEL
 from merchant_agent import MERCHANT_TOOLS
-from onboarding_agent import ONBOARDING_TOOLS
 
 AGENTS = [
     ("exploration", EXPLORATION_TOOLS),
     ("combat", COMBAT_AGENT_TOOLS),
     ("dispatch", DISPATCH_TOOLS),
-    ("onboarding", ONBOARDING_TOOLS),
+    ("guided_scene", GUIDED_SCENE_TOOLS),
     ("blacksmith", BLACKSMITH_TOOLS),
     ("merchant", MERCHANT_TOOLS),
     ("creation", CREATION_TOOLS),

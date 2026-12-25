@@ -1,8 +1,10 @@
 """Create independent dangling references in a fixture seed attempt."""
 
+import importlib
 import json
 from pathlib import Path
 
+import pytest
 from acceptance.content_plan_state import read_catalog, write_catalog
 
 
@@ -50,3 +52,33 @@ def author_scene_errors(pack: Path) -> tuple[str, ...]:
         "locations.json: fixture_path: /hidden_elements/1/guaranteed",
         "locations.json: fixture_path: /hidden_elements/1/id: a guaranteed discovery cannot grant an item",
     )
+
+
+def author_opening_error(pack: Path, change: str) -> str:
+    scenes = read_catalog(pack, "scenes")
+    scene = next(row for row in scenes if row["id"] == "fixture_opening")
+    path = pack / "prompt_world.json"
+    world = json.loads(path.read_text())
+    beats = scene["guided"]["beats"]
+    if change in ("unknown", "ordinary"):
+        world["opening_scene_id"] = "missing_opening" if change == "unknown" else "fixture_bell_scene"
+        path.write_text(json.dumps(world))
+        return "prompt_world.json: prompt_world: /opening_scene_id:"
+    if change == "empty":
+        beats.clear()
+        field = "/guided/beats:"
+    elif change == "duplicate":
+        beats[1]["id"] = beats[0]["id"]
+        field = "/guided/beats/1/id: duplicate guided beat"
+    else:
+        beats[1]["kind"] = "companion_meeting"
+        field = "/guided/beats/1/kind: only one companion meeting"
+    write_catalog(pack, "scenes", scenes)
+    return f"scenes.json: fixture_opening: {field}"
+
+
+def assert_opening_error(pack: Path, change: str, capsys: pytest.CaptureFixture[str]) -> str:
+    diagnostic = author_opening_error(pack, change)
+    assert importlib.import_module("content_check").main() == 1
+    assert diagnostic in capsys.readouterr().out
+    return diagnostic

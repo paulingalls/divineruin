@@ -51,7 +51,6 @@ async def test_spoken_browse_handoff_reads_persisted_stock(
         data = build_character_data("Vale", "human", "warrior", "kaelen", "", created_at=datetime.now(UTC))
         data.update(session_count=7, location_id=EXCHANGE, gold=7)
         await db_mutations.create_player(pid, None, data)
-        await db_mutations.set_player_flag(pid, "onboarding_beat", 5)
         await stock(pid, "rope_hemp", 1)
 
     async with (

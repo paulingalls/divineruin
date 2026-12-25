@@ -207,8 +207,10 @@ async def prepare_case(case_id: str) -> Scenario:
     elif case_id == "dispatch.conclude":
         # A stored caller the tool must clear: without one, "cleared" is the seeded value.
         sd.pre_dispatch_agent_type = "wilderness"
-    elif case_id == "onboarding.advance_beat":
-        sd.onboarding_beat = 1
+    elif case_id == "guided_scene.advance_beat":
+        from acceptance.first_episode_harness import store_opening_progress
+
+        await store_opening_progress(player_id, "arrival")
     elif case_id == "blacksmith.repair_item":
         await pool.execute(
             "UPDATE players SET data = jsonb_set(data, '{gold}', '100'::jsonb) WHERE player_id = $1",

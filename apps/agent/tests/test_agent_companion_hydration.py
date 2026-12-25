@@ -70,7 +70,7 @@ class TestReturningPlayerCompanion:
             "companion": {"assigned_id": "fixture_kite"},
             "level": 19,
             "location_id": "accord_guild_hall",
-            "flags": {"onboarding_beat": "complete", "companion_met": True},
+            "flags": {"companion_met": True},
         }
 
         _session, hydrate, userdata = await _run_dm_session(player)
@@ -92,7 +92,7 @@ class TestReturningPlayerCompanion:
             "companion": {"assigned_id": ""},
             "level": 1,
             "location_id": "accord_guild_hall",
-            "flags": {"onboarding_beat": "complete", "companion_met": True},
+            "flags": {"companion_met": True},
         }
 
         with pytest.raises(ValueError, match="no valid assigned companion stamp"):
@@ -106,7 +106,7 @@ class TestReturningPlayerCompanion:
             "companion": {"assigned_id": "fixture_rook"},
             "level": 1,
             "location_id": "accord_guild_hall",
-            "flags": {"onboarding_beat": "complete", "companion_met": True},
+            "flags": {"companion_met": True},
         }
 
         session, _hydrate, _userdata = await _run_dm_session(player)

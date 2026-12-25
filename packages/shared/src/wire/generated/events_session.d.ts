@@ -164,9 +164,6 @@ export interface Character {
     [k: string]: string;
   };
   admitted_spell_sources?: string[] | null;
-  flags?: {
-    onboarding_beat: number | "complete";
-  };
 }
 export interface Pool {
   current: number;

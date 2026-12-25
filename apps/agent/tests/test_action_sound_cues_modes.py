@@ -10,10 +10,14 @@ from sample_fixtures import make_context, make_mock_room, published_events, publ
 import event_types as E
 from activity_tools import _begin_activity_impl
 from creation_tools import finalize_character
+from guided_scene_agent import GuidedSceneAgent
+from guided_scene_tools import advance_guided_beat
 from mode_tools import _enter_mode_impl
 from native_transport_probe import session_init_hydration
-from onboarding_tools import advance_onboarding_beat
+from scene_state import SceneState
 from session_data import CompanionState, CreationState
+
+pytestmark = pytest.mark.usefixtures("stub_guided_creation_io")
 
 CASES = {
     "blacksmith": "action_enter_mode_blacksmith",
@@ -93,88 +97,70 @@ async def test_mode_constructor_failure_has_no_cue(mode):
 
 
 @pytest.fixture
-def meeting():
-    @asynccontextmanager
-    async def transaction():
-        yield conn
+def guided_cue():
+    from _prompt_render_fixtures import authored_opening
+    from sample_fixtures import mock_txn
 
-    conn = object()
+    def setup(beat_id):
+        ctx = context()
+        ctx.session.current_agent = GuidedSceneAgent(authored_opening(), beat_id)
+        return ctx
+
     with (
-        patch("onboarding_tools.db.transaction", transaction),
+        patch("guided_scene_tools.db.transaction", side_effect=lambda: mock_txn(object())),
+        patch("guided_scene_tools.db_queries.get_player", return_value={"flags": {}}),
+        patch("guided_scene_tools.scene_state.read", return_value=SceneState(outcome="listen")),
+        patch("guided_scene_tools.scene_state.transition") as write,
         patch(
-            "onboarding_tools.db_queries.get_player",
-            new_callable=AsyncMock,
-            return_value={"class": "warrior", "level": 1, "flags": {"onboarding_beat": 3}},
+            "guided_scene_tools.meet_assigned_companion", return_value=CompanionState(id="fixture_rook", name="Rook")
         ),
         patch(
-            "onboarding_tools.hydrate_assigned_companion_state",
-            new_callable=AsyncMock,
-            return_value=CompanionState(id="fixture_rook", name="Rook"),
+            "guided_scene_tools.db_content_queries.get_location",
+            return_value={"region_type": "city", "corruption_level": 0},
         ),
     ):
-        yield conn
+        yield setup, write
 
 
-@pytest.mark.parametrize("beat", [1, 3])
-async def test_onboarding_failure_has_no_cue(beat, meeting):
-    ctx = context()
-    ctx.userdata.onboarding_beat = beat
-
-    async def persist(_player_id, flag, _value, *, conn=None):
-        if flag == "onboarding_beat":
-            raise RuntimeError("write failed")
-
-    with patch("onboarding_tools.db_mutations.set_player_flag", side_effect=persist):
-        with pytest.raises(RuntimeError, match="write failed"):
-            await advance_onboarding_beat._func(ctx, companion_choice="accept" if beat == 3 else None)
-    assert cues(ctx) == []
-
-
-async def test_completed_onboarding_agent_failure_has_no_cue(meeting):
-    ctx = context()
-    ctx.userdata.onboarding_beat = 3
+async def test_completed_guided_scene_agent_failure_has_no_cue(guided_cue):
+    setup, write = guided_cue
+    ctx = setup("listen")
     with (
-        patch("onboarding_tools.db_mutations.set_player_flag", new_callable=AsyncMock) as write,
         patch("gameplay_agent.create_gameplay_agent", side_effect=RuntimeError("agent failed")) as factory,
+        pytest.raises(RuntimeError, match="agent failed"),
     ):
-        with pytest.raises(RuntimeError, match="agent failed"):
-            await advance_onboarding_beat._func(ctx, companion_choice="accept")
-    write.assert_any_await(ctx.userdata.player_id, "onboarding_beat", "complete", conn=meeting)
+        await advance_guided_beat._func(ctx)
+    assert write.await_args.kwargs["close"] is True
     factory.assert_called_once()
     assert cues(ctx) == []
 
 
-async def test_completed_onboarding_cue_failure_preserves_handoff(meeting):
-    ctx = context()
-    ctx.userdata.onboarding_beat = 3
-    with (
-        patch("onboarding_tools.db_mutations.set_player_flag", new_callable=AsyncMock) as write,
-        patch.object(
-            ctx.userdata.room.local_participant, "publish_data", side_effect=RuntimeError("cue failed")
-        ) as publish,
-    ):
-        result = await advance_onboarding_beat._func(ctx, companion_choice="accept")
+async def test_completed_guided_scene_cue_failure_preserves_handoff(guided_cue):
+    setup, write = guided_cue
+    ctx = setup("listen")
+    with patch.object(
+        ctx.userdata.room.local_participant, "publish_data", side_effect=RuntimeError("cue failed")
+    ) as publish:
+        result = await advance_guided_beat._func(ctx)
     assert isinstance(result, tuple)
-    assert json.loads(result[1])["onboarding_complete"] is True
-    assert ctx.userdata.onboarding_beat is None
-    write.assert_any_await(ctx.userdata.player_id, "onboarding_beat", "complete", conn=meeting)
+    assert json.loads(result[1])["guided_scene_complete"] is True
+    assert write.await_args.kwargs["close"] is True
     publish.assert_awaited_once()
 
 
-async def test_intermediate_onboarding_cue_failure_preserves_advanced_beat():
-    ctx = context()
-    ctx.userdata.onboarding_beat = 1
+async def test_intermediate_guided_scene_cue_failure_preserves_advanced_beat(guided_cue):
+    setup, write = guided_cue
+    ctx = setup("welcome")
     with (
-        patch("onboarding_tools.db_mutations.set_player_flag", new_callable=AsyncMock) as write,
+        patch("guided_scene_tools.scene_state.read", return_value=SceneState(outcome="welcome")),
         patch.object(
             ctx.userdata.room.local_participant, "publish_data", side_effect=RuntimeError("cue failed")
         ) as publish,
     ):
-        result = await advance_onboarding_beat._func(ctx)
+        result = await advance_guided_beat._func(ctx, companion_choice="accept")
     assert isinstance(result, str)
-    assert json.loads(result) == {"beat": 2, "beat_name": "market"}
-    assert ctx.userdata.onboarding_beat == 2
-    write.assert_awaited_once_with(ctx.userdata.player_id, "onboarding_beat", 2)
+    assert json.loads(result)["beat_id"] == ctx.session.current_agent.beat_id == "listen"
+    assert write.await_args.kwargs["outcome"] == "listen"
     publish.assert_awaited_once()
 
 
@@ -190,7 +176,7 @@ async def run_creation(ctx, failure=None):
     log = []
     watch_cue(ctx, log)
 
-    async def player(_player_id, _account_id, data):
+    async def player(_player_id, _account_id, data, *, conn):
         log.append("player")
         if failure == "player":
             raise RuntimeError("player failed")
@@ -273,7 +259,7 @@ async def test_creation_cue_publish_failure_preserves_handoff():
     assert isinstance(result, tuple)
     assert json.loads(result[1])["character"]["name"] == "Aric"
     assert ctx.userdata.creation_state.phase == "complete"
-    assert ctx.userdata.onboarding_beat == 1
+    assert result[0].beat_id == "welcome"
     assert E.SESSION_INIT in log
     assert E.PLAY_SOUND in log
     assert log[-1] == "return"
@@ -327,7 +313,7 @@ async def test_training_begin_cue_failure_preserves_committed_cycle():
 
 async def test_creation_agent_construction_failure_has_no_cue():
     ctx = creation_context()
-    with patch("onboarding_agent.OnboardingAgent", side_effect=RuntimeError("agent failed")) as factory:
+    with patch("guided_scene_agent.GuidedSceneAgent", side_effect=RuntimeError("agent failed")) as factory:
         with pytest.raises(RuntimeError, match="agent failed"):
             await run_creation(ctx)
     factory.assert_called_once()

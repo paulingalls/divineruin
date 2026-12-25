@@ -415,7 +415,6 @@ async def test_host_and_guest_hydrate_the_session_release_projection(
     sheet = build_character_data("Vale", "human", "mage", "kaelen", "", created_at=datetime.now(UTC))
     sheet.update(level=3, location_id="fixture_cave", session_count=7)
     await db_mutations.create_player(guest, None, sheet)
-    await db_mutations.set_player_flag(guest, "onboarding_beat", 4)
 
     async def tiers() -> list[str]:
         stored = await (await db.get_pool()).fetchval(
@@ -489,3 +488,12 @@ async def test_host_and_guest_hydrate_the_session_release_projection(
             assert await playback_bytes(server, session["init"]) == changed
             assert await playback_bytes(server, {**session["init"], "release_id": "9223372036854775807"}) is None
         assert "standard" not in await tiers()
+
+
+@pytest.mark.parametrize("change", ["removed", "moved"])
+async def test_live_release_preserves_unreached_opening_beats(
+    fresh_migrated_db, authored_release, livekit_server, tmp_path, capsys, change
+):
+    from acceptance.release_snapshot_fixtures import assert_live_opening_refusal
+
+    await assert_live_opening_refusal(fresh_migrated_db, authored_release, livekit_server, tmp_path, capsys, change)

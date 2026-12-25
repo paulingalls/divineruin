@@ -38,7 +38,7 @@ STATE_BRANCHES = {
     "dispatch.begin_spell_training": "training_started",
     "dispatch.resolve_midpoint": "training_midpoint",
     "dispatch.conclude": "dispatch_concluded",
-    "onboarding.advance_beat": "onboarding_beat",
+    "guided_scene.advance_beat": "guided_beat",
     "blacksmith.repair_item": "repair",
     "creation.set_choice": "creation_choice",
     "creation.finalize_character": "creation_finalized",
@@ -184,9 +184,13 @@ async def assert_case(case_id: str, scenario: Scenario, events: list[Any], call:
         assert payload == {"status": "concluded_dispatch"}, payload
         assert sd.pre_dispatch_agent_type is None, sd.pre_dispatch_agent_type
         assert await _player_json(pool, sd.player_id) == scenario.before["player"]
-    elif branch == "onboarding_beat":
-        assert sd.onboarding_beat == 2
-        assert (await _existing_player(pool, sd.player_id))["flags"]["onboarding_beat"] == 2
+    elif branch == "guided_beat":
+        assert (
+            await pool.fetchval(
+                "SELECT outcome FROM public.scene_state WHERE player_id=$1 AND scene_id='opening'", sd.player_id
+            )
+            == "market"
+        )
     elif branch == "repair":
         item = next(
             row

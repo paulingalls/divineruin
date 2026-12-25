@@ -24,7 +24,7 @@ def _delivery_records(caplog, level: int | None = None):
     ]
 
 
-async def _run_gameplay_greeting(last_summary, generate_reply, favor_loss=None, onboarding_beat=None):
+async def _run_gameplay_greeting(last_summary, generate_reply, favor_loss=None, opening=False):
     from agent import dm_session
 
     ctx = MagicMock()
@@ -40,13 +40,20 @@ async def _run_gameplay_greeting(last_summary, generate_reply, favor_loss=None, 
         "companion": {"assigned_id": "fixture_rook"},
         "level": 1,
         "location_id": "accord_guild_hall" if last_summary else None,
-        "flags": {"onboarding_beat": onboarding_beat} if onboarding_beat is not None else {},
+        "flags": {},
     }
 
     async def hydrate(userdata, _player):
         userdata.favor_loss = favor_loss
 
+    progress = None
+    if opening:
+        from _prompt_render_fixtures import authored_opening
+
+        progress = authored_opening(), "listen"
+
     with (
+        patch("guided_scene.resume_scene", return_value=progress),
         patch("session_startup.AgentSession", return_value=session),
         patch("session_startup.deepgram.STT"),
         patch("session_startup.create_gameplay_llm"),
@@ -72,7 +79,7 @@ async def _run_gameplay_greeting(last_summary, generate_reply, favor_loss=None, 
         patch("session_hydration.admit_player_places", return_value=(player, "")),
         patch("session_hydration.hydrate_session_state", side_effect=hydrate),
         patch("gameplay_agent.create_gameplay_agent", return_value=MagicMock()),
-        patch("onboarding_agent.OnboardingAgent", return_value=MagicMock()),
+        patch("guided_scene_agent.GuidedSceneAgent", return_value=MagicMock()),
         patch("agent._setup_reconnection"),
         patch("agent.start_gameplay_session", new=_start_gameplay),
     ):
@@ -98,7 +105,7 @@ async def test_returning_greeting_names_patron_loss_only_when_it_occurred():
 @pytest.mark.asyncio
 async def test_mid_onboarding_reconnect_speaks_persisted_patron_loss():
     reply = MagicMock(return_value=completed_handle())
-    session = await _run_gameplay_greeting(None, reply, ("kaelen", 5), onboarding_beat=3)
+    session = await _run_gameplay_greeting(None, reply, ("kaelen", 5), opening=True)
     instructions = session.generate_reply.call_args.kwargs["instructions"]
     assert "kaelen's displeasure" in instructions
     assert "5 favor" in instructions

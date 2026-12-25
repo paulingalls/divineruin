@@ -195,7 +195,7 @@ def stub_companion_hydrate_io():
     """Default-stub the fresh-session companion-state builder so DB-free tests stay DB-free
     (M6.4 / story-003; scope split out in story-007).
 
-    agent.py/onboarding_tools call companion_relationship_queries.hydrate_companion_state at
+    agent.py/guided_scene_tools call companion_relationship_queries.hydrate_companion_state at
     session start — it hits the DB. This stub stays global autouse: its reach is wide (~15
     startup/handoff/session-lifecycle tests across 4 dirs) and it carries NO tier semantics, so
     stubbing it everywhere masks nothing. The errand rank/affinity queries are stubbed separately
@@ -348,3 +348,16 @@ def hp_projection_for_mock_connections(monkeypatch) -> None:
             await stamp(player_id, conn=conn)
 
     monkeypatch.setattr(attribute_increase_persistence, "stamp_player_projections", stamp_on_database)
+
+
+@pytest.fixture
+def stub_guided_creation_io():
+    from _prompt_render_fixtures import authored_opening
+    from sample_fixtures import mock_txn
+
+    with (
+        patch("creation_tools.opening_scene", return_value=authored_opening()),
+        patch("creation_tools.db.transaction", side_effect=lambda: mock_txn(object())),
+        patch("creation_tools.scene_state.transition"),
+    ):
+        yield

@@ -111,7 +111,6 @@ class SessionData:
     favor_loss: tuple[str, int] | None = None
     displeasure_heard_by: set[str] = field(default_factory=set)
     creation_state: CreationState | None = None
-    onboarding_beat: int | None = None
     pre_combat_agent_type: str | None = None
     pre_dispatch_agent_type: str | None = None
     pre_blacksmith_agent_type: str | None = None
@@ -323,10 +322,6 @@ class SessionData:
         self.member_state(actor.player_id)
         actor.validator(actor.player_id, actor.generation)
         return actor
-
-    @property
-    def in_onboarding(self) -> bool:
-        return self.onboarding_beat is not None
 
     @property
     def in_creation(self) -> bool:

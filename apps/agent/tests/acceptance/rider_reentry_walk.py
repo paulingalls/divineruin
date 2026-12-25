@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from unittest.mock import patch
 
 from acceptance._capstone_helpers import _d20
-from acceptance.first_episode_harness import episode, until
+from acceptance.first_episode_harness import episode, store_opening_progress, until
 from acceptance.rider_walk import requested
 from livekit.agents import llm
 from quest_fixtures import stored_quest_progress
@@ -26,9 +26,10 @@ async def saved_rider(player_id):
     row = build_character_data("Vale", "human", "warrior", "kaelen", "", created_at=datetime.now(UTC))
     row.update(
         location_id="accord_market_square",
-        flags={"onboarding_beat": "complete", "first_episode": "rider", "companion_met": True},
+        flags={"first_episode": "rider", "companion_met": True},
     )
     await db_mutations.create_player(player_id, None, row)
+    await store_opening_progress(player_id, closed=True)
     await db_mutations_companion.upsert_companion_relationship(
         player_id, "companion_lira", relationship_tier=1, session_count=1, affinity=0, session_memories=[]
     )
@@ -70,7 +71,7 @@ async def reentry_and_defeat(server, tmp_path):
             await pool.execute("UPDATE players SET data=data #- '{flags,first_episode}' WHERE player_id=$1", pid)
             if receipt is not None:
                 await db_mutations.set_player_flag(pid, "first_episode", receipt)
-            await db_mutations.set_player_flag(pid, "onboarding_beat", onboarding)
+            await store_opening_progress(pid, closed=onboarding == "complete")
             if active_quest:
                 await db_mutations.set_player_quest(
                     pid, "greyvale_anomaly", await stored_quest_progress("greyvale_anomaly", 0, status="active")
@@ -80,7 +81,7 @@ async def reentry_and_defeat(server, tmp_path):
             await reenter(run)
             assert await db_quest_queries.get_player_flag_value(pid, "first_episode") == receipt
         assert not any("fragment_shade" in text for _, text in run.speeches)
-        await db_mutations.set_player_flag(pid, "onboarding_beat", "complete")
+        await store_opening_progress(pid, closed=True)
         await db_mutations.set_player_flag(pid, "first_episode", "rider")
         for destination in ("accord_guild_hall", "accord_guild_infirmary"):
             result = await run.turn("move_player", destination_id=destination)

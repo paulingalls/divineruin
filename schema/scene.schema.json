@@ -36,9 +36,6 @@
         },
         "no_active_quest": {
           "type": "boolean"
-        },
-        "onboarding_complete": {
-          "type": "boolean"
         }
       }
     },
@@ -76,6 +73,51 @@
         }
       }
     },
+    "guided": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rules", "first_reply", "creation_transition", "beats"],
+      "properties": {
+        "rules": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "first_reply": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "creation_transition": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "unassigned_meeting": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "beats": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "heading", "description", "completion_condition"],
+            "properties": {
+              "id": {
+                "$ref": "requirement.schema.json#/$defs/nonblank"
+              },
+              "heading": {
+                "$ref": "requirement.schema.json#/$defs/nonblank"
+              },
+              "description": {
+                "$ref": "requirement.schema.json#/$defs/nonblank"
+              },
+              "completion_condition": {
+                "$ref": "requirement.schema.json#/$defs/nonblank"
+              },
+              "kind": {
+                "const": "companion_meeting"
+              }
+            }
+          }
+        }
+      }
+    },
     "offer": {
       "type": "object",
       "additionalProperties": false,
@@ -96,6 +138,7 @@
       }
     }
   },
+  "not": { "required": ["guided", "offer"] },
   "if": {
     "required": ["offer"]
   },

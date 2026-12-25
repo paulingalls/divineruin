@@ -35,7 +35,7 @@ from check_tools import check
 from conditions import apply_condition
 from creation_rules import build_character_data
 from db_inventory_snapshot import get_inventory_snapshot
-from db_mutations import add_inventory_item, create_player, set_player_flag, update_player_location
+from db_mutations import add_inventory_item, create_player, update_player_location
 from db_mutations_conditions import read_player_conditions, save_player_conditions
 from session_data import CompanionState
 
@@ -97,7 +97,6 @@ async def test_spoken_discovery_and_exact_settlement(
     async def prepare(pid: str) -> None:
         data = build_character_data("Vale", "human", "warrior", "kaelen", "", created_at=datetime.now(UTC))
         await create_player(pid, None, dict(data, session_count=7, location_id=STALL, gold=7))
-        await set_player_flag(pid, "onboarding_beat", 5)
         await add_inventory_item(pid, POTION, 2, tainted=False)
 
     async with (

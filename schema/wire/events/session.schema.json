@@ -221,23 +221,6 @@
           "items": {
             "type": "string"
           }
-        },
-        "flags": {
-          "type": "object",
-          "properties": {
-            "onboarding_beat": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "enum": ["complete"]
-                }
-              ]
-            }
-          },
-          "required": ["onboarding_beat"],
-          "additionalProperties": false
         }
       },
       "required": [

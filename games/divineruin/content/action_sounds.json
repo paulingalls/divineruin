@@ -22,6 +22,6 @@
   {"export": "ACTION_SELL_ITEM", "id": "action_sell_item", "asset": "item_pickup"},
   {"export": "ACTION_ENTER_MODE_BLACKSMITH", "id": "action_enter_mode_blacksmith", "asset": "shield_block"},
   {"export": "ACTION_ENTER_MODE_DISPATCH", "id": "action_enter_mode_dispatch", "asset": "notification"},
-  {"export": "ACTION_ADVANCE_ONBOARDING_BEAT", "id": "action_advance_onboarding_beat", "asset": "quest_sting"},
+  {"export": "ACTION_ADVANCE_GUIDED_BEAT", "id": "action_advance_guided_beat", "asset": "quest_sting"},
   {"export": "ACTION_FINALIZE_CHARACTER", "id": "action_finalize_character", "asset": "level_up_sting"}
 ]

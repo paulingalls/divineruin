@@ -45,7 +45,7 @@ CONTENT_LOADERS = {
     "factions": ("db_content_queries",),
     "locations": ("db_content_queries",),
     "lore_entries": ("db_content_queries",),
-    "scenes": ("db_content_queries", "event_rows"),
+    "scenes": ("db_content_queries", "event_rows", "scene_state"),
     "training_programs": ("db_content_queries",),
     "gathering_nodes": ("db_content_queries", "db_mutations_gathering"),
     "items": ("db_content_queries", "db_queries", "db_inventory_snapshot"),

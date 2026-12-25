@@ -253,14 +253,14 @@
     "narration_anchor": "return"
   },
   {
-    "id": "onboarding.advance_beat",
-    "profile": "onboarding",
-    "seed": "onboarding.advance_beat",
-    "prompt": "The arrival beat is complete. Advance onboarding once with no companion choice, then narrate and include the word market.",
-    "expected_tool": "advance_onboarding_beat",
+    "id": "guided_scene.advance_beat",
+    "profile": "guided_scene",
+    "seed": "guided_scene.advance_beat",
+    "prompt": "The arrival beat is complete. Advance the guided scene once with no companion choice, then narrate and include the word market.",
+    "expected_tool": "advance_guided_beat",
     "expected_variant": null,
     "prerequisite": null,
-    "assertion": "onboarding.advance_beat",
+    "assertion": "guided_scene.advance_beat",
     "narration_anchor": "market"
   },
   {

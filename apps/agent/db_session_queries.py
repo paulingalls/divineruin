@@ -137,9 +137,6 @@ def _character_projection(player_id: str, player: dict, favor: dict | None, loca
     for key in ("stamina", "focus", "skill_tiers", "admitted_spell_sources"):
         if key in player:
             character[key] = player[key]
-    flags = player.get("flags", {})
-    if "onboarding_beat" in flags:
-        character["flags"] = {"onboarding_beat": flags["onboarding_beat"]}
 
     if (
         rules_engine._get_skill_tier(player, "arcana") == "trained"

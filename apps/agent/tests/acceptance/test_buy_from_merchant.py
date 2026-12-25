@@ -57,7 +57,6 @@ async def test_spoken_purchase_quotes_then_confirms(
         data = build_character_data("Vale", "human", "warrior", "kaelen", "", created_at=datetime.now(UTC))
         data.update(session_count=7, location_id=EXCHANGE, gold=7)
         await db_mutations.create_player(pid, None, data)
-        await db_mutations.set_player_flag(pid, "onboarding_beat", 5)
         await db_mutations.set_npc_disposition(EBB, pid, "neutral", "fixture")
 
     async with (

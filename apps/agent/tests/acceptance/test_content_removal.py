@@ -407,3 +407,36 @@ async def test_history_survives_removal_and_next_session(
         assert run.instructed(objective)
         assert run.instructed(f"REMEMBERED DECISION — {retained_quest}.fixture_bell_choice = fixture_ring")
         assert not run.instructed(f"REMEMBERED DECISION — {removed_quest}.")
+
+
+@pytest.mark.parametrize("change", ["removed", "moved"])
+async def test_release_preserves_an_open_guided_beat(
+    authored_release, fresh_migrated_db, livekit_server, tmp_path, monkeypatch, capsys, change
+):
+    await apply(fresh_migrated_db)
+    async with episode(livekit_server, tmp_path, preserve=True) as run:
+        await run.command("set_creation_choice", {"category": "class", "value": "warrior"})
+        await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
+        await run.command("finalize_character", {})
+        await run.command("advance_guided_beat", {"companion_choice": "accept"})
+        assert run.guided_agent.beat_id == "listen"
+
+    rows = read_catalog(authored_release, "scenes")
+    guided = next(row["guided"] for row in rows if row["id"] == "fixture_opening")
+    beats = guided["beats"]
+    if change == "removed":
+        beats.pop()
+        reason = "held beat removed"
+    else:
+        beats.reverse()
+        reason = "companion meeting changed relative to held beat"
+    write_catalog(authored_release, "scenes", rows)
+    diagnostic = f"guided scene fixture_opening/listen (open progress): {reason}"
+    conn = await asyncpg.connect(fresh_migrated_db)
+    try:
+        await assert_refusal(conn, authored_release, tmp_path, monkeypatch, capsys, diagnostic, diagnostic)
+    finally:
+        await conn.close()
+    async with episode(livekit_server, tmp_path, player_id=run.player_id, initial_agent="GuidedSceneAgent") as resumed:
+        assert resumed.guided_agent.beat_id == "listen"
+        assert resumed.session.userdata.companion is not None

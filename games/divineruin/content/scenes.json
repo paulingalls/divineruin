@@ -188,7 +188,6 @@
     "aftermath": "After the fight, the engine grants greyvale_veil_fragment and starts greyvale_anomaly on every outcome; do not grant them yourself. The oilcloth has slipped. Inside is a shard of pale stone, cold, humming just under hearing, cut with a small seal mark. Not a temple seal. Something personal. If the player asks about the mark, Torin looks at it a moment too long, covers it, and changes the subject. Never explain the mark. [GUILDMASTER_TORIN, secretive]: \"Keep that wrapped, and keep it on you. That thing came for the stone, not for us. Millhaven lies north. Find out what is happening before more of it follows.\" Leave space for the player to answer the call north.",
     "entry_conditions": {
       "location": "accord_market_square",
-      "onboarding_complete": true,
       "no_active_quest": true,
       "first_episode_unset": true
     },
@@ -307,5 +306,39 @@
     "region_type": "wilderness",
     "instructions": "Let the scraping stop when the party speaks. If they challenge the Architect, use the scene entry to call enter_mode(mode=\"combat\", encounter_id=\"hollow_architect\").",
     "beats": []
+  },
+  {
+    "id": "opening",
+    "name": "Opening",
+    "type": "guided",
+    "region_type": "city",
+    "instructions": "You are the Dungeon Master for Divine Ruin. Guide a brand-new player at their starting location. The player gets oriented and meets a potential companion, then begins open-world play.",
+    "guided": {
+      "rules": "Invite, suggest and hint. If the player goes off-script, gently steer back. The player has just been created. Do not reference past adventures.",
+      "first_reply": "Then deliver Beat 1: the Arrival narration. Do NOT say you are looking anything up. Just BE the narrator. The mist clears. Use the location and time of day from the scene. One vivid sensory detail. End with an invitation to look around.",
+      "creation_transition": "The character is complete. Narrate the transition from creation into the world. The mist clears, identity solidifies, and the player finds themselves at their starting location. Keep it to two vivid sentences. Then begin the first scene.",
+      "unassigned_meeting": "A commotion erupts nearby. Use the scene to place the disturbance. Someone nearby hesitates, then steps in alongside the player.",
+      "beats": [
+        {
+          "id": "arrival",
+          "heading": "Arrival",
+          "description": "The mist clears. Describe one vivid sensory detail from the starting location. Invite a look around.",
+          "completion_condition": "Initial narration delivered."
+        },
+        {
+          "id": "market",
+          "heading": "Exploration",
+          "description": "The player explores their surroundings. Respond to what they do and use the people, sounds, and smells of the location. Keep the exchanges short.",
+          "completion_condition": "2-3 player exchanges have happened."
+        },
+        {
+          "id": "companion_meeting",
+          "heading": "Companion Meeting",
+          "description": "Ground the meeting in the starting location.",
+          "completion_condition": "The player has answered whether to travel together.",
+          "kind": "companion_meeting"
+        }
+      ]
+    }
   }
 ]
