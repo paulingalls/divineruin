@@ -240,8 +240,17 @@ async def test_both_gates_must_open_before_either_opening_is_described(world, mo
         assert set(scene["gate_openings"]["lines"]) == {OPEN, unbarred}
         assert scene["location"]["exits"]["road"] == {"destination": ROAD}
         assert "gate_openings" not in await call("enter_location", location_id=QUAY)
+        await pool.execute(
+            "UPDATE players SET data = jsonb_set(data, '{divine_favor}', $2::jsonb) WHERE player_id = $1",
+            player,
+            json.dumps({"patron": "none", "level": 0, "max": 100}),
+        )
+        location_read = await call("query_info", kind="location", target_id=QUAY)
+        assert location_read["exits"]["west"]["obstruction"] == CLOSED
         await db_mutations.set_player_flag(player, "first_episode_whisper_sent", True)
-        assert (await call("enter_location", location_id=QUAY))["gate_openings"]["lines"] == [smithy_open]
+        location_read = await call("query_info", kind="location", target_id=QUAY)
+        assert location_read["gate_openings"]["lines"] == [smithy_open]
+        assert "obstruction" not in location_read["exits"]["west"]
         assert session.location_id == QUAY
     finally:
         await restore(pool, inn_row)
