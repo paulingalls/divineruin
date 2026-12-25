@@ -11,6 +11,7 @@ from _kismet_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy
 from acceptance._catalog_cutover_helpers import started as started
 from acceptance.gnasher_harness import GnasherHarness
+from acceptance.lost_scout_harness import find_scout_token
 from acceptance.npc_schedule_harness import npc_schedule_override
 from acceptance.quick_fingers_harness import FingersFight
 from acceptance.quick_fingers_harness import fingers as fingers
@@ -136,9 +137,11 @@ async def test_exploration_skill_rolls(
         for active in (False, True):
             player_id = f"context_{skill}_{int(active)}"
             await seed_player(pool, player_id=player_id, class_="diplomat", location_id=location)
-            await mark_roller(player_id, flags={"ressa_corrow_scout_token.discovered": True})
+            await mark_roller(player_id)
             session = SessionData(player_id=player_id, location_id=location, room=make_mock_room())
             call = game_tools(session, *EXPLORATION_TOOLS)
+            if roll and roll["kind"] == "discover":
+                await find_scout_token(call)
             with attunement(skill, active=active), patch("check_resolution.dice_roll", side_effect=[_d20(5), _d20(19)]):
                 if roll is None:
                     result = await call("travel", destination_id=FOREST, mode="dangerous", hours=4, forced_march=False)

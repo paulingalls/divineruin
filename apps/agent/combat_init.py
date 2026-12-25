@@ -23,6 +23,7 @@ import db_queries
 import db_relationship_queries
 import encounter_registry
 import encounter_testimony
+import event_triggers
 import event_types as E
 import scene_encounter_registry
 from combat_entry import generated_encounter, load_party_players, validate_entry_form
@@ -336,6 +337,16 @@ async def start_encounter(
             started[family.key] = await family.start(
                 session, state, entry.retained[family], mutations=mutations, queries=queries, conn=conn
             )
+        await event_triggers.settle(
+            session,
+            "fight_started",
+            state.location_id,
+            event_triggers.PendingEvents(),
+            conn=conn,
+            encounter_id=state.encounter_id,
+            content=content,
+            queries=queries,
+        )
         await combat_round_checkpoint.capture(
             session, state, conn=conn, mutations=mutations, entry=True, queries=queries, content=content
         )

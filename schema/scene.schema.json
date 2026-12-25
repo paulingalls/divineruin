@@ -75,6 +75,35 @@
           }
         }
       }
+    },
+    "offer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["location_id", "encounter_id", "condition", "reporter_id"],
+      "properties": {
+        "location_id": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "encounter_id": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "reporter_id": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "condition": {
+          "$ref": "requirement.schema.json"
+        }
+      }
+    }
+  },
+  "if": {
+    "required": ["offer"]
+  },
+  "then": {
+    "properties": {
+      "instructions": {
+        "$ref": "requirement.schema.json#/$defs/nonblank"
+      }
     }
   }
 }

@@ -90,8 +90,17 @@
     "tags": [],
     "description": "Dry stalks rattle along the path. A bell hums downwind.",
     "atmosphere": "windworn",
-    "key_features": [],
-    "hidden_elements": [],
+    "key_features": ["a loose stone rattling underfoot"],
+    "hidden_elements": [
+      {
+        "id": "fixture_loose_stone",
+        "discover_skill": "perception",
+        "dc": 10,
+        "attaches_to": "loose stone",
+        "description": "A heel scrapes beneath a loose stone. Someone is pacing at the watch.",
+        "guaranteed": true
+      }
+    ],
     "conditions": {},
     "ambient_sounds": "wind_ruins",
     "ambient_sounds_night": "wind_ruins",

@@ -20,6 +20,15 @@ def check_event_rows(indexes, report, notices, requirements, unplayable: set[str
                 reference("/trigger/location_id", trigger["location_id"], "locations", "location")
             if "encounter_id" in trigger:
                 reference("/trigger/encounter_id", trigger["encounter_id"], "encounter_templates", "encounter")
+        if "scene_id" in row:
+            scene_id = row["scene_id"]
+            if reference("/scene_id", scene_id, "scenes", "scene"):
+                scene = indexes["scenes"][scene_id]
+                if "offer" not in scene:
+                    report("events", identity, "/scene_id", f"scene {scene_id!r} has no offer")
+                if row["once"] and not scene.get("residue", "").strip():
+                    report("events", identity, "/scene_id", f"scene {scene_id!r} has no residue")
+            continue
         instructions = row["dm_instructions"]
         if "encounter_id" in instructions:
             report("events", identity, "/dm_instructions/encounter_id", "encounters belong to the trigger")

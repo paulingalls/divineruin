@@ -352,6 +352,8 @@ def test_merchant_rumor_may_name_a_retired_quest(
     npcs = json.loads((pack / "npcs.json").read_text())
     rumor = next(row for row in npcs if "itinerary" in row)["itinerary"]["rumors"][0]
     replace_row(pack, "quests", rumor["quest_id"], retired={})
+    for event in ("fixture_bell_event", "fixture_bell_choice_event"):
+        replace_row(pack, "events", event, retired={})
 
     assert content_check.main() == 0, capsys.readouterr().out
 

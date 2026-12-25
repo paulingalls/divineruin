@@ -73,9 +73,6 @@ async def test_rider_settlement_requires_registration(fragment_player) -> None:
     [
         ("first_episode", "arrival", (), (), "requires a place selector"),
         ("first_episode", "hint", (), (), "requires a place selector"),
-        ("lost_scout", "discovery", (), (), "requires a place selector"),
-        ("lost_scout", "departure", (), (), "requires a place selector"),
-        ("lost_scout", "scene_facts", (), (), "requires a place selector"),
         ("first_episode", "arrival", (), ("market",), "scene tags are not allowed"),
         ("first_episode", "arrival", (" ",), (), "expected tuples of nonblank place selectors"),
         ("first_episode", "arrival", "market", (), "expected tuples of nonblank place selectors"),
@@ -221,9 +218,12 @@ async def test_phase_settlement_surfaces_scene_cue_when_held_actions_drain(
         "def register():\n"
         "    return SceneEncounter('held_scene', lambda state: True, {}, residue=residue)\n"
     )
+    import event_rows
+
     monkeypatch.syspath_prepend(str(tmp_path))
     try:
         await scout.start_scout()
+        event_rows.install([])
         scenes.install(scenes.admit_scene_encounters({"held_scene": "held_scene_provider"}))
         state = await scout.position_by_scout()
         foe = state.get_participant("hollowed_scout_1")
@@ -239,6 +239,7 @@ async def test_phase_settlement_surfaces_scene_cue_when_held_actions_drain(
         assert terminal["outcome"] == "victory"
         assert terminal["scene_residue"] == {"held_scene": "The last echo fades."}
     finally:
+        await event_rows.load_event_rows()
         await load_scene_encounters()
 
 
@@ -259,7 +260,7 @@ async def test_worker_eligibility_requires_scene_registration(reset_db_pool: str
             await db_mutations.set_player_flag(player_id, "first_episode", "complete")
             await connection.execute(
                 "UPDATE scene_encounters SET data = $1 WHERE id = 'scene_encounters'",
-                json.dumps({"lost_scout": "lost_scout_registration"}),
+                json.dumps({}),
             )
             await Worker().poll(caplog)
             await observe(player_id, [], pending=[], receipt=False, last=0)
@@ -299,34 +300,9 @@ async def test_worker_retries_unconsumed_scene_whisper(reset_db_pool: str, caplo
         await cleanup(player_id)
 
 
-async def test_scout_routes_roles_by_requested_room_and_movement_source(scout, monkeypatch, rolls):
+async def test_scout_routes_by_requested_room_and_movement_source(scout, rolls):
     from acceptance.lost_scout_harness import ENTRANCE, INNER, TOKEN
 
-    registration = scenes.installed()["lost_scout"]
-    assert registration.discovery and registration.scene_facts and registration.departure
-
-    def probe(binding, owned):
-        async def observed(session, *args, **kwargs):
-            assert owned(session, *args)
-            return await binding.callback(session, *args, **kwargs)
-
-        return replace(binding, callback=observed)
-
-    monkeypatch.setattr(
-        scenes,
-        "_installed",
-        {
-            **scenes.installed(),
-            "lost_scout": replace(
-                registration,
-                discovery=probe(registration.discovery, lambda session, *_: session.location_id == ENTRANCE),
-                scene_facts=probe(registration.scene_facts, lambda _, room: room == INNER),
-                departure=probe(
-                    registration.departure, lambda session, source, dest, *_: source == INNER and dest != INNER
-                ),
-            ),
-        },
-    )
     assert (await scout.search())["element_id"] == TOKEN
     assert (await scout.enter(INNER))["scene_encounters"]["lost_scout"]["entry"]
     await scout.pool.execute(
@@ -335,8 +311,8 @@ async def test_scout_routes_roles_by_requested_room_and_movement_source(scout, m
         json.dumps({"destination": INNER}),
     )
     assert (await scout.enter(INNER))["moved"]
-    assert "lost_scout" not in await scout.flags()
+    assert await scout.scene_record() is None
     with rolls({20: 20}):
         assert TOKEN not in json.dumps(await scout.search("something else"))
     assert "lost_scout" not in (await scout.enter(ENTRANCE))["scene_encounters"]
-    assert json.loads((await scout.flags())["lost_scout"])["outcome"] == "withdrew"
+    assert (await scout.scene_record())["outcome"] == "withdrew"

@@ -12,7 +12,15 @@
     "name": "The Quiet Lookout",
     "type": "event",
     "region_type": "dungeon",
-    "instructions": "Boots scrape on stone. A lookout calls from the dark. If the party advances, call enter_mode(mode=\"combat\", encounter_id=\"hollowed_scout\").",
-    "residue": "The scrape stops."
+    "instructions": "Boots scrape on stone. A lookout calls from the dark.",
+    "residue": "The scrape stops.",
+    "offer": {
+      "location_id": "fixture_watch",
+      "encounter_id": "hollowed_scout",
+      "reporter_id": "fixture_guide",
+      "condition": {
+        "player_flag": "fixture_loose_stone.discovered"
+      }
+    }
   }
 ]

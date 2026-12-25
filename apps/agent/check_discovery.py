@@ -29,8 +29,8 @@ import db_queries
 import db_quest_queries
 import db_relationship_queries
 import encounter_check_registry
+import guaranteed_discovery
 import rules_engine
-import scene_encounter_registry
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
 from check_discovery_roll import publish_roll, roll_response
 from condition_consume import consume_beneficial_conditions, serialize_combat_check
@@ -124,7 +124,7 @@ async def _check_discover_impl(
     player = await encounter_check_registry.check_data(session, player, queries=queries)
 
     target_norm = target.strip().lower()
-    discovery = await scene_encounter_registry.discover(
+    discovery = await guaranteed_discovery.discover(
         session,
         location,
         player,

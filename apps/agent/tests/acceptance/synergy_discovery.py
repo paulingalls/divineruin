@@ -9,7 +9,8 @@ from unittest.mock import patch
 from _kismet_fate_fixtures import game_tools
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
-from sample_fixtures import published_payloads
+from acceptance.lost_scout_harness import find_scout_token
+from sample_fixtures import make_context, make_mock_room, published_payloads
 
 import event_types as E
 import patron_synergy
@@ -80,9 +81,12 @@ async def prepare(
         location_id=LOCATION,
         attributes={"intelligence": 10},
         conditions=[],
-        flags={"ressa_corrow_scout_token.discovered": True},
+        flags={},
         patron_gifts={} if insight else {VEYTHAR_INSIGHT: {"spent": True, "pending": None}},
     )
+
+    finder = make_context(world.ids[index], location_id=LOCATION, room=make_mock_room()).userdata
+    await find_scout_token(game_tools(finder, check))
 
 
 async def roll_check(world: SimpleNamespace, roll: dict, *, die: int = 14) -> dict:

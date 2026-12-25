@@ -21,7 +21,7 @@ def check_quest_effects(
     groups = (
         ("events", row["id"], row, "world_effects", row["world_effects"])
         for row in (indexes["events"] or {}).values()
-        if active(row)
+        if active(row) and "scene_id" not in row
     )
     return check_effect_groups(indexes, aliases, report, requirements, (*quest_effect_groups(indexes), *groups))
 

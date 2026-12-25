@@ -20,7 +20,6 @@ import encounter_registry
 import event_triggers
 import event_types as E
 import quest_progress
-import scene_encounter_registry
 import ward_resolution
 from action_sound_content import publish_action_sound
 from db_errors import db_tool
@@ -156,9 +155,12 @@ async def write_arrival(
     exit_connections = db_mod.extract_exit_connections(destination_exits)
     pending_events: list[tuple[str, dict]] = []
 
-    await scene_encounter_registry.depart(
-        session, previous_location_id, destination_id, member_ids, queries=queries, mutations=mutations, conn=conn
-    )
+    if authored is None:
+        authored = event_triggers.PendingEvents()
+    if previous_location_id is not None and previous_location_id != destination_id:
+        await event_triggers.settle(
+            session, "place_left", previous_location_id, authored, conn=conn, content=content, queries=queries
+        )
 
     await encounter_registry.enter(
         session,
@@ -179,8 +181,6 @@ async def write_arrival(
             await mutations.upsert_map_progress(member_id, destination_id, exit_connections, conn=conn)
         await travel_mutations.update_player_travel_state(member_id, None, conn=conn)
 
-    if authored is None:
-        authored = event_triggers.PendingEvents()
     await event_triggers.settle(
         session, "place_entered", destination_id, authored, conn=conn, content=content, queries=queries
     )

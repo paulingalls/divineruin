@@ -116,5 +116,82 @@
       "recovery_line": "A wagon made it through. The others will follow.",
       "during": "fixture_market_bandits"
     }
+  },
+  {
+    "id": "fixture_lookout_scene_withdrawal",
+    "name": "Withdrawal",
+    "type": "scripted",
+    "scope": "per_player",
+    "once": false,
+    "scene_id": "fixture_lookout_scene",
+    "trigger": {
+      "moments": [
+        "place_left"
+      ]
+    },
+    "transition": {
+      "outcome": "withdrew"
+    }
+  },
+  {
+    "id": "fixture_lookout_scene_engagement",
+    "name": "Engagement",
+    "type": "scripted",
+    "scope": "per_player",
+    "once": false,
+    "scene_id": "fixture_lookout_scene",
+    "trigger": {
+      "moments": [
+        "fight_started"
+      ]
+    },
+    "transition": {
+      "outcome": "fought"
+    }
+  },
+  {
+    "id": "fixture_lookout_scene_flight",
+    "name": "Flight",
+    "type": "scripted",
+    "scope": "per_player",
+    "once": false,
+    "scene_id": "fixture_lookout_scene",
+    "trigger": {
+      "moments": [
+        "fight_ended"
+      ]
+    },
+    "transition": {
+      "outcome": "fled"
+    }
+  },
+  {
+    "id": "fixture_lookout_scene_victory",
+    "name": "Victory",
+    "type": "scripted",
+    "scope": "per_player",
+    "once": false,
+    "scene_id": "fixture_lookout_scene",
+    "trigger": {
+      "moments": [
+        "fight_ended"
+      ]
+    },
+    "transition": {
+      "close": true
+    }
+  },
+  {
+    "id": "fixture_lookout_scene_residue",
+    "name": "Residue",
+    "type": "scripted",
+    "scope": "per_player",
+    "once": true,
+    "scene_id": "fixture_lookout_scene",
+    "trigger": {
+      "moments": [
+        "phase_resolved"
+      ]
+    }
   }
 ]
