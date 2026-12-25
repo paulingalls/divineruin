@@ -26,12 +26,33 @@ def author_scene_errors(pack: Path) -> tuple[str, ...]:
     twin = json.loads(json.dumps(scene)) | {"id": "scene_fixture_lookout_scene"}
     twin["offer"]["reporter_id"] = "fixture_artisan"
     scenes.append(twin)
+    bell = next(row for row in scenes if row["id"] == "fixture_bell_scene")
+    bell["instructions"] = "Listen to the bell."
     scene["hint_locations"] = ["absent_hint_place"]
     write_catalog(pack, "scenes", scenes)
     events = read_catalog(pack, "events")
     next(row for row in events if row["id"] == "fixture_lookout_scene_engagement")["scene_id"] = "absent_scene"
     next(row for row in events if row["id"] == "fixture_lookout_scene_flight")["transition"]["outcome"] = (
         "absent_outcome"
+    )
+    for kind in ("withdrawal", "victory", "residue"):
+        row = next(row for row in events if row["id"] == f"fixture_lookout_scene_{kind}")
+        if kind == "victory":
+            row["retired"] = {}
+        else:
+            events.remove(row)
+    events.append(
+        {
+            "id": "fixture_unfinished_scene",
+            "name": "Bell arrival",
+            "type": "scripted",
+            "scope": "per_player",
+            "once": True,
+            "scene_id": "fixture_bell_scene",
+            "scene_action": "begin",
+            "trigger": {"moments": ["place_entered"], "location_id": "fixture_quay"},
+            "world_effects": [],
+        }
     )
     events.append(
         {
@@ -40,7 +61,7 @@ def author_scene_errors(pack: Path) -> tuple[str, ...]:
             "type": "scripted",
             "scope": "per_player",
             "once": True,
-            "scene_id": "fixture_bell_scene",
+            "scene_id": "fixture_opening",
             "scene_action": "close",
             "trigger": {"moments": ["fight_ended"], "location_id": "fixture_quay", "encounter_id": "absent_fight"},
             "world_effects": ["start_quest:absent_quest", "grant_item:absent_item"],
@@ -92,7 +113,7 @@ def author_scene_errors(pack: Path) -> tuple[str, ...]:
         "quests.json: fixture_bell: /prerequisite/all/0/scene_state: scene_state requires an event condition",
         "events.json: fixture_lookout_scene_engagement: /scene_id",
         "events.json: fixture_lookout_scene_flight: /transition",
-        "events.json: fixture_bell_aftermath: /scene_id: scene 'fixture_bell_scene' has no aftermath",
+        "events.json: fixture_bell_aftermath: /scene_id: scene 'fixture_opening' has no aftermath",
         "events.json: fixture_bell_aftermath: world_effects[0]: unknown quest 'absent_quest'",
         "events.json: fixture_bell_aftermath: world_effects[1]: unknown item 'absent_item'",
         "events.json: fixture_stray_whisper: /scope",
@@ -104,6 +125,12 @@ def author_scene_errors(pack: Path) -> tuple[str, ...]:
         "scenes.json: scene_fixture_lookout_scene: /id: duplicate scene choice",
         "scenes.json: scene_fixture_lookout_scene: /offer/reporter_id: 'fixture_artisan' has no report",
         "npcs.json: fixture_lamplighter: /scene_reports/fixture_lookout_scene",
+        "scenes.json: fixture_lookout_scene: /offer: missing active place_left event",
+        "scenes.json: fixture_lookout_scene: /offer: missing active fight_started event",
+        "scenes.json: fixture_lookout_scene: /offer: missing active fight_ended flight event",
+        "scenes.json: fixture_lookout_scene: /offer: missing active fight_ended close event",
+        "scenes.json: fixture_lookout_scene: /residue: missing active phase_resolved event",
+        "scenes.json: fixture_bell_scene: /aftermath: missing active close event",
         "locations.json: fixture_path: /hidden_elements/1/guaranteed",
         "locations.json: fixture_path: /hidden_elements/1/id: a guaranteed discovery cannot grant an item",
     )
