@@ -97,10 +97,13 @@ async def settle(
     queries=db_queries,
 ) -> None:
     rows = event_rows.candidates(moment, location_id, encounter_id)
+    primary = session.primary_player_id
+    present = set(session.present_member_ids)
+    if primary not in present and moment in {"place_entered", "quest_stage_changed"}:
+        rows = [row for row in rows if not row["once"] or row["scope"] != "per_player"]
     if not rows:
         return
-    primary = session.primary_player_id
-    guests = tuple(sorted(set(session.present_member_ids) - {primary}))
+    guests = tuple(sorted(present - {primary}))
     roster = (primary, *guests)
     facts = await load_exit_facts(
         roster, [condition for row in rows if (condition := row["trigger"].get("condition")) is not None], conn=conn

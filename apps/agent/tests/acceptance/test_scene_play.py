@@ -1,5 +1,9 @@
 """Drive an authored scene through registered tools with a guest as its finder."""
 
+from types import SimpleNamespace
+from typing import cast
+from uuid import uuid4
+
 import asyncpg
 import pytest
 from _kismet_fate_fixtures import game_tools
@@ -9,7 +13,11 @@ from acceptance.content_plan_state import read_catalog, write_catalog
 from acceptance.gnasher_harness import GnasherHarness
 from acceptance.release_snapshot_fixtures import apply, replace_row
 from acceptance.release_snapshot_fixtures import authored_release as authored_release
+from acceptance.seeds import seed_player
 from acceptance.test_content_removal import assert_refusal, omit
+from authored_event_fixture import authored_event, install_events
+from livekit.rtc import RemoteParticipant
+from sample_fixtures import make_context, make_mock_room
 
 import db
 import db_queries
@@ -298,3 +306,32 @@ async def test_scene_offer_and_bound_event_follow_the_pinned_release(fresh_migra
         assert original["scene"]["residue"] != alternate
     finally:
         load_runtime_catalog_fixtures()
+
+
+async def test_guest_arrival_does_not_claim_event_for_disconnected_primary(reset_db_pool, monkeypatch):
+    pool = await db.get_pool()
+    host = await seed_player(pool, player_id=f"event_{uuid4().hex}", location_id=PATH)
+    guest = await seed_player(pool, player_id=f"event_{uuid4().hex}", location_id=PATH)
+    sd = make_context(host, location_id=PATH, room=make_mock_room()).userdata
+    event = authored_event(WATCH, "A shutter bangs.")
+    lifecycle, _ = await connect_gate_party(sd, host, guest, monkeypatch)
+    lifecycle._on_disconnected(cast(RemoteParticipant, SimpleNamespace(identity=host)))
+    generation = await lifecycle.authorize(guest)
+    assert generation is not None and sd.present_member_ids == (guest,)
+    try:
+        async with install_events(event):
+            with sd._bind_authenticated_actor(guest, generation, lifecycle.require_authorized):
+                away = await game_tools(sd, move_player)("move_player", destination_id=WATCH)
+            assert away["moved"] and "authored_events" not in away
+            assert not await pool.fetchval(
+                "SELECT count(*) FROM public.event_occurrences WHERE event_id=$1", event["id"]
+            )
+            returning = make_context(host, location_id=WATCH, room=make_mock_room()).userdata
+            move = game_tools(returning, move_player)
+            await move("move_player", destination_id=PATH)
+            arrival = await move("move_player", destination_id=WATCH)
+            [cue] = arrival["authored_events"]["cues"]
+            assert cue["description"] == event["description"] and cue["recipients"] == [host]
+    finally:
+        await lifecycle.aclose()
+        await pool.execute("DELETE FROM public.players WHERE player_id=ANY($1)", [host, guest])
