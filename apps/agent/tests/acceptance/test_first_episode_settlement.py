@@ -216,6 +216,30 @@ async def test_present_guest_gets_fragment_without_resetting_the_hosts_quest(fra
         lifecycle._on_disconnected(participant)
 
 
+async def test_questless_guest_does_not_enable_rider_for_host_with_active_quest(fragment_player, monkeypatch):
+    from acceptance._gate_party import connect_gate_party
+    from acceptance.first_episode_harness import store_opening_progress
+    from acceptance.first_episode_settlement_harness import rider_state
+    from quest_fixtures import stored_quest_progress
+
+    from db_mutations import set_player_quest
+    from movement_tools import move_player
+
+    host = await fragment_player(receipt=None, fight=False, location="accord_guild_hall")
+    guest = await fragment_player(receipt=None, fight=False)
+    host_id, guest_id = host.userdata.primary_player_id, guest.userdata.primary_player_id
+    await store_opening_progress(host_id, closed=True)
+    await set_player_quest(host_id, "investigate_aldric", await stored_quest_progress("investigate_aldric", 0))
+    lifecycle, participant = await connect_gate_party(host.userdata, host_id, guest_id, monkeypatch)
+    try:
+        assert host.userdata.present_member_ids == (host_id, guest_id)
+        assert not await db_quest_queries.get_active_player_quests(guest_id)
+        assert "authored_events" not in await move_player(host, "accord_market_square")
+        assert (await rider_state(host_id)).outcome is None
+    finally:
+        lifecycle._on_disconnected(participant)
+
+
 async def test_disconnected_guest_can_later_start_the_rider_scene(fragment_player, monkeypatch):
     from acceptance._gate_party import connect_gate_party
     from acceptance.first_episode_harness import store_opening_progress
