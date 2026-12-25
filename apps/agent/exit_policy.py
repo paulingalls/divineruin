@@ -53,7 +53,7 @@ def _personal_leaf(kind: str, value: Any, member: ExitFacts, facts: GateFacts) -
             progress = member.quests.get(quest)
             if progress is None:
                 return False
-            if progress["status"] == "completed":
+            if progress.get("status") == "completed":
                 return True
             positions = {stage: index for index, stage in enumerate(facts.quest_stages[quest])}
             return passed_boundary(positions, progress) >= positions[value["stage"]]
