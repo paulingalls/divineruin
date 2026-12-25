@@ -98,6 +98,8 @@ async def test_entry_leaves_refuse_until_the_stored_fact_matches(world, requirem
             await db_mutations.set_player_quest(
                 player, QUEST, {"status": "active", "stage_id": "fixture_find_bell", "completed_stages": []}
             )
+        if facts == "flag":
+            await db_mutations.set_player_flag(player, FLAG, False)
         if facts == "reputation":
             await adjust_player_faction_reputation(player, FACTION, 4, "gate setup")
         if facts in {"world", "beat"}:
@@ -153,6 +155,7 @@ async def test_travel_refuses_before_writes_then_next_scene_announces_once(world
         assert not published_payloads(session.room)
 
         await db_mutations.set_player_flag(player, FLAG, True)
+        assert "gate_openings" not in await call("enter_location", location_id=ROAD)
         receipt = await call("travel", destination_id=ROAD, mode="compressed")
         assert receipt["arrived"] and "gate_openings" not in receipt
         new_session = make_context(player, location_id=ROAD, room=make_mock_room()).userdata
@@ -230,6 +233,7 @@ async def test_both_gates_must_open_before_either_opening_is_described(world, mo
                 await call("enter_location", location_id=QUAY)
         scene = await call("enter_location", location_id=QUAY)
         assert set(scene["gate_openings"]["lines"]) == {OPEN, unbarred}
+        assert scene["location"]["exits"]["road"] == {"destination": ROAD}
         assert "gate_openings" not in await call("enter_location", location_id=QUAY)
         await db_mutations.set_player_flag(player, "first_episode_whisper_sent", True)
         assert (await call("enter_location", location_id=QUAY))["gate_openings"]["lines"] == [yard_open]
@@ -314,6 +318,25 @@ def test_content_check_names_the_bad_nested_leaf(leaf, field, diagnostic):
     assert any(f"locations.json: {ROAD}: /requires/any/1{field}" in error and diagnostic in error for error in errors)
 
 
+@pytest.mark.parametrize(
+    "value, retired, produced", [("true", False, True), ("false", False, False), ("true", True, False)]
+)
+def test_only_a_live_true_writer_produces_a_player_flag(value, retired, produced):
+    rows, errors = load_tree(pack_file(""))
+    assert not errors
+    road = next(row for row in rows["locations.json"] if row["id"] == ROAD)
+    road.update(requires={"player_flag": "bell_answered"}, blocked_hint=CLOSED, open_hint=OPEN)
+    quest = next(row for row in rows["quests.json"] if row["id"] == QUEST)
+    complete = quest["stages"][0].setdefault("on_complete", {})
+    complete["world_effects"] = [*complete.get("world_effects", []), f"set_flag:bell_answered:{value}"]
+    if retired:
+        quest["retired"] = {}
+    errors, _ = validate_rows(rows, check_assets=False)
+    assert not any("quests.json" in error for error in errors)
+    refusal = f"locations.json: {ROAD}: /requires/player_flag: no producer for player flag 'bell_answered'"
+    assert (refusal not in errors) is produced
+
+
 @pytest.mark.parametrize("hint", ["blocked_hint", "open_hint"])
 @pytest.mark.parametrize("missing", [False, True])
 def test_content_check_requires_both_lines(hint, missing):
@@ -330,9 +353,10 @@ def test_content_check_requires_both_lines(hint, missing):
 
 
 async def test_closed_gate_allows_session_place_admission_and_outbound_movement(world):
-    pool, player, _, _ = world
+    pool, player, _, call = world
     original = await gate(pool, ROAD, {"player_flag": FLAG})
     try:
+        assert (await call("move_player", destination_id=ROAD))["message"] == CLOSED
         await db_mutations.update_player_location(player, ROAD)
         saved = await db_queries.get_player(player)
         assert saved is not None
@@ -340,7 +364,8 @@ async def test_closed_gate_allows_session_place_admission_and_outbound_movement(
         assert admitted["location_id"] == ROAD and not notice
         resumed = make_context(player, location_id=ROAD, room=make_mock_room()).userdata
         call = game_tools(resumed, enter_location, move_player)
-        assert (await call("enter_location", location_id=ROAD))["location"]["id"] == ROAD
+        scene = await call("enter_location", location_id=ROAD)
+        assert scene["location"]["id"] == ROAD and "gate_openings" not in scene
         assert (await call("move_player", destination_id=QUAY))["location"]["id"] == QUAY
     finally:
         await restore(pool, original)
