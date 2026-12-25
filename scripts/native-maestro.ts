@@ -41,7 +41,8 @@ const simulatorFlows = [
   "media-download.yaml",
 ] as const;
 
-type Flow = typeof microphoneFlow | (typeof simulatorFlows)[number];
+const allFlows = [...simulatorFlows, microphoneFlow] as const;
+type Flow = (typeof allFlows)[number];
 
 function nativeOptions(args: string[]) {
   let platform: string | undefined = "ios";
@@ -60,7 +61,7 @@ function nativeOptions(args: string[]) {
 
 async function androidFlows(flowDir: string): Promise<Flow[]> {
   const selected: Flow[] = [];
-  for (const flow of simulatorFlows) {
+  for (const flow of allFlows) {
     const text = await Bun.file(join(flowDir, flow)).text();
     const header = text.split(/^---\s*$/m, 1)[0]!;
     const config = Bun.YAML.parse(header) as { tags?: string[] };
@@ -350,7 +351,8 @@ async function runNativeMaestro() {
     platform === "android" ? "native-android" : microphone ? "native-microphone" : "native-maestro";
   const prefix = platform === "android" ? "native-maestro[android]" : "native-maestro";
   const status = new Map<Flow, "PASS" | "FAIL">();
-  const candidates: readonly Flow[] = microphone ? [microphoneFlow] : simulatorFlows;
+  const iosFlows: readonly Flow[] = microphone ? [microphoneFlow] : simulatorFlows;
+  const candidates: readonly Flow[] = platform === "android" ? allFlows : iosFlows;
   let flows = candidates;
   try {
     const provider = providerEnvironment();
@@ -374,7 +376,7 @@ async function runNativeMaestro() {
     try {
       const flowDir = join(root, "apps/mobile/.maestro");
       const files = (await readdir(flowDir)).filter((name) => name.endsWith(".yaml")).sort();
-      if (JSON.stringify(files) !== JSON.stringify([microphoneFlow, ...simulatorFlows].sort()))
+      if (JSON.stringify(files) !== JSON.stringify([...allFlows].sort()))
         throw new Error(`Native Maestro journey list differs from ${flowDir}: ${files.join(", ")}`);
 
       if (platform === "android") flows = await androidFlows(flowDir);

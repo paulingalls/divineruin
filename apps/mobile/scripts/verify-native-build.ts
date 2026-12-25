@@ -37,7 +37,7 @@ export interface NativeBuildDeps {
   waitForMetro: (process: unknown, port: number) => Promise<void>;
   runAcceptance: (env: Record<string, string | undefined>) => Promise<GateResult>;
   stopMetro: (process: unknown) => Promise<void>;
-  removeWorkspace: (root: string) => Promise<void>;
+  removeWorkspace: (root: string, platform: NativePlatform) => Promise<void>;
 }
 
 export interface NativeBuildOptions {
@@ -218,7 +218,7 @@ export async function runNativeBuild(options: NativeBuildOptions): Promise<void>
   const unreaped = [
     ...(await Promise.allSettled(metro ? [deps.stopMetro(metro)] : [])),
     ...(await Promise.allSettled(device ? [device.shutdown()] : [])),
-    ...(await Promise.allSettled(workspace ? [deps.removeWorkspace(workspace)] : [])),
+    ...(await Promise.allSettled(workspace ? [deps.removeWorkspace(workspace, platform)] : [])),
   ].filter((outcome) => outcome.status === "rejected");
   if (unreaped.length > 0) {
     throw new AggregateError(

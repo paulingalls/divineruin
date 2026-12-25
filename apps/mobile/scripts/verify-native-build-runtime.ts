@@ -224,8 +224,9 @@ async function stopMetro(process: OwnedProcess): Promise<void> {
   }
 }
 
-async function removeWorkspace(root: string): Promise<void> {
+async function removeWorkspace(root: string, platform: NativePlatform): Promise<void> {
   await rm(root, { recursive: true, force: true });
+  if (platform !== "ios") return;
 
   const derivedData = join(homedir(), "Library/Developer/Xcode/DerivedData");
   const entries = await readdir(derivedData, { withFileTypes: true }).catch(
