@@ -8,6 +8,7 @@ training rows that the scenarios drive against.
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from decimal import Decimal
 
 import asyncpg
@@ -231,6 +232,19 @@ async def seed_warrior_owning_base(
     await conn.execute(
         "UPDATE players SET data = jsonb_set(data, '{level}', '4'::jsonb) WHERE player_id = $1",
         player_id,
+    )
+
+
+async def insert_standing(
+    conn: asyncpg.Connection | asyncpg.Pool, npc_id: str, player_id: str, standing: str, at: datetime
+) -> None:
+    # An update would reset the timestamp because of the table's update trigger.
+    await conn.execute(
+        "INSERT INTO npc_dispositions (npc_id, player_id, data, updated_at) VALUES ($1, $2, $3, $4)",
+        npc_id,
+        player_id,
+        json.dumps({"disposition": standing}),
+        at,
     )
 
 

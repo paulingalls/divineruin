@@ -1,11 +1,12 @@
 """Standing read through the DM's registered scene and NPC tools."""
 
 import json
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from _kismet_fate_fixtures import game_tools
 from acceptance.gnasher_harness import GnasherHarness
 from acceptance.merchant_harness import EBB, EXCHANGE, fund_merchant, location_override, merchant_session
+from acceptance.seeds import insert_standing
 from acceptance.test_buy_from_merchant import result
 from aethos_clock_fixture import dial_instant
 from livekit.agents import AgentSession
@@ -23,16 +24,6 @@ from session_tools import update_npc_disposition
 
 GUIDE = "fixture_guide"
 QUAY = "fixture_quay"
-
-
-async def insert_standing(pool, npc_id: str, player_id: str, standing: str, at: datetime) -> None:
-    await pool.execute(
-        "INSERT INTO npc_dispositions (npc_id, player_id, data, updated_at) VALUES ($1, $2, $3, $4)",
-        npc_id,
-        player_id,
-        json.dumps({"disposition": standing}),
-        at,
-    )
 
 
 async def test_guide_standing_fades_across_scene_question_and_social_check(

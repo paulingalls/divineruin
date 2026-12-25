@@ -9,7 +9,7 @@ from _kismet_fate_fixtures import game_tools
 from acceptance.disposition_event_assertions import assert_named_disposition, listen
 from acceptance.greyvale_finish_line import start_warm
 from acceptance.quest_decision_walk import DecisionWalk, command, decision_walk
-from acceptance.seeds import seed_player
+from acceptance.seeds import insert_standing, seed_player
 from quest_fixtures import stored_quest_progress
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
@@ -131,13 +131,7 @@ def test_stage_effect_publishes_the_acting_guests_disposition(
             anchor = aethos_clock.now()
             day = aethos_clock.world_clock().real_day
             for member, age in ((arc.player, 14), (guest, 7)):
-                await arc.pool.execute(
-                    "INSERT INTO npc_dispositions (npc_id, player_id, data, updated_at) VALUES ($1, $2, $3, $4)",
-                    target,
-                    member,
-                    json.dumps({"disposition": "trusted"}),
-                    anchor - age * day,
-                )
+                await insert_standing(arc.pool, target, member, "trusted", anchor - age * day)
         else:
             await db_mutations.set_npc_disposition(target, arc.player, "neutral", "setup")
             await db_mutations.set_npc_disposition(target, guest, "hostile", "setup")

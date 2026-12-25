@@ -1,13 +1,12 @@
 """Foretold Words through the registered social, patron and Fate commands."""
 
-import json
-
 import pytest
 from _kismet_fate_fixtures import game_tools
 from _kismet_fate_skills_fixtures import FATE, SOCIAL, place_party
 from _kismet_fate_skills_fixtures import party as party
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
+from acceptance.seeds import insert_standing
 from livekit.agents.llm import ToolContext, ToolError
 from sample_fixtures import make_context, published_payloads
 
@@ -221,13 +220,7 @@ async def test_fate_keeps_forecast_dc_but_settles_against_standing_at_keep(world
     await follower(world, fate=True, standing=False)
     now = aethos_clock.now()
     interval = 14 * aethos_clock.world_clock().real_day
-    await world.pool.execute(
-        "INSERT INTO npc_dispositions (npc_id, player_id, data, updated_at) VALUES ($1, $2, $3, $4)",
-        NPC,
-        world.ids[0],
-        json.dumps({"disposition": "trusted"}),
-        now - interval,
-    )
+    await insert_standing(world.pool, NPC, world.ids[0], "trusted", now - interval)
     assert (await call(0, "check", roll=FORETELL))["dc"] == 9
     with world.rolls({20: [15, 13]}):
         held = await call(0, "check", roll={**ATTEMPT, "difficulty": "legendary"})

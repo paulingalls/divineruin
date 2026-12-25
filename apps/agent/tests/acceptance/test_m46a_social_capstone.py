@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from acceptance._capstone_helpers import _build_state, _d20, _dice_events, _enemy, _resolve_round
 from acceptance.disposition_event_assertions import assert_named_disposition, listen
-from acceptance.seeds import seed_player, seed_player_with_pools
+from acceptance.seeds import insert_standing, seed_player, seed_player_with_pools
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
 import aethos_clock
@@ -98,12 +98,8 @@ async def test_m46a_social_check_against_creature_combatant(reset_db_pool: str, 
     await seed_player(pool, player_id=player_id, class_="diplomat", location_id="fixture_quay")
     state = _build_state("combat_cap_m46a_social", player_id, [_enemy("goblin_scout_1", hp=7)])
 
-    await pool.execute(
-        "INSERT INTO npc_dispositions (npc_id, player_id, data, updated_at) VALUES ($1, $2, $3, $4)",
-        "goblin_scout_1",
-        player_id,
-        json.dumps({"disposition": "hostile"}),
-        aethos_clock.now() - 200 * aethos_clock.world_clock().real_day,
+    await insert_standing(
+        pool, "goblin_scout_1", player_id, "hostile", aethos_clock.now() - 200 * aethos_clock.world_clock().real_day
     )
     ctx = make_context(player_id, location_id="fixture_quay", room=make_mock_room())
     await db_mutations.save_combat_state(state.combat_id, state.to_dict(), conn=pool)
@@ -192,12 +188,8 @@ async def test_social_check_can_address_the_assigned_companion_without_an_npc_ro
     ctx = make_context(player_id, location_id="fixture_quay", room=make_mock_room())
     companion = CompanionState(id="fixture_kite", name="Kite")
 
-    await pool.execute(
-        "INSERT INTO npc_dispositions (npc_id, player_id, data, updated_at) VALUES ($1, $2, $3, $4)",
-        companion.id,
-        player_id,
-        json.dumps({"disposition": "hostile"}),
-        aethos_clock.now() - 200 * aethos_clock.world_clock().real_day,
+    await insert_standing(
+        pool, companion.id, player_id, "hostile", aethos_clock.now() - 200 * aethos_clock.world_clock().real_day
     )
     bus = listen(ctx.userdata, companion=companion)
     assert not await pool.fetchval("SELECT 1 FROM npcs WHERE id=$1", companion.id)
