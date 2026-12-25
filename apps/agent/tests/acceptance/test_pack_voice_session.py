@@ -50,9 +50,11 @@ async def test_seeded_speaker_is_advertised_and_heard(
     voices_path.write_text(json.dumps(rows))
     npcs_path = pack / "npcs.json"
     npcs = json.loads(npcs_path.read_text())
+    speaker = npcs[0].copy()
+    speaker.pop("scene_reports", None)
     npcs.append(
         {
-            **npcs[0],
+            **speaker,
             "id": "pack_speaker",
             "effect_shorthand": "pack_speaker",
             "name": "Pack Speaker",
