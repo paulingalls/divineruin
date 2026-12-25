@@ -173,7 +173,14 @@
       },
       "deeper": {
         "destination": "greyvale_ruins_inner",
-        "requires": "veythar_seal_mark.discovered || skill_check:arcana:14 || item:greyvale_veil_fragment"
+        "requires": {
+          "any": [
+            {"player_flag": "veythar_seal_mark.discovered"},
+            {"item": "greyvale_veil_fragment"}
+          ]
+        },
+        "blocked_hint": "A low hum runs through the stone. The inner door holds fast.",
+        "open_hint": "The hum falls quiet. Stone grinds against stone as the inner door opens."
       }
     },
     "conditions": {

@@ -15,6 +15,7 @@ import veil_ward
 from ability_tools import _request_ability_activation_impl
 from action_sound_content import ACTION_SOUND_IDS
 from activate_tools import _activate_impl
+from exit_policy import GateFacts
 from gathering_tools import _check_gather_impl
 from movement_tools import _move_player_impl
 from travel_tools import _travel_impl
@@ -48,7 +49,7 @@ def recorded_context():
 
 def db_with_commit(log):
     db = MagicMock()
-    conn = MagicMock()
+    conn = MagicMock(execute=AsyncMock())
 
     @asynccontextmanager
     async def transaction():
@@ -74,7 +75,18 @@ def arrival_mocks(log, *, exit=True, requires=None, navigation="established_road
     start = {
         "id": "accord_guild_hall",
         "region_type": "city",
-        "exits": {"north": {"destination": "dest", **({"requires": requires} if requires else {})}} if exit else {},
+        "exits": {
+            "north": {
+                "destination": "dest",
+                **(
+                    {"requires": requires, "blocked_hint": "The door holds.", "open_hint": "The door opens."}
+                    if requires
+                    else {}
+                ),
+            }
+        }
+        if exit
+        else {},
     }
     dest = {
         "id": "dest",
@@ -189,14 +201,14 @@ async def test_move_cue_precedes_delayed_scene_and_survives_later_failure():
 
 
 async def test_move_refusals_publish_no_action_cue():
-    for m_args, error in [({"exit": False}, True), ({"requires": "locked.discovered"}, False)]:
+    for m_args, error in [({"exit": False}, True), ({"requires": {"player_flag": "locked.discovered"}}, False)]:
         ctx, log = recorded_context()
         m = arrival_mocks(log, **m_args)
         if error:
             with pytest.raises(ToolError, match="No exit"):
                 await move(ctx, m)
         else:
-            with patch("db_exit_queries.load_exit_facts", AsyncMock(return_value={})):
+            with patch("db_exit_queries.load_exit_facts", AsyncMock(return_value=GateFacts())):
                 blocked = await move(ctx, m)
             assert isinstance(blocked, str)
             assert json.loads(blocked)["blocked"] is True

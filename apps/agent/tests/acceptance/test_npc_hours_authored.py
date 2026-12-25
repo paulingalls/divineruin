@@ -5,7 +5,9 @@ from datetime import timedelta, timezone
 
 import pytest
 from _prompt_render_fixtures import text_instructions
+from acceptance.first_episode_harness import until
 from acceptance.gnasher_harness import GnasherHarness
+from acceptance.voice_condition_harness import ScenarioModel
 from aethos_clock_fixture import schedule_instant
 from livekit.agents import AgentSession
 
@@ -132,15 +134,24 @@ async def test_guild_hall_whereabouts(reset_db_pool, set_aethos_clock, hour, ret
         market = await walk.command("enter_location", {"location_id": MARKET})
         destination = market["location"]["exits"]["north"]["destination"]
         assert destination == HALL
-        scene = await walk.command("move_player", {"destination_id": destination})
-        player = await db_queries.get_player(walk.players[0])
-        assert player is not None and player["location_id"] == HALL
-        explicit = await walk.command("enter_location", {"location_id": HALL})
-        assert explicit["away_npcs"] == scene["away_npcs"]
-        async with AgentSession(llm=walk.model, userdata=walk.sd) as session:
+        hall = await db_content_queries.get_location(HALL)
+        assert hall is not None
+        market_header = f"CURRENT SCENE — {market['location']['name']} ("
+        hall_header = f"CURRENT SCENE — {hall['name']} ("
+        async with AgentSession(llm=ScenarioModel([]), userdata=walk.sd) as session:
             await session.start(ExplorationAgent())
-            background = BackgroundProcess(session, walk.sd)
-            await background.refresh_companion_context()
+            agent = session.current_agent
+            await until(lambda: market_header in text_instructions(agent))
+            scene = await walk.command("move_player", {"destination_id": destination})
+            await until(
+                lambda: hall_header in text_instructions(agent),
+                lambda: f"Applied prompt never reached {hall_header}",
+            )
+            assert market_header not in text_instructions(agent)
+            player = await db_queries.get_player(walk.players[0])
+            assert player is not None and player["location_id"] == HALL
+            explicit = await walk.command("enter_location", {"location_id": HALL})
+            assert explicit["away_npcs"] == scene["away_npcs"]
             away_lines = [
                 line
                 for line in text_instructions(session.current_agent).splitlines()

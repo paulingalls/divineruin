@@ -12,7 +12,7 @@ from livekit.agents.llm import ToolError
 import aethos_clock
 import db_content_queries
 import db_queries
-from npc_presence import describe_whereabouts, npc_whereabouts, whereabouts_text
+from npc_presence import describe_whereabouts, npc_presence_facts, whereabouts_text
 
 
 async def require_npc_present(
@@ -20,8 +20,7 @@ async def require_npc_present(
 ) -> None:
     """Raise ToolError unless ``npc_id`` is present at ``location_id``.
 
-    Presence uses the NPC schedule at the current Aethos instant, including
-    any applicable merchant visit.
+    Presence uses the NPC whereabouts at the current Aethos instant.
     Reads the authoritative Stage, never an agent's cached region. ``suffix`` tailors
     the refusal to the calling verb (e.g. " to repair your gear"); ``queries`` is a
     seam for the roster read and ``content`` supplies whereabouts on refusal.
@@ -31,7 +30,8 @@ async def require_npc_present(
     if npc_id not in {npc["id"] for npc in present}:
         refusal = f"{npc_id} isn't here{suffix}."
         if (npc := await content.get_npc(npc_id)) is not None:
-            whereabouts = npc_whereabouts(npc_id, npc, location_id, instant)
+            move = await content.get_npc_move(npc_id, instant)
+            _, whereabouts = npc_presence_facts(npc_id, npc, location_id, instant, None, move)
             [fact] = await describe_whereabouts([(npc_id, npc, whereabouts)], instant, content=content)
             refusal += f" {npc['name']} is {whereabouts_text(fact)}."
         raise ToolError(refusal)

@@ -1,4 +1,6 @@
 import asyncio
+import io
+import time
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -92,9 +94,19 @@ async def tick(t, *events):
         t.sd.event_bus.publish(ev)
     if t.bg._task is None:
         t.bg.start()
-    await asyncio.wait_for(t.done.wait(), 1)
     task = t.bg._task
     assert task is not None
+    wall, cpu = time.perf_counter(), time.process_time()
+    try:
+        await asyncio.wait_for(t.done.wait(), 1)
+    except TimeoutError:
+        # The pass takes milliseconds. Low CPU means a starved process; a pending frame names a lost wakeup.
+        stack = io.StringIO()
+        task.print_stack(file=stack)
+        pytest.fail(
+            f"no delivery pass: wall {time.perf_counter() - wall:.2f}s, cpu {time.process_time() - cpu:.2f}s, "
+            f"queued speech {len(t.bg._speech_queue)}\n{stack.getvalue()}"
+        )
     if task.done():
         task.result()
 

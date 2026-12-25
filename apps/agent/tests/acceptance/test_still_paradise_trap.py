@@ -5,7 +5,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
-from acceptance._encounter_registry_helpers import replace_family
+from acceptance._encounter_registry_helpers import replace_place_callback
 from acceptance.gnasher_harness import GnasherHarness
 from acceptance.seeds import seed_known_spells
 from acceptance.test_still_anchors import declare, destroy, enter, search_round, spell, strike
@@ -150,26 +150,40 @@ async def test_arrival_saves_and_party_departure(paradise, verb, navigation, mon
             walk.players[0],
             json.dumps({"patron": "kismet", "level": 0, "max": 100, "last_whisper_level": 0}),
         )
-    if verb == "travel" and navigation == "established_road":
-        family = next(family for family in encounter_registry.installed_families() if family.key == "still")
-        arrival = family.arrival
+    family = next(family for family in encounter_registry.installed_families() if family.key == "still")
+    entry = family.places.entry
+    guard = family.places.departure_guard
+    assert entry is not None and guard is not None
+
+    async def registered_entry(session, previous_id, dest_id, destination, members, **deps):
+        assert dest_id == zone
+        await entry.callback(session, previous_id, dest_id, destination, members, **deps)
+
+    def registered_guard(players, destination):
+        assert {player["location_id"] for player in players.values()} == {zone}
+        guard.callback(players, destination)
+
+    replace_place_callback(monkeypatch, "still", "entry", registered_entry)
+    replace_place_callback(monkeypatch, "still", "departure_guard", registered_guard)
+
+    if verb == "travel":
+        arrival = family.places.arrival
         assert arrival is not None
 
         async def registered_arrival(session, *, queries, location_id: str, location: dict) -> dict:
-            additions = await arrival(session, queries=queries, location_id=location_id, location=location)
-            if "still" in additions:
-                additions["still"] = {**(additions["still"] or {}), "registered_probe": location_id}
+            assert location_id == zone
+            additions = await arrival.callback(session, queries=queries, location_id=location_id, location=location)
+            additions["still"] = {**(additions["still"] or {}), "registered_probe": location_id}
             return additions
 
-        replace_family(monkeypatch, "still", arrival=registered_arrival)
+        replace_place_callback(monkeypatch, "still", "arrival", registered_arrival)
 
     result = await arrive(walk, verb, zone, held=navigation == "known_trail")
     if verb == "travel":
         location = await db_content_queries.get_location(zone)
         assert location is not None
         expected = await still_scene.facts(walk.sd, queries=db_queries, location_id=zone, location=location)
-        if navigation == "established_road":
-            expected = {**(expected or {}), "registered_probe": zone}
+        expected = {**(expected or {}), "registered_probe": zone}
         assert result["still"] == expected
         assert list(result)[-1] == "still"
         assert {"architect", "choir"}.isdisjoint(result)
@@ -234,11 +248,11 @@ async def test_registered_still_arrival_only_reads_scene(paradise, rolls) -> Non
     location = await db_content_queries.get_location(zone)
     assert location is not None
     family = next(family for family in encounter_registry.installed_families() if family.key == "still")
-    assert family.arrival is not None
+    assert family.places.arrival is not None
     before = await row_snapshot(walk)
 
     with rolls({}):
-        result = await family.arrival(walk.sd, queries=db_queries, location_id=zone, location=location)
+        result = await family.places.arrival.callback(walk.sd, queries=db_queries, location_id=zone, location=location)
     encounter_id = encounter_registry.scene_template_id("still")
     assert result == {
         "still": {"encounter_id": encounter_id, "entry": f'enter_mode(mode="combat", encounter_id="{encounter_id}")'},

@@ -307,7 +307,7 @@ bands:        threshold-crossing resource state, as words
 
 Content-schema implications surfaced by the test (feed the migration milestones):
 - `hidden_element.attaches_to` — the `key_feature` id or exit it hangs off (scopes `check`).
-- `exit.requires` — a gate (discovery flag and/or skill check); gated exits render as
+- `exit.requires` — a structured gate such as a discovery flag or an item; gated exits render as
   `check` targets, not `move_player` affordances, until unlocked.
 - "present entities" generalizes past *scheduled NPCs* to *threats/hazards*; hostiles route
   to `enter_mode(combat)` with enemies sourced from `encounter_templates` (not a location

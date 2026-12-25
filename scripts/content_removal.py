@@ -29,7 +29,9 @@ from content_retirement import is_retired
 from release_pin import DM_RELEASE_LEASE, live_releases
 
 # The rest of the seed also takes write or row locks on these live tables.
-SEED_WRITE_TABLES = frozenset({"players", "player_quests", "merchant_state", "gathering_nodes", "npc_state"})
+SEED_WRITE_TABLES = frozenset(
+    {"players", "player_quests", "merchant_state", "gathering_nodes", "npc_state", "npc_moves"}
+)
 HELD_CATALOGS = frozenset(reference.catalog for reference in REFERENCES)
 
 

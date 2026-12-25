@@ -68,6 +68,7 @@ async def test_guest_npc_disposition_filters_knowledge_for_guest():
         )
     )
     content = MagicMock(
+        get_npc_move=AsyncMock(return_value=None),
         get_npc=AsyncMock(
             return_value={
                 "name": "Keeper",
@@ -78,7 +79,7 @@ async def test_guest_npc_disposition_filters_knowledge_for_guest():
                     "disposition >= trusted": ["hidden"],
                 },
             }
-        )
+        ),
     )
     with ctx.userdata._bind_authenticated_actor("player_2", 4, lambda *_: None):
         result = json.loads(

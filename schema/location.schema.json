@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "id",
     "name",
@@ -15,7 +16,15 @@
     "corruption_level",
     "map_position"
   ],
+  "dependentRequired": {
+    "requires": ["blocked_hint", "open_hint"],
+    "blocked_hint": ["requires"],
+    "open_hint": ["requires"]
+  },
   "properties": {
+    "requires": { "$ref": "requirement.schema.json" },
+    "blocked_hint": { "$ref": "requirement.schema.json#/$defs/nonblank" },
+    "open_hint": { "$ref": "requirement.schema.json#/$defs/nonblank" },
     "retired": { "$ref": "retirement.schema.json#/$defs/location" },
     "id": {
       "type": "string",
@@ -154,16 +163,19 @@
     "exit": {
       "type": "object",
       "required": ["destination"],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "requires": ["blocked_hint", "open_hint"],
+        "blocked_hint": ["requires"],
+        "open_hint": ["requires"]
+      },
       "properties": {
         "destination": {
           "type": "string"
         },
-        "requires": {
-          "type": "string"
-        },
-        "blocked_hint": {
-          "type": "string"
-        },
+        "requires": { "$ref": "requirement.schema.json" },
+        "blocked_hint": { "$ref": "requirement.schema.json#/$defs/nonblank" },
+        "open_hint": { "$ref": "requirement.schema.json#/$defs/nonblank" },
         "one_way": {
           "type": "boolean"
         }

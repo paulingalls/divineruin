@@ -6,14 +6,15 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 import ability_participant_registry
-import db_exit_queries
 import db_quest_queries
 import scene_encounter_registry
 from combat_resolution import hp_threshold_status
 from companion_relationship import effective_tier_rank, tier_name
+from content_retirement import is_retired
 from disposition import resolve_dispositions
-from exit_policy import exit_allowed
+from exit_policy import blocking_gate
 from guidance_ladder import QuestObjective, current_stage, rank_objectives, stage_target_location
+from location_gates import evaluate_ways
 from market_phase import MarketEntry
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 from sanitize import sanitize_for_prompt
@@ -245,6 +246,7 @@ async def build_warm_layer(
     players: dict[str, dict] | None = None,
     away_npcs: list[dict] | None = None,
     npc_locations: dict[str, str | None] | None = None,
+    offered_quests: list[tuple[str | None, dict[str, str]]] | None = None,
     market: list[MarketEntry] | None = None,
     *,
     instant: datetime | None = None,
@@ -334,20 +336,18 @@ async def build_warm_layer(
         if active_scene:
             sections.append(f"REGISTER — {active_scene['name']}\n{active_scene['instructions']}")
 
-        # AFFORDANCES — the Stage's nouns grouped by the verb that consumes them. Gated exits
-        # (exit.requires) render under check, not go, until their requirement is MET — then they
-        # promote to go; key_features are check targets. Hidden elements are never listed — they
-        # surface via discovery (the hot layer).
-        exits = narr.get("exits", {})
         roster = party_member_ids if party_member_ids is not None else (player_id,)
-        facts = await db_exit_queries.load_exit_facts(roster) if any(e.get("requires") for e in exits.values()) else {}
+        ways, gate_facts = await evaluate_ways(location_id, location, roster)
         go_exits: list[str] = []
-        locked_exits: list[tuple[str, dict]] = []
-        for direction, exit_entry in exits.items():
-            if not exit_allowed(exit_entry.get("requires"), facts):
-                locked_exits.append((direction, exit_entry))
+        locked_exits: list[str] = []
+        for direction, way in ways.items():
+            assert way.edge is not None
+            if way.destination is not None and is_retired(way.destination):
+                continue
+            if gate := blocking_gate(way.edge, way.destination, gate_facts):
+                locked_exits.append(f"{direction} (locked: {gate['blocked_hint']})")
             else:
-                go_exits.append(f"{direction} → {exit_entry.get('destination', 'unknown')}")
+                go_exits.append(f"{direction} → {way.edge['destination']}")
 
         if facts := reinvitation_facts(npcs_raw or [], player_id):
             action = facts["action"]
@@ -383,20 +383,19 @@ async def build_warm_layer(
                     )
 
         check_targets = [str(f) for f in narr.get("key_features", [])]
-        # Locked exits surface as check targets, but NOT their raw `requires` — that string
-        # names flags and undiscovered hidden-element ids,
-        # which §7 keeps out of the DM-facing layer (same rule as _location_for_narration's
-        # hidden-element exclusion). Use the exit's DM-safe blocked_hint when content provides
-        # one, else a bare "(locked)".
-        check_targets += [
-            f"{d} (locked: {e['blocked_hint']})" if e.get("blocked_hint") else f"{d} (locked)" for d, e in locked_exits
-        ]
+        check_targets += locked_exits
 
         affordances = [f"AFFORDANCES — host player {player_id}"]
         if go_exits:
             affordances.append("  go: " + ", ".join(go_exits))
         if address_lines:
             affordances.append("  address: " + "; ".join(address_lines))
+        if offered_quests:
+            offers = ", ".join(
+                f"{giver + ' offers' if giver else 'The party has an offer for'} {quest['name']} ({quest['id']})"
+                for giver, quest in offered_quests
+            )
+            affordances.append(f"  offer_quest: {offers}. Ask aloud before starting at stage 0.")
         if away_npcs:
             affordances.append(
                 "  Away: "

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 from typing import TYPE_CHECKING
 
+from encounter_places import AtPlace, deferred
 from lost_scout_registration_ids import ENTRANCE, INNER, SCENE, SCOUT, TORIN
-from scene_encounter_registry import SceneEncounter, deferred
+from scene_encounter_registry import SceneEncounter
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -33,11 +35,11 @@ def register() -> SceneEncounter:
         start=start,
         residue=residue,
         end=end,
-        discovery=deferred("lost_scout_scene", "discover"),
-        choice=deferred("lost_scout_scene", "choose"),
-        departure=deferred("lost_scout_scene", "depart"),
-        npc_facts=deferred("lost_scout_scene", "npc_facts"),
-        scene_facts=deferred("lost_scout_scene", "facts"),
+        discovery=AtPlace(deferred(lambda: import_module("lost_scout_scene"), "discover"), ids=(ENTRANCE,)),
+        choice=deferred(lambda: import_module("lost_scout_scene"), "choose"),
+        departure=AtPlace(deferred(lambda: import_module("lost_scout_scene"), "depart"), ids=(INNER,)),
+        npc_facts=deferred(lambda: import_module("lost_scout_scene"), "npc_facts"),
+        scene_facts=AtPlace(deferred(lambda: import_module("lost_scout_scene"), "facts"), ids=(INNER,)),
     )
 
 

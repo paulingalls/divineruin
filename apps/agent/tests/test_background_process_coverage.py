@@ -59,8 +59,7 @@ class TestBackgroundProcessLifecycle:
         assert bp._stop is True
 
     @pytest.mark.asyncio
-    @patch("background_process.db_content_queries.get_scene", new_callable=AsyncMock, return_value=None)
-    async def test_run_builds_initial_warm_layer(self, _mock_scene):
+    async def test_run_builds_initial_warm_layer(self):
         mock_session = MagicMock()
         mock_sd = MagicMock()
         mock_sd.event_bus = MagicMock()
@@ -82,8 +81,7 @@ class TestBackgroundProcessLifecycle:
 
 class TestEventHandling:
     @pytest.mark.asyncio
-    @patch("background_process.db_content_queries.get_scene", new_callable=AsyncMock, return_value=None)
-    async def test_run_drains_multiple_events(self, _mock_scene):
+    async def test_run_drains_multiple_events(self):
         mock_session = MagicMock()
         mock_sd = MagicMock()
         mock_sd.in_combat = False
@@ -115,8 +113,7 @@ class TestEventHandling:
                         assert event2 in handled_events
 
     @pytest.mark.asyncio
-    @patch("background_process.db_content_queries.get_scene", new_callable=AsyncMock, return_value=None)
-    async def test_run_rebuilds_on_timeout(self, _mock_scene):
+    async def test_run_rebuilds_on_timeout(self):
         mock_session = MagicMock()
         mock_sd = MagicMock()
         mock_sd.in_combat = False

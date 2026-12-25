@@ -155,8 +155,13 @@ async def test_seeded_rider_instructions_and_retained_events(reset_db_pool):
 
 async def test_quest_started_during_rider_is_preserved(fragment_player, quest_starts):
     ctx = await fragment_player()
-    await update_quest(ctx, "greyvale_anomaly", 0)
-    await update_quest(ctx, "greyvale_anomaly", 1)
+    from quest_fixtures import stored_quest_progress
+
+    from db_mutations import set_player_quest
+
+    quest = "greyvale_anomaly"
+    await set_player_quest(ctx.userdata.primary_player_id, quest, await stored_quest_progress(quest, 0))
+    await update_quest(ctx, quest, 1)
     await end_combat(ctx, "fled")
     await assert_settled(ctx, stage=1)
     quest_starts.assert_not_awaited()

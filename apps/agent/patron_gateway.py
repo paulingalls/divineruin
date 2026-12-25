@@ -12,6 +12,7 @@ import db_mutations_resonance
 import db_queries
 import encounter_registry
 from content_retirement import is_retired
+from location_gates import Way, refuse_entry
 from player_rows import lock_players
 from region_types import REGION_CITY
 from resonance_events import publish_resonance_changed
@@ -68,10 +69,13 @@ async def activate_locked(context: RunContext[SessionData], actor: str, *, targe
             raise ToolError(f"Destination '{target_id}' is retired and cannot be reached.")
         if target_id not in await _visited(actor, conn=conn):
             raise ToolError(f"You have never visited '{target_id}'.")
+        way = Way(origin_id, None, None, destination)
+        if blocked := await refuse_entry(target_id, way, session.present_member_ids, conn=conn):
+            return blocked
         origin = await db_content_queries.get_location(origin_id, conn=conn)
         if origin is None:
             raise ToolError(f"Current location '{origin_id}' not found.")
-        encounter_registry.require_departure(players, target_id)
+        await encounter_registry.require_departure(players, target_id, content=db_content_queries, conn=conn)
         await _write_spend(conn, session, actor, GATEWAY)
         instant = aethos_clock.now()
         period = aethos_clock.period(instant)

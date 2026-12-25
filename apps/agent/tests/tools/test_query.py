@@ -50,6 +50,7 @@ class TestQueryLocation:
     async def test_returns_location(self):
         mock_content = MagicMock()
         mock_content.get_location = AsyncMock(return_value=SAMPLE_LOCATION)
+        mock_content.get_all_locations = AsyncMock(return_value={})
         ctx = _make_context()
         activities = MagicMock(get_divine_favor=AsyncMock(return_value={"patron": "none", "level": 0, "max": 100}))
         result = json.loads(
@@ -74,7 +75,8 @@ class TestQueryNpc:
     async def test_returns_npc_neutral(self):
         mock_content = MagicMock()
         mock_content.get_npc = AsyncMock(return_value=SAMPLE_NPC)
-        mock_queries = MagicMock()
+        mock_content.get_npc_move = AsyncMock(return_value=None)
+        mock_queries = MagicMock(get_unstarted_quests_by_giver=AsyncMock(return_value=[]))
         mock_queries.get_player = AsyncMock(return_value={"flags": {}})
         mock_queries.get_npc_disposition = AsyncMock(return_value=None)  # falls back to default_disposition
         ctx = _make_context()
@@ -97,7 +99,8 @@ class TestQueryNpc:
     async def test_friendly_reveals_more(self):
         mock_content = MagicMock()
         mock_content.get_npc = AsyncMock(return_value=SAMPLE_NPC)
-        mock_queries = MagicMock()
+        mock_content.get_npc_move = AsyncMock(return_value=None)
+        mock_queries = MagicMock(get_unstarted_quests_by_giver=AsyncMock(return_value=[]))
         mock_queries.get_player = AsyncMock(return_value={"flags": {}})
         mock_queries.get_npc_disposition = AsyncMock(return_value="friendly")
         ctx = _make_context()
@@ -118,7 +121,8 @@ class TestQueryNpc:
     async def test_trusted_reveals_all(self):
         mock_content = MagicMock()
         mock_content.get_npc = AsyncMock(return_value=SAMPLE_NPC)
-        mock_queries = MagicMock()
+        mock_content.get_npc_move = AsyncMock(return_value=None)
+        mock_queries = MagicMock(get_unstarted_quests_by_giver=AsyncMock(return_value=[]))
         mock_queries.get_player = AsyncMock(return_value={"flags": {}})
         mock_queries.get_npc_disposition = AsyncMock(return_value="trusted")
         ctx = _make_context()
@@ -137,7 +141,7 @@ class TestQueryNpc:
     async def test_missing_npc(self):
         mock_content = MagicMock()
         mock_content.get_npc = AsyncMock(return_value=None)
-        mock_queries = MagicMock()
+        mock_queries = MagicMock(get_unstarted_quests_by_giver=AsyncMock(return_value=[]))
         mock_queries.get_player = AsyncMock(return_value={"flags": {}})
         ctx = _make_context()
         with pytest.raises(ToolError, match="not found"):
@@ -170,7 +174,7 @@ class TestQueryLore:
 class TestQueryInventory:
     @pytest.mark.asyncio
     async def test_empty_inventory(self):
-        mock_queries = MagicMock()
+        mock_queries = MagicMock(get_unstarted_quests_by_giver=AsyncMock(return_value=[]))
         mock_queries.get_player_inventory = AsyncMock(return_value=[])
         ctx = _make_context()
         result = json.loads(await _query_inventory_impl(ctx, queries=mock_queries))

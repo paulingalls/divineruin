@@ -307,8 +307,8 @@ async def test_gateway_refuses_registered_combat_tool(world):
 
 
 async def test_gateway_respects_still_charm_on_other_member(world):
-    agent = await prepare(world)
-    await charm(world, world.ids[0])
+    agent = await prepare(world, origin="ashmark_still")
+    await charm(world, world.ids[0], "ashmark_still")
     before = await snapshot(world, agent)
     with pytest.raises(ToolError, match="Host does not want to leave the Still"):
         await cross(world, agent)

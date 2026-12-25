@@ -6,6 +6,7 @@ Item lookups can reuse the caller's transaction on a cache miss.
 
 import json
 import logging
+from datetime import datetime
 
 import asyncpg
 
@@ -13,6 +14,7 @@ import db
 from creature_combat_loader import load_creature_enemy as load_creature_enemy
 from gathering_state_fields import GATHERING_STATE_KEYS
 from item_effects import parse_item_row
+from npc_moves import NPCMove, read_moves
 from world_schema import validate_world_row
 
 logger = logging.getLogger("divineruin.db")
@@ -23,19 +25,25 @@ def _validate_location(location_id: str, data: dict) -> dict:
     return data
 
 
-async def get_location(location_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None) -> dict | None:
+async def get_location(
+    location_id: str,
+    *,
+    conn: asyncpg.Connection | asyncpg.Pool | None = None,
+    uncached_conn: asyncpg.Connection | asyncpg.Pool | None = None,
+) -> dict | None:
     cache_key = f"location:{location_id}"
-    cached = await db._cache_get(cache_key)
+    cached = await db._cache_get(cache_key) if uncached_conn is None else None
     if cached is not None:
         return _validate_location(location_id, json.loads(cached))
 
-    connection = conn or await db.get_pool()
+    connection = uncached_conn or conn or await db.get_pool()
     row = await connection.fetchrow("SELECT data FROM locations WHERE id = $1", location_id)
     if row is None:
         return None
 
     data = _validate_location(location_id, json.loads(row["data"]))
-    await db._cache_set(cache_key, json.dumps(data))
+    if uncached_conn is None:
+        await db._cache_set(cache_key, json.dumps(data))
     return data
 
 
@@ -111,6 +119,10 @@ async def get_npc(npc_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None
     data = json.loads(row["data"])
     await db._cache_set(cache_key, json.dumps(data))
     return data
+
+
+async def get_npc_move(npc_id: str, instant: datetime) -> NPCMove | None:
+    return (await read_moves([npc_id], instant, await db.get_pool())).get(npc_id)
 
 
 async def get_item(item_id: str, *, conn: asyncpg.Connection | None = None) -> dict | None:

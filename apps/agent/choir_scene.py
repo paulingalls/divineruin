@@ -166,8 +166,6 @@ async def facts(
         return await choir_encounter.facts(session.combat_state, queries=queries)
     record = await load(session, queries=queries, location_id=location_id)
     if record is None:
-        if "choir" not in location.get("tags", []):
-            return None
         encounter_id = scene_template_id(choir_encounter.KEY)
         template = await content.get_encounter_template(encounter_id)
         if template is None:

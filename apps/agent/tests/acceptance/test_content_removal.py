@@ -339,13 +339,13 @@ async def test_history_survives_removal_and_next_session(
     await load_catalogs("agent")
     session = make_context(player, location_id=old).userdata
     command = game_tools(session, update_quest, move_player, query_merchant_inventory)
+    await command("move_player", destination_id=road)
+    await command("move_player", destination_id=quay)
     for quest_id in (removed_quest, retained_quest):
         await command("update_quest", quest_id=quest_id, new_stage_id=0)
         finished = await command("update_quest", quest_id=quest_id, new_stage_id=1, option_id="fixture_ring")
         assert finished["completed"]
     objective = (await command("update_quest", quest_id=active_quest, new_stage_id=0))["objective"]
-    await command("move_player", destination_id=road)
-    await command("move_player", destination_id=quay)
     await command("query_merchant_inventory", npc_id=merchant)
     await db_mutations.set_npc_disposition(merchant, player, "friendly", "Remembered trade")
     assert merchant in {npc["npc_id"] for npc in await db_queries.get_targets_at_location(quay)}

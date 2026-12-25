@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 from typing import TYPE_CHECKING
 
 from encounter_family_content import CreatureRules
+from encounter_places import AtPlace, FamilyPlaces, deferred
 
 if TYPE_CHECKING:
     from encounter_registry import EncounterFamily
@@ -16,6 +18,11 @@ CREATURE_RULES = CreatureRules(
     executes_resolution=True,
     deferred_kind_descriptions=(("charm", "The DM speaks in the stolen voice."),),
     hollow_metadata_executed=True,
+)
+
+
+PLACES = FamilyPlaces(
+    location_facts=AtPlace(deferred(lambda: import_module("choir_scene"), "facts"), tags=("choir",)),
 )
 
 
@@ -37,7 +44,7 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
         creature_rules=creature_rules,
         key=choir_encounter.KEY,
         spatial_zone_kinds=("silence",),
-        location_facts=choir_scene.facts,
+        places=PLACES,
         effects=EncounterEffects(
             verdict_refusal=choir_patron_strikes.verdict_refusal,
             wrath_exclusions=choir_patron_strikes.wrath_exclusions,

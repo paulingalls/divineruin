@@ -8,7 +8,7 @@ import pytest
 from combat.test_deescalation_orchestration import _decl, _make_group_state
 from inventory_snapshot_fixture import snapshot_query
 from sample_fixtures import FixedRng as ToolRng
-from sample_fixtures import make_context, make_db_mod
+from sample_fixtures import fake_location_content, make_context, make_db_mod
 from voice_condition_fixtures import place_actors
 
 import check_resolution
@@ -255,7 +255,10 @@ async def test_tool_response_names_bond_only_with_present_ally(producer, enhance
                 )
             else:
                 ctx.userdata.location_id = "hall"
-                content = MagicMock(get_location=AsyncMock(return_value={"id": "dest", "navigation": "dense_forest"}))
+                row["location_id"] = ctx.userdata.location_id
+                content = fake_location_content(
+                    {"id": ctx.userdata.location_id}, {"id": "dest", "navigation": "dense_forest"}
+                )
                 travel_mutations = MagicMock(update_player_travel_state=AsyncMock(), add_travel_hours=AsyncMock())
                 raw = await _travel_impl(
                     ctx,

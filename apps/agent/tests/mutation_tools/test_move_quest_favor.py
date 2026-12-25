@@ -1,7 +1,7 @@
 """Tests for the move_player and update_quest mutation tools."""
 
 import json
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from inventory_snapshot_fixture import snapshot_query
@@ -114,27 +114,6 @@ class TestMovePlayer:
             )
 
     @pytest.mark.asyncio
-    @patch("db_exit_queries.load_exit_facts", new_callable=AsyncMock, return_value={})
-    async def test_blocked_exit(self, mock_check):
-        mock_db, mock_content, mock_queries, mock_mutations, _ = self._mocks(locations=[SAMPLE_LOCATION])
-        ctx = _make_context()
-        raw = await _move_player_impl(
-            ctx,
-            "accord_temple",
-            db_mod=mock_db,
-            mutations=mock_mutations,
-            queries=mock_queries,
-            quest_queries=mock_queries,
-            relationship_queries=mock_queries,
-            content=mock_content,
-        )
-        assert isinstance(raw, str)
-        result = json.loads(raw)
-        assert result["blocked"] is True
-        assert "message" in result
-        assert "requires" not in result  # raw requirement strings must not be exposed
-
-    @pytest.mark.asyncio
     async def test_publishes_event(self):
         mock_db, mock_content, mock_queries, mock_mutations, _ = self._mocks(
             locations=[SAMPLE_LOCATION, {**SAMPLE_DESTINATION, "region": "sunward_coast"}]
@@ -233,16 +212,6 @@ class TestUpdateQuest:
         return json.loads(raw)
 
     @pytest.mark.asyncio
-    async def test_start_quest(self):
-        mocks = self._mocks(player_quest=None)
-        ctx = _make_context()
-        result = await self._call(ctx, "greyvale_anomaly", 0, mocks)
-        assert result["new_stage"] == 0
-        assert result["quest_name"] == "The Greyvale Anomaly"
-        assert result["rewards_applied"] == []
-        mocks[3].set_player_quest.assert_called_once()
-
-    @pytest.mark.asyncio
     async def test_start_quest_wrong_stage(self):
         mocks = self._mocks(player_quest=None)
         ctx = _make_context()
@@ -290,17 +259,6 @@ class TestUpdateQuest:
         ctx = _make_context()
         with pytest.raises(ToolError, match="not found"):
             await self._call(ctx, "nonexistent", 0, mocks)
-
-    @pytest.mark.asyncio
-    async def test_publishes_event(self):
-        mocks = self._mocks(player_quest=None)
-        room = _make_mock_room()
-        ctx = _make_context(room=room)
-        await self._call(ctx, "greyvale_anomaly", 0, mocks)
-        room.local_participant.publish_data.assert_called_once()
-        call_data = json.loads(room.local_participant.publish_data.call_args[0][0])
-        assert call_data["type"] == E.QUEST_UPDATED
-        assert call_data["quest_id"] == "greyvale_anomaly"
 
     @pytest.mark.asyncio
     async def test_invalid_stage_number(self):

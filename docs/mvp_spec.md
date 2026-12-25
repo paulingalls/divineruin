@@ -562,7 +562,7 @@ The following JSON entities implement the MVP story arc using the schemas define
   ],
   "exits": {
     "up": {"destination": "greyvale_ruins_exterior"},
-    "deeper": {"destination": "greyvale_ruins_inner", "requires": "veythar_seal_mark.discovered || skill_check:arcana:14"}
+    "deeper": {"destination": "greyvale_ruins_inner", "requires": {"player_flag": "veythar_seal_mark.discovered"}, "blocked_hint": "The seal hums.", "open_hint": "The stone slides aside."}
   },
   "conditions": {
     "hollow_corruption >= 3": {

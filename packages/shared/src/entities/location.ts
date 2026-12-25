@@ -9,9 +9,15 @@ export interface HiddenElement {
   attaches_to?: string;
 }
 
-export interface LocationExit {
+interface GateContent {
+  requires?: Record<string, unknown>;
+  blocked_hint?: string;
+  open_hint?: string;
+}
+
+export interface LocationExit extends GateContent {
   destination: string;
-  requires?: string;
+  one_way?: boolean;
 }
 
 export interface LocationCondition {
@@ -25,7 +31,7 @@ export interface LocationCondition {
   danger_level_add?: number;
 }
 
-export interface Location {
+export interface Location extends GateContent {
   terrain: string;
   id: string;
   name: string;

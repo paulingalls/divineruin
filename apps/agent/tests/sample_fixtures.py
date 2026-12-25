@@ -111,6 +111,7 @@ def fake_scene_queries(
         get_npc_dispositions=AsyncMock(return_value=dispositions if dispositions is not None else {}),
         get_targets_at_location=AsyncMock(return_value=targets if targets is not None else []),
         get_settlement_market=AsyncMock(return_value=[]),
+        get_unstarted_quests_by_giver=AsyncMock(return_value=[]),
     )
 
 
@@ -299,7 +300,12 @@ SAMPLE_LOCATION = {
     "hidden_elements": [],
     "exits": {
         "south": {"destination": "accord_market_square"},
-        "east": {"destination": "accord_temple", "requires": "temple_key"},
+        "east": {
+            "destination": "accord_temple",
+            "requires": {"player_flag": "temple_key"},
+            "blocked_hint": "The bronze door holds fast.",
+            "open_hint": "The bronze door swings inward.",
+        },
     },
     "tags": ["guild"],
     "conditions": {},

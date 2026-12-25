@@ -314,5 +314,146 @@
     },
     "scene_graph": [],
     "failure_conditions": {}
+  },
+  {
+    "id": "fixture_raise_signal",
+    "name": "Raise the Signal",
+    "tier": 1,
+    "type": "side",
+    "description": "Neri asks you to check the signal from Windlass Path.",
+    "giver": "fixture_guide",
+    "stages": [
+      {
+        "id": "check_signal",
+        "name": "Check the Signal",
+        "objective": "Reach Windlass Path.",
+        "completion_conditions": {
+          "type": "location_reached",
+          "location": "fixture_path"
+        },
+        "on_complete": {
+          "world_effects": [
+            "set_world_flag:fixture_signal_ready",
+            "unlock_location:fixture_tide_pier",
+            "unlock_location:fixture_signal_loft",
+            "offer_quest:fixture_signal_watch",
+            "move_npc:fixture_guide:fixture_signal_loft"
+          ],
+          "narrative_beat": "The wind eases. Neri's boots ring on the loft stairs."
+        }
+      }
+    ],
+    "global_hints": {
+      "check_signal": [
+        "Listen for the rigging.",
+        "Take the path east.",
+        "Check the signal from Windlass Path."
+      ]
+    },
+    "scene_graph": [],
+    "failure_conditions": {}
+  },
+  {
+    "id": "fixture_signal_choice",
+    "name": "Choose the Signal",
+    "tier": 1,
+    "type": "side",
+    "description": "Neri asks which signal to raise.",
+    "giver": "fixture_guide",
+    "stages": [
+      {
+        "id": "choose_signal",
+        "name": "Choose the Signal",
+        "objective": "Choose whether to raise the signal.",
+        "completion_conditions": {
+          "type": "decision_made",
+          "decision": "raise_signal",
+          "options": {
+            "raise": {
+              "description": "Raise it.",
+              "effects": [
+                "set_world_flag:fixture_signal_ready",
+                "unlock_location:fixture_tide_pier",
+                "offer_quest:fixture_signal_watch"
+              ]
+            },
+            "wait": {
+              "description": "Wait.",
+              "effects": ["set_world_flag:fixture_signal_delayed"]
+            }
+          }
+        },
+        "on_complete": {
+          "world_effects": [],
+          "narrative_beat": "The rope goes taut."
+        }
+      },
+      {
+        "id": "read_signal",
+        "name": "Read the Signal",
+        "objective": "Read the signal token.",
+        "completion_conditions": {
+          "type": "item_discovered",
+          "location": "fixture_path",
+          "items": ["fixture_bell_token"]
+        },
+        "on_complete": {
+          "world_effects": [
+            "unlock_location:fixture_tide_pier",
+            "unlock_location:fixture_signal_loft"
+          ],
+          "narrative_beat": "A bell answers."
+        }
+      }
+    ],
+    "global_hints": {
+      "choose_signal": [
+        "Feel the rope in your hands.",
+        "Neri is waiting.",
+        "Choose whether to raise the signal."
+      ],
+      "read_signal": [
+        "Listen for the bell.",
+        "Look for the bell token.",
+        "Read the token on Windlass Path."
+      ]
+    },
+    "scene_graph": [],
+    "failure_conditions": {}
+  },
+  {
+    "id": "fixture_signal_watch",
+    "name": "Watch the Signal",
+    "tier": 1,
+    "type": "side",
+    "description": "The lamplighter needs someone to listen for the signal.",
+    "giver": "fixture_lamplighter",
+    "stages": [
+      {
+        "id": "watch_signal",
+        "name": "Watch the Signal",
+        "objective": "Reach the signal loft.",
+        "completion_conditions": {
+          "type": "location_reached",
+          "location": "fixture_signal_loft"
+        },
+        "on_complete": {
+          "world_effects": [],
+          "narrative_beat": "The wind eases."
+        }
+      }
+    ],
+    "global_hints": {
+      "watch_signal": [
+        "Follow the ladder.",
+        "It leads to the loft.",
+        "Listen from the signal loft."
+      ]
+    },
+    "scene_graph": [],
+    "failure_conditions": {},
+    "prerequisite": {
+      "world_flag": "fixture_signal_ready"
+    }
   }
 ]
