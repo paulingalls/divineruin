@@ -9,7 +9,9 @@
 //
 //   bun run android:emulator
 import { existsSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
 import { homedir } from "node:os";
+import { join } from "node:path";
 
 export const AVD_NAME = "divineruin-api36";
 const API_LEVEL = 36;
@@ -73,8 +75,17 @@ export function sdkTools(androidHome: string) {
   };
 }
 
-async function run(command: string[], stdin?: string): Promise<string> {
+export type AndroidEnv = Record<string, string | undefined>;
+
+export async function androidCommand(
+  command: string[],
+  env: AndroidEnv,
+  stdin?: string,
+  timeout?: number,
+): Promise<string> {
   const child = Bun.spawn(command, {
+    env,
+    timeout,
     stdin: stdin === undefined ? "ignore" : new Blob([stdin]),
     stdout: "pipe",
     stderr: "pipe",
@@ -86,11 +97,34 @@ async function run(command: string[], stdin?: string): Promise<string> {
   ]);
   if (exit !== 0)
     throw new Error(`${command[0]} exited ${exit}: ${stderr.trim() || stdout.trim()}`);
-  return stdout;
+  return [stdout.trimEnd(), stderr.trimEnd()].filter(Boolean).join("\n");
+}
+
+export async function androidEnvironment(source: AndroidEnv): Promise<AndroidEnv> {
+  const home = source.ANDROID_HOME || join(homedir(), "Library/Android/sdk");
+  const java =
+    source.JAVA_HOME ||
+    (await androidCommand(["/usr/libexec/java_home", "-F", "-v", "17"], source)).trim();
+  if (!(await Bun.file(sdkTools(home).adb).exists()))
+    throw new Error(`ANDROID_HOME has no platform-tools/adb: ${home}`);
+  if (!(await Bun.file(join(java, "bin/java")).exists()))
+    throw new Error(`JAVA_HOME has no bin/java: ${java}`);
+  return {
+    ...source,
+    ANDROID_HOME: home,
+    ANDROID_SDK_ROOT: home,
+    ANDROID_USER_HOME: join(homedir(), ".android"),
+    ANDROID_AVD_HOME: join(homedir(), ".android/avd"),
+    JAVA_HOME: java,
+    PATH: `${home}/platform-tools:${source.PATH ?? ""}`,
+  };
 }
 
 // Serial of the running emulator for this AVD, if any.
-async function runningSerial(adb: string): Promise<string | undefined> {
+async function runningSerial(
+  adb: string,
+  run: (argv: string[]) => Promise<string>,
+): Promise<string | undefined> {
   const serials = [...(await run([adb, "devices"])).matchAll(/^(emulator-\d+)\s+device$/gm)].map(
     (m) => m[1]!,
   );
@@ -101,10 +135,10 @@ async function runningSerial(adb: string): Promise<string | undefined> {
   return undefined;
 }
 
-async function waitForBoot(adb: string): Promise<string> {
+async function waitForBoot(adb: string, run: (argv: string[]) => Promise<string>): Promise<string> {
   const deadline = Date.now() + BOOT_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    const serial = await runningSerial(adb).catch(() => undefined);
+    const serial = await runningSerial(adb, run).catch(() => undefined);
     if (serial) {
       const booted = await run([adb, "-s", serial, "shell", "getprop", "sys.boot_completed"]).catch(
         () => "",
@@ -116,9 +150,15 @@ async function waitForBoot(adb: string): Promise<string> {
   throw new Error(`${AVD_NAME} did not finish booting within ${BOOT_TIMEOUT_MS / 60_000} minutes`);
 }
 
-async function main(): Promise<void> {
-  const androidHome = process.env.ANDROID_HOME ?? `${homedir()}/Library/Android/sdk`;
+export async function prepareAvd(
+  env: AndroidEnv,
+  name: string,
+  arch: string,
+  execute = androidCommand,
+): Promise<void> {
+  const androidHome = env.ANDROID_HOME!;
   const tools = sdkTools(androidHome);
+  const run = (command: string[], input?: string) => execute(command, env, input);
   if (!existsSync(tools.avdmanager)) {
     throw new Error(
       `Android SDK command-line tools not found at ${androidHome}/cmdline-tools/latest. ` +
@@ -127,37 +167,61 @@ async function main(): Promise<void> {
     );
   }
 
+  const avdHome = env.ANDROID_AVD_HOME!;
+  await mkdir(avdHome, { recursive: true });
   const avds = parseAvdNames(await run([tools.emulator, "-list-avds"]));
-  if (!avds.includes(AVD_NAME)) {
-    const image = systemImage(process.arch);
+  if (!avds.includes(name)) {
+    const image = systemImage(arch);
     console.log(`Installing ${image}...`);
     await run([tools.sdkmanager, "--install", image], "y\n".repeat(20));
-    console.log(`Creating ${AVD_NAME}...`);
+    console.log(`Creating ${name}...`);
     await run(
-      [tools.avdmanager, "create", "avd", "-n", AVD_NAME, "-k", image, "-d", DEVICE_PROFILE],
+      [
+        tools.avdmanager,
+        "create",
+        "avd",
+        "-n",
+        name,
+        "-k",
+        image,
+        "-d",
+        DEVICE_PROFILE,
+        "-p",
+        join(avdHome, `${name}.avd`),
+      ],
       "no\n",
     );
   }
 
-  const configPath = `${homedir()}/.android/avd/${AVD_NAME}.avd/config.ini`;
+  const configPath = join(env.ANDROID_AVD_HOME!, `${name}.avd/config.ini`);
   const config = Bun.file(configPath);
   await Bun.write(config, applyConfig(await config.text(), AVD_SETTINGS));
+}
 
-  if (await runningSerial(tools.adb).catch(() => undefined)) {
+export async function setAnimationScales(run: (args: string[]) => Promise<string>): Promise<void> {
+  for (const scale of ANIMATION_SCALES)
+    await run(["shell", "settings", "put", "global", scale, "0"]);
+}
+
+async function main(): Promise<void> {
+  const env = await androidEnvironment(process.env);
+  const tools = sdkTools(env.ANDROID_HOME!);
+  const run = (command: string[]) => androidCommand(command, env);
+  await prepareAvd(env, AVD_NAME, process.arch);
+  if (await runningSerial(tools.adb, run).catch(() => undefined)) {
     console.log(`${AVD_NAME} is already running; settings apply on its next boot.`);
   } else {
     console.log(`Booting ${AVD_NAME}...`);
     Bun.spawn([tools.emulator, "-avd", AVD_NAME, "-no-boot-anim"], {
+      env,
       stdin: "ignore",
       stdout: "ignore",
       stderr: "ignore",
     }).unref();
   }
 
-  const serial = await waitForBoot(tools.adb);
-  for (const scale of ANIMATION_SCALES) {
-    await run([tools.adb, "-s", serial, "shell", "settings", "put", "global", scale, "0"]);
-  }
+  const serial = await waitForBoot(tools.adb, run);
+  await setAnimationScales((args) => run([tools.adb, "-s", serial, ...args]));
   await run([tools.adb, "-s", serial, "emu", "avd", "hostmicon"]);
   console.log(`${AVD_NAME} is ready on ${serial} (animations off, host mic on).`);
 }

@@ -425,7 +425,7 @@ def main():
     audit_schemas(tasks, inventory, content_assignments, e2e_sources, runtime_schemas)
     include_migrate_image(tasks["agent-acceptance:test_release_pickup"], unkeyed, SHARED_KEY)
     # Proof drains earlier tasks and releases their providers before admitting a solo task.
-    native = {name: tasks.pop(name) for name in ("native-maestro", "native-microphone")}
+    native = {name: tasks.pop(name) for name in ("native-maestro", "native-microphone", "native-android")}
     for name, task in native.items():
         task["keyed"] = [
             *sorted(unkeyed - fixture_content),

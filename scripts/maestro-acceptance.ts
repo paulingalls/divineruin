@@ -1,3 +1,5 @@
+import { androidMaestroArguments, findManualEmulator } from "./android-maestro-device";
+import { AVD_NAME } from "./android-emulator";
 import { runPatronAbilitiesFlow } from "../apps/mobile/scripts/verify-patron-abilities";
 import {
   createRealOwnedSimulatorDeps,
@@ -12,7 +14,8 @@ export interface GateDeps {
   env: Record<string, string | undefined>;
   resolveOwnedSimulator: (requestedUdid?: string) => Promise<string>;
   lookupOwnedSimulator: () => ReturnType<typeof lookupOwnedSimulator>;
-  runAdb: () => Promise<string>;
+  resolveAndroid: () => ReturnType<typeof findManualEmulator>;
+  runAndroid: (flows: string[]) => Promise<number | undefined>;
   probeRequestedIos: (udid: string) => Promise<boolean>;
   runMaestro: (device: string, flows: string[]) => Promise<number>;
 }
@@ -79,40 +82,43 @@ export async function runGate(deps: GateDeps): Promise<GateResult> {
         "Use bun run --cwd apps/mobile verify:native-build to provision and boot it.";
       if (!isToolMissing(error.cause)) stdout += `\n  - ${error.message}`;
     }
-    try {
-      const serial = (await deps.runAdb()).match(/^(\S+)\s+device\s*$/m)?.[1];
-      if (serial) targets.push(serial);
-    } catch (error) {
-      if (!isToolMissing(error))
-        stdout += `\n  - adb devices probe failed: ${error instanceof Error ? error.message : String(error)}`;
-    }
   }
 
   let exitCode = 0;
+  let maestroInvoked = false;
   for (const device of targets) {
-    const isIos = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(device);
-    const exit = await deps.runMaestro(
-      device,
-      isIos ? flows : flows.filter((f) => f !== "patron-abilities.yaml"),
-    );
-    if (exitCode === 0) exitCode = typeof exit === "number" ? exit : 130;
+    const exit = await deps.runMaestro(device, flows);
+    maestroInvoked = true;
+    if (exitCode === 0) exitCode = exit;
   }
-  return { exitCode, stdout, stderr: "", maestroInvoked: targets.length > 0 };
+  if (!requestedUdid) {
+    const skip = `Maestro acceptance: skipped Android emulator ${AVD_NAME}. Start it with bun run android:emulator.`;
+    try {
+      const target = await deps.resolveAndroid();
+      const result = target
+        ? await deps.runAndroid(flows.filter((flow) => flow !== "patron-abilities.yaml"))
+        : undefined;
+      if (result === undefined) stdout = [stdout, skip].filter(Boolean).join("\n");
+      else {
+        maestroInvoked = true;
+        if (exitCode === 0) exitCode = result;
+      }
+    } catch (error) {
+      stdout = [stdout, skip, error instanceof Error ? error.message : String(error)]
+        .filter(Boolean)
+        .join("\n");
+      exitCode = exitCode || 1;
+    }
+  }
+  return { exitCode, stdout, stderr: "", maestroInvoked };
 }
 
-async function spawnText(command: string[]): Promise<string> {
-  const child = Bun.spawn(command, { stdout: "pipe", stderr: "pipe" });
-  const [stdout, stderr, exit] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  if (exit !== 0) throw new Error(`${command[0]} exited ${String(exit)}: ${stderr.trim()}`);
-  return stdout;
-}
-
-async function spawnInherit(command: string[], cwd: string): Promise<number> {
-  const child = Bun.spawn(command, { stdout: "inherit", stderr: "inherit", cwd });
+async function spawnInherit(
+  command: string[],
+  cwd: string,
+  env?: Record<string, string | undefined>,
+): Promise<number> {
+  const child = Bun.spawn(command, { stdout: "inherit", stderr: "inherit", cwd, env });
   const exit = await child.exited;
   return typeof exit === "number" ? exit : 130;
 }
@@ -144,7 +150,17 @@ export function createRealGateDeps(
     env,
     resolveOwnedSimulator: (requested) => resolveOwnedSimulator(ownedDeps, requested),
     lookupOwnedSimulator: () => lookupOwnedSimulator(ownedDeps),
-    runAdb: () => spawnText(["adb", "devices"]),
+    resolveAndroid: () => findManualEmulator(repoRoot, env),
+    runAndroid: async (flows) => {
+      const target = await findManualEmulator(repoRoot, env);
+      if (!target) return undefined;
+      const command = maestroCommand("", flows, maestroDir, env.MAESTRO_APP_LAUNCH_URL);
+      return spawnInherit(
+        [command[0]!, ...androidMaestroArguments(target.port), ...command.slice(2)],
+        mobileDir,
+        target.env,
+      );
+    },
     probeRequestedIos: async (udid) => requestedDeviceIsBooted(await listSimulatorDevices(), udid),
     runMaestro: (udid, flows) =>
       flows.includes("patron-abilities.yaml")

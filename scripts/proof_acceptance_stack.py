@@ -266,6 +266,7 @@ def main(action):
         if action == "native-start":
             native = {
                 "PROOF_NATIVE_CLONE": settings["WT_CLONE_ID"],
+                "PROOF_NATIVE_ROOT": str(ROOT.resolve()),
                 "PROOF_NATIVE_ARTIFACTS": str(
                     ROOT / "flake-artifacts" / f"native-maestro-{os.environ['PROOF_RUN_PID']}"
                 ),

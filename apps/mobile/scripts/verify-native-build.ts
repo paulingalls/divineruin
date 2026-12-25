@@ -2,13 +2,13 @@ import { join, resolve } from "node:path";
 
 import type { GateResult } from "../../../scripts/maestro-acceptance";
 import {
-  NATIVE_APP_NAME,
+  nativeArtifactName,
   NATIVE_BUILD_API_URL,
   NativeAppCache,
   requireCacheKey,
-  validateNativeApp,
 } from "./native-app-cache";
-import type { NativeDevice } from "./native-device";
+import appConfig from "../app.json";
+import type { NativeDevice, NativePlatform } from "./native-device";
 import { createNativeBuildDeps } from "./verify-native-build-runtime";
 
 export interface CommandResult {
@@ -27,7 +27,7 @@ export interface NativeBuildDeps {
     cwd: string,
     env: Record<string, string | undefined>,
   ) => Promise<CommandResult>;
-  requireGeneratedNativeProjects: (mobileRoot: string) => Promise<void>;
+  requireGeneratedNativeProject: (mobileRoot: string, platform: NativePlatform) => Promise<void>;
   reservePort: () => Promise<number>;
   startMetro: (
     mobileRoot: string,
@@ -44,10 +44,9 @@ export interface NativeBuildOptions {
   repoRoot: string;
   processEnv: Record<string, string | undefined>;
   deps: NativeBuildDeps;
+  platform?: NativePlatform;
   prepared?: (env: Record<string, string | undefined>, device: NativeDevice) => Promise<void>;
 }
-
-const BUNDLE_ID = "com.divineruin.app";
 
 function developmentClientUrl(port: number): string {
   const metroUrl = encodeURIComponent(`http://127.0.0.1:${port}`);
@@ -82,7 +81,9 @@ async function runChecked(
 
 export async function runNativeBuild(options: NativeBuildOptions): Promise<void> {
   const startedAt = performance.now();
-  const { deps, repoRoot } = options;
+  const { deps, repoRoot, platform = "ios" } = options;
+  const bundle =
+    platform === "ios" ? appConfig.expo.ios.bundleIdentifier : appConfig.expo.android.package;
   const fileEnv = await deps.loadRootEnvironment(repoRoot);
   const env = { ...fileEnv, ...options.processEnv };
   if (env.GAME_PACK_DIR) env.GAME_PACK_DIR = resolve(repoRoot, env.GAME_PACK_DIR);
@@ -97,9 +98,11 @@ export async function runNativeBuild(options: NativeBuildOptions): Promise<void>
   let metro: unknown;
   let failure: Error | undefined;
   try {
-    device = await deps.resolveDevice(env, BUNDLE_ID);
+    device = await deps.resolveDevice(env, bundle);
     await device.boot();
-    env.IOS_SIMULATOR_UDID = device.id;
+    if (device.platform !== platform) throw new Error(`Expected a ${platform} device`);
+    if (platform === "ios") env.IOS_SIMULATOR_UDID = device.id;
+    else env.ANDROID_SERIAL = device.id;
     await deps.probeBackend(apiUrl);
     workspace = await deps.createWorkspace(repoRoot);
     const mobileRoot = join(workspace, "apps/mobile");
@@ -111,7 +114,6 @@ export async function runNativeBuild(options: NativeBuildOptions): Promise<void>
       { ...env, BUN_INSTALL_CACHE_DIR: join(workspace, ".bun-cache") },
     );
     const nativeEnv = { ...env, EXPO_PUBLIC_API_URL: NATIVE_BUILD_API_URL };
-    const platform = "ios";
     const keyFile = join(workspace, "native-app-key");
     await runChecked(
       deps,
@@ -121,43 +123,66 @@ export async function runNativeBuild(options: NativeBuildOptions): Promise<void>
       nativeEnv,
     );
     const key = requireCacheKey(await Bun.file(keyFile).text());
-    const cache = new NativeAppCache(platform);
+    const cache = new NativeAppCache(platform, undefined, nativeEnv, mobileRoot);
     const cachedApp = await cache.lookup(key);
     const port = await deps.reservePort();
     const output = join(workspace, "native-build");
-    const app = cachedApp ?? join(output, NATIVE_APP_NAME);
+    const artifact = nativeArtifactName(platform);
+    const app =
+      cachedApp ??
+      (platform === "ios"
+        ? join(output, artifact)
+        : join(mobileRoot, "android/app/build/outputs/apk/debug", artifact));
     if (!cachedApp) {
       await runChecked(
         deps,
         "native prebuild",
-        ["bun", "expo", "prebuild", "--clean", "--platform", "all", "--no-install"],
+        ["bun", "expo", "prebuild", "--clean", "--platform", platform, "--no-install"],
         mobileRoot,
         nativeEnv,
       );
-      await deps.requireGeneratedNativeProjects(mobileRoot);
-      // Generic builds avoid Expo's device launcher and its default dev server.
-      await runChecked(
-        deps,
-        "iOS development build",
-        [
-          "bun",
-          "expo",
-          "run:ios",
-          "--device",
-          "generic",
-          "--output",
-          output,
-          "--port",
-          String(port),
-        ],
-        mobileRoot,
-        nativeEnv,
-      );
-      await validateNativeApp(app);
+      await deps.requireGeneratedNativeProject(mobileRoot, platform);
+      if (platform === "ios") {
+        // Generic builds avoid Expo's device launcher and its default dev server.
+        await runChecked(
+          deps,
+          "iOS development build",
+          [
+            "bun",
+            "expo",
+            "run:ios",
+            "--device",
+            "generic",
+            "--output",
+            output,
+            "--port",
+            String(port),
+          ],
+          mobileRoot,
+          nativeEnv,
+        );
+      } else {
+        await runChecked(
+          deps,
+          "Android development build",
+          [
+            "./gradlew",
+            ":app:assembleDebug",
+            "--no-daemon",
+            "-PreactNativeArchitectures=arm64-v8a",
+            "-Pkotlin.compiler.execution.strategy=in-process",
+            // In-process Kotlin uses the Gradle JVM's metaspace across all native modules.
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m",
+          ],
+          join(mobileRoot, "android"),
+          nativeEnv,
+        );
+      }
+      await cache.validate(app);
     }
     await device.install(app);
     if (!(await device.isInstalled())) {
-      throw new Error(`${BUNDLE_ID} is not installed on requested simulator ${device.id}`);
+      throw new Error(`${bundle} is not installed on owned ${platform} device ${device.id}`);
     }
 
     const elapsed = ((performance.now() - startedAt) / 1000).toFixed(2);
@@ -166,6 +191,7 @@ export async function runNativeBuild(options: NativeBuildOptions): Promise<void>
 
     metro = await deps.startMetro(mobileRoot, port, env);
     await deps.waitForMetro(metro, port);
+    if (platform === "android") await device.connect([port, Number(new URL(apiUrl).port)]);
     const appLaunchUrl = developmentClientUrl(port);
     if (!options.prepared) await device.openLink(appLaunchUrl);
     const acceptanceEnv = {
@@ -189,13 +215,11 @@ export async function runNativeBuild(options: NativeBuildOptions): Promise<void>
 
   // Each reap gets a chance to finish even if another fails, and cleanup errors
   // must preserve any earlier verification failure.
-  const unreaped = (
-    await Promise.allSettled([
-      metro ? deps.stopMetro(metro) : Promise.resolve(),
-      workspace ? deps.removeWorkspace(workspace) : Promise.resolve(),
-      device?.shutdown() ?? Promise.resolve(),
-    ])
-  ).filter((outcome) => outcome.status === "rejected");
+  const unreaped = [
+    ...(await Promise.allSettled(metro ? [deps.stopMetro(metro)] : [])),
+    ...(await Promise.allSettled(device ? [device.shutdown()] : [])),
+    ...(await Promise.allSettled(workspace ? [deps.removeWorkspace(workspace)] : [])),
+  ].filter((outcome) => outcome.status === "rejected");
   if (unreaped.length > 0) {
     throw new AggregateError(
       [...(failure ? [failure] : []), ...unreaped.map((outcome) => outcome.reason as unknown)],

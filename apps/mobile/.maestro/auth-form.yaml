@@ -2,6 +2,8 @@
 # With MAESTRO_APP_LAUNCH_URL or on Android, supply the backend and run
 # `bun run allow acceptance@divineruin.test` against its DATABASE_URL.
 appId: com.divineruin.app
+tags:
+  - android
 ---
 # Auth-form exercise — REQUIRES apps/server reachable from the device.
 # The email->code phase transition only happens on a 2xx from

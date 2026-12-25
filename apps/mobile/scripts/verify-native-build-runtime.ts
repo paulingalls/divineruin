@@ -17,6 +17,7 @@ import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 
 import { createRealGateDeps, runGate } from "../../../scripts/maestro-acceptance";
+import type { NativePlatform } from "./native-device";
 import type { OwnedProcesses } from "./native-transport-processes";
 import type { CommandResult, NativeBuildDeps } from "./verify-native-build";
 import {
@@ -141,9 +142,13 @@ async function requireNonemptyFile(path: string): Promise<void> {
     throw new Error(`required file is missing or empty: ${path}`);
 }
 
-async function requireGeneratedNativeProjects(mobileRoot: string): Promise<void> {
-  await requireNonemptyFile(join(mobileRoot, "ios/Podfile"));
-  await requireNonemptyFile(join(mobileRoot, "android/settings.gradle"));
+async function requireGeneratedNativeProject(
+  mobileRoot: string,
+  platform: NativePlatform,
+): Promise<void> {
+  await requireNonemptyFile(
+    join(mobileRoot, platform === "ios" ? "ios/Podfile" : "android/settings.gradle"),
+  );
 }
 
 async function reservePort(): Promise<number> {
@@ -280,7 +285,7 @@ export function createNativeBuildDeps(repoRoot: string): NativeBuildDeps {
     },
     createWorkspace,
     runCommand,
-    requireGeneratedNativeProjects,
+    requireGeneratedNativeProject,
     reservePort,
     startMetro,
     waitForMetro: (process, port) => waitForMetro(process as OwnedProcess, port),
