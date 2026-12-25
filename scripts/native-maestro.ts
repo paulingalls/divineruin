@@ -7,6 +7,7 @@ import {
   withOwnedProcesses,
   type OwnedProcesses,
 } from "../apps/mobile/scripts/native-transport-processes";
+import type { NativeDevice } from "../apps/mobile/scripts/native-device";
 import { runNativeBuild } from "../apps/mobile/scripts/verify-native-build";
 import { createProofNativeBuildDeps } from "../apps/mobile/scripts/verify-native-build-runtime";
 import { runScenario } from "../apps/mobile/scripts/verify-native-transport";
@@ -124,6 +125,7 @@ async function runJourneys(
   executable: string,
   environment: Record<string, string>,
   proxy: ReturnType<typeof createInventoryProxy>,
+  device: NativeDevice,
   status: Map<Flow, "PASS" | "FAIL">,
 ) {
   const launchUrl = environment.MAESTRO_APP_LAUNCH_URL;
@@ -171,14 +173,7 @@ async function runJourneys(
     status.set(flow, "PASS");
   };
   // Reopening the Expo dev-client URL can crash React Native while the previous screen is mounted.
-  const stopAppBeforeDevClientLaunch = async () => {
-    const child = scope.spawn(["xcrun", "simctl", "terminate", udid, "com.divineruin.app"], {
-      cwd: root,
-      env: environment,
-    });
-    if ((await scope.wait(child.exited)) !== 0)
-      throw new Error("Could not stop the app before reopening the Expo dev client");
-  };
+  const stopAppBeforeDevClientLaunch = () => device.stopApp();
   const flowDir = join(root, "apps/mobile/.maestro");
   const files = (await readdir(flowDir)).filter((name) => name.endsWith(".yaml")).sort();
   if (JSON.stringify(files) !== JSON.stringify([microphoneFlow, ...simulatorFlows].sort()))
@@ -311,7 +306,7 @@ async function runNativeMaestro() {
                 EXPO_PUBLIC_API_URL: proxy.origin,
               },
               deps,
-              prepared: (env) =>
+              prepared: (env, device) =>
                 runJourneys(
                   scope,
                   root,
@@ -323,6 +318,7 @@ async function runNativeMaestro() {
                     ),
                   ),
                   proxy,
+                  device,
                   status,
                 ),
             });

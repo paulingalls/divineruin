@@ -4,14 +4,9 @@ import {
   resolveOwnedSimulator,
   lookupOwnedSimulator,
   OwnedSimulatorProbeError,
+  listSimulatorDevices,
+  requestedDeviceIsBooted,
 } from "../apps/mobile/scripts/owned-simulator";
-
-export interface SimulatorDevice {
-  udid?: string;
-  name?: string;
-  state?: string;
-  isAvailable?: boolean;
-}
 
 export interface GateDeps {
   env: Record<string, string | undefined>;
@@ -38,19 +33,6 @@ function isToolMissing(error: unknown): boolean {
 
 function failure(stderr: string): GateResult {
   return { exitCode: 1, stdout: "", stderr, maestroInvoked: false };
-}
-
-export function parseSimulatorDevices(raw: string): SimulatorDevice[] {
-  const payload = JSON.parse(raw) as { devices?: Record<string, SimulatorDevice[]> };
-  const devices = Object.values(payload.devices ?? {}).flat();
-  if (devices.length === 0) throw new Error("simctl returned no simulator devices");
-  return devices;
-}
-
-export function requestedDeviceIsBooted(devices: SimulatorDevice[], udid: string): boolean {
-  return devices.some(
-    (device) => device.udid === udid && device.state === "Booted" && device.isAvailable !== false,
-  );
 }
 
 export async function runGate(deps: GateDeps): Promise<GateResult> {
@@ -127,10 +109,6 @@ async function spawnText(command: string[]): Promise<string> {
   ]);
   if (exit !== 0) throw new Error(`${command[0]} exited ${String(exit)}: ${stderr.trim()}`);
   return stdout;
-}
-
-export async function listSimulatorDevices(): Promise<SimulatorDevice[]> {
-  return parseSimulatorDevices(await spawnText(["xcrun", "simctl", "list", "devices", "--json"]));
 }
 
 async function spawnInherit(command: string[], cwd: string): Promise<number> {

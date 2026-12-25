@@ -8,6 +8,7 @@ import {
   requireCacheKey,
   validateNativeApp,
 } from "./native-app-cache";
+import type { NativeDevice } from "./native-device";
 import { createNativeBuildDeps } from "./verify-native-build-runtime";
 
 export interface CommandResult {
@@ -18,9 +19,7 @@ export interface CommandResult {
 export interface NativeBuildDeps {
   loadRootEnvironment: (repoRoot: string) => Promise<Record<string, string | undefined>>;
   requireNonemptyFile: (path: string) => Promise<void>;
-  resolveOwnedSimulator: (requestedUdid?: string) => Promise<string>;
-  ensureSimulator: (udid: string) => Promise<void>;
-  shutdownSimulator: (udid: string) => Promise<void>;
+  resolveDevice: (env: Record<string, string | undefined>, bundle: string) => Promise<NativeDevice>;
   probeBackend: (url: string) => Promise<void>;
   createWorkspace: (repoRoot: string) => Promise<string>;
   runCommand: (
@@ -29,7 +28,6 @@ export interface NativeBuildDeps {
     env: Record<string, string | undefined>,
   ) => Promise<CommandResult>;
   requireGeneratedNativeProjects: (mobileRoot: string) => Promise<void>;
-  isAppInstalled: (udid: string, bundleId: string) => Promise<boolean>;
   reservePort: () => Promise<number>;
   startMetro: (
     mobileRoot: string,
@@ -46,7 +44,7 @@ export interface NativeBuildOptions {
   repoRoot: string;
   processEnv: Record<string, string | undefined>;
   deps: NativeBuildDeps;
-  prepared?: (env: Record<string, string | undefined>) => Promise<void>;
+  prepared?: (env: Record<string, string | undefined>, device: NativeDevice) => Promise<void>;
 }
 
 const BUNDLE_ID = "com.divineruin.app";
@@ -88,19 +86,20 @@ export async function runNativeBuild(options: NativeBuildOptions): Promise<void>
   const fileEnv = await deps.loadRootEnvironment(repoRoot);
   const env = { ...fileEnv, ...options.processEnv };
   if (env.GAME_PACK_DIR) env.GAME_PACK_DIR = resolve(repoRoot, env.GAME_PACK_DIR);
-  const udid = await deps.resolveOwnedSimulator(env.IOS_SIMULATOR_UDID);
-  env.IOS_SIMULATOR_UDID = udid;
   const apiUrl = required(env, "EXPO_PUBLIC_API_URL");
   const sourceMobile = join(repoRoot, "apps/mobile");
 
   await deps.requireNonemptyFile(join(sourceMobile, ".maestro/launch.yaml"));
   await deps.requireNonemptyFile(join(sourceMobile, ".maestro/auth-form.yaml"));
 
+  let device: NativeDevice | undefined;
   let workspace: string | undefined;
   let metro: unknown;
   let failure: Error | undefined;
   try {
-    await deps.ensureSimulator(udid);
+    device = await deps.resolveDevice(env, BUNDLE_ID);
+    await device.boot();
+    env.IOS_SIMULATOR_UDID = device.id;
     await deps.probeBackend(apiUrl);
     workspace = await deps.createWorkspace(repoRoot);
     const mobileRoot = join(workspace, "apps/mobile");
@@ -156,15 +155,9 @@ export async function runNativeBuild(options: NativeBuildOptions): Promise<void>
       );
       await validateNativeApp(app);
     }
-    await runChecked(
-      deps,
-      "iOS development app install",
-      ["xcrun", "simctl", "install", udid, app],
-      mobileRoot,
-      env,
-    );
-    if (!(await deps.isAppInstalled(udid, BUNDLE_ID))) {
-      throw new Error(`${BUNDLE_ID} is not installed on requested simulator ${udid}`);
+    await device.install(app);
+    if (!(await device.isInstalled())) {
+      throw new Error(`${BUNDLE_ID} is not installed on requested simulator ${device.id}`);
     }
 
     const elapsed = ((performance.now() - startedAt) / 1000).toFixed(2);
@@ -174,24 +167,15 @@ export async function runNativeBuild(options: NativeBuildOptions): Promise<void>
     metro = await deps.startMetro(mobileRoot, port, env);
     await deps.waitForMetro(metro, port);
     const appLaunchUrl = developmentClientUrl(port);
-    if (!options.prepared) {
-      await runChecked(
-        deps,
-        "app launch",
-        ["xcrun", "simctl", "openurl", udid, appLaunchUrl],
-        mobileRoot,
-        env,
-      );
-    }
+    if (!options.prepared) await device.openLink(appLaunchUrl);
     const acceptanceEnv = {
       ...env,
       REQUIRE_EMULATOR: "1",
       REQUIRE_BACKEND: "1",
-      IOS_SIMULATOR_UDID: udid,
       MAESTRO_APP_LAUNCH_URL: appLaunchUrl,
     };
     if (options.prepared) {
-      await options.prepared(acceptanceEnv);
+      await options.prepared(acceptanceEnv, device);
     } else {
       const acceptance = await deps.runAcceptance(acceptanceEnv);
       if (!acceptance.maestroInvoked) throw new Error("Maestro acceptance was not invoked");
@@ -209,7 +193,7 @@ export async function runNativeBuild(options: NativeBuildOptions): Promise<void>
     await Promise.allSettled([
       metro ? deps.stopMetro(metro) : Promise.resolve(),
       workspace ? deps.removeWorkspace(workspace) : Promise.resolve(),
-      deps.shutdownSimulator(udid),
+      device?.shutdown() ?? Promise.resolve(),
     ])
   ).filter((outcome) => outcome.status === "rejected");
   if (unreaped.length > 0) {
