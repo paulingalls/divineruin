@@ -23,15 +23,17 @@ _API_KEY = "acceptance"
 _API_SECRET = "divineruin-livekit-acceptance-tests-only"
 
 
-def _config(udp_port: int) -> str:
+def _config(media_port: int) -> str:
+    # Docker Desktop's UDP forwarder can lose a flow the server's socket never sees, so media runs over TCP.
     return (
         f"keys:\n  {_API_KEY}: {_API_SECRET}\n"
-        f"rtc:\n  udp_port: {udp_port}\n  node_ip: 127.0.0.1\n  use_external_ip: false\n"
+        f"rtc:\n  udp_port: {media_port}\n  tcp_port: {media_port}\n  force_tcp: true\n"
+        "  node_ip: 127.0.0.1\n  use_external_ip: false\n"
     )
 
 
-def _digest(image: str, udp_port: int) -> str:
-    return hashlib.sha256(f"{image}|{_COMMAND}|{_config(udp_port)}".encode()).hexdigest()[:12]
+def _digest(image: str, media_port: int) -> str:
+    return hashlib.sha256(f"{image}|{_COMMAND}|{_config(media_port)}".encode()).hexdigest()[:12]
 
 
 @dataclass(frozen=True)
@@ -67,7 +69,7 @@ def ensure_livekit_server(*, require_docker: bool = True) -> LiveKitServer:
         )
     settings = checkout_livekit_settings()
     name = settings["LIVEKIT_ACCEPTANCE_CONTAINER"]
-    udp_port = int(settings["LIVEKIT_ACCEPTANCE_UDP_PORT"])
+    media_port = int(settings["LIVEKIT_ACCEPTANCE_UDP_PORT"])
     clone = settings["WT_CLONE_ID"]
     checkout = settings["WT_CHECKOUT_ID"]
     try:
@@ -77,7 +79,7 @@ def ensure_livekit_server(*, require_docker: bool = True) -> LiveKitServer:
         _handle_docker_unavailable(exc, require_docker=require_docker)
         raise RuntimeError("LiveKit Docker server is unavailable") from exc
     container, host_port = _ensure_livekit_container(
-        client, name=name, image=IMAGE, port=PORT, udp_port=udp_port, clone=clone, checkout=checkout
+        client, name=name, image=IMAGE, port=PORT, media_port=media_port, clone=clone, checkout=checkout
     )
     http_url = f"http://127.0.0.1:{host_port}"
     deadline = time.monotonic() + 60
@@ -128,11 +130,11 @@ def _ensure_livekit_container(
     name: str,
     image: str,
     port: int,
-    udp_port: int,
+    media_port: int,
     clone: str,
     checkout: str,
 ) -> tuple[Any, int]:
-    digest = _digest(image, udp_port)
+    digest = _digest(image, media_port)
     labels = {
         "com.divineruin.clone": clone,
         "com.divineruin.checkout": checkout,
@@ -169,9 +171,9 @@ def _ensure_livekit_container(
                 command=_COMMAND,
                 name=name,
                 detach=True,
-                environment={"LIVEKIT_CONFIG": _config(udp_port)},
+                environment={"LIVEKIT_CONFIG": _config(media_port)},
                 # ICE advertises this port, so the host mapping must use it too.
-                ports={f"{port}/tcp": ("127.0.0.1", None), f"{udp_port}/udp": udp_port},
+                ports={f"{port}/tcp": ("127.0.0.1", None), f"{media_port}/tcp": media_port},
                 remove=False,
                 labels=labels,
             )
