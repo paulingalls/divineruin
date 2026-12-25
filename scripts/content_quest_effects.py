@@ -17,9 +17,10 @@ def check_quest_effects(
     report: Callable[[str, str, str, str], None],
     requirements: list[RequiredRow] | None,
 ) -> tuple[set[str], set[str]]:
-    player_flags: set[str] = set()
-    world_flags: set[str] = set()
-    moves: dict[str, list[tuple[str, str, str]]] = {}
+    return check_effect_groups(indexes, aliases, report, requirements, quest_effect_groups(indexes))
+
+
+def quest_effect_groups(indexes: dict):
     for identity, quest in (indexes["quests"] or {}).items():
         for i, stage in enumerate(quest["stages"]):
             groups = [
@@ -36,64 +37,81 @@ def check_quest_effects(
                 for key, option in stage["completion_conditions"].get("options", {}).items()
             )
             for field, effects in groups:
-                for j, raw in enumerate(effects):
-                    try:
-                        effect = parse_world_effect(raw)
-                        target = effect[1]
-                        path = f"{field}[{j}]"
+                yield "quests", identity, quest, field, effects
 
-                        reference = partial(
-                            admit_reference, indexes, report, "quests", identity, path, requirements=requirements
+
+def check_effect_groups(indexes, aliases, report, requirements, groups) -> tuple[set[str], set[str]]:
+    player_flags: set[str] = set()
+    world_flags: set[str] = set()
+    moves: dict[str, list[tuple[str, str, str, str]]] = {}
+    for source, identity, row, field, effects in groups:
+        for j, raw in enumerate(effects):
+            try:
+                effect = parse_world_effect(raw)
+                target = effect[1]
+                path = f"{field}[{j}]"
+
+                reference = partial(
+                    admit_reference,
+                    indexes,
+                    report,
+                    source,
+                    identity,
+                    path,
+                    requirements=requirements,
+                )
+                flag = None
+                match effect:
+                    case ("player_flag", name, True):
+                        if not is_retired(row):
+                            player_flags.add(name)
+                    case ("player_flag", _, _) | ("event", _):
+                        pass
+                    case ("disposition", _, _):
+                        npc_id = aliases.get(target, target)
+                        npcs, companions = (
+                            indexes["npcs"],
+                            indexes["companions"],
                         )
-                        flag = None
-                        match effect:
-                            case ("player_flag", name, True):
-                                if not is_retired(quest):
-                                    player_flags.add(name)
-                            case ("player_flag", _, _) | ("event", _):
-                                pass
-                            case ("disposition", _, _):
-                                npc_id = aliases.get(target, target)
-                                npcs, companions = (
-                                    indexes["npcs"],
-                                    indexes["companions"],
-                                )
-                                if npcs is not None and npc_id in npcs:
-                                    reference(npc_id, "npcs", "disposition target")
-                                elif (
-                                    npcs is not None
-                                    and companions is not None
-                                    and not (target in companions or (target == COMPANION_SHORTHAND and companions))
-                                ):
-                                    raise ValueError(f"unknown disposition target {target!r}")
-                            case ("move_npc", npc_id, location_id):
-                                if npc_id in (indexes["companions"] or {}):
-                                    raise ValueError(f"cannot move companion {npc_id!r}")
-                                if reference(npc_id, "npcs", "NPC") and (
-                                    reason := move_kind_refusal(indexes["npcs"][npc_id])
-                                ):
-                                    raise ValueError(f"cannot move NPC {npc_id!r}: {reason}")
-                                reference(location_id, "locations", "location")
-                                moves.setdefault(npc_id, []).append((location_id, identity, path))
-                            case ("reputation", _, _, _):
-                                reference(target, "factions", "faction")
-                            case ("offer_quest", _):
-                                reference(target, "quests", "quest")
-                            case ("world_flag", _):
-                                flag = target
-                            case ("unlock_location", _):
-                                if reference(target, "locations", "location"):
-                                    flag = unlock_flag(indexes["locations"][target])
-                            case _:
-                                raise ValueError(f"Unhandled world effect kind: {effect[0]!r}")
-                        if flag is not None and not is_retired(quest):
-                            world_flags.add(flag)
-                    except ValueError as error:
-                        report("quests", identity, f"{field}[{j}]", f"{raw!r}: {error}")
+                        if npcs is not None and npc_id in npcs:
+                            reference(npc_id, "npcs", "disposition target")
+                        elif (
+                            npcs is not None
+                            and companions is not None
+                            and not (target in companions or (target == COMPANION_SHORTHAND and companions))
+                        ):
+                            raise ValueError(f"unknown disposition target {target!r}")
+                    case ("move_npc", npc_id, location_id):
+                        if npc_id in (indexes["companions"] or {}):
+                            raise ValueError(f"cannot move companion {npc_id!r}")
+                        if reference(npc_id, "npcs", "NPC") and (reason := move_kind_refusal(indexes["npcs"][npc_id])):
+                            raise ValueError(f"cannot move NPC {npc_id!r}: {reason}")
+                        reference(location_id, "locations", "location")
+                        moves.setdefault(npc_id, []).append((location_id, source, identity, path))
+                    case ("reputation", _, _, _):
+                        reference(target, "factions", "faction")
+                    case ("offer_quest", _):
+                        reference(target, "quests", "quest")
+                    case ("world_flag", _):
+                        flag = target
+                    case ("unlock_location", _):
+                        if reference(target, "locations", "location"):
+                            flag = unlock_flag(indexes["locations"][target])
+                    case _:
+                        raise ValueError(f"Unhandled world effect kind: {effect[0]!r}")
+                if flag is not None and not is_retired(row):
+                    world_flags.add(flag)
+            except ValueError as error:
+                report(source, identity, f"{field}[{j}]", f"{raw!r}: {error}")
     # Every party that reaches a stage replays its move, so a late party would undo a later one.
     for npc_id, sites in moves.items():
-        destinations = sorted({location_id for location_id, _, _ in sites})
+        destinations = sorted({location_id for location_id, _, _, _ in sites})
         if len(destinations) > 1:
-            for _, identity, path in sites:
-                report("quests", identity, path, f"NPC {npc_id!r} has more than one move destination: {destinations}")
+            for _, source, identity, path in sites:
+                report(
+                    source,
+                    identity,
+                    path,
+                    f"NPC {npc_id!r} has more than one move destination: {destinations}",
+                )
     return player_flags, world_flags
