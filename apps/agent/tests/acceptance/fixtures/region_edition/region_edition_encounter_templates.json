@@ -1,0 +1,107 @@
+[
+  {
+    "id": "edition_lantern_shade",
+    "name": "Lantern Shade",
+    "description": "A thin hiss gathers low to the stones.",
+    "difficulty": "easy",
+    "enemies": [
+      {
+        "id": "edition_lantern_shade_guard",
+        "creature_id": "hollow_shade",
+        "role": "standard"
+      }
+    ],
+    "recommended_party_level": 1,
+    "scene_placement": {
+      "party_start": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "companion_start": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "actors": {
+        "edition_lantern_shade_guard": {
+          "x": 5,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "locations": {},
+      "zones": {}
+    }
+  },
+  {
+    "id": "edition_brass_shade",
+    "name": "Brass Shade",
+    "description": "A thin hiss gathers low to the stones.",
+    "difficulty": "easy",
+    "enemies": [
+      {
+        "id": "edition_brass_shade_guard",
+        "creature_id": "hollow_shade",
+        "role": "standard"
+      }
+    ],
+    "recommended_party_level": 1,
+    "scene_placement": {
+      "party_start": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "companion_start": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "actors": {
+        "edition_brass_shade_guard": {
+          "x": 5,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "locations": {},
+      "zones": {}
+    }
+  },
+  {
+    "id": "edition_bell_shade",
+    "name": "Bell Shade",
+    "description": "A thin hiss gathers low to the stones.",
+    "difficulty": "easy",
+    "enemies": [
+      {
+        "id": "edition_bell_shade_guard",
+        "creature_id": "hollow_shade",
+        "role": "standard"
+      }
+    ],
+    "recommended_party_level": 1,
+    "scene_placement": {
+      "party_start": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "companion_start": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "actors": {
+        "edition_bell_shade_guard": {
+          "x": 5,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "locations": {},
+      "zones": {}
+    }
+  }
+]

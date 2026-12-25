@@ -1,0 +1,246 @@
+[
+  {
+    "id": "fixture_quay",
+    "open_sky": true,
+    "name": "Spindle Quay",
+    "tier": 1,
+    "danger_level": 1,
+    "district": "fixture_spindle",
+    "region": "fixture_isle",
+    "region_type": "city",
+    "terrain": "city",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "Spindle Quay",
+      "x": 10,
+      "y": 10,
+      "region": "Spindle Isle"
+    },
+    "tags": [
+      "settlement",
+      "starting_area"
+    ],
+    "description": "Rope creaks against the pilings. The air smells of salt.",
+    "atmosphere": "windworn",
+    "key_features": [
+      "a tarred piling beside the ferry steps"
+    ],
+    "hidden_elements": [
+      {
+        "id": "fixture_tide_notches",
+        "discover_skill": "perception",
+        "dc": 10,
+        "description": "Your fingers catch on tide notches cut into the piling.",
+        "attaches_to": "piling"
+      }
+    ],
+    "conditions": {
+      "time_night": {
+        "description_override": "Wind whistles between the shuttered booths. The pilings creak in the dark.",
+        "atmosphere": "windswept and still"
+      }
+    },
+    "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "wind_ruins",
+    "exits": {
+      "east": {
+        "destination": "fixture_path"
+      },
+      "south": {
+        "destination": "fixture_inn"
+      },
+      "north": {
+        "destination": "fixture_outer_quay"
+      },
+      "west": {
+        "destination": "fixture_smithy"
+      },
+      "yard": {
+        "destination": "fixture_training_yard"
+      },
+      "road": {
+        "destination": "fixture_road"
+      },
+      "exchange": {
+        "destination": "fixture_exchange"
+      },
+      "supply_lane": {
+        "destination": "fixture_supply_lane"
+      },
+      "aid_stall": {
+        "destination": "fixture_aid_stall"
+      },
+      "quiet_stall": {
+        "destination": "fixture_quiet_stall"
+      },
+      "lantern_way": {
+        "destination": "edition_lantern",
+        "requires": {
+          "world_flag": "edition_way_open"
+        },
+        "blocked_hint": "The lantern way is not yet open.",
+        "open_hint": "The lantern way is now open."
+      }
+    },
+    "settlement_tier": "hamlet",
+    "personality": "frontier"
+  },
+  {
+    "id": "edition_lantern",
+    "name": "Lantern Quay",
+    "tier": 1,
+    "danger_level": 1,
+    "region": "edition_isle",
+    "region_type": "city",
+    "terrain": "city",
+    "open_sky": true,
+    "district": "edition_lantern",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "Lantern Quay",
+      "x": 101,
+      "y": 101,
+      "region": "Lantern Isle"
+    },
+    "tags": [],
+    "description": "A wick sputters in the salty wind.",
+    "atmosphere": "saltworn",
+    "exits": {
+      "forward": {
+        "destination": "edition_tide"
+      },
+      "back": {
+        "destination": "edition_breakwater"
+      },
+      "quay": {
+        "destination": "fixture_quay"
+      }
+    },
+    "ambient_sounds": "edition_lantern_day",
+    "ambient_sounds_night": "edition_lantern_night"
+  },
+  {
+    "id": "edition_tide",
+    "name": "Tide Path",
+    "tier": 1,
+    "danger_level": 1,
+    "region": "edition_isle",
+    "region_type": "city",
+    "terrain": "city",
+    "open_sky": true,
+    "district": "edition_lantern",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "Tide Path",
+      "x": 102,
+      "y": 101,
+      "region": "Lantern Isle"
+    },
+    "tags": [],
+    "description": "Damp herbs brush your boots.",
+    "atmosphere": "saltworn",
+    "exits": {
+      "forward": {
+        "destination": "edition_brass"
+      },
+      "back": {
+        "destination": "edition_lantern"
+      }
+    },
+    "ambient_sounds": "edition_tide_day",
+    "ambient_sounds_night": "edition_tide_night"
+  },
+  {
+    "id": "edition_brass",
+    "name": "Brass Shed",
+    "tier": 1,
+    "danger_level": 1,
+    "region": "edition_isle",
+    "region_type": "city",
+    "terrain": "city",
+    "open_sky": true,
+    "district": "edition_lantern",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "Brass Shed",
+      "x": 103,
+      "y": 101,
+      "region": "Lantern Isle"
+    },
+    "tags": [],
+    "description": "A loose hinge clacks against brass.",
+    "atmosphere": "saltworn",
+    "exits": {
+      "forward": {
+        "destination": "edition_watch"
+      },
+      "back": {
+        "destination": "edition_tide"
+      }
+    },
+    "ambient_sounds": "edition_brass_day",
+    "ambient_sounds_night": "edition_brass_night"
+  },
+  {
+    "id": "edition_watch",
+    "name": "Bell Watch",
+    "tier": 1,
+    "danger_level": 1,
+    "region": "edition_isle",
+    "region_type": "city",
+    "terrain": "city",
+    "open_sky": true,
+    "district": "edition_lantern",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "Bell Watch",
+      "x": 104,
+      "y": 101,
+      "region": "Lantern Isle"
+    },
+    "tags": [],
+    "description": "A bell rope scrapes the wall.",
+    "atmosphere": "saltworn",
+    "exits": {
+      "forward": {
+        "destination": "edition_breakwater"
+      },
+      "back": {
+        "destination": "edition_brass"
+      }
+    },
+    "ambient_sounds": "edition_watch_day",
+    "ambient_sounds_night": "edition_watch_night"
+  },
+  {
+    "id": "edition_breakwater",
+    "name": "Breakwater",
+    "tier": 1,
+    "danger_level": 1,
+    "region": "edition_isle",
+    "region_type": "city",
+    "terrain": "city",
+    "open_sky": true,
+    "district": "edition_lantern",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "Breakwater",
+      "x": 105,
+      "y": 101,
+      "region": "Lantern Isle"
+    },
+    "tags": [],
+    "description": "Waves knock hollow under the stones.",
+    "atmosphere": "saltworn",
+    "exits": {
+      "forward": {
+        "destination": "edition_lantern"
+      },
+      "back": {
+        "destination": "edition_watch"
+      }
+    },
+    "ambient_sounds": "edition_breakwater_day",
+    "ambient_sounds_night": "edition_breakwater_night"
+  }
+]

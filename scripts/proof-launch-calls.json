@@ -358,7 +358,7 @@
   ],
   "apps/agent/tests/acceptance/release_session_peer.py": [
     {
-      "call": "asyncio.create_subprocess_exec(sys.executable, str(Path(__file__).resolve()), json.dumps(server), str(folder), json.dumps({'location': location, 'preserve': preserve, 'player_id': player_id}), env={**os.environ, 'AGENT_ENV': 'development'}, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=stderr)",
+      "call": "asyncio.create_subprocess_exec(sys.executable, str(Path(__file__).resolve()), json.dumps(server), str(folder), json.dumps({'location': location, 'preserve': preserve, 'player_id': player_id, 'record': record}), env={**os.environ, 'AGENT_ENV': 'development'}, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=stderr)",
       "roots": [],
       "reason": "Starts an isolated DM job using the Python harness already in the task closure.",
       "bindings": [
@@ -386,7 +386,7 @@
         "ROOT = Path(__file__).resolve().parents[4]",
         "VERSION = 'pickup-acceptance'",
         "env = {**os.environ, 'DEPLOY_ENV_FILE': str(runtime), 'RELEASE_VERSION': VERSION, 'COMPOSE_PROJECT_NAME': project}",
-        "harness = Operator(project, env, tmp, dsn)",
+        "harness = Operator(project, env, tmp, dsn, bucket.url)",
         "project = f'dr-pickup-{uuid4().hex[:12]}'",
         "runtime = tmp / 'runtime.env'",
         "tmp = tmp_path_factory.mktemp('pickup-operator')"
@@ -400,7 +400,7 @@
         "ROOT = Path(__file__).resolve().parents[4]",
         "VERSION = 'pickup-acceptance'",
         "env = {**os.environ, 'DEPLOY_ENV_FILE': str(runtime), 'RELEASE_VERSION': VERSION, 'COMPOSE_PROJECT_NAME': project}",
-        "harness = Operator(project, env, tmp, dsn)",
+        "harness = Operator(project, env, tmp, dsn, bucket.url)",
         "project = f'dr-pickup-{uuid4().hex[:12]}'",
         "runtime = tmp / 'runtime.env'",
         "tmp = tmp_path_factory.mktemp('pickup-operator')"
@@ -430,6 +430,7 @@
         "self.compose = ['docker', 'compose', '-f', 'deploy/compose.yml', '-p', project]",
         "self.dsn = dsn",
         "self.env = env",
+        "self.media_url = media_url",
         "self.project = project",
         "self.tmp = tmp",
         "tmp = tmp_path_factory.mktemp('pickup-operator')"

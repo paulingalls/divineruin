@@ -121,7 +121,7 @@ async def _build_scene_context(
     )
     npcs = []
     for npc in npcs_raw:
-        summary = _npc_summary(npc, dispositions[npc["id"]])
+        summary = {**_npc_summary(npc, dispositions[npc["id"]]), "voice_id": npc.get("voice_id")}
         if npc["id"] in offers:
             summary["quest_offers"] = offers[npc["id"]]
         npcs.append(summary)
