@@ -53,7 +53,7 @@ class SessionLimits:
     def _finished(self, task: asyncio.Task) -> None:
         if not task.cancelled() and (error := task.exception()) is not None:
             logger.error("Session limits failed", exc_info=error)
-            ensure_session_end(self.sd, session=self.session)
+            ensure_session_end(self.sd, session=self.session, reason="error")
 
     def player_speech(self) -> None:
         if self.closed or self.sd.session_end_task is not None:
@@ -106,7 +106,9 @@ class SessionLimits:
         while not self.closed and self.sd.session_end_task is None:
             self.wake.clear()
             now = self.clock.now()
-            if now >= min(self.started + SESSION_CAP_SECONDS, self.last_player + IDLE_END_SECONDS):
+            cap = self.started + SESSION_CAP_SECONDS
+            idle = self.last_player + IDLE_END_SECONDS
+            if now >= min(cap, idle):
                 self.suppressed = True
                 self.suppression.set()
                 if self.sd.background is not None:
@@ -115,6 +117,7 @@ class SessionLimits:
                 ensure_session_end(
                     self.sd,
                     session=self.session,
+                    reason="cap" if cap <= idle else "idle",
                     closing="Speak one brief closing line, bringing this adventure to a resting point.",
                 )
                 return
@@ -127,7 +130,7 @@ class SessionLimits:
             if not self.steered and now >= self.started + STEER_SECONDS:
                 self.steered = True
                 self._notify("steer", "Steer toward a resting point. The session is approaching its end.")
-            deadlines = [self.started + SESSION_CAP_SECONDS, self.last_player + IDLE_END_SECONDS]
+            deadlines = [cap, idle]
             if not self.steered:
                 deadlines.append(self.started + STEER_SECONDS)
             if not self.suppressed:

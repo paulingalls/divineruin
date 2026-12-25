@@ -13,6 +13,9 @@ import logging
 from copy import deepcopy
 from typing import TYPE_CHECKING
 
+from livekit.agents import AgentSession
+from livekit.agents.voice.events import CloseEvent, CloseReason
+
 import db
 import db_mutations
 import event_types as E
@@ -27,6 +30,7 @@ from combat_state import CombatState, load_snapshot
 from concentration_break import end_concentration, remove_owned_spell_conditions
 from game_events import publish_game_event
 from host_handoff import promote_after_departure
+from session_ledger import LiveEndReason
 from session_summary import generate_session_summary
 
 if TYPE_CHECKING:
@@ -43,29 +47,60 @@ async def _closing_deadline() -> None:
     logger.warning("Session closing line dropped: it exceeded the %g-second deadline", CLOSING_LINE_SECONDS)
 
 
-def ensure_session_end(sd: SessionData, *, session=None, closing: str | None = None) -> asyncio.Task[None]:
+def ensure_session_end(
+    sd: SessionData,
+    *,
+    session: AgentSession | None = None,
+    closing: str | None = None,
+    reason: LiveEndReason | None = None,
+    event: CloseEvent | None = None,
+) -> asyncio.Task[None]:
     """The one end path for Leave, close callbacks and session caps; never retry a recap."""
     if sd.session_end_task is None:
-        sd.session_end_task = asyncio.create_task(_end(sd, session, closing))
+        sd.session_end_task = asyncio.create_task(_end(sd, session, closing, sd.close_reason or reason, event))
     return sd.session_end_task
 
 
-async def _end(sd, session, closing) -> None:
+async def _end(
+    sd: SessionData,
+    session: AgentSession | None,
+    closing: str | None,
+    reason: LiveEndReason | None,
+    event: CloseEvent | None,
+) -> None:
+    if event is not None and sd.lifetime is not None:
+        await sd.lifetime.startup_finished.wait()
+        if not sd.lifetime.started:
+            return
+    takeover_room = None
+    if reason is None:
+        if event is not None and event.reason == CloseReason.JOB_SHUTDOWN:
+            reason = "job_shutdown"
+            takeover_room = sd.room.name if sd.room is not None else None
+        else:
+            reason = "error"
+            if event is None or event.reason != CloseReason.ERROR:
+                logger.warning("Unattributed close of session %s: %s", sd.session_id, event and event.reason)
+    state: session_outcome.State | None = "failed"
     try:
         if closing is not None:
             from speech_delivery import deliver_speech
 
-            try:
-                await deliver_speech(
-                    session, closing, logger, "Session closing line", revoked=_closing_deadline, tool_choice="none"
-                )
-            except Exception:
-                await session_outcome.complete(sd.primary_player_id, sd.session_id, "failed")
-                raise
-        await run_session_end(sd)
+            assert session is not None
+            await deliver_speech(
+                session, closing, logger, "Session closing line", revoked=_closing_deadline, tool_choice="none"
+            )
+        if event is None or sd.background is not None:
+            state = None
+            await run_session_end(sd)
     finally:
-        if session is not None:
-            await session.aclose()
+        try:
+            await session_outcome.finalize(
+                sd.primary_player_id, sd.session_id, state, sd.lifetime, reason=reason, takeover_room=takeover_room
+            )
+        finally:
+            if session is not None:
+                await session.aclose()
 
 
 async def run_guest_departure(sd: SessionData, player_id: str, session) -> None:
@@ -90,7 +125,7 @@ async def run_guest_departure(sd: SessionData, player_id: str, session) -> None:
         await publish_game_event(sd.room, E.SESSION_END, payload, sd.event_bus)
         end_published = True
         summary_in_progress = True
-        await db_mutations.save_session_summary(player_id, sd.session_id, payload, versions=sd.versions)
+        await db_mutations.save_session_summary(player_id, sd.session_id, payload)
         await session_outcome.complete(player_id, sd.session_id, "saved", guest_completion=guest_completion)
         saved = True
         async with sd.combat_state_lock:
@@ -98,10 +133,14 @@ async def run_guest_departure(sd: SessionData, player_id: str, session) -> None:
             await room_admin.remove_player(sd.room.name, player_id)
             removed = True
             lifecycle.mark_departed(player_id)
-        if player_id == sd.primary_player_id:
-            await promote_after_departure(sd, player_id, session)
-        else:
-            sd.party.members[:] = [member for member in sd.party.members if member.player_id != player_id]
+        try:
+            if sd.lifetime is not None:
+                await sd.lifetime.member_left(player_id)
+        finally:
+            if player_id == sd.primary_player_id:
+                await promote_after_departure(sd, player_id, session)
+            else:
+                sd.party.members[:] = [member for member in sd.party.members if member.player_id != player_id]
     except Exception:
         logger.exception("Guest departure failed for %s", player_id)
         try:
@@ -179,8 +218,8 @@ async def run_session_end(sd: SessionData) -> None:
     player_id = sd.primary_player_id
     try:
         payload = await generate_session_summary(sd, sd.transcript_path, sd.session_start_time, player_id=sole_member)
-        await db_mutations.save_session_summary(player_id, sd.session_id, payload, versions=sd.versions)
-    except Exception:
+        await db_mutations.save_session_summary(player_id, sd.session_id, payload)
+    except BaseException:
         await session_outcome.complete(
             player_id,
             sd.session_id,

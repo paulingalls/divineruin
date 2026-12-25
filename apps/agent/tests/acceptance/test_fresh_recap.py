@@ -8,7 +8,9 @@ import time
 from unittest.mock import patch
 
 import pytest
+from acceptance._livekit_client import aclose_room
 from acceptance.fresh_recap_harness import RecapHarness
+from acceptance.test_leave_summary import join, wait_until
 
 import agent
 import db
@@ -16,7 +18,6 @@ import db_mutations
 import db_quest_queries
 import session_outcome
 from session_end import run_guest_departure
-from session_versions import SessionVersions
 
 STALE = "Stale gulls cried."
 FRESH = "Fresh bells rang."
@@ -30,7 +31,7 @@ async def outcome(pid):
 
 async def seed(pid, state, sid="older", *, row=True):
     if row:
-        await db_mutations.save_session_summary(pid, sid, {"summary": STALE}, versions=SessionVersions())
+        await db_mutations.save_session_summary(pid, sid, {"summary": STALE})
     redis = await db.get_redis()
     if state:
         await redis.set(f"session_outcome:{pid}", json.dumps({"session_id": sid, "state": state}), ex=7200)
@@ -126,6 +127,12 @@ async def overlapping(server, caplog, failure):
                 async with asyncio.timeout(35):
                     await asyncio.shield(first.task)
                 assert await outcome(pid) == {"session_id": second_sd.session_id, "state": "live"}
+                assert (
+                    await (await db.get_pool()).fetchval(
+                        "SELECT end_reason FROM sessions WHERE session_id = $1", sd.session_id
+                    )
+                    == "job_shutdown"
+                )
         finally:
             release.set()
 
@@ -185,9 +192,7 @@ async def compatibility(server, caplog):
             pid = await harness.player(location=location)
             await seed(pid, "saved" if state in ("mismatch", "missing") else state, row=history)
             if state == "mismatch":
-                await db_mutations.save_session_summary(
-                    pid, "different", {"summary": STALE, "session_id": "older"}, versions=SessionVersions()
-                )
+                await db_mutations.save_session_summary(pid, "different", {"summary": STALE, "session_id": "older"})
             caplog.clear()
             with patch("session_outcome.asyncio.sleep", wraps=asyncio.sleep) as sleep:
                 job = await harness.start(pid)
@@ -220,6 +225,10 @@ async def early_close(server):
                     await asyncio.shield(job.task)
             assert await outcome(pid) == {"session_id": sd.session_id, "state": "failed"}
             assert await db_quest_queries.get_last_session_summary(pid) is None
+            reason = await (await db.get_pool()).fetchval(
+                "SELECT end_reason FROM sessions WHERE session_id = $1", sd.session_id
+            )
+            assert reason == "job_shutdown"
 
 
 async def guest_recap(server):
@@ -228,27 +237,40 @@ async def guest_recap(server):
         await seed(guest, "saved")
         job = await harness.start(host)
         sd = await job.wait()
-        # Use the real departure/save path; room removal and promotion are owned seams.
-        from party_state import PartyState
+        assert sd.multiplayer_owner is not None
+        lifecycle = sd.multiplayer_owner.lifecycle
 
-        sd.party.members.extend(PartyState.solo(guest).members)
-        sd.departing_player_id = guest
-        with patch("room_admin.remove_player"):
-            await run_guest_departure(sd, guest, job.episode.session)
+        async def departure(leaver, room):
+            try:
+                sd.departing_player_id = leaver
+                with patch("room_admin.remove_player"):
+                    await run_guest_departure(sd, leaver, job.episode.session)
+            finally:
+                await aclose_room(room)
+
+        async def admitted(player):
+            room = await join(job, player)
+            await wait_until(lambda: lifecycle.current_generation(player) is not None)
+            assert await lifecycle.authorize(player) is not None
+            return room
+
+        await departure(guest, await admitted(guest))
         assert await outcome(guest) == {"session_id": sd.session_id, "state": "saved"}
         solo = await harness.start(guest)
         await solo.wait()
         assert FRESH in solo.greetings[0]
-        sd.party.members.extend(PartyState.solo(guest).members)
-        sd.departing_player_id = guest
-        with patch("room_admin.remove_player"):
-            await run_guest_departure(sd, guest, job.episode.session)
+        await departure(guest, await admitted(guest))
         current = await outcome(guest)
         assert current is not None and current["session_id"] == solo.episode.session.userdata.session_id
         promoted = await harness.player()
         await seed(promoted, "saved")
-        sd.party.members.extend(PartyState.solo(promoted).members)
-        sd.handoff_primary(host)
+        promoted_room = await admitted(promoted)
+        try:
+            sd.departing_player_id = host
+            with patch("room_admin.remove_player"):
+                await run_guest_departure(sd, host, job.episode.session)
+        finally:
+            await aclose_room(promoted_room)
         await job.delete_room()
         async with asyncio.timeout(35):
             await asyncio.shield(job.task)
@@ -284,6 +306,10 @@ async def startup_failures(server):
                 await job.wait()
         current = await outcome(pid)
         assert current is not None and current["state"] == "failed"
+        row = await (await db.get_pool()).fetchrow(
+            "SELECT ended_at, end_reason FROM sessions WHERE session_id = $1", current["session_id"]
+        )
+        assert row["ended_at"] is not None and row["end_reason"] == "startup_failed"
 
 
 async def test_abandoned_dispatch_exits(livekit_server, reset_db_pool):
@@ -305,6 +331,7 @@ async def test_abandoned_dispatch_exits(livekit_server, reset_db_pool):
         await redis.set(f"player_room:{pid}", "newer-room", ex=7200)
         await finished_quietly(await harness.start(pid))
         assert await outcome(pid) == {"session_id": "older", "state": "saved"}
+        assert await (await db.get_pool()).fetchval("SELECT count(*) FROM sessions WHERE host_player_id = $1", pid) == 0
 
     async with RecapHarness(server, location="fixture_quay") as harness:
         pid = await harness.player()
@@ -314,6 +341,7 @@ async def test_abandoned_dispatch_exits(livekit_server, reset_db_pool):
         await seed(pid, "live", "newer-session", row=False)
         await finished_quietly(job)
         assert await outcome(pid) == {"session_id": "newer-session", "state": "live"}
+        assert await (await db.get_pool()).fetchval("SELECT count(*) FROM sessions WHERE host_player_id = $1", pid) == 0
 
 
 async def test_fresh_recap(livekit_server, reset_db_pool, caplog):

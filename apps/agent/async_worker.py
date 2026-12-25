@@ -21,6 +21,7 @@ import db_queries
 import db_training
 import patron_deeds
 import scene_state
+import session_ledger
 from async_worker_claim import claim_resolving, mark_resolved, reset_stale_resolving, revert_claim_safe
 from async_worker_config import POLL_INTERVAL
 from async_worker_training import advance_training_cycles
@@ -346,6 +347,12 @@ async def poll_once() -> None:
     except Exception:
         cycle_succeeded = False
         logger.exception("Error pruning training accruals")
+
+    try:
+        await session_ledger.close_lost()
+    except Exception:
+        cycle_succeeded = False
+        logger.exception("Error closing lost sessions")
 
     if cycle_succeeded:
         logger.info("Polling pass complete")

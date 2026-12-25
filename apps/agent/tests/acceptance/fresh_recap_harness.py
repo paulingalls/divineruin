@@ -216,8 +216,10 @@ class RecapHarness:
                 await store_opening_progress(pid)
         return pid
 
-    async def start(self, pid, *, prepare_player=None):
+    async def start(self, pid, *, prepare_player=None, room_name: str | None = None):
         job = Job(self.server, pid, prepare_player)
+        if room_name is not None:
+            job.room_name = room_name
         self.jobs.append(job)
         return await job.start()
 

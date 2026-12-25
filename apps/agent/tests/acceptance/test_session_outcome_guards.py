@@ -9,6 +9,7 @@ from redis.asyncio import Redis
 import db
 import session_outcome
 from session_outcome import complete, invalidate_departure, resolve_predecessor, startup
+from session_versions import SessionVersions
 from world_schema import schema_const
 
 
@@ -21,6 +22,7 @@ async def outcome_slot(reset_db_pool: str) -> AsyncIterator[tuple[Redis, str, st
         yield redis, player, key
     finally:
         await redis.delete(key)
+        await (await db.get_pool()).execute("DELETE FROM players WHERE player_id = $1", player)
 
 
 async def stored_record(redis: Redis, key: str) -> dict:
@@ -53,7 +55,7 @@ async def test_predecessor_revalidates_poll_results(
     outcome_slot: tuple[Redis, str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     redis, player, key = outcome_slot
-    async with startup(player, "room") as (session, _):
+    async with startup(player, "room", SessionVersions()) as (session, _):
         malformed = json.dumps({"session_id": session, "state": "live", "extra": True})
         real_get = redis.get
 
@@ -94,7 +96,7 @@ async def test_mutation_refuses_invalid_stored_record(
 
 async def test_completion_refuses_invalid_proposed_record(outcome_slot: tuple[Redis, str, str]) -> None:
     redis, player, key = outcome_slot
-    async with startup(player, "room") as (session, _):
+    async with startup(player, "room", SessionVersions()) as (session, _):
         assert session is not None
         before = await redis.get(key)
         with pytest.raises(ValueError, match=rf"valkey/session_keys\.schema\.json: {player}: /state:"):
@@ -107,7 +109,7 @@ async def test_live_completion_and_departure_keep_expiry(
     outcome_slot: tuple[Redis, str, str], guest: bool, rollback_state: str
 ) -> None:
     redis, player, key = outcome_slot
-    async with startup(player, "room") as (session, _):
+    async with startup(player, "room", SessionVersions()) as (session, _):
         assert session is not None
         await redis.expire(key, 60)
         expiry = await redis.pexpiretime(key)
@@ -125,7 +127,7 @@ async def test_only_guest_completion_can_create_or_replace_terminal_outcome(
 ) -> None:
     redis, player, key = outcome_slot
     if previous is not None:
-        async with startup(player, "room") as (session, _):
+        async with startup(player, "room", SessionVersions()) as (session, _):
             assert session is not None
             await complete(player, session, "saved")
         await redis.expire(key, 60)
@@ -146,7 +148,7 @@ async def test_new_registration_survives_stale_guest_mutation(
     outcome_slot: tuple[Redis, str, str], monkeypatch: pytest.MonkeyPatch, departure: bool
 ) -> None:
     redis, player, key = outcome_slot
-    async with startup(player, "room") as (old, _):
+    async with startup(player, "room", SessionVersions()) as (old, _):
         assert old is not None
         await complete(player, old, "saved")
 
@@ -156,7 +158,7 @@ async def test_new_registration_survives_stale_guest_mutation(
     async def register_before_eval(script: str, numkeys: int, *args: str | int | bytes) -> object:
         nonlocal new_record, expiry
         monkeypatch.setattr(redis, "eval", real_eval)
-        async with startup(player, "room") as (new, _):
+        async with startup(player, "room", SessionVersions()) as (new, _):
             assert new != old
             new_record = await redis.get(key)
             expiry = await redis.pexpiretime(key)
@@ -174,7 +176,7 @@ async def test_changed_bytes_are_revalidated_on_retry(
     outcome_slot: tuple[Redis, str, str], monkeypatch: pytest.MonkeyPatch, departure: bool
 ) -> None:
     redis, player, key = outcome_slot
-    async with startup(player, "room") as (session, _):
+    async with startup(player, "room", SessionVersions()) as (session, _):
         assert session is not None
         malformed = json.dumps({"session_id": session, "state": "live", "extra": True})
         real_eval = redis.eval
@@ -196,7 +198,7 @@ async def test_expiry_during_completion_does_not_resurrect_outcome(
     outcome_slot: tuple[Redis, str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     redis, player, key = outcome_slot
-    async with startup(player, "room") as (session, _):
+    async with startup(player, "room", SessionVersions()) as (session, _):
         assert session is not None
         real_eval = redis.eval
 
@@ -220,12 +222,12 @@ async def test_registration_refuses_an_outcome_registered_after_its_read(
     async def register_before_eval(script: str, numkeys: int, *args: str | int | bytes) -> object:
         nonlocal winner
         monkeypatch.setattr(redis, "eval", real_eval)
-        async with startup(player, "room") as (winner, _):
+        async with startup(player, "room", SessionVersions()) as (winner, _):
             return await real_eval(script, numkeys, *args)
 
     monkeypatch.setattr(redis, "eval", register_before_eval)
     with pytest.raises(RuntimeError, match=f"Session outcome owner changed during startup for {player}"):
-        async with startup(player, "room"):
+        async with startup(player, "room", SessionVersions()):
             pytest.fail("The stale registration started a session")
     assert winner is not None
     assert await stored_record(redis, key) == {"session_id": winner, "state": "live"}

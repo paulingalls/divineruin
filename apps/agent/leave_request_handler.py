@@ -55,7 +55,7 @@ class LeaveRequestHandler:
             self.sd.departure_task = asyncio.create_task(run_guest_departure(self.sd, sender, self.session))
             task = self.sd.departure_task
         else:
-            end = ensure_session_end(self.sd)
+            end = ensure_session_end(self.sd, reason="player_leave")
             self.close_task = asyncio.create_task(self._close_after(end))
             task = self.close_task
         task.add_done_callback(partial(log_task_failure, logger=logger, message="Leave failed"))
@@ -65,7 +65,9 @@ class LeaveRequestHandler:
             await room_admin.remove_player(self.room.name, sender)
         finally:
             try:
-                await session_outcome.complete(self.sd.primary_player_id, self.sd.session_id, "failed")
+                await session_outcome.finalize(
+                    self.sd.primary_player_id, self.sd.session_id, "failed", self.sd.lifetime, reason="player_leave"
+                )
             finally:
                 await self.session.aclose()
 

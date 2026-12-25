@@ -167,6 +167,7 @@ async def end_session(context: RunContext[SessionData], reason: str) -> str:
                 partial(log_task_failure, logger=logger, message="Member departure failed")
             )
         else:
+            sd.close_reason = sd.close_reason or "player_leave"
             task = asyncio.create_task(session.aclose())
             task.add_done_callback(partial(log_task_failure, logger=logger, message="Session close failed"))
 

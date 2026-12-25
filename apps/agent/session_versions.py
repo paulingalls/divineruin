@@ -1,4 +1,4 @@
-"""Operator metadata captured at session start and summary save."""
+"""Pin the session release and capture the agent build at startup."""
 
 import os
 from collections.abc import Callable

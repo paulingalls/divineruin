@@ -263,12 +263,10 @@ async def test_end_triggers_share_one_task(livekit_server, reset_db_pool, early,
         assert limits is not None
         queue = asyncio.Queue()
         register_data_packet_collector(job.player, topic="game_events", queue=queue)
-        deadline = 600
         if limit_first and not early:
             for seconds in range(500, 3600, 500):
                 await harness.advance(seconds)
                 await harness.speech(job)
-            deadline = 3600
         entered, release = asyncio.Event(), asyncio.Event()
         original = __import__("session_end").generate_session_summary
         calls = []
@@ -284,7 +282,7 @@ async def test_end_triggers_share_one_task(livekit_server, reset_db_pool, early,
         try:
             with patch("session_end.generate_session_summary", side_effect=held):
                 if limit_first:
-                    await harness.advance(deadline)
+                    await harness.advance(4200)
                     await asyncio.wait_for(entered.wait(), 15)
                     task = sd.session_end_task
                     await send(job.player)
@@ -292,7 +290,7 @@ async def test_end_triggers_share_one_task(livekit_server, reset_db_pool, early,
                     await send(job.player)
                     await until(lambda: sd.session_end_task is not None)
                     task = sd.session_end_task
-                    await harness.advance(deadline)
+                    await harness.advance(600)
                 assert task is not None
                 closing = asyncio.create_task(job.episode.session.aclose())
                 release.set()
@@ -300,6 +298,10 @@ async def test_end_triggers_share_one_task(livekit_server, reset_db_pool, early,
                     await asyncio.shield(task)
                     await closing
                 assert sd.session_end_task is task
+                reason = await (await db.get_pool()).fetchval(
+                    "SELECT end_reason FROM sessions WHERE session_id=$1", sd.session_id
+                )
+                assert reason == (("idle" if early else "cap") if limit_first else "player_leave")
                 assert len(calls) == (1 if limit_first or not early else 0)
                 if limit_first:
                     assert calls == [[True]]

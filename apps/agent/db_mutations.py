@@ -11,8 +11,6 @@ import asyncpg
 import db
 from db_activity_queries import activity_data as validate_activity_data
 from player_projections import stamp_player_projections
-from release_pin import latest_content_release
-from session_versions import SessionVersions
 
 if TYPE_CHECKING:
     from combat_state import CombatState
@@ -366,26 +364,19 @@ async def save_session_summary(
     session_id: str,
     summary_data: dict,
     *,
-    versions: SessionVersions,
     conn: asyncpg.Connection | asyncpg.Pool | None = None,
 ) -> None:
-    """Save the recap and end release while preserving the original session stamp."""
+    """Save recap data for the player who completed the session or departed."""
     _conn = conn or await db.get_pool()
-    end_release_id = await latest_content_release(_conn)
     await _conn.execute(
         """
-        INSERT INTO session_summaries
-            (player_id, session_id, data, content_release_id, content_release_end_id, code_version)
-        VALUES ($1, $2, $3::jsonb, $4, $5, $6)
-        ON CONFLICT (player_id, session_id) DO UPDATE
-        SET data = EXCLUDED.data, content_release_end_id = EXCLUDED.content_release_end_id
+        INSERT INTO session_summaries (player_id, session_id, data)
+        VALUES ($1, $2, $3::jsonb)
+        ON CONFLICT (player_id, session_id) DO UPDATE SET data = EXCLUDED.data
         """,
         player_id,
         session_id,
         json.dumps(summary_data),
-        versions.content_release_id,
-        end_release_id,
-        versions.code_version,
     )
 
 

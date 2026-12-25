@@ -25,6 +25,8 @@ if TYPE_CHECKING:
     from background_process import BackgroundProcess
     from participant_lifecycle import ReconnectionLifecycle
     from roll_interventions import FateOffer
+    from session_ledger import LiveEndReason
+    from session_lifetime import SessionLifetime
     from session_limits import SessionLimits
     from session_startup import GameplayInputOwner
     from speaker_context import SpeakerSummary
@@ -78,6 +80,8 @@ class SessionData:
     session_id: str = field(default_factory=lambda: uuid.uuid4().hex)
     outcome_player_id: str = ""
     versions: SessionVersions = field(default=SessionVersions(), kw_only=True, repr=False)
+    lifetime: SessionLifetime | None = field(default=None, kw_only=True, repr=False)
+    close_reason: LiveEndReason | None = field(default=None, init=False, repr=False)
     room: rtc.Room | None = field(default=None, repr=False)
     _actor_binding: ContextVar[AuthenticatedActor | None] = field(
         default_factory=lambda: ContextVar("actor_player_id", default=None),

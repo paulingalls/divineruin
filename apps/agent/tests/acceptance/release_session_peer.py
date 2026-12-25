@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import os
+import signal
 import sys
 from collections.abc import AsyncIterator
 from contextlib import ExitStack, asynccontextmanager
@@ -19,6 +20,12 @@ class ReleaseSession:
     def __init__(self, child: asyncio.subprocess.Process, log: Path) -> None:
         self.child = child
         self.log = log
+        self.expected_exit = 0
+
+    async def kill(self) -> None:
+        self.child.kill()
+        assert await asyncio.wait_for(self.child.wait(), 10) == -signal.SIGKILL
+        self.expected_exit = -signal.SIGKILL
 
     async def receive(self) -> Any:
         assert self.child.stdout is not None
@@ -50,6 +57,7 @@ async def release_session(
     preserve: bool = False,
     player_id: str | None = None,
     record: bool = False,
+    heartbeat: float | None = None,
 ) -> AsyncIterator[tuple[ReleaseSession, dict]]:
     log = tmp_path / f"session-{label}.log"
     folder = tmp_path / f"session-{label}"
@@ -60,7 +68,15 @@ async def release_session(
             str(Path(__file__).resolve()),
             json.dumps(server),
             str(folder),
-            json.dumps({"location": location, "preserve": preserve, "player_id": player_id, "record": record}),
+            json.dumps(
+                {
+                    "location": location,
+                    "preserve": preserve,
+                    "player_id": player_id,
+                    "record": record,
+                    "heartbeat": heartbeat,
+                }
+            ),
             env={**os.environ, "AGENT_ENV": "development"},
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
@@ -77,11 +93,18 @@ async def release_session(
         except TimeoutError:
             child.kill()
             await child.wait()
-        assert child.returncode == 0, log.read_text()
+        assert child.returncode == peer.expected_exit, log.read_text()
 
 
 async def serve(
-    server: dict[str, str], folder: Path, *, location: str, preserve: bool, player_id: str | None, record: bool
+    server: dict[str, str],
+    folder: Path,
+    *,
+    location: str,
+    preserve: bool,
+    player_id: str | None,
+    record: bool,
+    heartbeat: float | None,
 ) -> None:
     from _kismet_fate_fixtures import game_tools
     from acceptance.first_episode_harness import Episode, episode, prepare_persisted_player, until
@@ -116,6 +139,8 @@ async def serve(
 
     hour = day = 10
     controls = ExitStack()
+    if heartbeat is not None:
+        controls.enter_context(patch("session_lifetime.HEARTBEAT_SECONDS", heartbeat))
     controls.enter_context(patch("aethos_clock.now", side_effect=lambda: dial_instant(hour, day=day)))
     tts = None
     recording = recording_synthesis() if record else None
