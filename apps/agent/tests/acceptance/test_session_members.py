@@ -84,7 +84,7 @@ async def test_member_interval_follows_committed_departure(livekit_server, reset
                     await wait_until(lambda: owner.is_disconnected(host) and bool(clock.waiters))
                     assert await intervals(sid) == initial
                     await clock.advance(RECONNECT_GRACE_S)
-                    await wait_until(lambda: sd.primary_player_id == guest)
+                    await wait_until(lambda: sd.primary_player_id == guest and sd.departing_player_id is None)
                 else:
                     await send(departing)
                     assert not (await end_packet(queue)).get("cancelled")
