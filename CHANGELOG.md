@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.135.2
+
+Proof now skips type-only imports when deciding which Bun tests need to rerun.
+
+Release steps: none.
+
 ## 0.135.1
 
 Simulator checks reuse the iOS development build across checkouts and load each run's app code and API from its own Metro server. The scheduled checks share one new build per run. Local Postgres startup waits for the TCP listener before migrations begin.
