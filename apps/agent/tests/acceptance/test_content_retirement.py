@@ -108,6 +108,11 @@ async def retired_release(authored_release: Path, fresh_migrated_db: str) -> Asy
     )
     replace_row(content, "items", ITEM, rarity="common", value_base=10)
     replace_row(content, "npcs", "fixture_guide", inventory_pool="fixture_quay_stock")
+    quest = replace_row(content, "quests", "fixture_raise_signal")
+    stage = quest["stages"][0]
+    effects = stage["on_complete"]["world_effects"]
+    effects.remove("move_npc:fixture_guide:fixture_signal_loft")
+    replace_row(content, "quests", quest["id"], stages=quest["stages"])
     replace_row(content, "npcs", "fixture_pip", schedule={"00:00-24:00": LOCATION})
     npc_state = content / "npc_state.json"
     original = json.loads(npc_state.read_text())

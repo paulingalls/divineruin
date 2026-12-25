@@ -6,6 +6,7 @@ from functools import partial
 from world_content_references import RequiredRow, admit_reference
 
 from content_retirement import is_retired
+from npc_moves import move_kind_refusal
 from world_effect_parser import parse_world_effect
 from world_effect_targets import COMPANION_SHORTHAND, unlock_flag
 
@@ -18,6 +19,7 @@ def check_quest_effects(
 ) -> tuple[set[str], set[str]]:
     player_flags: set[str] = set()
     world_flags: set[str] = set()
+    moves: dict[str, list[tuple[str, str, str]]] = {}
     for identity, quest in (indexes["quests"] or {}).items():
         for i, stage in enumerate(quest["stages"]):
             groups = [
@@ -62,6 +64,16 @@ def check_quest_effects(
                                     and not (target in companions or (target == COMPANION_SHORTHAND and companions))
                                 ):
                                     raise ValueError(f"unknown disposition target {target!r}")
+                            case ("move_npc", npc_id, location_id):
+                                if npc_id in (indexes["companions"] or {}):
+                                    raise ValueError(f"cannot move companion {npc_id!r}")
+                                if reference(npc_id, "npcs", "NPC") and (
+                                    reason := move_kind_refusal(indexes["npcs"][npc_id])
+                                ):
+                                    raise ValueError(f"cannot move NPC {npc_id!r}: {reason}")
+                                reference(location_id, "locations", "location")
+                                if not is_retired(quest):
+                                    moves.setdefault(npc_id, []).append((location_id, identity, path))
                             case ("reputation", _, _, _):
                                 reference(target, "factions", "faction")
                             case ("offer_quest", _):
@@ -75,4 +87,10 @@ def check_quest_effects(
                             world_flags.add(flag)
                     except ValueError as error:
                         report("quests", identity, f"{field}[{j}]", f"{raw!r}: {error}")
+    # Every party that reaches a stage replays its move, so a late party would undo a later one.
+    for npc_id, sites in moves.items():
+        destinations = sorted({location_id for location_id, _, _ in sites})
+        if len(destinations) > 1:
+            for _, identity, path in sites:
+                report("quests", identity, path, f"NPC {npc_id!r} has more than one move destination: {destinations}")
     return player_flags, world_flags

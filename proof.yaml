@@ -333,6 +333,7 @@
       "apps/agent/encounter_stance.py",
       "apps/agent/world_effect_targets.py",
       "apps/agent/world_effect_parser.py",
+      "apps/agent/npc_moves.py",
       "apps/agent/world_flags.py",
       "apps/agent/reputation.py",
       "scripts/content_quest_effects.py",

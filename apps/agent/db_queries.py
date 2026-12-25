@@ -6,6 +6,7 @@ from datetime import datetime
 
 import asyncpg
 
+import aethos_clock
 import db
 from db_inventory_snapshot import get_inventory_item as get_inventory_item
 from db_inventory_snapshot import get_inventory_snapshot as get_inventory_snapshot
@@ -13,6 +14,7 @@ from db_inventory_snapshot import get_player_inventory as get_player_inventory
 from db_quest_queries import get_unstarted_quests_by_giver as get_unstarted_quests_by_giver
 from inventory_allocation import consumable_stacks as consumable_stacks
 from inventory_allocation import first_consumable_stack as first_consumable_stack
+from npc_moves import MOVES_AT_INSTANT
 from npc_presence import NPCPresence, PresenceHold, npcs_at_location, project_refused_companion, read_npc_presence
 
 logger = logging.getLogger("divineruin.db")
@@ -130,15 +132,20 @@ async def get_targets_at_location(
 ) -> list[dict]:
     _conn = conn or await db.get_pool()
     rows = await _conn.fetch(
-        """
-        SELECT state.npc_id, state.data FROM npc_state state
-        WHERE state.data->>'location' = $1 AND NOT EXISTS (
-            SELECT 1 FROM npcs npc WHERE npc.id = state.npc_id AND npc.data ? 'retired'
+        f"""
+        WITH moves AS ({MOVES_AT_INSTANT}),
+        targets AS (
+            SELECT state.npc_id, state.data,
+                CASE WHEN moves.npc_id IS NULL THEN state.data->>'location' ELSE moves.visible_location END AS location
+            FROM npc_state state LEFT JOIN moves ON moves.npc_id = state.npc_id
+            WHERE NOT EXISTS (SELECT 1 FROM npcs npc WHERE npc.id = state.npc_id AND npc.data ? 'retired')
         )
+        SELECT npc_id, data, location FROM targets WHERE location = $1
         """,
         location_id,
+        aethos_clock.now(),
     )
-    return [{"npc_id": row["npc_id"], **json.loads(row["data"])} for row in rows]
+    return [{"npc_id": row["npc_id"], **json.loads(row["data"]), "location": row["location"]} for row in rows]
 
 
 async def get_skill_advancement(

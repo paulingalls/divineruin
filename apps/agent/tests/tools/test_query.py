@@ -75,6 +75,7 @@ class TestQueryNpc:
     async def test_returns_npc_neutral(self):
         mock_content = MagicMock()
         mock_content.get_npc = AsyncMock(return_value=SAMPLE_NPC)
+        mock_content.get_npc_move = AsyncMock(return_value=None)
         mock_queries = MagicMock(get_unstarted_quests_by_giver=AsyncMock(return_value=[]))
         mock_queries.get_player = AsyncMock(return_value={"flags": {}})
         mock_queries.get_npc_disposition = AsyncMock(return_value=None)  # falls back to default_disposition
@@ -98,6 +99,7 @@ class TestQueryNpc:
     async def test_friendly_reveals_more(self):
         mock_content = MagicMock()
         mock_content.get_npc = AsyncMock(return_value=SAMPLE_NPC)
+        mock_content.get_npc_move = AsyncMock(return_value=None)
         mock_queries = MagicMock(get_unstarted_quests_by_giver=AsyncMock(return_value=[]))
         mock_queries.get_player = AsyncMock(return_value={"flags": {}})
         mock_queries.get_npc_disposition = AsyncMock(return_value="friendly")
@@ -119,6 +121,7 @@ class TestQueryNpc:
     async def test_trusted_reveals_all(self):
         mock_content = MagicMock()
         mock_content.get_npc = AsyncMock(return_value=SAMPLE_NPC)
+        mock_content.get_npc_move = AsyncMock(return_value=None)
         mock_queries = MagicMock(get_unstarted_quests_by_giver=AsyncMock(return_value=[]))
         mock_queries.get_player = AsyncMock(return_value={"flags": {}})
         mock_queries.get_npc_disposition = AsyncMock(return_value="trusted")

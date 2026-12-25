@@ -336,9 +336,10 @@
             "set_world_flag:fixture_signal_ready",
             "unlock_location:fixture_tide_pier",
             "unlock_location:fixture_signal_loft",
-            "offer_quest:fixture_signal_watch"
+            "offer_quest:fixture_signal_watch",
+            "move_npc:fixture_guide:fixture_signal_loft"
           ],
-          "narrative_beat": "The wind eases."
+          "narrative_beat": "The wind eases. Neri's boots ring on the loft stairs."
         }
       }
     ],

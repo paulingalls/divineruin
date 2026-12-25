@@ -19,7 +19,6 @@ from alignment_heartbeat import TRANSIENT_IO_ERRORS
 from guidance_ladder import current_stage
 from npc_presence import (
     NPCPresence,
-    npc_presence_facts,
     project_refused_companion,
     quest_npc_locations,
     warm_npc_presence,
@@ -86,10 +85,11 @@ async def gather_warm_layer(
         npc_locations = await quest_npc_locations(map(current_stage, quests), instant, known_npcs)
         present = sd.present_member_ids
         hallucinations = await hallucination_selections.for_present_players(players, present, sd.location_id)
+        scheduled_facts = presence.scheduled or {}
         scheduled = {
             npc["id"]: npc["name"]
             for npc in presence.candidates
-            if npc_presence_facts(npc["id"], npc, sd.location_id, instant, None)[0].current_room == sd.location_id
+            if scheduled_facts[npc["id"]].current_room == sd.location_id
         }
         offers = await quest_offers(primary, present, scheduled, queries=db_queries)
         base = await warm_prompts.build_warm_layer(
