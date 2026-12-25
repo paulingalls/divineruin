@@ -25,12 +25,20 @@ def author_scene_errors(pack: Path) -> tuple[str, ...]:
     # A second scene whose choice id collides and whose reporter has no lines for it.
     twin = json.loads(json.dumps(scene)) | {"id": "scene_fixture_lookout_scene"}
     twin["offer"]["reporter_id"] = "fixture_artisan"
+    twin.pop("residue")
     scenes.append(twin)
     bell = next(row for row in scenes if row["id"] == "fixture_bell_scene")
     bell["instructions"] = "Listen to the bell."
     scene["hint_locations"] = ["absent_hint_place"]
     write_catalog(pack, "scenes", scenes)
     events = read_catalog(pack, "events")
+    residue = next(row for row in events if row["id"] == "fixture_lookout_scene_residue")
+    events.append(residue | {"id": "fixture_blank_residue", "scene_id": twin["id"]})
+    bell_event = next(row for row in events if row["id"] == "fixture_bell_event")
+    bell_event["dm_instructions"].update(
+        encounter_id="fixture_bell_encounter",
+        sound_effects=["dungeon_ancient_hum"],
+    )
     next(row for row in events if row["id"] == "fixture_lookout_scene_engagement")["scene_id"] = "absent_scene"
     next(row for row in events if row["id"] == "fixture_lookout_scene_flight")["transition"]["outcome"] = (
         "absent_outcome"
@@ -111,6 +119,9 @@ def author_scene_errors(pack: Path) -> tuple[str, ...]:
         "scenes.json: fixture_lookout_scene: /offer/condition/all/1/scene_state: scene_state requires an event condition",
         f"locations.json: fixture_path: /exits/{direction}/requires/all/0/no_active_quest: no_active_quest requires an event condition",
         "quests.json: fixture_bell: /prerequisite/all/0/scene_state: scene_state requires an event condition",
+        "events.json: fixture_blank_residue: /scene_id: scene 'scene_fixture_lookout_scene' has no residue",
+        "events.json: fixture_bell_event: /dm_instructions/encounter_id: encounters belong to the trigger",
+        "events.json: fixture_bell_event: /dm_instructions/sound_effects/0: cannot play sound 'dungeon_ancient_hum'",
         "events.json: fixture_lookout_scene_engagement: /scene_id",
         "events.json: fixture_lookout_scene_flight: /transition",
         "events.json: fixture_bell_aftermath: /scene_id: scene 'fixture_opening' has no aftermath",
