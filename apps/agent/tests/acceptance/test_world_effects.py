@@ -54,6 +54,7 @@ from warm_layer import gather_warm_layer
         ("move_npc:fixture_rook:fixture_signal_loft", "companion"),
         ("move_npc:fixture_umi:fixture_signal_loft", "itinerary"),
         ("move_npc:fixture_artisan:fixture_signal_loft", "stock"),
+        ("move_npc:fixture_guide:fixture_quay", "more than one move destination"),
     ],
 )
 @pytest.mark.parametrize("option", [False, True])

@@ -19,6 +19,7 @@ def check_quest_effects(
 ) -> tuple[set[str], set[str]]:
     player_flags: set[str] = set()
     world_flags: set[str] = set()
+    moves: dict[str, list[tuple[str, str, str]]] = {}
     for identity, quest in (indexes["quests"] or {}).items():
         for i, stage in enumerate(quest["stages"]):
             groups = [
@@ -71,6 +72,8 @@ def check_quest_effects(
                                 ):
                                     raise ValueError(f"cannot move NPC {npc_id!r}: {reason}")
                                 reference(location_id, "locations", "location")
+                                if not is_retired(quest):
+                                    moves.setdefault(npc_id, []).append((location_id, identity, path))
                             case ("reputation", _, _, _):
                                 reference(target, "factions", "faction")
                             case ("offer_quest", _):
@@ -84,4 +87,10 @@ def check_quest_effects(
                             world_flags.add(flag)
                     except ValueError as error:
                         report("quests", identity, f"{field}[{j}]", f"{raw!r}: {error}")
+    # Every party that reaches a stage replays its move, so a late party would undo a later one.
+    for npc_id, sites in moves.items():
+        destinations = sorted({location_id for location_id, _, _ in sites})
+        if len(destinations) > 1:
+            for _, identity, path in sites:
+                report("quests", identity, path, f"NPC {npc_id!r} has more than one move destination: {destinations}")
     return player_flags, world_flags
