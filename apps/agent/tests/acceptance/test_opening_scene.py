@@ -130,6 +130,7 @@ async def test_opening_resumes_all_three_objectives(livekit_server, reset_db_poo
             result = await run.command("advance_guided_beat", {} if next_id else {"companion_choice": "accept"})
             assert run.session.userdata.last_player_speech_time > speech_at
             assert run.instructed(f"You started at {beat_id}.")
+            assert not run.instructed("declined the companion")
             if next_id:
                 assert result["objective"]["id"] == next_id
             else:
