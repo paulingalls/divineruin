@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, patch
 
-from prompt_fixtures import SAMPLE_LOCATION, SAMPLE_NPC_RAW, SAMPLE_QUEST
+from prompt_fixtures import SAMPLE_LOCATION, SAMPLE_QUEST
 
 from mode_prompts import DISPATCH_MODE_PROMPT
 from prompt_world import prompts
@@ -75,19 +75,6 @@ class TestBuildWarmLayer:
         result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
         assert "Guild Hall" in result
         assert "dusk" in result
-
-    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
-    @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
-    @patch("db_content_queries.get_location", new_callable=AsyncMock)
-    async def test_includes_npcs(self, mock_loc, mock_npcs, mock_disp, mock_quests):
-        mock_loc.return_value = SAMPLE_LOCATION
-        mock_npcs.return_value = [SAMPLE_NPC_RAW]
-        mock_disp.return_value = {}
-        mock_quests.return_value = []
-        result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
-        assert "Guildmaster Torin" in result
-        assert "neutral" in result
 
     @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
     @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)

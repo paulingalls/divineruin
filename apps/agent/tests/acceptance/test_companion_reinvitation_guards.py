@@ -1,5 +1,6 @@
 """A failed invitation leaves the durable ask available for retry."""
 
+import json
 from contextlib import asynccontextmanager
 from functools import partial
 from unittest.mock import patch
@@ -8,6 +9,7 @@ import pytest
 from acceptance.first_episode_harness import episode, prepare_persisted_player, until
 from acceptance.test_companion_reinvitation import HALL, move, snapshot
 
+import aethos_clock
 import db
 import event_types as E
 
@@ -29,9 +31,35 @@ async def test_invitation_write_failure_rolls_back(livekit_server, reset_db_pool
     ) as run:
         refused = await run.command("advance_onboarding_beat", {"companion_choice": "hard"})
         companion_id = refused["companion_refusal"]["companion_id"]
+        pool = await db.get_pool()
+        torin = "guildmaster_torin"
+        day = aethos_clock.world_clock().real_day
+        insert = "INSERT INTO npc_dispositions (npc_id, player_id, data, updated_at) VALUES ($1, $2, $3, $4)"
+        await pool.execute(
+            insert, torin, run.player_id, json.dumps({"disposition": "trusted"}), aethos_clock.now() - 14 * day
+        )
         hall = await move(run, HALL)
+        assert next(row["disposition"] for row in hall["npcs"] if row["id"] == torin) == "friendly"
+        torin_reply = await run.command("query_info", {"kind": "npc", "target_id": torin})
+        assert torin_reply["disposition"] == "friendly"
+        assert torin_reply["reinvitation_action"] == hall["companion_reinvitation"]["action"]
         await run.command("select", hall["companion_reinvitation"]["action"])
+
+        args = {"kind": "npc", "target_id": companion_id}
         hall = await run.command("enter_location", {"location_id": HALL})
+        assert next(row["disposition"] for row in hall["npcs"] if row["id"] == companion_id) == "friendly"
+        assert (await run.command("query_info", args))["disposition"] == "friendly"
+
+        await pool.execute(
+            insert, companion_id, run.player_id, json.dumps({"disposition": "hostile"}), aethos_clock.now() - 200 * day
+        )
+        hall = await run.command("enter_location", {"location_id": HALL})
+        assert next(row["disposition"] for row in hall["npcs"] if row["id"] == companion_id) == "hostile"
+        assert (await run.command("query_info", args))["disposition"] == "hostile"
+        background = run.session.userdata.background
+        assert background is not None
+        await background.refresh_companion_context()
+        assert "Sable (independent traveler) — hostile" in str(run.session.current_agent.instructions)
         invite = hall["companion_reinvitation"]["action"]
         before = await snapshot(run, companion_id)
 

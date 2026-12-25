@@ -651,13 +651,13 @@ The companion is the most important NPC in the game — important enough to have
 
 ### NPC Relationship Mechanics
 
-NPCs remember the player through the `npc_dispositions` state table, which tracks a numerical disposition score per player per NPC. Disposition affects everything — dialogue tone, prices, available quests, willingness to share secrets, and how the DM narrates the NPC's reaction to the player's presence.
+NPCs remember the player through the `npc_dispositions` state table, which records the last earned disposition step per player and NPC. Disposition affects everything — dialogue tone, prices, available quests, willingness to share secrets, and how the DM narrates the NPC's reaction to the player's presence.
 
 **Disposition flow:**
 - Starts at the NPC's `default_disposition` (defined in schema, typically neutral)
 - Modified by player actions via the `update_npc_disposition` tool — completing a quest for them, helping their faction, insulting them, stealing from them
 - `disposition_modifiers` in the schema define which actions shift disposition and by how much
-- Disposition decays toward the default at ~1 point per day (simulation layer 2), so neglected relationships cool but don't collapse
+- Standing moves one step toward the default for each full 14 Aethos days for tier 1 or tierless NPCs, and each full 7 days for tier 2. Reads apply the elapsed time. A deed renews the standing from its current step
 - At high disposition, the NPC unlocks gated knowledge — lore, secrets, quest hooks, and information they wouldn't share with a stranger
 - At low disposition, the NPC becomes uncooperative, charges higher prices, or refuses service entirely
 
@@ -1506,7 +1506,7 @@ The game opens up. The DM offers paths forward. The wider world of Aethos awaits
 
 - [x] **Combat resolution mechanics** — Hybrid model defined: LLM decides when, rules engine resolves how. Tools: `declare_phase`, `resolve_phase`, and `check`. See *Tech Architecture — Dice & Mechanics Tools*.
 - [x] **Core game mechanics** — d20 + modifier vs. DC system, skill list, status effects, difficulty scaling, and failure-as-complication philosophy. See *Game Mechanics* section above.
-- [x] **NPC persistence** — `npc_dispositions` state table with per-player scores, decay toward default. NPC schedules driven by simulation layer 1. See *World Data & Simulation — NPC Schema*.
+- [x] **NPC persistence** — `npc_dispositions` state table with per-player steps that fade toward the default on read. NPC schedules driven by simulation layer 1. See *World Data & Simulation — NPC Schema*.
 - [x] **NPC design** — Tier 1/2 NPC categories, companion system (five functions), relationship mechanics, voice and personality design. See *NPC Design* section above.
 - [x] **World simulation model** — Four-layer system: time-driven, simulation tick, god-agent heartbeat, event-driven cascades. See *World Data & Simulation — World Simulation Rules*.
 - [x] **Session lifecycle** — Start, mid-session persistence, narrative end, reconnection, cross-session continuity. See *Tech Architecture — Session Lifecycle*.

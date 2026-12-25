@@ -111,7 +111,7 @@ async def check_mentor_requirements(
     unmet: list[str] = []
 
     standing = await disposition_mod.resolve_disposition(
-        mentor_id, player_id, conn=conn, relationship_queries_mod=relationship_queries_mod, content_mod=content_mod
+        mentor_id, player_id, conn=conn, relationship_queries_mod=relationship_queries_mod, npc=npc
     )
     if DISPOSITIONS.index(standing) < DISPOSITIONS.index(req["disposition"]):
         unmet.append(f"disposition: need {req['disposition']}, have {standing}")

@@ -104,7 +104,9 @@ async def _build_scene_context(
     npcs_raw = presence.present
     if player and speaker_id == session.primary_player_id and player.get("location_id") == location_id:
         npcs_raw = project_refused_companion(npcs_raw, player, location_id)
-    dispositions = await resolve_dispositions(npcs_raw, speaker_id, relationship_queries_mod=relationship_queries)
+    dispositions = await resolve_dispositions(
+        npcs_raw, speaker_id, instant, relationship_queries_mod=relationship_queries
+    )
     npcs = [_npc_summary(npc, dispositions[npc["id"]]) for npc in npcs_raw]
 
     targets = [_target_summary(t) for t in targets_raw]

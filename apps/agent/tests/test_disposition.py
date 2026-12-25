@@ -16,14 +16,6 @@ def _mods(*, recorded, default=None, npc_exists=True):
 
 
 @pytest.mark.asyncio
-async def test_returns_recorded_disposition_without_content_lookup():
-    queries, content = _mods(recorded="friendly", default="hostile")
-    result = await resolve_disposition("npc_1", "player_1", relationship_queries_mod=queries, content_mod=content)
-    assert result == "friendly"
-    content.get_npc.assert_not_awaited()  # recorded standing short-circuits the content read
-
-
-@pytest.mark.asyncio
 async def test_falls_back_to_content_default_disposition():
     queries, content = _mods(recorded=None, default="trusted")
     result = await resolve_disposition("npc_1", "player_1", relationship_queries_mod=queries, content_mod=content)

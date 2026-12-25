@@ -346,10 +346,12 @@ async def _query_npc_impl(
     if npc is None:
         raise ToolError(f"NPC '{npc_id}' not found.")
 
-    disposition = await resolve_disposition(npc_id, actor, npc=npc, relationship_queries_mod=relationship_queries)
+    instant = aethos_clock.now()
+    disposition = await resolve_disposition(
+        npc_id, actor, npc=npc, instant=instant, relationship_queries_mod=relationship_queries
+    )
     knowledge = filter_knowledge(npc.get("knowledge", {}), disposition)
     narration = _npc_for_narration(npc, disposition, knowledge)
-    instant = aethos_clock.now()
     here = False
     if is_catalog_npc:
         hold = await session_hold(session, context.session.current_agent)

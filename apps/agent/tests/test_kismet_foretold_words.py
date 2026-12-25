@@ -1,5 +1,7 @@
 """Foretold Words through the registered social, patron and Fate commands."""
 
+import json
+
 import pytest
 from _kismet_fate_fixtures import game_tools
 from _kismet_fate_skills_fixtures import FATE, SOCIAL, place_party
@@ -9,6 +11,7 @@ from _unbound_path_fixtures import world as world
 from livekit.agents.llm import ToolContext, ToolError
 from sample_fixtures import make_context, published_payloads
 
+import aethos_clock
 import db_mutations
 import db_relationship_queries
 from check_tools import check
@@ -25,7 +28,7 @@ ATTEMPT = {**SOCIAL, "difficulty": "moderate"}
 FORETELL = {key: value for key, value in ATTEMPT.items() if key != "synergy_context"} | {"kind": "foretell_social"}
 
 
-async def follower(world, archetype="bard", *, patron="kismet", fate=False) -> None:
+async def follower(world, archetype="bard", *, patron="kismet", fate=False, standing=True) -> None:
     await place_party(world, HALL)
     await configure(
         world,
@@ -36,7 +39,8 @@ async def follower(world, archetype="bard", *, patron="kismet", fate=False) -> N
         attributes={"charisma": 10},
         patron_gifts={FATE: {"uses_spent": 0 if fate else 1}},
     )
-    await db_mutations.set_npc_disposition(NPC, world.ids[0], "neutral", "setup")
+    if standing:
+        await db_mutations.set_npc_disposition(NPC, world.ids[0], "neutral", "setup")
 
 
 async def ledger(world, npc=NPC, *, session=None) -> list:
@@ -210,6 +214,38 @@ async def test_fate_settles_against_the_forecast_once(world, party, keep, total,
     assert (await ledger(world))[0]["binding"] == "null"
     events = published_payloads(world.ctx.userdata.room)
     assert sum(event["type"] == "dice_roll" for event in events) == 1
+
+
+async def test_fate_keeps_forecast_dc_but_settles_against_standing_at_keep(world, party, set_aethos_clock) -> None:
+    call, _ = party
+    await follower(world, fate=True, standing=False)
+    now = aethos_clock.now()
+    interval = 14 * aethos_clock.world_clock().real_day
+    await world.pool.execute(
+        "INSERT INTO npc_dispositions (npc_id, player_id, data, updated_at) VALUES ($1, $2, $3, $4)",
+        NPC,
+        world.ids[0],
+        json.dumps({"disposition": "trusted"}),
+        now - interval,
+    )
+    assert (await call(0, "check", roll=FORETELL))["dc"] == 9
+    with world.rolls({20: [15, 13]}):
+        held = await call(0, "check", roll={**ATTEMPT, "difficulty": "legendary"})
+        choice = {"id": FATE, "offer_id": held["fate_offer"]["offer_id"]}
+        await call(0, "activate", **choice)
+        assert not published_payloads(world.ctx.userdata.room)
+        set_aethos_clock(now + interval)
+        result = await call(0, "activate", **choice, keep="original")
+    assert (result["previous_disposition"], result["new_disposition"], result["dc"]) == ("neutral", "friendly", 9)
+    assert (await ledger(world))[0]["binding"] == "null"
+    stored = await world.pool.fetchval(
+        "SELECT data->>'disposition' FROM npc_dispositions WHERE npc_id=$1 AND player_id=$2", NPC, world.ids[0]
+    )
+    assert stored == "friendly"
+    packets = published_payloads(world.ctx.userdata.room)
+    [shift] = [event for event in packets if event["type"] == "disposition_changed"]
+    assert (shift["previous"], shift["new"]) == ("neutral", "friendly")
+    assert sum(event["type"] == "dice_roll" for event in packets) == 1
 
 
 async def test_held_roll_cancels_if_another_connection_settled_the_binding(world, party) -> None:

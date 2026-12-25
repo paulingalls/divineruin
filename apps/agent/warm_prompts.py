@@ -287,13 +287,13 @@ async def build_warm_layer(
         if quests is None:
             location, npcs_raw, quests = await asyncio.gather(
                 db_content_queries.get_location(location_id),
-                db_queries.get_npcs_at_location(location_id, player_id=player_id),
+                db_queries.get_npcs_at_location(location_id, player_id=player_id, instant=instant),
                 db_quest_queries.get_active_player_quests(player_id),
             )
         else:
             location, npcs_raw = await asyncio.gather(
                 db_content_queries.get_location(location_id),
-                db_queries.get_npcs_at_location(location_id, player_id=player_id),
+                db_queries.get_npcs_at_location(location_id, player_id=player_id, instant=instant),
             )
     elif quests is None:
         quests = await db_quest_queries.get_active_player_quests(player_id)
@@ -359,7 +359,7 @@ async def build_warm_layer(
 
         address_lines: list[str] = []
         if npcs_raw and region == REGION_CITY:
-            dispositions = await resolve_dispositions(npcs_raw, player_id)
+            dispositions = await resolve_dispositions(npcs_raw, player_id, instant)
             for npc in npcs_raw:
                 s = _npc_summary(npc, dispositions[npc["id"]])
                 address_lines.append(f"{s['name']} ({s['role']}) — {s['disposition']}")
