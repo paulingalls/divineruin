@@ -3,15 +3,13 @@
 The scheduled Proof `super` set runs the native journeys after the other tasks
 and their providers finish. `native-microphone` runs `native-transport.yaml`,
 the only journey that needs a BlackHole 2ch device. `native-maestro` runs the
-ten remaining iOS journeys. `native-android-microphone` runs native transport
-on Android. `native-android` runs the ten other flows tagged `android`. Run
+ten remaining iOS journeys. `native-android` runs flows tagged `android`. Run
 the tasks from the repository root.
 
 ```sh
 bunx proof run --fresh --tasks native-maestro
 bunx proof run --fresh --tasks native-microphone
 bunx proof run --fresh --tasks native-android
-bunx proof run --fresh --tasks native-android-microphone
 ```
 
 Proof provisions checkout-owned Postgres, Valkey and LiveKit. The iOS tasks use
@@ -36,10 +34,7 @@ the target clone. For `native-microphone`, install BlackHole 2ch and grant the
 Simulator microphone access. Native transport plays one current-run marker
 directly into BlackHole. The task temporarily selects BlackHole as the owned
 simulator's input, verifies the route, and restores it on exit. The Mac's
-default input and output stay unchanged. The Android microphone task requires
-`protoc` and uses the emulator SDK's gRPC service to send the marker to its
-owned guest. The probe checks for the current marker on the app's published
-audio track on both platforms. The scheduled Choir journey submits
+default input and output stay unchanged. The scheduled Choir journey submits
 player turns through the probe and checks public tool receipts and native
 gameplay delivery. An unavailable prerequisite, an omitted journey, or a
 failing flow fails the task.
@@ -59,7 +54,8 @@ directory in the error and rerun.
 
 ## Journeys
 
-Both platforms run all eleven journeys. The inventory refresh and resume flows share one
+Android runs every journey except native transport, which needs speech in the
+microphone and runs on iOS only. The inventory refresh and resume flows share one
 proxy and check the app runtime ID across Home. The media journey verifies
 the app's cache bytes across a restart through the simulator data container
 on iOS and `run-as` on the owned emulator on Android.

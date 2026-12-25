@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useStore } from "zustand";
 
@@ -298,8 +298,7 @@ function DevelopmentTransportScreen() {
       const loaded = await loadTransportRouteFixture(rawEndpoint, runId);
       if (fixtureLoad.signal.aborted) return;
       // Speech processing can suppress the sustained tones of the loopback marker.
-      if (loopback && Platform.OS === "ios")
-        restoreVoiceProcessing = bypassLoopbackVoiceProcessing();
+      if (loopback) restoreVoiceProcessing = bypassLoopbackVoiceProcessing();
       setEndpoint(loaded.endpoint);
       setFixture(loaded.fixture);
     })().catch((cause) => {

@@ -1,22 +1,16 @@
 appId: com.divineruin.app
-tags:
-  - android
 ---
 - runFlow:
     when:
       true: ${NATIVE_TRANSPORT_PRELAUNCHED != "1"}
     commands:
       - openLink: ${APP_LAUNCH_URL}
-      - runFlow:
-          when:
-            platform: iOS
-          commands:
-            - tapOn:
-                text: "Open"
-                optional: true
-            - tapOn:
-                text: "Open"
-                optional: true
+      - tapOn:
+          text: "Open"
+          optional: true
+      - tapOn:
+          text: "Open"
+          optional: true
 - extendedWaitUntil:
     visible: "Continue|Listen to the dark"
     timeout: 60000
@@ -31,19 +25,15 @@ tags:
           duration: 400
 - assertVisible: "Listen to the dark"
 - openLink: ${ROUTE_URL}
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn:
-          text: "Open"
-          optional: true
-      - tapOn:
-          text: "Allow"
-          optional: true
-      - tapOn:
-          text: "Open"
-          optional: true
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn:
+    text: "Allow"
+    optional: true
+- tapOn:
+    text: "Open"
+    optional: true
 - extendedWaitUntil:
     visible: ${EXPECTED_STATUS}
     timeout: 50000

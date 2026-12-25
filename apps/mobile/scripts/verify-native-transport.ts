@@ -9,7 +9,6 @@ import { createRealOwnedSimulatorDeps, resolveOwnedSimulator } from "./owned-sim
 
 import {
   assertTransportResult,
-  assertMicrophoneMarker,
   assertNoCredentials,
   isPositiveCount,
   isZeroCount,
@@ -29,7 +28,6 @@ export interface NativeTransportDeps {
   choir?: boolean;
   probeTurns?: boolean;
   acousticMarker?: boolean;
-  verifyPlayback?: (runId: string) => Promise<void>;
   choirFault?: string;
   choirFaults?: string[];
   prepareScenario?: (repoRoot: string, fault: string) => Promise<() => Promise<void>>;
@@ -300,7 +298,7 @@ export async function runScenario(
         ? "Transport complete"
         : `Guard failed: ${fault === "withhold-audio" ? "received-audio" : "session-init-hud"}`;
     const flow = deps.choir ? "choir-encounter.yaml" : "native-transport.yaml";
-    const prelaunch = prepared?.device.platform === "ios" && deps.acousticMarker;
+    const prelaunch = Boolean(prepared && deps.acousticMarker);
     if (prelaunch) {
       // A second development-client URL can invalidate the Fabric context during cold bundle load.
       await capture(
@@ -362,8 +360,6 @@ export async function runScenario(
     await Promise.all([maestroCompletion, probeCompletion, stimulusCompletion]);
     const rawResult = await waitForJson(scope, resultPath, 10_000);
     const result = await (deps.validateResult ?? validateScenarioResult)(rawResult, runId, fault);
-    if (deps.acousticMarker) assertMicrophoneMarker(result);
-    await deps.verifyPlayback?.(runId);
     const screenshotMatches = await Array.fromAsync(
       new Bun.Glob("**/takeScreenshot/simulator.png").scan({ cwd: maestroOutput }),
     );

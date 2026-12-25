@@ -1,5 +1,3 @@
-import type { EmulatorMicrophone } from "./native-emulator-microphone";
-
 export type NativePlatform = "ios" | "android";
 
 export interface NativeMediaCache {
@@ -28,8 +26,7 @@ export type NativeDevice = NativeDeviceOperations &
     | { readonly platform: "ios" }
     | {
         readonly platform: "android";
-        prepareVoice(clearData: boolean): Promise<void>;
-        microphoneBinding(): EmulatorMicrophone;
+        grantMicrophone(): Promise<void>;
       }
   );
 

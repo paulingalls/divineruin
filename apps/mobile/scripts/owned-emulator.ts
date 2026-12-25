@@ -9,7 +9,6 @@ import {
 } from "../../../scripts/android-emulator";
 import { androidMaestroArguments, readyEmulator } from "../../../scripts/android-maestro-device";
 import { createAndroidMediaCache } from "./native-device-media-cache";
-import type { EmulatorMicrophone } from "./native-emulator-microphone";
 import type { NativeDevice } from "./native-device";
 
 type RunCommand = (argv: string[], env: AndroidEnv, input?: string) => Promise<string>;
@@ -20,7 +19,6 @@ interface EmulatorOptions {
   checkout: string;
   results: string;
   packageName: string;
-  microphone: boolean;
   env: AndroidEnv;
   controller: AbortController;
   run: RunCommand;
@@ -41,7 +39,6 @@ async function* jsonLines(stream: ReadableStream<Uint8Array>) {
         serial?: string;
         ok?: boolean;
         closed?: boolean;
-        microphone?: EmulatorMicrophone | null;
       };
     }
   }
@@ -109,7 +106,6 @@ export async function resolveOwnedEmulator(opts: EmulatorOptions): Promise<Nativ
   const avd = (await read()).avd;
   let serial: string | undefined;
   let port: number | undefined;
-  let microphone: EmulatorMicrophone | null | undefined;
   const reversed: number[] = [];
   const assertSerial = () => {
     if (port === undefined || !readyEmulator(serial, port))
@@ -183,7 +179,7 @@ export async function resolveOwnedEmulator(opts: EmulatorOptions): Promise<Nativ
       await prepareAvd(env, avd, "arm64", opts.run);
       const started = Date.now();
       await log("adb devices for emulator port census");
-      ({ port, serial, microphone } = await request(opts.microphone ? "boot-microphone" : "boot"));
+      ({ port, serial } = await request("boot"));
       await log("adb devices for emulator port census OK");
       const target = assertSerial();
       const deadline = Date.now() + 240_000;
@@ -231,15 +227,8 @@ export async function resolveOwnedEmulator(opts: EmulatorOptions): Promise<Nativ
     async stopApp() {
       await adb(["shell", "am", "force-stop", opts.packageName]);
     },
-    async prepareVoice(clearData) {
-      if (clearData && (await adb(["shell", "pm", "clear", opts.packageName])).trim() !== "Success")
-        throw new Error("Could not clear app data on the owned Android emulator");
+    async grantMicrophone() {
       await adb(["shell", "pm", "grant", opts.packageName, "android.permission.RECORD_AUDIO"]);
-    },
-    microphoneBinding() {
-      if (!microphone || microphone.serial !== assertSerial())
-        throw new Error("No microphone binding for the owned Android emulator");
-      return microphone;
     },
     async connect(ports) {
       for (const binding of new Set(ports)) {

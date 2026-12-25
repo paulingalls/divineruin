@@ -48,13 +48,6 @@ def emulators(avd: str) -> list[tuple[int, int | None]]:
     return matches
 
 
-def require_identity(pid: int, started: str, avd: str, port: int) -> None:
-    if birth(pid) != started:
-        raise RuntimeError(f"recorded emulator PID {pid} exited")
-    if emulators(avd) != [(pid, port)]:
-        raise RuntimeError(f"emulator PID {pid} does not match {avd} and port {port}")
-
-
 def listeners(pid: int | None = None) -> set[int]:
     scope = ["-a", "-p", str(pid)] if pid is not None else []
     output = capture("lsof", "-nP", *scope, "-iTCP", "-sTCP:LISTEN", "-Fn", empty_exit=True)

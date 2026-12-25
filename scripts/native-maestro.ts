@@ -19,7 +19,7 @@ import {
   microphoneFlow,
   nativeOptions,
   nativeTask,
-  simulatorFlows,
+  journeyGroup,
   type Flow,
 } from "./native-maestro-flows";
 import { withDatabaseClone } from "./proof-db-clone";
@@ -29,7 +29,6 @@ import { runNativeBuild } from "../apps/mobile/scripts/verify-native-build";
 import { createProofNativeBuildDeps } from "../apps/mobile/scripts/verify-native-build-runtime";
 import { runScenario } from "../apps/mobile/scripts/verify-native-transport";
 import { withLoopbackInput } from "../apps/mobile/scripts/native-audio-route";
-import { emulatorMicrophoneTransport } from "../apps/mobile/scripts/native-emulator-microphone";
 import { loopbackTransport } from "../apps/mobile/scripts/native-loopback-transport";
 import { choirProbeScenario } from "../apps/mobile/scripts/verify-choir-encounter";
 import {
@@ -190,21 +189,6 @@ async function runJourneys(
   const prepared = { launchUrl, spawnMaestro, results, device };
   await connectLiveKit(device, environment);
   if (microphone) {
-    if (device.platform === "android") {
-      await device.prepareVoice(true);
-      await journey(microphoneFlow, () =>
-        runScenario(
-          scope,
-          root,
-          environment,
-          udid,
-          "none",
-          emulatorMicrophoneTransport(device.microphoneBinding(), environment.ANDROID_HOME!),
-          prepared,
-        ),
-      );
-      return;
-    }
     await journey(microphoneFlow, () =>
       withLoopbackInput(scope, root, udid, (deviceUID) =>
         runScenario(
@@ -242,7 +226,7 @@ async function runJourneys(
   await journey("choir-encounter.yaml", async () => {
     // Maestro's stopApp can miss the app's exit and take its XCTest driver down.
     await stopAppBeforeDevClientLaunch();
-    if (device.platform === "android") await device.prepareVoice(false);
+    if (device.platform === "android") await device.grantMicrophone();
     await runScenario(scope, root, environment, udid, "none", choirProbeScenario, prepared);
   });
   await journey("patron-abilities.yaml", async () => {
@@ -352,8 +336,7 @@ async function runNativeMaestro() {
   const { platform, microphone } = nativeOptions(Bun.argv.slice(2));
   const task = nativeTask(platform, microphone);
   const status = new Map<Flow, "PASS" | "FAIL">();
-  const journeyGroup: readonly Flow[] = microphone ? [microphoneFlow] : simulatorFlows;
-  const candidates: readonly Flow[] = platform === "android" ? allFlows : journeyGroup;
+  const candidates = journeyGroup(platform, microphone);
   let flows = candidates;
   try {
     const provider = providerEnvironment();
@@ -380,7 +363,7 @@ async function runNativeMaestro() {
       if (JSON.stringify(files) !== JSON.stringify([...allFlows].sort()))
         throw new Error(`Native Maestro journey list differs from ${flowDir}: ${files.join(", ")}`);
 
-      if (platform === "android") flows = await androidFlows(flowDir, microphone);
+      if (platform === "android") flows = await androidFlows(flowDir);
       await withDatabaseClone(
         "PROOF_ACCEPTANCE_TEMPLATE",
         baseEnvironment,
@@ -404,7 +387,6 @@ async function runNativeMaestro() {
                   checkout,
                   results,
                   packageName,
-                  microphone,
                   env,
                   controller: scope.controller,
                   run: (argv, childEnv, input) =>
@@ -457,7 +439,7 @@ async function runNativeMaestro() {
       console.log(`Native Maestro artifacts: ${artifacts}`);
     }
   } finally {
-    for (const flow of journeyGroup) {
+    for (const flow of candidates) {
       const result = flows.includes(flow) ? (status.get(flow) ?? "NOT RUN") : "NOT ON ANDROID";
       console.log(`${task}: ${flow} ${result}`);
     }
