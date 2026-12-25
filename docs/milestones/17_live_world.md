@@ -143,7 +143,7 @@ The first-share offers, default race and calling patrons come from the seeded cr
 **Goal:** Prove the stance. A fixture region goes live on a running stack with a zero-line code diff.
 
 - [x] A fixture pack (5 locations, 6 voiced NPCs, 2 quests, 3 encounters from existing creature kits, a soundscape set, a gathering node, one scripted scene) applies to a running stack and is playable through the acceptance harness.
-  `test_region_lands.py` applies both releases with one deployed migrate image and plays the new region while the original HTTP process, worker and DM session stay up.
+  `test_region_lands.py` applies both releases with one deployed migrate image. Applying the edition leaves the original HTTP process, worker and DM session running. A new session plays the region.
 - [x] A generic trigger evaluator runs `events` content. The opening hour, the lost-scout scene and the wounded rider are scene and event data; their Python modules are deleted.
   The authored opening, rider and scout are exercised in `test_opening_scene.py`, `test_first_episode_settlement.py` and `test_lost_scout.py`.
 - [x] `enter_location` calls no module named for a boss or scene. Kits register for the locations they own. Evidence comes from the registered room receipts, Still move and travel, and first-episode exploration in `test_family_location_facts.py`, `test_scene_play.py`, `test_still_paradise_trap.py`, and `test_first_episode.py`.

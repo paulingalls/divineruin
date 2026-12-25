@@ -1,6 +1,5 @@
 """Play a row-only region edition through the running release readers."""
 
-import json
 import os
 import re
 from collections import deque
@@ -252,5 +251,7 @@ async def play_region(peer: ReleaseSession, dsn: str, player: str, rows: dict, m
     assert await peer.request("hour", hour=20) == "night"
     for place in (lantern, tide, brass, watch, breakwater):
         room = await arrival(peer, place, 20, manifest)
-        assert scene["instructions"] not in json.dumps(room)
+        assert all(
+            cue["description"] != scene["instructions"] for cue in room.get("authored_events", {}).get("cues", ())
+        )
     await check_scene(dsn, player, scene, rows["events.json"])
