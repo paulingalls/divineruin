@@ -147,7 +147,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - All writes: PostgreSQL as SSOT, Redis write-through per the cache table, changes published to the event bus
 
 **Acceptance criteria:**
-- [ ] Corruption formula matches spec math; clamping verified at both bounds; catch-up tick scales drift by elapsed ticks
+- [x] Corruption formula matches spec math; clamping verified at both bounds; catch-up tick scales drift by elapsed ticks (`test_corruption_creep.py` and `test_corruption_drift.py`)
 - [x] Disposition decay reaches (never overshoots) `default_disposition`; major-NPC rate slower than minor
 - [x] Exactly one restock per in-game day per merchant, at the first trade after dawn; several missed dawns still yield exactly one (`test_merchant_restock.py`)
 - [x] A depleted ore node refills on the first pass at or after its configured 1–3 Aethos days. Salvage sites stay depleted. The job invokes the M16 resolver.
@@ -158,7 +158,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - [ ] [P12] Max ambient drift over 30 in-game days never crosses a band boundary (property test); a rejected band-crossing attempt is review-logged
 - [ ] [P12] Gate-evaluation sub-job arms a beat on progress+floor and fires on ceiling (director integration smoke test; full paths in M12.3)
 - [ ] [P12] Depleted delve site respawns on cadence with a regenerated seed; contract board refreshes exactly once per dawn
-- [ ] Full Layer-2 tick at MVP content scale completes in single-digit seconds with timing logged
+- [x] All registered Layer 2 jobs at MVP content scale complete each pass in single-digit seconds with timing logged (`test_world_pass_time.py`)
 
 **Key references:** *World Data & Simulation — Layer 2 (L646-683)*, *Simulation tick query pattern (L896-906)*; *Merchant Inventory & Restock* (Decisions 88-89, `daily_restock_at_dawn`); *Supply & Demand Engine — Simulation Tick Integration (L486+)*; *Game Mechanics Combat L1044-1060* (node cadences); Decision 71 (node deplete/respawn rhythm).
 

@@ -39,7 +39,7 @@ CONTENT_LOADERS = {
     "companions": ("companion_profiles", "voices"),
     "creatures": ("creature_catalog",),
     "cultures": ("world_cultures",),
-    "regions": ("world_regions", "world_loop_market"),
+    "regions": ("world_regions", "world_loop_market", "world_loop_corruption"),
     "encounter_templates": ("db_content_queries",),
     "errand_templates": ("db_content_queries",),
     "factions": ("db_content_queries",),
