@@ -13,23 +13,18 @@
       },
       "location_id": "greyvale_wilderness_north"
     },
-    "description": "The birdsong stops. Your companion tenses. Something is moving in the tree line — shapes that don't match the landscape, silhouettes that bend where shadows shouldn't.",
+    "description": "The birdsong cuts off. The insects go quiet. Something scrapes against the trees.",
     "dm_instructions": {
-      "mood": "tension building to dread to combat",
+      "mood": "tension building to dread",
       "pacing": "slow approach, the silence comes first, then the wrongness",
       "key_beats": [
-        "Natural sounds fade — birds first, then insects, then wind",
-        "The companion goes rigid: 'Do you hear that? That... silence?'",
-        "Movement at the tree line — shapes that hurt to look at directly",
-        "The Hollow creatures emerge: one Rend leading two Drifts",
-        "Combat begins — the creatures make sounds that have no source"
-      ],
-      "sound_effects": ["ambient_silence_hollow", "hollow_growl", "hollow_whisper"]
+        "The wind dies away too.",
+        "Two Hollow shades slide out of the tree line. Their shadows bend the wrong way."
+      ]
     },
     "world_effects": [],
     "once": true,
-    "scope": "per_player",
-    "held": "The encounter and scene own the patrol opening."
+    "scope": "per_player"
   },
   {
     "id": "ruins_discovery_ripple",
@@ -113,12 +108,11 @@
         "Silence returns like a wave breaking. The world resumes.",
         "The companion looks shaken but says nothing unless spoken to"
       ],
-      "sound_effects": ["god_whisper_stinger", "ambient_silence_divine"]
+      "sound_effects": ["god_whisper_stinger"]
     },
-    "world_effects": ["award_divine_favor:10", "set_flag:god_whisper_greyvale:delivered"],
+    "world_effects": [],
     "once": true,
-    "scope": "per_player",
-    "held": "The patron whisper needs release through its authored settlement."
+    "scope": "per_player"
   },
   {
     "id": "millhaven_under_threat",

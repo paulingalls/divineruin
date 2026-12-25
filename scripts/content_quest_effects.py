@@ -79,7 +79,7 @@ def check_effect_groups(indexes, aliases, report, requirements, groups) -> tuple
                     case ("player_flag", name, True):
                         if not is_retired(row):
                             player_flags.add(name)
-                    case ("player_flag", _, _) | ("event", _):
+                    case ("player_flag", _, _):
                         pass
                     case ("disposition", _, _):
                         npc_id = aliases.get(target, target)

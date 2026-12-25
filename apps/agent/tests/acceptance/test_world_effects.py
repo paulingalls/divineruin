@@ -38,7 +38,7 @@ from warm_layer import gather_warm_layer
         ("absent_disposition +1", "unknown disposition target"),
         ("fixture_faction_reputation absent", "Unknown reputation"),
         ("absent_reputation completed_faction_quest", "unknown faction"),
-        ("event:god_whisper:other", "Unknown world effect"),
+        ("event:god_whisper:player_patron", "Unknown world effect"),
         ("set_world_flag:season", "Invalid world flag"),
         ("set_world_flag:", "Invalid world flag"),
         ("set_world_flag:beat:demo", "Invalid world flag"),

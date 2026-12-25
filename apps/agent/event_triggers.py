@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 import asyncpg
 
+import db_activity_queries
 import db_content_queries
 import db_queries
 import event_rows
@@ -13,6 +14,7 @@ import scene_state
 from asset_utils import compute_item_image_url
 from authored_item_grant import grant_authored_item
 from db_exit_queries import load_exit_facts
+from event_bus import SpeechPayload
 from exit_policy import exit_allowed
 from inventory_refresh import inventory_payload
 from session_data import SessionData
@@ -90,6 +92,7 @@ async def settle(
     encounter_id: str | None = None,
     combat_outcome: str | None = None,
     combat_cleared: bool = False,
+    quest_events: list[tuple[str, dict]] | None = None,
     content=db_content_queries,
     queries=db_queries,
 ) -> None:
@@ -107,6 +110,10 @@ async def settle(
         return
     await scene_state.lock(roster, queries=queries, conn=conn)
     for row in matching:
+        if row["type"] == "god_whisper":
+            if quest_events is not None:
+                await _settle_whisper(row, primary, quest_events, pending, conn=conn)
+            continue
         scene = row.get("scene")
         if not row["once"]:
             await scene_events.transition(
@@ -157,6 +164,39 @@ async def settle(
             pending.residue[event_rows.scene_key(scene["id"])] = scene["residue"]
             continue
         await _apply(row, session, pending, tuple(recipients), primary, conn=conn, content=content, queries=queries)
+
+
+async def _settle_whisper(
+    row: dict,
+    primary: str,
+    quest_events: list[tuple[str, dict]],
+    pending: PendingEvents,
+    *,
+    conn: asyncpg.Connection,
+) -> None:
+    quest_id = row["trigger"]["condition"]["quest_completed"]
+    if not any(
+        kind == E.QUEST_UPDATED
+        and payload["quest_id"] == quest_id
+        and payload["members"].get(primary, {}).get("completed")
+        for kind, payload in quest_events
+    ):
+        return
+    favor = await db_activity_queries.get_divine_favor(primary, conn=conn)
+    if not favor or favor["patron"] == "none" or not await _claim(conn, row["id"], primary):
+        return
+    pending.events.append(
+        (
+            E.WORLD_EVENT,
+            SpeechPayload(
+                {"event_id": "god_whisper:player_patron"},
+                whisper=(favor["patron"], row["dm_instructions"]["mood"], row["description"]),
+            ),
+        )
+    )
+    for index, (kind, payload) in enumerate(quest_events):
+        if kind == E.DIVINE_FAVOR_CHANGED and payload["player_id"] == primary:
+            quest_events[index] = (kind, SpeechPayload(payload, replaces_default=True))
 
 
 async def _apply(row, session, pending, recipients, primary, *, conn, content, queries) -> None:

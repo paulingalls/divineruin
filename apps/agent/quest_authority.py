@@ -390,7 +390,14 @@ async def advance_quest_db(
     authored = event_triggers.PendingEvents()
     place = session.location_id if location_id is None else location_id
     await event_triggers.settle(
-        session, "quest_stage_changed", place, authored, conn=conn, content=content, queries=queries
+        session,
+        "quest_stage_changed",
+        place,
+        authored,
+        quest_events=pending.events,
+        conn=conn,
+        content=content,
+        queries=queries,
     )
     while not pending.response["completed"]:
         index = pending.response["new_stage"]
@@ -401,7 +408,14 @@ async def advance_quest_db(
             break
         following, quest = await _advance_one(session, quest_id, index + 1, None, conn=conn, scope=scope, **deps)
         await event_triggers.settle(
-            session, "quest_stage_changed", place, authored, conn=conn, content=content, queries=queries
+            session,
+            "quest_stage_changed",
+            place,
+            authored,
+            quest_events=following.events,
+            conn=conn,
+            content=content,
+            queries=queries,
         )
         following.response["rewards_applied"] = (
             pending.response["rewards_applied"] + following.response["rewards_applied"]
