@@ -11,11 +11,10 @@ from _kismet_fate_fixtures import game_tools
 from acceptance._seed_snapshot import seed_content, seed_local_release
 from acceptance.content_plan_state import plan_command, read_catalog, release, removable_rows, write_catalog
 from acceptance.quest_marker_walk import marker_case, replay_quest_marker
-from acceptance.release_rollback_cli import rollback
+from acceptance.release_rollback_cli import admit_rollback, rollback
 from acceptance.release_snapshot_fixtures import apply, replace_row
 from acceptance.release_snapshot_fixtures import authored_release as authored_release
 from acceptance.seeds import seed_player
-from acceptance.test_release_rollback import admit_rollback
 from acceptance.test_world_effects import CHOICE, GUIDE, LOFT, PATH, PIER, QUAY, RAISE, READY, advance, move_destination
 from acceptance.test_world_effects import local_release as local_release
 from acceptance.test_world_effects import world as world

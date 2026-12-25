@@ -10,7 +10,7 @@ from acceptance._seed_snapshot import default_mode as default_mode
 from acceptance.content_plan_state import catalog_lines, plan_command, read_catalog, release, write_catalog
 from acceptance.first_episode_harness import episode, until
 from acceptance.market_seed_cases import CHILD, PARENT
-from acceptance.release_rollback_cli import rollback
+from acceptance.release_rollback_cli import admit_rollback, assert_composed, rollback
 from acceptance.release_rollback_world import (
     ANNEX,
     BEACON,
@@ -131,20 +131,6 @@ async def test_compose_reads_receipts_after_the_old_schema_expires(
             )
     finally:
         await conn.close()
-
-
-async def admit_rollback(path: Path, dsn: str, monkeypatch: pytest.MonkeyPatch) -> int:
-    monkeypatch.setenv("CONTENT_RELEASE", str(path))
-    try:
-        return await apply(dsn)
-    finally:
-        monkeypatch.delenv("CONTENT_RELEASE")
-
-
-def assert_composed(first: int, path: Path, *successors: str) -> str:
-    result = rollback(first, path, *successors)
-    assert result.returncode == 0, result.stderr
-    return result.stdout
 
 
 async def test_location_dependency_keeps_place_and_return_exit(
