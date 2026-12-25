@@ -8,7 +8,7 @@ import asyncpg
 import aethos_clock
 import db
 import db_content_queries
-from disposition import NpcLookup, effective_disposition
+from standing_fade import NpcLookup, effective_disposition
 
 
 async def get_npc_disposition(

@@ -4,7 +4,7 @@ from datetime import timedelta
 
 import pytest
 
-from disposition import effective_disposition
+from standing_fade import effective_disposition
 
 DAY = timedelta(hours=11)
 TICK = timedelta(microseconds=1)
