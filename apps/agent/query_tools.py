@@ -37,6 +37,7 @@ from db_errors import db_tool
 from disposition import resolve_disposition
 from npc_presence import Whereabouts, describe_whereabouts, npc_presence_facts, project_refused_companion, session_hold
 from patron_synergy import has_engine_synergy
+from quest_admission import quest_offers
 from session_data import SessionData
 from settlement_generation import generate_settlement_npcs, generate_settlement_roster
 from tool_support import (
@@ -277,6 +278,9 @@ async def _query_location_impl(
         if favor is None:
             raise ToolError("Cannot query location: current player has no divine_favor row.")
         narration.update(await query_patron.ecosystem_cue(session, favor))
+        from location_gates import describe_gates
+
+        narration.update(await describe_gates(location, narration, session.present_member_ids, content=content))
     return json.dumps(narration)
 
 
@@ -355,8 +359,15 @@ async def _query_npc_impl(
     here = False
     if is_catalog_npc:
         hold = await session_hold(session, context.session.current_agent)
-        scheduled, whereabouts = npc_presence_facts(npc_id, npc, session.location_id, instant, hold)
+        move = await content.get_npc_move(npc_id, instant)
+        scheduled, whereabouts = npc_presence_facts(npc_id, npc, session.location_id, instant, hold, move)
         here = scheduled.current_room == session.location_id
+        if here:
+            offers = await quest_offers(
+                session.primary_player_id, session.present_member_ids, [npc_id], queries=queries
+            )
+            if npc_offers := offers.get(npc_id):
+                narration["quest_offers"] = npc_offers
     else:
         whereabouts = Whereabouts(session.location_id, None)
     [place] = await describe_whereabouts([(npc_id, npc, whereabouts)], instant, content=content)

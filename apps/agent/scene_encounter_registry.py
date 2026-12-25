@@ -5,8 +5,9 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from importlib import import_module
-from typing import TYPE_CHECKING, Any, Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
+from encounter_places import AtPlace, validate_place
 from world_schema import ContentSchemaError, validate_world_row
 
 if TYPE_CHECKING:
@@ -142,16 +143,16 @@ class SceneEncounter:
     start: SceneStart | None = None
     residue: SceneResidue | None = None
     end: SceneEnd | None = None
-    discovery: SceneDiscovery | None = None
+    discovery: AtPlace[SceneDiscovery] | None = None
     choice: SceneChoice | None = None
-    departure: SceneDeparture | None = None
+    departure: AtPlace[SceneDeparture] | None = None
     npc_facts: SceneNpcFacts | None = None
-    scene_facts: SceneFacts | None = None
+    scene_facts: AtPlace[SceneFacts] | None = None
     settle: SceneSettle | None = None
     finish: Callable[[SessionData, object], SceneFinish | None] | None = None
-    arrival: Callable[[SessionData], Awaitable[None]] | None = None
+    arrival: AtPlace[Callable[[SessionData], Awaitable[None]]] | None = None
     warm_context: Callable[[str, ModuleType], Awaitable[SceneWarmContext]] | None = None
-    hint: Callable[[dict[str, dict], SceneWarmContext, str], dict | None] | None = None
+    hint: AtPlace[Callable[[dict[str, dict], SceneWarmContext, str], dict | None]] | None = None
     whisper_candidates: Callable[[Pool], Awaitable[set[str]]] | None = None
     whisper_delivered: Callable[[str, ModuleType], Awaitable[None]] | None = None
 
@@ -163,15 +164,6 @@ class SceneSettlement:
 
 
 _installed: Mapping[str, SceneEncounter] | None = None
-
-
-def deferred(module: str, name: str) -> Callable[..., Any]:
-    """Load runtime scene code on first use so catalog admission can run without LiveKit."""
-
-    def invoke(*args: Any, **kwargs: Any) -> Any:
-        return getattr(import_module(module), name)(*args, **kwargs)
-
-    return invoke
 
 
 def admit_scene_encounters(row: object) -> dict[str, SceneEncounter]:
@@ -189,6 +181,8 @@ def admit_scene_encounters(row: object) -> dict[str, SceneEncounter]:
             raise ContentSchemaError(f"{description} returned key {registration.key!r}")
         if not callable(registration.owns):
             raise ContentSchemaError(f"{description} requires a callable owns")
+        for role in ("arrival", "hint", "discovery", "departure", "scene_facts"):
+            validate_place(getattr(registration, role), f"{description}.{role}", allow_tags=False)
         admitted[key] = registration
     return admitted
 
@@ -237,8 +231,8 @@ def finish(session: SessionData, settlement: SceneSettlement | None) -> tuple[di
 
 async def arrive(session: SessionData) -> None:
     for registration in installed().values():
-        if registration.arrival is not None:
-            await registration.arrival(session)
+        if (role := registration.arrival) and role.matches(session.location_id):
+            await role.callback(session)
 
 
 async def warm_contexts(player_id: str, queries: ModuleType) -> dict[str, SceneWarmContext]:
@@ -249,22 +243,11 @@ async def warm_contexts(player_id: str, queries: ModuleType) -> dict[str, SceneW
     }
 
 
-async def load_warm_scenes(
-    quests: list[dict], contexts: Mapping[str, SceneWarmContext], *, content: ModuleType
-) -> dict[str, dict]:
-    scene_ids = dict.fromkeys(sid for context in contexts.values() for sid in context.scene_ids)
-    for quest in quests:
-        for entry in quest.get("scene_graph", []):
-            if scene_id := entry.get("scene_id"):
-                scene_ids.setdefault(scene_id)
-    return await content.get_scenes_batch(list(scene_ids)) if scene_ids else {}
-
-
 def hint_scene(scene_cache: dict[str, dict], contexts: Mapping[str, SceneWarmContext], location_id: str) -> dict | None:
     for key, context in contexts.items():
         registration = installed().get(key)
-        if registration is not None and registration.hint is not None:
-            scene = registration.hint(scene_cache, context, location_id)
+        if registration is not None and (role := registration.hint) and role.matches(location_id):
+            scene = role.callback(scene_cache, context, location_id)
             if scene is not None:
                 return scene
     return None
@@ -309,8 +292,8 @@ async def discover(
 ) -> DiscoveryResult:
     result = DiscoveryResult(location.get("hidden_elements", []))
     for registration in installed().values():
-        if role := registration.discovery:
-            result = await role(
+        if (role := registration.discovery) and role.matches(session.location_id):
+            result = await role.callback(
                 session,
                 location,
                 player,
@@ -357,9 +340,11 @@ async def depart(
     mutations: ModuleType,
     conn: Connection,
 ) -> None:
+    if previous_location_id == destination_id:
+        return
     for registration in installed().values():
-        if role := registration.departure:
-            await role(
+        if (role := registration.departure) and role.matches(previous_location_id):
+            await role.callback(
                 session,
                 previous_location_id,
                 destination_id,
@@ -383,8 +368,8 @@ async def scene_facts(
 ) -> dict[str, dict]:
     facts = {}
     for registration in installed().values():
-        if role := registration.scene_facts:
-            scene = await role(session, location_id, queries=queries, content=content)
+        if (role := registration.scene_facts) and role.matches(location_id):
+            scene = await role.callback(session, location_id, queries=queries, content=content)
             if scene is not None:
                 facts[registration.key] = scene
     return facts

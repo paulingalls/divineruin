@@ -29,6 +29,7 @@ from seed_policy import (
 )
 
 from content_retirement import is_retired
+from npc_moves import ended_moves
 from quest_stage_reseed import describe_quest_stage_edit, passed_stage_edits
 
 
@@ -172,6 +173,9 @@ async def collect(conn: asyncpg.Connection, release: ContentRelease) -> str:
             lines.append(f"  {target.id}/{target.stage}: {describe_impact(impacts.get(target))}")
         lines.extend(f"  {describe_quest_stage_edit(edit)}" for edit in choices)
     lines.append("Seed side effects: merchant shelf pruning and player projection stamping.")
+    npc_rows = {row["id"]: row["data"] for row in projected["npcs"]}
+    location_rows = {row["id"]: row["data"] for row in projected["locations"]}
+    lines.extend(move.describe() for move in await ended_moves(conn, npc_rows, location_rows))
     return "\n".join(lines)
 
 

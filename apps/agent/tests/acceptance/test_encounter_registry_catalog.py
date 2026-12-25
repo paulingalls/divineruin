@@ -32,6 +32,7 @@ from combat_state import CombatState
 from declarations import Declaration, DeclarationType
 from encounter_action_registry import redirect_spell
 from encounter_family_content import CreatureRules
+from encounter_places import FamilyPlaces
 from production_preflight import production_preflight
 from session_data import SessionData
 
@@ -199,6 +200,31 @@ async def test_startup_refuses_invalid_creature_rules(reset_db_pool, caplog, mon
                 await conn.execute("UPDATE creatures SET data = $1 WHERE id = 'hollow_choir'", original)
     finally:
         await conn.close()
+
+
+async def test_admission_refuses_choir_facts_without_a_place(reset_db_pool, caplog, capsys, monkeypatch):
+    module = json.loads(pack_file("encounter_families.json").read_text())["choir"]
+    provider = importlib.import_module(module)
+    places = provider.PLACES
+    monkeypatch.setattr(provider, "PLACES", replace(places, location_facts=replace(places.location_facts, tags=())))
+    diagnostic = f"encounter family 'choir' module {module!r}: PLACES.location_facts: requires a place selector"
+    with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit) as refusal:
+        await production_preflight("agent")
+    assert refusal.value.code == 1
+    assert diagnostic in caplog.text
+    assert "preflight complete" not in caplog.text
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[4] / "scripts"))
+    assert importlib.import_module("content_check").main() == 1
+    assert diagnostic in capsys.readouterr().out
+
+
+async def test_startup_refuses_places_the_checker_never_saw(reset_db_pool, caplog, monkeypatch):
+    provider = importlib.import_module(json.loads(pack_file("encounter_families.json").read_text())["choir"])
+    register = provider.register
+    monkeypatch.setattr(provider, "register", lambda **deps: replace(register(**deps), places=FamilyPlaces()))
+    with pytest.raises(SystemExit):
+        await production_preflight("agent")
+    assert "encounter family 'choir'" in caplog.text and "must bind the PLACES export" in caplog.text
 
 
 def write_ability_provider(tmp_path: Path, module: str, source: str) -> None:

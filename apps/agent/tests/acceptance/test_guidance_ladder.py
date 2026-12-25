@@ -8,6 +8,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from unittest.mock import patch
 
 import pytest
+from _prompt_render_fixtures import text_instructions
 from _test_steps import TestSteps
 from acceptance._livekit_client import play_audio_frames, wait_for_audio_track
 from acceptance.first_episode_harness import (
@@ -24,6 +25,7 @@ from acceptance.session_limits_harness import ManualClock
 from acceptance.test_leave_summary import send as send_leave
 from livekit import rtc
 from livekit.agents.voice import SpeechHandle
+from quest_fixtures import stored_quest_progress
 
 import background_process
 import combat_down
@@ -43,13 +45,12 @@ POINTER = "Take the north road to Millhaven."
 NEXT_NUDGE = "Talk of the Hollow dies down when strangers come near."
 JOURNAL = "Briefly speak the quest journal in this order:"
 MAIN = "The Greyvale Anomaly: Travel to Millhaven and investigate the Hollow reports."
+NEXT_MAIN = "The Greyvale Anomaly: Talk to Millhaven's residents and learn what they've seen."
 SIDE = "What Aldric Found: Learn about Aldric from Millhaven's residents."
 
 
 async def start_quest(player_id, quest=QUEST):
-    sd = SessionData(player_id=player_id, location_id="accord_market_square")
-    async with db.transaction() as conn:
-        await advance_quest_db(sd, quest, 0, conn=conn)
+    await db_mutations.set_player_quest(player_id, quest, await stored_quest_progress(quest, 0))
 
 
 async def prepare(player_id):
@@ -241,10 +242,16 @@ async def test_reply_restarts_step(livekit_server, reset_db_pool, tmp_path):
 
 async def test_stage_advance_restarts_ladder_after_its_reply(livekit_server, reset_db_pool, tmp_path):
     async with guidance(livekit_server, tmp_path) as (run, clock):
+        assert f"advance_quest: {MAIN}" in text_instructions(run.session.current_agent)
         run.model.commands.append(("update_quest", {"quest_id": QUEST, "new_stage_id": 1}))
         await step(run, clock, 18, NUDGE)
         receipt = next(iter(run.model.receipts.values()))
         assert not receipt.is_error and json.loads(receipt.output)["new_stage"] == 1
+        await until(
+            lambda: f"advance_quest: {NEXT_MAIN}" in text_instructions(run.session.current_agent),
+            lambda: "The advanced quest objective never reached the applied warm prompt",
+        )
+        assert MAIN not in text_instructions(run.session.current_agent)
         progress = await db_quest_queries.get_player_quest(run.player_id, QUEST)
         assert progress is not None and len(progress["completed_stages"]) == 1
         await until(lambda: run.session.current_speech is None and clock.waiting is not None)
@@ -317,14 +324,17 @@ async def test_selected_companion_cue_is_revoked(livekit_server, reset_db_pool, 
                         receipt = next(iter(run.model.receipts.values()))
                         assert not receipt.is_error and json.loads(receipt.output)["new_stage"] == 1
                     elif successor is not None:
+                        host_header = f"AFFORDANCES — host player {run.player_id}"
+                        assert host_header in text_instructions(run.session.current_agent)
                         await send_leave(run.player)
                         await until(lambda: run.session.userdata.departure_task is not None)
                         departing = run.session.userdata.departure_task
                         assert departing is not None
                         await departing
                         assert run.session.userdata.primary_player_id == successor
-                        prompt = run.session.current_agent.instructions
-                        assert isinstance(prompt, str) and f"AFFORDANCES — host player {successor}" in prompt
+                        prompt = text_instructions(run.session.current_agent)
+                        assert f"AFFORDANCES — host player {successor}" in prompt
+                        assert host_header not in prompt
                     else:
                         await run.turn("query_info", kind="location", target_id="accord_market_square")
                 finally:

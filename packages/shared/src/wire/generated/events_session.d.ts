@@ -8,7 +8,22 @@ export type SessionInit = HttpsSchemasDivineruinInvalidWireInventorySnapshotSche
   soundscape_beds?: {
     [k: string]: string;
   };
-  location: LocationSchema | null;
+  location:
+    | (LocationSchema & {
+        requires?: never;
+        blocked_hint?: never;
+        open_hint?: never;
+        exits?: {
+          [k: string]: {
+            requires?: never;
+            blocked_hint?: never;
+            open_hint?: never;
+            [k: string]: unknown;
+          };
+        };
+        [k: string]: unknown;
+      })
+    | null;
   quests: Quest[];
   map_progress: MapProgress[];
   map_locations: MapLocation[];
@@ -74,6 +89,10 @@ export type Abilities = {
   [k: string]: unknown;
 }[];
 export type MediaPrefetch = string[];
+/**
+ * @minItems 1
+ */
+export type Group = [RequirementSchema, ...RequirementSchema[]];
 /**
  * @minItems 1
  */
@@ -191,6 +210,9 @@ export interface ResourcePool {
   max?: number;
 }
 export interface LocationSchema {
+  requires?: RequirementSchema;
+  blocked_hint?: string;
+  open_hint?: string;
   retired?: Location;
   id: string;
   name: string;
@@ -230,17 +252,34 @@ export interface LocationSchema {
     label: string;
     region: string;
   };
-  [k: string]: unknown;
+}
+export interface RequirementSchema {
+  any?: Group;
+  all?: Group;
+  player_flag?: string;
+  item?: string;
+  world_flag?: string;
+  beat?: string;
+  level_at_least?: number;
+  quest_completed?: string;
+  quest_stage?: {
+    quest: string;
+    stage: string;
+  };
+  faction_tier?: {
+    faction: string;
+    tier: string;
+  };
 }
 export interface Location {
   successor: string;
 }
 export interface Exit {
   destination: string;
-  requires?: string;
+  requires?: RequirementSchema;
   blocked_hint?: string;
+  open_hint?: string;
   one_way?: boolean;
-  [k: string]: unknown;
 }
 export interface HiddenElement {
   id: string;

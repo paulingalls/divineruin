@@ -12,7 +12,7 @@ BASE_LOCATION = {
     "atmosphere": "still",
     "key_features": [],
     "hidden_elements": [],
-    "exits": {"south": {"destination": "elsewhere"}},
+    "exits": {},
     "tags": [],
 }
 

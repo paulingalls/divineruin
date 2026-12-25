@@ -23,8 +23,8 @@ import scene_encounter_registry
 import ward_resolution
 from action_sound_content import publish_action_sound
 from db_errors import db_tool
-from exit_policy import exit_allowed
 from game_events import publish_game_event
+from location_gates import Way, refuse_entry
 from player_rows import lock_players
 from region_types import REGION_CITY
 from session_data import SessionData
@@ -68,14 +68,16 @@ async def move_player(
     """Move the party to a connected location. Provide the destination
     location ID from the current location's exits. Returns the full scene
     context for the new location. Arriving may complete a location-based quest stage; it then appears in
-    `quest_updates` — narrate its `narrative_beat` and do not call `update_quest` for it.
+    `quest_updates` — voice its `narrative_beat` and any `gate_openings` lines. The stage has already advanced.
     If `level_warning` is returned, voice it before narrating arrival."""
     return await _move_player_impl(context, destination_id)
 
 
-async def require_party_departure(member_ids: Sequence[str], destination_id: str, *, queries, conn) -> dict[str, dict]:
+async def require_party_departure(
+    member_ids: Sequence[str], destination_id: str, *, content, queries, conn
+) -> dict[str, dict]:
     players = await lock_players(member_ids, queries=queries, conn=conn)
-    encounter_registry.require_departure(players, destination_id)
+    await encounter_registry.require_departure(players, destination_id, content=content, conn=conn)
     return players
 
 
@@ -103,7 +105,7 @@ async def apply_arrival(
     async with db_mod.transaction() as conn:
         session.validate_acting_player(speaker_id)
         if check_departure:
-            await require_party_departure(member_ids, destination_id, queries=queries, conn=conn)
+            await require_party_departure(member_ids, destination_id, content=content, queries=queries, conn=conn)
         apply = await write_arrival(
             session,
             destination_id,
@@ -298,33 +300,20 @@ async def _move_player_locked(
         raise ToolError(f"Current location '{session.location_id}' not found.")
 
     exits = current_location["exits"]
-    exit_entry = None
-    for exit_data in exits.values():
-        if exit_data["destination"] == destination_id:
-            exit_entry = exit_data
-            break
-
-    if exit_entry is None:
-        valid = [exit_data["destination"] for exit_data in exits.values()]
+    route = next(
+        ((direction, edge) for direction, edge in exits.items() if edge["destination"] == destination_id), None
+    )
+    if route is None:
+        valid = [edge["destination"] for edge in exits.values()]
         raise ToolError(f"No exit to '{destination_id}' from current location. Valid destinations: {valid}.")
-
-    if exit_entry.get("requires"):
-        facts = await db_exit_queries.load_exit_facts(session.present_member_ids)
-        if not exit_allowed(exit_entry["requires"], facts):
-            # Return a narrative hint — do NOT expose raw flag names or DCs to the LLM
-            hint = exit_entry.get(
-                "blocked_hint",
-                "Something prevents passage. The player needs to discover or overcome an obstacle first.",
-            )
-            return json.dumps(
-                {
-                    "blocked": True,
-                    "destination": destination_id,
-                    "message": hint,
-                }
-            )
+    direction, exit_entry = route
 
     destination_location = await content.get_location(destination_id)
+    way = Way(session.location_id, direction, exit_entry, destination_location)
+    if any(way.gates()):
+        async with db_mod.transaction() as conn:
+            if blocked := await refuse_entry(destination_id, way, session.present_member_ids, conn=conn):
+                return blocked
     warning = await party_level_warning(destination_location, session.party.member_ids, queries=queries)
 
     # Shared arrival side-effects (location + map progress + LOCATION_CHANGED + corruption + visit).
@@ -361,6 +350,7 @@ async def _move_player_locked(
         destination_id,
         session,
         location=destination_location,
+        crossed=way,
         instant=instant,
         content=content,
         queries=queries,

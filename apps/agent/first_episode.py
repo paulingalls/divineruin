@@ -14,9 +14,10 @@ import event_types as E
 from asset_utils import compute_item_image_url
 from bg_speech import SpeechPriority
 from combat_events import EventSink
-from first_episode_registration_ids import FRAGMENT, INFIRMARY, MARKET, QUEST, SCENE
+from first_episode_registration_ids import FRAGMENT, QUEST, SCENE
 from inventory_refresh import inventory_payload
 from onboarding_tools import ONBOARDING_COMPLETE
+from player_flag_effect import FIRST_EPISODE_WHISPER_SENT
 from quest_authority import PendingQuest, advance_quest_db
 from quest_completion import finish_quest
 from scene_encounter_registry import SceneFinish, SceneWarmContext
@@ -36,8 +37,6 @@ class PendingEpisode:
 
 
 async def enter(session: SessionData) -> None:
-    if session.location_id != MARKET:
-        return
     pid = session.primary_player_id
     async with db.transaction() as conn:
         player = await db_queries.get_player(pid, conn=conn, for_update=True)
@@ -62,7 +61,7 @@ async def warm_context(player_id: str, queries: ModuleType) -> SceneWarmContext:
 
 
 def hint_scene(scene_cache: dict[str, dict], context: SceneWarmContext, location_id: str) -> dict | None:
-    if context.state == "rider" and location_id in (MARKET, INFIRMARY):
+    if context.state == "rider":
         return scene_cache.get(SCENE)
     return None
 
@@ -80,7 +79,7 @@ async def whisper_candidates(pool: Pool) -> set[str]:
 
 
 async def whisper_delivered(player_id: str, mutations: ModuleType) -> None:
-    await mutations.set_player_flag(player_id, "first_episode_whisper_sent", True)
+    await mutations.set_player_flag(player_id, FIRST_EPISODE_WHISPER_SENT, True)
 
 
 async def settle(session: SessionData, cs: CombatState, *, conn, sink: EventSink) -> PendingEpisode | None:
@@ -95,7 +94,7 @@ async def settle(session: SessionData, cs: CombatState, *, conn, sink: EventSink
     aftermath = scene["aftermath"]
     pending = None
     if await db_quest_queries.get_player_quest(pid, QUEST, conn=conn) is None:
-        pending = await advance_quest_db(session, QUEST, 0, conn=conn)
+        pending = await advance_quest_db(session, QUEST, 0, conn=conn, engine_start=True)
         for event_type, payload in pending.events:
             await sink.emit(session.room, event_type, payload, event_bus=session.event_bus)
     item = await db_content_queries.get_item(FRAGMENT)

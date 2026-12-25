@@ -113,7 +113,8 @@ class FragmentDoorWalk(FirstBloodWalk):
             assert "deeper → " + INNER in next(s for s in self.warm.splitlines() if "  go:" in s)
         else:
             assert self.result["destination"] == INNER
-            assert "deeper (locked)" in self.warm
+            assert self.result["message"] == "A low hum runs through the stone. The inner door holds fast."
+            assert f"deeper (locked: {self.result['message']})" in self.warm
             assert not any("deeper" in s for s in self.warm.splitlines() if "  go:" in s)
         for raw in ("item:" + FRAGMENT, "skill_check:arcana:14", "veythar_seal_mark.discovered"):
             assert raw not in self.warm

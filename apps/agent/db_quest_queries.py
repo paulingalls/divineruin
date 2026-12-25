@@ -26,6 +26,33 @@ async def get_player_quest(
     return json.loads(row["data"])
 
 
+async def has_quest_offer(player_id: str, quest_id: str, *, conn: asyncpg.Connection | asyncpg.Pool) -> bool:
+    offered = await conn.fetchval(
+        "SELECT EXISTS (SELECT 1 FROM public.quest_offers WHERE player_id = $1 AND quest_id = $2)",
+        player_id,
+        quest_id,
+    )
+    return offered is True
+
+
+async def get_unstarted_quests_by_giver(player_id: str, giver_ids: list[str]) -> list[dict]:
+    conn = await db.get_pool()
+    rows = await conn.fetch(
+        """
+        SELECT q.data, offer.quest_id IS NOT NULL AS offered FROM quests q
+        LEFT JOIN public.quest_offers offer ON offer.player_id = $1 AND offer.quest_id = q.id
+        WHERE (q.data->>'giver' = ANY($2::text[]) OR offer.quest_id IS NOT NULL)
+          AND NOT EXISTS (
+              SELECT 1 FROM public.player_quests pq WHERE pq.player_id = $1 AND pq.quest_id = q.id
+          )
+        ORDER BY q.id
+        """,
+        player_id,
+        giver_ids,
+    )
+    return [{**json.loads(row["data"]), "offered": row["offered"]} for row in rows]
+
+
 async def get_active_player_quests(
     player_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
 ) -> list[dict]:

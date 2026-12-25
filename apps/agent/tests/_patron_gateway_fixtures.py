@@ -18,7 +18,7 @@ WILDERNESS = "greyvale_wilderness_north"
 HALL = "accord_training_hall"
 
 
-async def prepare(world, *, favor=75, follower_index=1):
+async def prepare(world, *, favor=75, follower_index=1, origin=MARKET):
     session = world.ctx.userdata
     host, follower = world.ids[1 - follower_index], world.ids[follower_index]
     for index, pid in enumerate(world.ids):
@@ -31,12 +31,12 @@ async def prepare(world, *, favor=75, follower_index=1):
             index=index,
             divine_favor={"patron": "nythera" if is_follower else "veythar", "level": favor, "max": 100},
             name="Follower" if is_follower else "Host",
-            location_id=MARKET,
+            location_id=origin,
             travel_state={"destination": HALL},
             resonance={"current": 9 if is_follower else 3, "flickering_bonus": 2 if is_follower else 0},
             patron_gifts={"unrelated": {"spent": True}},
         )
-    session.location_id = MARKET
+    session.location_id = origin
     session.companion = CompanionState(id="companion_kael", name="Kael")
     session.member_state(host).resonance.current = 3
     session.member_state(follower).resonance.current = 1
@@ -44,9 +44,9 @@ async def prepare(world, *, favor=75, follower_index=1):
     for pid in world.ids:
         assert await lifecycle.authorize(pid) is not None
     session.event_bus.drain()
-    await visit(world, follower, MARKET, MILL)
+    await visit(world, follower, origin, MILL)
     await visit(world, host, HALL)
-    return ExplorationAgent(initial_location=MARKET)
+    return ExplorationAgent(initial_location=origin)
 
 
 async def visit(world, player_id, *locations):
@@ -105,11 +105,11 @@ async def snapshot(world, agent):
     )
 
 
-async def charm(world, pid, *, conn=None):
+async def charm(world, pid, location_id, *, conn=None):
     flags = {
-        still_charm.key(MARKET): json.dumps(
+        still_charm.key(location_id): json.dumps(
             {
-                "location_id": MARKET,
+                "location_id": location_id,
                 "kind": still_charm.PARADISE_TRAP,
                 "remaining_zone_hours": None,
             }

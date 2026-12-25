@@ -48,6 +48,7 @@ from db_errors import db_tool, validated_player_conditions
 from dice_roll_payloads import build_skill_dice_roll_payload
 from game_events import publish_game_event
 from inventory_refresh import publish_inventory
+from location_gates import Way, refuse_entry
 from movement_tools import party_level_warning, require_party_departure, write_arrival
 from quest_completion import finish_quest
 from session_data import SessionData
@@ -160,7 +161,10 @@ async def _travel_impl(
 
     async with db_mod.transaction() as conn:
         session.validate_acting_player(speaker_id)
-        players = await require_party_departure(member_ids, destination_id, queries=queries, conn=conn)
+        way = Way(session.location_id, None, None, destination)
+        if blocked := await refuse_entry(destination_id, way, session.present_member_ids, conn=conn):
+            return blocked
+        players = await require_party_departure(member_ids, destination_id, content=content, queries=queries, conn=conn)
 
     warning = await party_level_warning(destination, member_ids, queries=queries, known_players=players)
     roll = None
@@ -466,9 +470,7 @@ async def _publish_travel_result(
         if roll.gift_name:
             payload["gift_name"] = roll.gift_name
     if arrived:
-        for family in encounter_registry.installed_families():
-            if family.arrival is not None:
-                payload.update(
-                    await family.arrival(session, queries=queries, location_id=destination_id, location=destination)
-                )
+        payload.update(
+            await encounter_registry.arrival(session, queries=queries, location_id=destination_id, location=destination)
+        )
     return payload

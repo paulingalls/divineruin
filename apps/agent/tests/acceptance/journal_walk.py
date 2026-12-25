@@ -121,6 +121,21 @@ class JournalWalk(ArcWalk):
         if chained:
             data = await db_content_queries.get_quest(quest)
             assert data is not None
+            giver = "elder_yanna"
+            data["giver"] = giver
+            schedule = await self.pool.fetchval("SELECT data->'schedule' FROM npcs WHERE id=$1", giver)
+            await self.pool.execute(
+                "UPDATE npcs SET data=jsonb_set(data, '{schedule}', $2::jsonb) WHERE id=$1",
+                giver,
+                json.dumps({"00:00-24:00": PLACE}),
+            )
+
+            async def restore_schedule():
+                await self.pool.execute(
+                    "UPDATE npcs SET data=jsonb_set(data, '{schedule}', $2::jsonb) WHERE id=$1", giver, schedule
+                )
+
+            harness.stack.callback(lambda: harness.run_sync(restore_schedule()))
             data["stages"][0]["on_complete"]["world_effects"] = ["set_flag:chain_progress:1"]
             data["stages"].insert(
                 1,

@@ -261,8 +261,11 @@ async def test_defeat_applies_tiered_cost_and_revives_at_anchor(
     if death_site == "fixture_cave":
         set_aethos_clock(18)
         monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"death_anchor:{uuid4().hex}:")
-        async with corrupt_row(
-            reset_db_pool, "locations", death_site, "/conditions", {"time_night": {"danger_level": 0}}
+        async with (
+            corrupt_row(reset_db_pool, "locations", death_site, "/conditions", {"time_night": {"danger_level": 0}}),
+            corrupt_row(reset_db_pool, "locations", anchor, "/requires", {"level_at_least": 20}),
+            corrupt_row(reset_db_pool, "locations", anchor, "/blocked_hint", "The road is barred."),
+            corrupt_row(reset_db_pool, "locations", anchor, "/open_hint", "The road is clear."),
         ):
             result = await combat_end._end_combat_impl(ctx, "defeat")
     else:

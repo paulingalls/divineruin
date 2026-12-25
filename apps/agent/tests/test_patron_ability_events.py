@@ -196,7 +196,12 @@ async def test_party_quest_favor_publishes_each_committed_recipient(dev_db_pool)
         )
         try:
             with context.userdata._bind_authenticated_actor(primary.player, 1, lambda *_: None):
-                await _update_quest_impl(context, "native_patron_quest", 0, content=content)
+                from quest_fixtures import quest_progress
+
+                from db_mutations import set_player_quest
+
+                quest_row = await content.get_quest("native_patron_quest")
+                await set_player_quest(primary.player, "native_patron_quest", quest_progress(quest_row["stages"], 0))
                 await _update_quest_impl(context, "native_patron_quest", 1, content=content)
             assert {e["player_id"] for e in events} == {primary.player, secondary.player}
         finally:

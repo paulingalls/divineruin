@@ -374,8 +374,11 @@ async def test_absorption_death_uses_resurrection_once(
                 assert guest_before["location_id"] == zone and await charm(guest, zone)
                 anchor = await db_content_queries.get_location(row["location_id"])
                 assert anchor is not None
+                catalog = await db_content_queries.get_all_locations()
                 destination = next(
-                    entry["destination"] for entry in anchor["exits"].values() if not entry.get("requires")
+                    entry["destination"]
+                    for entry in anchor["exits"].values()
+                    if not entry.get("requires") and not catalog[entry["destination"]].get("requires")
                 )
                 for verb, target in (("move_player", destination), ("travel", origin)):
                     assert "Iona does not want to leave" in await command(walk, verb, target)

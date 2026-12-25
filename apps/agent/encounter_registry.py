@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from importlib import import_module
 from typing import TYPE_CHECKING, Literal, Protocol
 
+from encounter_places import FamilyPlaces
 from participant_state_validation import ParticipantMap, validate_participant_maps
 
 if TYPE_CHECKING:
@@ -23,7 +24,6 @@ if TYPE_CHECKING:
 
 Facts = dict | None
 Receipt = dict[str, Facts]
-DepartureGuard = Callable[[dict[str, dict], str], None]
 SnapshotValidator = Callable[["CombatState"], None]
 EndStage = Literal["before_settlement", "after_settlement"]
 StartStage = Literal["before_scene", "after_scene"]
@@ -45,31 +45,6 @@ class End(Protocol):
 
 class SceneFacts(Protocol):
     def __call__(self, state: CombatState, *, queries, conn) -> Awaitable[Facts]: ...
-
-
-class LocationFacts(Protocol):
-    def __call__(
-        self, session: SessionData, *, queries, content, location_id: str, location: dict
-    ) -> Awaitable[Facts]: ...
-
-
-class Arrival(Protocol):
-    def __call__(self, session, *, queries, location_id: str, location: dict) -> Awaitable[Receipt]: ...
-
-
-class Entry(Protocol):
-    def __call__(
-        self,
-        session,
-        previous_location_id: str,
-        destination_id: str,
-        destination_location: dict,
-        member_ids: tuple[str, ...],
-        *,
-        queries,
-        mutations,
-        conn,
-    ) -> Awaitable[None]: ...
 
 
 @dataclass(frozen=True)
@@ -101,11 +76,8 @@ class EncounterFamily:
     validate_record: Callable[[dict, dict | None], None] | None = None
     facts: Callable[[CombatState], Facts] | None = None
     scene_facts: SceneFacts | None = None
-    location_facts: LocationFacts | None = None
+    places: FamilyPlaces = field(default_factory=FamilyPlaces)
     check_data: CheckData | None = None
-    arrival: Arrival | None = None
-    departure_guard: DepartureGuard | None = None
-    entry: Entry | None = None
     settlement_facts: Callable[[CombatState, list[dict]], Facts] | None = None
     settlement_cue_required: bool = False
     declare_facts: bool = False
@@ -134,11 +106,12 @@ def read_registrations(
     if not mapping:
         raise ValueError("encounter_families produced no registrations")
     for key, module in mapping.items():
-        family = import_module(module).register(
-            owner_id=owners[key], template_ids=templates[key], creature_rules=rules[key]
-        )
+        provider = import_module(module)
+        family = provider.register(owner_id=owners[key], template_ids=templates[key], creature_rules=rules[key])
         if not isinstance(family, EncounterFamily) or family.key != key:
             raise ValueError(f"{module} did not register encounter family {key!r}")
+        if family.places is not provider.PLACES:
+            raise ValueError(f"encounter family {key!r} module {module!r}: register() must bind the PLACES export")
         if (family.facts is None) == (family.scene_facts is None):
             raise ValueError(f"encounter family {key!r} requires one facts reader")
         if family.actions.spell_projection is not None:
@@ -173,19 +146,43 @@ def installed_families() -> list[EncounterFamily]:
 
 
 async def location_facts(session: SessionData, *, queries, content, location_id: str, location: dict) -> Receipt:
-    return {
-        family.key: await family.location_facts(
-            session, queries=queries, content=content, location_id=location_id, location=location
-        )
-        for family in _installed().values()
-        if family.location_facts is not None
-    }
-
-
-def require_departure(players: dict[str, dict], destination_id: str) -> None:
+    facts = {}
     for family in _installed().values():
-        if family.departure_guard is not None:
-            family.departure_guard(players, destination_id)
+        if role := family.places.location_facts:
+            facts[family.key] = (
+                await role.callback(
+                    session, queries=queries, content=content, location_id=location_id, location=location
+                )
+                if role.matches(location_id, location.get("tags", ()))
+                else None
+            )
+    return facts
+
+
+async def require_departure(players: dict[str, dict], destination_id: str, *, content, conn) -> None:
+    guards = [family.places.departure_guard for family in _installed().values() if family.places.departure_guard]
+    if not guards:
+        return
+    moving = {player_id: player for player_id, player in players.items() if player["location_id"] != destination_id}
+    tags_by_room = {}
+    for location_id in dict.fromkeys(player["location_id"] for player in moving.values()):
+        room = await content.get_location(location_id, conn=conn)
+        if room is None:
+            raise ValueError(f"Missing departure location {location_id!r}")
+        tags_by_room[location_id] = room.get("tags", ())
+    for guard in guards:
+        owned_rooms = {location_id for location_id, tags in tags_by_room.items() if guard.matches(location_id, tags)}
+        owned = {player_id: player for player_id, player in moving.items() if player["location_id"] in owned_rooms}
+        if owned:
+            guard.callback(owned, destination_id)
+
+
+async def arrival(session: SessionData, *, queries, location_id: str, location: dict) -> Receipt:
+    facts = {}
+    for family in _installed().values():
+        if (role := family.places.arrival) and role.matches(location_id, location.get("tags", ())):
+            facts.update(await role.callback(session, queries=queries, location_id=location_id, location=location))
+    return facts
 
 
 async def enter(
@@ -199,9 +196,11 @@ async def enter(
     mutations,
     conn,
 ) -> None:
+    if previous_location_id == destination_id:
+        return
     for family in _installed().values():
-        if family.entry is not None:
-            await family.entry(
+        if (role := family.places.entry) and role.matches(destination_id, destination_location.get("tags", ())):
+            await role.callback(
                 session,
                 previous_location_id,
                 destination_id,

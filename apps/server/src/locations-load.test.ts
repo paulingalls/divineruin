@@ -41,9 +41,9 @@ describe("authored locations", () => {
     expect(ruins).toBeDefined();
     const deeper = ruins!.exits.deeper;
     expect(deeper).toBeDefined();
-    expect(deeper!.requires).toBe(
-      "veythar_seal_mark.discovered || skill_check:arcana:14 || item:greyvale_veil_fragment",
-    );
+    expect(deeper!.requires).toEqual({
+      any: [{ player_flag: "veythar_seal_mark.discovered" }, { item: "greyvale_veil_fragment" }],
+    });
   });
 
   test("a hidden element bound to a key_feature attaches the seal to an advertised feature", async () => {
