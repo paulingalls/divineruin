@@ -49,6 +49,8 @@ def install(rows: Iterable[dict], scenes: Iterable[dict] = ()) -> None:
         offers.setdefault(scene["offer"]["location_id"], []).append(scene)
     index: dict[tuple[str, str | None], list[dict]] = {}
     for row in sorted(rows, key=lambda row: row["id"]):
+        if not active(row):
+            continue
         validate_world_row("event", "events.json", row["id"], row)
         trigger = row["trigger"]
         for moment in trigger["moments"]:
@@ -88,9 +90,6 @@ def candidates(moment: str, location_id: str, encounter_id: str | None) -> list[
 async def load_event_rows() -> None:
     import db
 
-    rows = await db.fetch_catalog(
-        "SELECT id, data FROM events WHERE data->>'type' <> 'economic' "
-        "AND NOT (data ? 'held') AND NOT (data ? 'retired')"
-    )
+    rows = await db.fetch_catalog("SELECT id, data FROM events")
     scenes = await db.fetch_catalog("SELECT id, data FROM scenes")
     install(rows.values(), scenes.values())
