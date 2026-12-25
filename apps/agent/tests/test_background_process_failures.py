@@ -59,6 +59,7 @@ def _background_data():
         mocks.quests = add("db_quest_queries.get_active_player_quests", return_value=[])
         mocks.location = add("db_content_queries.get_location", return_value={"name": "Guild Hall"})
         mocks.npcs = add("db_queries.get_npc_presence", return_value=NPCPresence([], [], {}))
+        add("db_queries.get_unstarted_quests_by_giver", return_value=[])
         mocks.training = add("db_training.get_player_active_training_activities", return_value=[])
         mocks.build = add("warm_prompts.build_warm_layer", side_effect=build)
         yield mocks
