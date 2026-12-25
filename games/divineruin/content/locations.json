@@ -971,7 +971,7 @@
     },
     "conditions": {
       "time_night": {
-        "description_override": "At night the marsh fills with frogsong, a wall of croaking that stops all at once when you move. Something splashes in a channel and does not surface. Far off, the heron-post bells ring once, though there is no wind.",
+        "description_override": "At night the marsh fills with frogsong, a wall of croaking that stops all at once when you move. Something splashes in a channel and does not surface. Far off, the heron-post bells ring once, though nothing has touched them.",
         "atmosphere": "loud then silent, unseen movement, uncanny"
       }
     },
@@ -1100,7 +1100,6 @@
   },
   {
     "id": "ashmark_still",
-    "open_sky": true,
     "corruption_level": 0,
     "map_position": {"label": "The Still", "x": 125, "y": 880, "region": "Ashmark"},
     "name": "The Still",
