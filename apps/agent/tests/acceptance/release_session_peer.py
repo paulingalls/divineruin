@@ -163,6 +163,8 @@ async def serve(server: dict[str, str], folder: Path, *, location: str, preserve
                         reply(run.packets(events.SESSION_INIT)[-1])
                     else:
                         reply(sd.versions.content_release_id)
+                elif action == "authored-cues":
+                    reply([text for _, text in run.speeches if text.startswith("Speak this cue once.")])
                 elif action == "guest":
                     _, packets = await run.connect_member(args["player_id"])
                     await until(

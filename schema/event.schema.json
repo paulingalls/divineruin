@@ -20,7 +20,15 @@
     "properties": { "trigger": { "const": "world_tick" } }
   },
   "else": {
-    "properties": { "market": { "not": {} } }
+    "required": ["scope"],
+    "properties": {
+      "market": { "not": {} },
+      "description": { "$ref": "requirement.schema.json#/$defs/nonblank" },
+      "scope": { "enum": ["per_player", "per_world"] },
+      "held": { "$ref": "requirement.schema.json#/$defs/nonblank" },
+      "once": { "const": true },
+      "trigger": { "$ref": "#/$defs/scripted_trigger" }
+    }
   },
   "properties": {
     "retired": { "$ref": "retirement.schema.json#/$defs/mark" },
@@ -67,9 +75,6 @@
     "type": {
       "type": "string"
     },
-    "trigger": {
-      "type": "string"
-    },
     "description": {
       "type": "string"
     },
@@ -111,6 +116,25 @@
     }
   },
   "$defs": {
+    "scripted_trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["moments"],
+      "properties": {
+        "moments": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["place_entered", "quest_stage_changed", "fight_ended"] }
+        },
+        "location_id": { "$ref": "requirement.schema.json#/$defs/nonblank" },
+        "encounter_id": { "$ref": "requirement.schema.json#/$defs/nonblank" },
+        "condition": { "$ref": "requirement.schema.json" }
+      },
+      "if": { "required": ["encounter_id"] },
+      "then": { "properties": { "moments": { "const": ["fight_ended"] } } },
+      "description": "Fight-end conditions see quest progress after the fight's quest advancement."
+    },
     "market_name": { "type": "string", "pattern": "\\S" },
     "market_names": {
       "type": "array",

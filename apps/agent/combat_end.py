@@ -23,6 +23,7 @@ import db_quest_queries
 import db_relationship_queries
 import encounter_registry
 import enemy_pockets
+import event_triggers
 import event_types as E
 import oath_timed
 import patron_deeds
@@ -204,6 +205,19 @@ async def _end_combat_db(
     await encounter_registry.end(
         session, cs, outcome, "after_settlement", mutations=mutations, queries=queries, conn=conn
     )
+    authored = event_triggers.PendingEvents()
+    await event_triggers.settle(
+        session,
+        "fight_ended",
+        cs.location_id,
+        authored,
+        conn=conn,
+        encounter_id=cs.encounter_id,
+        content=content,
+        queries=queries,
+    )
+    for event_type, payload in authored.events:
+        await sink.emit(session.room, event_type, payload, event_bus=session.event_bus)
     rng = rng or random.Random()
     actor_id = session.acting_player_id
     primary_id = session.primary_player_id
@@ -377,6 +391,7 @@ async def _end_combat_db(
     return {
         "quest_updates": quest_updates,
         "scene_settlement": scene_settlement,
+        "authored": authored,
         **await encounter_registry.settlement_facts(cs, rewards.spoils.loot_pool, queries=queries, conn=conn),
         "xp_total": rewards.spoils.xp_total,
         "xp_granted": rewards.xp.xp_granted,

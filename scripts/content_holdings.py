@@ -225,6 +225,7 @@ REFERENCES = (
 
 
 HISTORY_REFERENCES = (
+    Reference("event_occurrences", "events", (column("event_id"),)),
     Reference(
         "player_map_progress",
         "locations",

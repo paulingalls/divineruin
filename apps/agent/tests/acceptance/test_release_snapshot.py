@@ -163,6 +163,7 @@ async def refused_server() -> str:
 
 def catalog_edition(content: Path, title: str, *, hp: int, reward: int, durability: str) -> None:
     replace_row(content, "locations", "fixture_cave", description=f"The bell echoes over {title}.")
+    replace_row(content, "events", "fixture_bell_event", description=f"The bell sounds once in {title}.")
     replace_row(
         content,
         "npcs",
@@ -246,6 +247,9 @@ async def test_live_sessions_observe_their_own_catalogs_and_keep_writing(
             assert start["objective"] == "Find the bell at Silver Hollow."
             assert_edition(await catalog_observations(b), "Silver Hollow", "Copper Hollow", 13, "reinforced")
             assert_edition(await catalog_observations(a), "Copper Hollow", "Silver Hollow", 8, "standard")
+            await tool(b, "move_player", destination_id="fixture_path")
+            arrival = await tool(b, "move_player", destination_id="fixture_cave")
+            assert json.dumps(arrival).count("The bell sounds once in Silver Hollow.") == 1
 
             with closing(start_server(fresh_migrated_db)) as listening:
                 server = next(listening)
@@ -276,7 +280,10 @@ async def test_live_sessions_observe_their_own_catalogs_and_keep_writing(
             assert await a.request("reconnect") == first
             assert_edition(await catalog_observations(a), "Copper Hollow", "Silver Hollow", 8, "standard")
 
-        progress = await tool(a, "update_quest", quest_id="fixture_bell", new_stage_id=1)
+        await tool(a, "move_player", destination_id="fixture_path")
+        arrival = await tool(a, "move_player", destination_id="fixture_cave")
+        assert json.dumps(arrival).count("The bell sounds once in Copper Hollow.") == 1
+        (progress,) = arrival["quest_updates"]
         assert {"type": "item", "item_id": "spear_common", "quantity": 2} in progress["rewards_applied"]
         await a.request("end")
         admin = await asyncpg.connect(fresh_migrated_db)
@@ -304,6 +311,12 @@ async def test_live_sessions_observe_their_own_catalogs_and_keep_writing(
         finally:
             await admin.close()
 
+    async with release_session(
+        livekit_server, tmp_path, "copper-resumed", location="fixture_cave", player_id=session_a["player_id"]
+    ) as (resumed, resumed_session):
+        assert resumed_session["release_id"] == second
+        assert await resumed.request("authored-cues") == []
+
 
 @pytest.mark.parametrize("removed", ["stage", "decision", "option"])
 async def test_destructive_quest_edit_waits_for_live_session(
@@ -320,6 +333,7 @@ async def test_destructive_quest_edit_waits_for_live_session(
     stages = quest["stages"]
     if removed == "stage":
         stage = stages.pop(1)["id"]
+        replace_row(authored_release, "events", "fixture_bell_event", held="The bell stage is removed in this release.")
         del quest["global_hints"][stage]
         quest["scene_graph"][0]["stage_refs"] = [0, 1]
         traveler = next(

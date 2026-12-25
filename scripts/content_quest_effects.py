@@ -6,6 +6,7 @@ from functools import partial
 from world_content_references import RequiredRow, admit_reference
 
 from content_retirement import is_retired
+from event_rows import active
 from npc_moves import move_kind_refusal
 from world_effect_parser import parse_world_effect
 from world_effect_targets import COMPANION_SHORTHAND, unlock_flag
@@ -17,7 +18,12 @@ def check_quest_effects(
     report: Callable[[str, str, str, str], None],
     requirements: list[RequiredRow] | None,
 ) -> tuple[set[str], set[str]]:
-    return check_effect_groups(indexes, aliases, report, requirements, quest_effect_groups(indexes))
+    groups = (
+        ("events", row["id"], row, "world_effects", row["world_effects"])
+        for row in (indexes["events"] or {}).values()
+        if active(row)
+    )
+    return check_effect_groups(indexes, aliases, report, requirements, (*quest_effect_groups(indexes), *groups))
 
 
 def quest_effect_groups(indexes: dict):
@@ -48,6 +54,14 @@ def check_effect_groups(indexes, aliases, report, requirements, groups) -> tuple
         for j, raw in enumerate(effects):
             try:
                 effect = parse_world_effect(raw)
+                if (
+                    row.get("scope") == "per_world"
+                    and source == "events"
+                    and effect[0] not in ("world_flag", "unlock_location", "move_npc")
+                ):
+                    raise ValueError("per_world events require shared effects")
+                if effect[0] == "start_quest" and source != "events":
+                    raise ValueError("start_quest requires an authored event")
                 target = effect[1]
                 path = f"{field}[{j}]"
 
@@ -90,7 +104,7 @@ def check_effect_groups(indexes, aliases, report, requirements, groups) -> tuple
                         moves.setdefault(npc_id, []).append((location_id, source, identity, path))
                     case ("reputation", _, _, _):
                         reference(target, "factions", "faction")
-                    case ("offer_quest", _):
+                    case ("offer_quest" | "start_quest", _):
                         reference(target, "quests", "quest")
                     case ("world_flag", _):
                         flag = target

@@ -165,6 +165,9 @@ def schema_assignments(tasks, inventory, content, e2e_sources):
     for task, meta in inventory.items():
         paths = set(tasks[task]["keyed"]) | {meta["path"]} | e2e_sources.get(task, set())
         roots = set().union(*(named(path) for path in paths))
+        if task.startswith("agent-acceptance:"):
+            # Session test bootstrap installs and validates events before collection.
+            roots.update(named("apps/agent/event_rows.py"))
         roots.update(
             catalogs[Path(path).name]
             for path in content[task]

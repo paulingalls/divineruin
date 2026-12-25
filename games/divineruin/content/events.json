@@ -3,7 +3,16 @@
     "id": "hollow_patrol_encounter",
     "name": "Hollow in the Fields",
     "type": "scripted",
-    "trigger": "quest:greyvale_anomaly:stage == 2 AND player_location == greyvale_wilderness_north",
+    "trigger": {
+      "moments": ["place_entered", "quest_stage_changed"],
+      "condition": {
+        "quest_stage_exact": {
+          "quest": "greyvale_anomaly",
+          "stage": "stage_3_first_contact"
+        }
+      },
+      "location_id": "greyvale_wilderness_north"
+    },
     "description": "The birdsong stops. Your companion tenses. Something is moving in the tree line — shapes that don't match the landscape, silhouettes that bend where shadows shouldn't.",
     "dm_instructions": {
       "mood": "tension building to dread to combat",
@@ -15,17 +24,26 @@
         "The Hollow creatures emerge: one Rend leading two Drifts",
         "Combat begins — the creatures make sounds that have no source"
       ],
-      "sound_effects": ["ambient_silence_hollow", "hollow_growl", "hollow_whisper"],
-      "encounter_id": "hollow_patrol_greyvale"
+      "sound_effects": ["ambient_silence_hollow", "hollow_growl", "hollow_whisper"]
     },
-    "world_effects": ["start_combat:hollow_patrol_greyvale"],
-    "once": true
+    "world_effects": [],
+    "once": true,
+    "scope": "per_player",
+    "held": "The encounter and scene own the patrol opening."
   },
   {
     "id": "ruins_discovery_ripple",
     "name": "The Ruins Stir",
     "type": "world_event",
-    "trigger": "quest:greyvale_anomaly:stage_4_completed",
+    "trigger": {
+      "moments": ["quest_stage_changed"],
+      "condition": {
+        "quest_stage": {
+          "quest": "greyvale_anomaly",
+          "stage": "stage_ruins_fight"
+        }
+      }
+    },
     "description": "The discovery in the ruins has consequences. The Hollow corruption in the Greyvale intensifies. Reports reach the Accord. Factions take notice.",
     "dm_instructions": {
       "mood": "spreading unease, the sense that something has been set in motion",
@@ -43,13 +61,20 @@
       "spawn_npc:syrath_operative_nyx:accord_hearthstone_tavern",
       "spawn_npc:kindra_guildmaster_dara:accord_guild_hall"
     ],
-    "once": true
+    "once": true,
+    "scope": "per_player",
+    "held": "Relative corruption and NPC spawning have no event effects."
   },
   {
     "id": "faction_interest_triggered",
     "name": "Competing Interests",
     "type": "world_event",
-    "trigger": "quest:greyvale_anomaly:stage == 8 AND player_location STARTS_WITH accord_",
+    "trigger": {
+      "moments": ["quest_stage_changed"],
+      "condition": {
+        "quest_completed": "greyvale_anomaly"
+      }
+    },
     "description": "Word has spread about what the player found in the ruins. Different factions want the artifact, the information, or both. The player must navigate competing interests.",
     "dm_instructions": {
       "mood": "political pressure, the sense of being watched and wanted",
@@ -63,13 +88,20 @@
       ]
     },
     "world_effects": ["set_flag:faction_interest:active"],
-    "once": true
+    "once": true,
+    "scope": "per_player",
+    "held": "The Accord location prefix has no trigger."
   },
   {
     "id": "god_whisper_patron",
     "name": "Divine Recognition",
     "type": "god_whisper",
-    "trigger": "quest:greyvale_anomaly:stage == 8 AND event:faction_interest_triggered:completed",
+    "trigger": {
+      "moments": ["quest_stage_changed"],
+      "condition": {
+        "quest_completed": "greyvale_anomaly"
+      }
+    },
     "description": "The player's patron deity speaks directly to them about the discovery. The god's perspective reframes what the player found — and hints at a larger significance.",
     "dm_instructions": {
       "mood": "awe, weight of divine attention, the world holding its breath",
@@ -84,13 +116,20 @@
       "sound_effects": ["god_whisper_stinger", "ambient_silence_divine"]
     },
     "world_effects": ["award_divine_favor:10", "set_flag:god_whisper_greyvale:delivered"],
-    "once": true
+    "once": true,
+    "scope": "per_player",
+    "held": "The patron whisper needs release through its authored settlement."
   },
   {
     "id": "millhaven_under_threat",
     "name": "The Hollow Advances",
     "type": "world_event",
-    "trigger": "quest:greyvale_anomaly:completed AND session >= 5",
+    "trigger": {
+      "moments": ["quest_stage_changed"],
+      "condition": {
+        "quest_completed": "greyvale_anomaly"
+      }
+    },
     "description": "The Hollow incursion in the Greyvale intensifies. Millhaven is under direct threat. The disturbance at the ruins may have accelerated the corruption. The town needs defenders.",
     "dm_instructions": {
       "mood": "urgency, the stakes are now personal — people the player knows are in danger",
@@ -103,7 +142,9 @@
       "sound_effects": ["alarm_bell_distant", "crowd_panic"]
     },
     "world_effects": ["set_flag:millhaven_siege:active", "set_flag:greyvale_corruption:+2"],
-    "once": true
+    "once": true,
+    "scope": "per_player",
+    "held": "The session threshold and relative corruption have no event rules."
   },
   {
     "id": "bandit_activity",
@@ -118,10 +159,7 @@
     "world_effects": [],
     "once": false,
     "market": {
-      "regions": [
-        "greyvale",
-        "sunward_coast"
-      ],
+      "regions": ["greyvale", "sunward_coast"],
       "daily_chance": 0.0224,
       "active_min_days": 14,
       "active_max_days": 14,
@@ -150,10 +188,7 @@
     "world_effects": [],
     "once": false,
     "market": {
-      "regions": [
-        "greyvale",
-        "sunward_coast"
-      ],
+      "regions": ["greyvale", "sunward_coast"],
       "daily_chance": 0.18,
       "active_min_days": 3,
       "active_max_days": 7,
@@ -182,10 +217,7 @@
     "world_effects": [],
     "once": false,
     "market": {
-      "regions": [
-        "greyvale",
-        "sunward_coast"
-      ],
+      "regions": ["greyvale", "sunward_coast"],
       "daily_chance": 0.0083,
       "active_min_days": 7,
       "active_max_days": 14,
@@ -213,9 +245,7 @@
     "world_effects": [],
     "once": false,
     "market": {
-      "regions": [
-        "sunward_coast"
-      ],
+      "regions": ["sunward_coast"],
       "daily_chance": 0.016,
       "active_min_days": 7,
       "active_max_days": 14,
@@ -243,9 +273,7 @@
     "world_effects": [],
     "once": false,
     "market": {
-      "regions": [
-        "greyvale"
-      ],
+      "regions": ["greyvale"],
       "daily_chance": 0.0416,
       "active_min_days": 14,
       "active_max_days": 14,
@@ -257,9 +285,7 @@
       },
       "active_line": "Smell that grain? The barns are full and there's still more coming in.",
       "recovery_line": "That last harvest cart is unloaded. We're back to drawing from the barns.",
-      "seasons": [
-        "autumn"
-      ]
+      "seasons": ["autumn"]
     }
   },
   {
@@ -275,9 +301,7 @@
     "world_effects": [],
     "once": false,
     "market": {
-      "regions": [
-        "sunward_coast"
-      ],
+      "regions": ["sunward_coast"],
       "daily_chance": 0.0134,
       "active_min_days": 14,
       "active_max_days": 28,
@@ -305,10 +329,7 @@
     "world_effects": [],
     "once": false,
     "market": {
-      "regions": [
-        "greyvale",
-        "sunward_coast"
-      ],
+      "regions": ["greyvale", "sunward_coast"],
       "daily_chance": 0.0282,
       "active_min_days": 1,
       "active_max_days": 3,

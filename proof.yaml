@@ -338,6 +338,8 @@
       "apps/agent/world_flags.py",
       "apps/agent/reputation.py",
       "scripts/content_quest_effects.py",
+      "scripts/content_event_rows.py",
+      "apps/agent/event_rows.py",
       "apps/agent/world_regions.py",
       "apps/agent/world_cultures.py",
       "apps/agent/world_row_catalog.py",

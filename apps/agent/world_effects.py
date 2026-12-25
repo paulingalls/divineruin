@@ -1,6 +1,7 @@
 """Apply authored world effects inside the caller's transaction."""
 
 import logging
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
 import asyncpg
@@ -29,6 +30,7 @@ logger = logging.getLogger("divineruin.tools")
 class PendingOpenings:
     """One stage's raised flags and opening lines. Several places may share a flag."""
 
+    opening_member_ids: tuple[str, ...] | None = None
     raised: set[str] = field(default_factory=set)
     lines: dict[str, str] = field(default_factory=dict)
 
@@ -47,6 +49,7 @@ async def apply_world_effects(
     pending_notes: list[str] | None = None,
     actor_id: str | None = None,
     pending_openings: PendingOpenings | None = None,
+    start_quest: Callable[[str], Awaitable[None]] | None = None,
 ) -> None:
     """Apply authored effects on the caller's transaction and collect their output."""
     record_note = session.record_event if pending_notes is None else pending_notes.append
@@ -114,6 +117,12 @@ async def apply_world_effects(
             pending_events.append((E.WORLD_EVENT, {"event_id": effect[1]}))
             continue
 
+        if effect[0] == "start_quest":
+            if start_quest is None:
+                raise ValueError("start_quest requires an authored event")
+            await start_quest(effect[1])
+            continue
+
         await _apply_shared_effect(effect[0], effect[1], session, party_ids, pending_openings, conn, content)
 
 
@@ -143,7 +152,10 @@ async def _apply_shared_effect(
             if await set_world_flag(flag, True, conn=conn):
                 pending_openings.raised.add(flag)
             opened = (key,) if flag in pending_openings.raised else ()
-            if await claim_openings(session.present_member_ids, {key: location["open_hint"]}, opened=opened, conn=conn):
+            present = pending_openings.opening_member_ids
+            if present is None:
+                present = session.present_member_ids
+            if await claim_openings(present, {key: location["open_hint"]}, opened=opened, conn=conn):
                 pending_openings.lines[key] = location["open_hint"]
         case "offer_quest":
             await conn.execute(

@@ -42,6 +42,7 @@ ROOT = Path(__file__).resolve().parents[4]
         "missing_allowed_errand_frame",
         "gathering_node",
         "market_events",
+        "event_encounter_reference",
         "location_terrain",
         "production",
         "ambience",
@@ -66,6 +67,13 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         check_status = importlib.import_module("content_check").main()
         check_output = capsys.readouterr().out
         expected = "events.json:"
+    elif kind == "event_encounter_reference":
+        path = pack / "events.json"
+        rows = json.loads(path.read_text())
+        event = next(row for row in rows if row["id"] == "fixture_bell_fight_event")
+        event["trigger"]["encounter_id"] = "absent"
+        path.write_text(json.dumps(rows))
+        expected = "events.json: fixture_bell_fight_event: /trigger/encounter_id: unknown encounter 'absent'"
     elif kind in QUEST_ERRORS:
         expected = author_quest_error(pack, kind)
         if kind == "duplicate_quest_stage":

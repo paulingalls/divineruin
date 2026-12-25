@@ -87,6 +87,7 @@ async def advance_on_arrival_db(
                     mutations=mutations,
                     content=content,
                     scope=scope,
+                    location_id=destination_id,
                 )
             )
     return pending

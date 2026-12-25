@@ -80,7 +80,7 @@ CONTENT_LOADERS = {
     "training_activity_types": ("training_rules", "purification_tools"),
     "world_clock": ("aethos_clock", "world_loop_market"),
     "prompt_world": ("prompt_world",),
-    "events": ("world_loop_market",),
+    "events": ("world_loop_market", "event_rows"),
     "inventory_pools": (),
     "level_progression": (),
     "voice_registry": ("voices",),

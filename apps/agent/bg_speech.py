@@ -37,3 +37,4 @@ class PendingSpeech:
     combat_safe: bool = field(default=False, compare=False)
     silence_generated: bool = field(default=False, compare=False)
     guidance: GuidanceCue | None = field(default=None, compare=False)
+    retain: bool = field(default=False, compare=False)
