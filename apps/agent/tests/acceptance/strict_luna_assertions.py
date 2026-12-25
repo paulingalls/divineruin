@@ -189,7 +189,7 @@ async def assert_case(case_id: str, scenario: Scenario, events: list[Any], call:
             await pool.fetchval(
                 "SELECT outcome FROM public.scene_state WHERE player_id=$1 AND scene_id='opening'", sd.player_id
             )
-            == "market"
+            == "companion_meeting"
         )
     elif branch == "repair":
         item = next(

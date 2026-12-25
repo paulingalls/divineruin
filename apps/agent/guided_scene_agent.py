@@ -65,7 +65,7 @@ class GuidedSceneAgent(BaseGameAgent):
             except Exception:
                 logger.exception("Failed to publish session_init after guided scene reconnect")
 
-        else:
+        if self.beat_id == self.scene["guided"]["beats"][0]["id"]:
             self.session.generate_reply(
                 instructions=(
                     f"Call enter_location with {sd.location_id!r} to get scene context. "

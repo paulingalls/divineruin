@@ -256,7 +256,7 @@
     "id": "guided_scene.advance_beat",
     "profile": "guided_scene",
     "seed": "guided_scene.advance_beat",
-    "prompt": "The arrival beat is complete. Advance the guided scene once with no companion choice, then narrate and include the word market.",
+    "prompt": "The exploration beat is complete. Advance the guided scene once with no companion choice, then narrate and include the word market.",
     "expected_tool": "advance_guided_beat",
     "expected_variant": null,
     "prerequisite": null,

@@ -210,7 +210,7 @@ async def prepare_case(case_id: str) -> Scenario:
     elif case_id == "guided_scene.advance_beat":
         from acceptance.first_episode_harness import store_opening_progress
 
-        await store_opening_progress(player_id, "arrival")
+        await store_opening_progress(player_id, "market")
     elif case_id == "blacksmith.repair_item":
         await pool.execute(
             "UPDATE players SET data = jsonb_set(data, '{gold}', '100'::jsonb) WHERE player_id = $1",

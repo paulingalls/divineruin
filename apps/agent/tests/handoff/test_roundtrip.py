@@ -151,6 +151,7 @@ class TestCreationOnboardingCityRoundTrip:
     )
     async def test_finalize_returns_guided_scene_agent(self, mock_create_player, mock_get_payload):
         """finalize_character returns GuidedSceneAgent at beat 1."""
+        from companion_profiles import get_companion_profile
         from creation_tools import finalize_character
         from guided_scene_agent import GuidedSceneAgent
         from session_data import CreationState
@@ -181,5 +182,7 @@ class TestCreationOnboardingCityRoundTrip:
         instructions = agent._instructions
         assert isinstance(instructions, str)
         assert "Kite" in instructions
+        assert "Kite does not speak" in instructions
+        assert "[" + get_companion_profile("fixture_kite").voice_id not in instructions
         assert "Rook" not in instructions
         assert "[FIXTURE_ROOK," not in instructions

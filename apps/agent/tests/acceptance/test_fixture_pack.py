@@ -429,6 +429,31 @@ async def test_fixture_opening_meets_companion_before_final_objective(livekit_se
             assert relationship is not None and relationship["session_count"] == company.session_count == before == 2
 
 
+async def test_opening_without_a_meeting_assigns_the_companion_at_its_end(
+    livekit_server, fresh_migrated_db, authored_release, tmp_path
+):
+    from acceptance.first_episode_harness import episode
+    from acceptance.release_snapshot_fixtures import apply
+
+    path = authored_release / "scenes.json"
+    scenes = json.loads(path.read_text())
+    beats = next(row["guided"]["beats"] for row in scenes if row["id"] == "fixture_opening")
+    del beats[0]["kind"]
+    path.write_text(json.dumps(scenes))
+    await apply(fresh_migrated_db)
+    async with episode(livekit_server, tmp_path) as run:
+        await run.command("set_creation_choice", {"category": "class", "value": "warrior"})
+        await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
+        await run.command("finalize_character", {})
+        assert "companion_joined" not in await run.command("advance_guided_beat", {})
+        result = await run.command("advance_guided_beat", {})
+        assert result["guided_scene_complete"] is True
+        companion = run.session.userdata.companion
+        assert companion is not None and result["companion_joined"] == companion.name
+        player = await db_queries.get_player(run.player_id)
+        assert player is not None and player["flags"]["companion_met"] is True
+
+
 async def test_pack_without_an_opening_enters_exploration(
     livekit_server, fresh_migrated_db, authored_release, tmp_path
 ):
