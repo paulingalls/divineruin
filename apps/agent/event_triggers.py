@@ -17,6 +17,7 @@ from db_exit_queries import load_exit_facts
 from event_bus import SpeechPayload
 from exit_policy import exit_allowed
 from inventory_refresh import inventory_payload
+from quest_stage_updates import record_primary_stage, start_event_quest
 from session_data import SessionData
 from tool_support import build_item_acquired_payload
 from world_effects import PendingOpenings, apply_world_effects
@@ -62,11 +63,7 @@ def record_started_quests(session: SessionData, response: dict) -> None:
         for quest in cue["quests_started"]:
             quest_id, members = quest["quest_id"], quest["members"]
             if session.primary_player_id in members:
-                if quest_id not in session.session_quests_progressed:
-                    session.session_quests_progressed.append(quest_id)
-                name = quest["quest_name"]
-                session.record_event(f"Quest '{name}' advanced to stage 0")
-                session.record_companion_memory(f"Quest '{name}' progressed to: {quest['objective']}")
+                record_primary_stage(session, quest_id, quest["quest_name"], 0, quest["objective"])
             for pid in members:
                 session.record_player_metric(pid, "quest_progress", quest_id)
 
@@ -203,8 +200,6 @@ async def _settle_whisper(
 
 
 async def _apply(row, session, pending, recipients, primary, *, conn, content, queries) -> None:
-    from quest_stage_updates import start_event_quest
-
     openings = PendingOpenings()
     started = []
     grants = []

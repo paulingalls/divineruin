@@ -14,6 +14,13 @@ from quest_world_effects import COMPANION_SHARE, quests_for_player
 from session_data import SessionData
 
 
+def record_primary_stage(session: SessionData, quest_id: str, name: str, stage: int, objective: str) -> None:
+    if quest_id not in session.session_quests_progressed:
+        session.session_quests_progressed.append(quest_id)
+    session.record_event(f"Quest '{name}' advanced to stage {stage}")
+    session.record_companion_memory(f"Quest '{name}' progressed to: {objective}")
+
+
 async def stage_for_member(quest: dict, quest_id: str, stage_id: str, player_id: str, queries, conn) -> dict:
     stage = next(stage for stage in quest["stages"] if stage["id"] == stage_id)
     if COMPANION_SHARE in stage.get("completion_conditions", {}).get("options", {}):

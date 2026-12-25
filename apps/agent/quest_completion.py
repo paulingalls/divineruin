@@ -2,6 +2,7 @@
 
 from event_triggers import record_started_quests
 from quest_authority import PendingQuest
+from quest_stage_updates import record_primary_stage
 from session_data import SessionData
 
 
@@ -19,11 +20,10 @@ def finish_quest(session: SessionData, pending: PendingQuest) -> dict:
     if response["completed"]:
         session.record_event(f"Quest '{quest_name}' completed")
         session.record_companion_memory(f"Quest '{quest_name}' completed")
+        if quest_id not in session.session_quests_progressed:
+            session.session_quests_progressed.append(quest_id)
     else:
-        session.record_event(f"Quest '{quest_name}' advanced to stage {response['new_stage']}")
-        session.record_companion_memory(f"Quest '{quest_name}' progressed to: {response['objective']}")
-    if quest_id not in session.session_quests_progressed:
-        session.session_quests_progressed.append(quest_id)
+        record_primary_stage(session, quest_id, quest_name, response["new_stage"], response["objective"])
     for pid in pending.party_ids:
         session.record_player_metric(pid, "quest_progress", quest_id)
     record_started_quests(session, response)
