@@ -46,6 +46,20 @@ def author_scene_errors(pack: Path) -> tuple[str, ...]:
             "world_effects": ["start_quest:absent_quest", "grant_item:absent_item"],
         }
     )
+    # Settlement reads none of these on a whisper, so an accepted row would drop them in silence.
+    events.append(
+        {
+            "id": "fixture_stray_whisper",
+            "name": "Stray whisper",
+            "type": "god_whisper",
+            "scope": "per_world",
+            "once": True,
+            "trigger": {"moments": ["place_entered"], "condition": {"world_flag": "fixture_bell_rung"}},
+            "description": "The bell hums.",
+            "dm_instructions": {"mood": "awe", "key_beats": []},
+            "world_effects": ["set_flag:fixture_bell_rung:true"],
+        }
+    )
     write_catalog(pack, "events", events)
     npcs = read_catalog(pack, "npcs")
     guide = next(row for row in npcs if row["id"] == "fixture_guide")
@@ -81,6 +95,10 @@ def author_scene_errors(pack: Path) -> tuple[str, ...]:
         "events.json: fixture_bell_aftermath: /scene_id: scene 'fixture_bell_scene' has no aftermath",
         "events.json: fixture_bell_aftermath: world_effects[0]: unknown quest 'absent_quest'",
         "events.json: fixture_bell_aftermath: world_effects[1]: unknown item 'absent_item'",
+        "events.json: fixture_stray_whisper: /scope",
+        "events.json: fixture_stray_whisper: /trigger/moments",
+        "events.json: fixture_stray_whisper: /trigger/condition",
+        "events.json: fixture_stray_whisper: /world_effects",
         "scenes.json: fixture_lookout_scene: /hint_locations/0: unknown locations reference 'absent_hint_place'",
         "npcs.json: fixture_guide: /scene_reports/absent_scene",
         "scenes.json: scene_fixture_lookout_scene: /id: duplicate scene choice",

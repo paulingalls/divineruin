@@ -18,6 +18,12 @@
       "scope": { "enum": ["per_player", "per_world"] },
       "held": { "$ref": "requirement.schema.json#/$defs/nonblank" }
     },
+    "allOf": [
+      {
+        "if": { "properties": { "type": { "const": "god_whisper" } } },
+        "then": { "$ref": "#/$defs/god_whisper" }
+      }
+    ],
     "if": { "required": ["scene_id"] },
     "then": {
       "oneOf": [{ "$ref": "#/$defs/scene_event" }, { "$ref": "#/$defs/cued_scene_event" }]
@@ -118,6 +124,21 @@
     }
   },
   "$defs": {
+    "god_whisper": {
+      "description": "A whisper is spoken to the lead player when their quest completes, and does nothing else.",
+      "properties": {
+        "scene_id": false,
+        "scope": { "const": "per_player" },
+        "trigger": {
+          "required": ["condition"],
+          "properties": {
+            "moments": { "const": ["quest_stage_changed"] },
+            "condition": { "required": ["quest_completed"] }
+          }
+        },
+        "world_effects": { "maxItems": 0 }
+      }
+    },
     "cued_scene_event": {
       "additionalProperties": false,
       "required": ["scene_action", "world_effects"],
