@@ -9,8 +9,8 @@ from quest_fixtures import quest_progress
 from sample_fixtures import GUILD_PLAYER, make_context, make_db_mod, make_mock_room
 
 from quest_tools import _update_quest_impl
-from quest_world_effects import _apply_world_effects
 from session_summary import generate_session_summary
+from world_effects import apply_world_effects
 
 
 async def named_recap(sd, player_id):
@@ -68,9 +68,8 @@ async def advance(case, stage, **extra):
 
 @pytest.mark.asyncio
 async def test_guest_advances_after_host_rewardless_stage():
-    case = quest_case([{"on_complete": {}}, {"on_complete": {}}])
+    case = quest_case([{"on_complete": {}}, {"on_complete": {}}], {"player_1": 0})
     with case[0].userdata._bind_authenticated_actor("player_1", 1, lambda *_: None):
-        await advance(case, 0)
         await advance(case, 1)
     with case[0].userdata._bind_authenticated_actor("player_2", 1, lambda *_: None):
         result = await advance(case, 2)
@@ -202,7 +201,7 @@ async def test_quest_reputation_effects_reach_each_member(speaker):
     events = []
     reputation = MagicMock(adjust_player_faction_reputation=AsyncMock(return_value=-5))
     with ctx.userdata._bind_authenticated_actor(speaker, 1, lambda *_: None):
-        await _apply_world_effects(
+        await apply_world_effects(
             ["thornwatch_reputation killed_faction_member"],
             ctx.userdata,
             events,

@@ -23,11 +23,14 @@ from combat_events import EventSink
 from companion_refusal import get_companion_refusal
 from content_retirement import is_retired
 from guidance_ladder import stage_target_location
+from location_gates import opening_cues
+from quest_admission import require_quest_start
 from quest_path import project_quest, record_stage
-from quest_world_effects import COMPANION_SHARE, _apply_world_effects, decision_option, quests_for_player
+from quest_world_effects import COMPANION_SHARE, decision_option, quests_for_player
 from session_data import SessionData
 from skill_fate import SkillScope
 from tool_support import _validate_id
+from world_effects import PendingOpenings, apply_world_effects
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -58,6 +61,7 @@ async def _advance_one(
     activities=db_activity_queries,
     divine_mutations=db_mutations_divine,
     scope: SkillScope | None = None,
+    engine_start: bool = False,
 ) -> tuple[PendingQuest, dict]:
     logger.info("update_quest called: quest_id=%s, new_stage_id=%d", quest_id, new_stage_id)
     _validate_id(quest_id, "quest_id")
@@ -78,6 +82,7 @@ async def _advance_one(
     xp_paid_ids: set[str] = set()
     favor_paid_ids: set[str] = set()
     pending_notes: list[str] = []
+    pending_openings = PendingOpenings()
 
     validate()
     # Freeze the roster before awaits and lock quest rows in the same order in every session.
@@ -92,9 +97,11 @@ async def _advance_one(
     if quest is None:
         raise ToolError(f"Quest '{quest_id}' not found.")
 
+    if player_quest is None and (new_stage_id == 0 or is_retired(quest)):
+        await require_quest_start(
+            session, quest_id, quest, conn=conn, queries=queries, content=content, engine_start=engine_start
+        )
     if is_retired(quest):
-        if player_quest is None:
-            raise ToolError(f"Quest '{quest_id}' is retired and cannot be started.")
         party_quests = {pid: row for pid, row in party_quests.items() if row is not None}
         party_ids = tuple(party_quests)
 
@@ -149,7 +156,7 @@ async def _advance_one(
         ]
 
         if selection is not None:
-            await _apply_world_effects(
+            await apply_world_effects(
                 selection["effects"],
                 session,
                 pending_events,
@@ -158,6 +165,7 @@ async def _advance_one(
                 relationship_queries=relationship_queries,
                 content=content,
                 pending_notes=pending_notes,
+                pending_openings=pending_openings,
                 party_ids=tuple(eligible_ids),
             )
             paid_ids.update(eligible_ids)
@@ -235,7 +243,7 @@ async def _advance_one(
 
         world_effects = on_complete.get("world_effects", [])
         if world_effects:
-            await _apply_world_effects(
+            await apply_world_effects(
                 world_effects,
                 session,
                 pending_events,
@@ -244,6 +252,7 @@ async def _advance_one(
                 relationship_queries=relationship_queries,
                 content=content,
                 pending_notes=pending_notes,
+                pending_openings=pending_openings,
                 party_ids=tuple(party_ids),
                 actor_id=actor_id,
             )
@@ -278,7 +287,7 @@ async def _advance_one(
             member_stages[pid] = stage
             members[pid] = {"stage_id": place, "objective": stage.get("objective", "")}
 
-    npc_locations = await npc_presence.quest_npc_locations(member_stages.values(), aethos_clock.now())
+    npc_locations = await npc_presence.quest_npc_locations(member_stages.values(), aethos_clock.now(), conn=conn)
     for pid, stage in member_stages.items():
         if (target := stage_target_location(stage, npc_locations)) is not None:
             members[pid]["target_location_id"] = target
@@ -298,6 +307,7 @@ async def _advance_one(
     pending_events.append((E.QUEST_UPDATED, quest_updated_payload))
     quest_name = quest.get("name", quest_id)
     response = {
+        **opening_cues(list(pending_openings.lines.values())),
         "quest_id": quest_id,
         "quest_name": quest_name,
         "new_stage": new_stage_id,
@@ -380,6 +390,7 @@ async def advance_quest_db(
     activities=db_activity_queries,
     divine_mutations=db_mutations_divine,
     scope: SkillScope | None = None,
+    engine_start: bool = False,
 ) -> PendingQuest:
     deps = dict(
         mutations=mutations,
@@ -391,7 +402,9 @@ async def advance_quest_db(
         activities=activities,
         divine_mutations=divine_mutations,
     )
-    pending, quest = await _advance_one(session, quest_id, new_stage_id, option_id, conn=conn, scope=scope, **deps)
+    pending, quest = await _advance_one(
+        session, quest_id, new_stage_id, option_id, conn=conn, scope=scope, engine_start=engine_start, **deps
+    )
     while not pending.response["completed"]:
         index = pending.response["new_stage"]
         condition = quest["stages"][index].get("completion_conditions", {})
@@ -399,13 +412,19 @@ async def advance_quest_db(
             break
         if not await item_condition_satisfied(condition, pending.party_ids, conn=conn, queries=queries):
             break
-        following, quest = await _advance_one(session, quest_id, index + 1, None, conn=conn, scope=scope, **deps)
+        following, quest = await _advance_one(
+            session, quest_id, index + 1, None, conn=conn, scope=scope, engine_start=False, **deps
+        )
         following.response["rewards_applied"] = (
             pending.response["rewards_applied"] + following.response["rewards_applied"]
         )
         beats = [p.response["narrative_beat"] for p in (pending, following) if p.response.get("narrative_beat")]
         if beats:
             following.response["narrative_beat"] = "\n".join(beats)
+        openings = [
+            line for step in (pending, following) for line in step.response.get("gate_openings", {}).get("lines", [])
+        ]
+        following.response.update(opening_cues(openings))
         if pending.xp:
             if following.xp is None:
                 following.xp = pending.xp

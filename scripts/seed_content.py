@@ -31,6 +31,7 @@ from _gods_content import install_gods, parse_engine_implementations
 from content_retirement import is_retired
 from db_transactions import write_transaction
 from merchant_stock_reseed import drop_stale_merchant_stock, retired_merchant_refusals
+from npc_moves import end_unsupported_moves
 from player_projections import stamp_player_projections
 from quest_stage_reseed import (
     PassedStageEdit,
@@ -168,6 +169,9 @@ async def seed(
 ) -> dict[str, int]:
     if snapshot is None:
         snapshot = checked_snapshot()
+    if not conn.is_in_transaction():
+        async with conn.transaction():
+            return await seed(conn, production=production, catalog_only=catalog_only, snapshot=snapshot)
     absent = await content_removal.omitted_rows(conn, snapshot)
     cascade_relations = None
     if absent:
@@ -188,6 +192,14 @@ async def seed(
     refusals.extend(refusal for removal in removals if (refusal := removal.refusal))
     if refusals:
         raise seed_policy.InvalidContent("\n".join(refusals))
+    npcs = dict(seed_policy.catalog_rows(snapshot, "npcs.json", "npcs")) if "npcs.json" in snapshot else None
+    locations = (
+        dict(seed_policy.catalog_rows(snapshot, "locations.json", "locations"))
+        if "locations.json" in snapshot
+        else None
+    )
+    for move in await end_unsupported_moves(conn, npcs, locations):
+        print(move.describe())
     await content_removal.delete_removed(conn, removals, snapshot)
 
     counts: dict[str, int] = {}

@@ -20,6 +20,7 @@ from companion_refusal import (
     reinvitation_action,
 )
 from content_retirement import is_retired
+from npc_moves import MOVES_AT_INSTANT, NPCMove, read_moves
 from npc_schedule import schedule_whereabouts
 
 if TYPE_CHECKING:
@@ -52,17 +53,16 @@ async def session_hold(session: "SessionData", agent: object) -> PresenceHold:
     return PresenceHold(agent, session.location_id, None)
 
 
-def npc_whereabouts(
-    npc_id: str, npc: dict, requested_room: str | None, instant: datetime, hold: PresenceHold | None = None
-) -> Whereabouts:
-    return npc_presence_facts(npc_id, npc, requested_room, instant, hold)[1]
-
-
 def npc_presence_facts(
-    npc_id: str, npc: dict, requested_room: str | None, instant: datetime, hold: PresenceHold | None
+    npc_id: str,
+    npc: dict,
+    requested_room: str | None,
+    instant: datetime,
+    hold: PresenceHold | None,
+    move: NPCMove | None,
 ) -> tuple[Whereabouts, Whereabouts]:
     itinerary = traveling_merchant.parse_itinerary(npc_id, npc)
-    scheduled = _scheduled_whereabouts(npc_id, npc, requested_room, instant, itinerary)
+    scheduled = _scheduled_whereabouts(npc_id, npc, requested_room, instant, itinerary, move)
     if hold is not None and hold.keeps_npc(npc_id, traveling=itinerary is not None):
         return scheduled, Whereabouts(hold.room, None)
     return scheduled, scheduled
@@ -74,9 +74,12 @@ def _scheduled_whereabouts(
     requested_room: str | None,
     instant: datetime,
     itinerary: traveling_merchant.Itinerary | None,
+    move: NPCMove | None,
 ) -> Whereabouts:
     if is_retired(npc):
         return Whereabouts(None, None)
+    if move is not None:
+        return Whereabouts(move.visible_location, None)
     if itinerary is not None:
         slot = traveling_merchant.opening(npc_id, itinerary, instant)
         if traveling_merchant.is_present(itinerary, slot, itinerary.location_id, instant):
@@ -131,19 +134,23 @@ async def quest_npc_locations(
     stages: Iterable[dict | None],
     instant: datetime,
     known: dict[str, str | None] | None = None,
+    *,
+    conn: asyncpg.Connection | None = None,
 ) -> dict[str, str | None]:
+    import db
     import db_content_queries
     from guidance_ladder import stage_npc
 
     ids = dict.fromkeys(npc_id for stage in stages if stage is not None and (npc_id := stage_npc(stage)) is not None)
     known = known or {}
     missing = [npc_id for npc_id in ids if npc_id not in known]
-    rows = await asyncio.gather(*(db_content_queries.get_npc(npc_id) for npc_id in missing))
+    rows = [await db_content_queries.get_npc(npc_id, conn=conn) for npc_id in missing]
+    moves = await read_moves(missing, instant, conn or await db.get_pool()) if missing else {}
     result = {npc_id: known[npc_id] for npc_id in ids if npc_id in known}
     for npc_id, row in zip(missing, rows, strict=True):
         if row is None:
             raise ValueError(f"Quest target references missing NPC {npc_id!r}")
-        result[npc_id] = npc_whereabouts(npc_id, row, None, instant).current_room
+        result[npc_id] = npc_presence_facts(npc_id, row, None, instant, None, moves.get(npc_id))[0].current_room
     return result
 
 
@@ -151,6 +158,7 @@ class NPCPresence(NamedTuple):
     candidates: list[dict]
     present: list[dict]
     facts: dict[str, Whereabouts]
+    scheduled: dict[str, Whereabouts] | None = None
 
 
 async def npcs_at_location(
@@ -169,19 +177,30 @@ async def read_npc_presence(
     if instant is None:
         instant = aethos_clock.now()
     rows = await conn.fetch(
-        """
-        SELECT id, data FROM npcs
-        WHERE EXISTS (
-            SELECT 1 FROM jsonb_each_text(data->'schedule') AS s(k, v)
+        f"""
+        WITH moves AS ({MOVES_AT_INSTANT})
+        SELECT npc.id, npc.data, moves.npc_id AS moved_npc, moves.visible_location
+        FROM npcs npc
+        LEFT JOIN moves ON moves.npc_id = npc.id
+        WHERE moves.visible_location = $1 OR EXISTS (
+            SELECT 1 FROM jsonb_each_text(npc.data->'schedule') AS s(k, v)
             WHERE v = $1
         )
         """,
         location_id,
+        instant,
     )
-    candidates = [{**json.loads(row["data"]), "id": row["id"]} for row in rows]
-    facts = {npc["id"]: npc_whereabouts(npc["id"], npc, location_id, instant, hold) for npc in candidates}
+    candidates = []
+    scheduled = {}
+    facts = {}
+    for row in rows:
+        npc_id = row["id"]
+        npc = {**json.loads(row["data"]), "id": npc_id}
+        candidates.append(npc)
+        move = NPCMove(row["visible_location"]) if row["moved_npc"] is not None else None
+        scheduled[npc_id], facts[npc_id] = npc_presence_facts(npc_id, npc, location_id, instant, hold, move)
     present = [npc for npc in candidates if facts[npc["id"]].current_room == location_id]
-    return NPCPresence(candidates, present, facts)
+    return NPCPresence(candidates, present, facts, scheduled)
 
 
 async def describe_absences(presence: NPCPresence, instant: datetime, *, content=None) -> list[dict]:
@@ -202,18 +221,6 @@ async def warm_npc_presence(
     hold = await session_hold(session, agent)
     presence = await queries.get_npc_presence(session.location_id, instant=instant, hold=hold)
     return presence, await describe_absences(presence, instant)
-
-
-def warm_present_npcs(presence: NPCPresence, player: dict | None, session: "SessionData") -> list[dict]:
-    from sanitize import sanitize_for_prompt
-
-    session.cached_npc_names = [
-        sanitize_for_prompt(n.get("name", n.get("id", "?")), max_len=100) for n in presence.present
-    ]
-    # Keep private reinvitation facts out of the shared speaker names.
-    if player is not None and not session.in_combat:
-        return project_refused_companion(presence.present, player, session.location_id)
-    return presence.present
 
 
 def project_refused_companion(npcs: list[dict], player: dict, location_id: str) -> list[dict]:

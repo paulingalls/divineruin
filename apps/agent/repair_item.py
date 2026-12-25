@@ -76,8 +76,7 @@ async def _repair_item_impl(
 
     # Co-location gate: NPC-transaction tools must assert the NPC is present before
     # pricing/debiting — disposition alone can't gate an absent smith. Intentionally
-    # pre-transaction (presence is schedule-derived, no writable row to lock, so it
-    # doesn't belong inside the FOR-UPDATE block below).
+    # pre-transaction so an absent smith never reaches the pricing and debit path.
     await require_npc_present(location_id, npc_id, queries=queries_mod, suffix=" to repair your gear")
 
     async with db_mod.transaction() as conn:

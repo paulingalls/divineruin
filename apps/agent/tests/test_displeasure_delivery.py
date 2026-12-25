@@ -56,7 +56,7 @@ async def test_whisper_delivery_marks_only_ordinary_favor(amount, should_mark):
         patch("game_events.publish_game_event", side_effect=publish),
         patch("background_process.asyncio.sleep", new_callable=AsyncMock),
         patch(
-            "background_process.db_activity_queries.get_divine_favor",
+            "db_activity_queries.get_divine_favor",
             new=AsyncMock(return_value={"level": 35 if amount < 0 else 30}),
         ),
         patch("bg_whisper_delivery.db_mutations_divine.mark_favor_whisper_level", new=AsyncMock()) as mark,
@@ -135,7 +135,7 @@ async def test_discarded_displeasure_can_be_queued_again():
         patch("game_events.publish_game_event", new_callable=AsyncMock),
         patch("background_process.asyncio.sleep", new_callable=AsyncMock),
         patch("background_process.deliver_speech", new=AsyncMock(return_value=True)),
-        patch("background_process.db_activity_queries.get_divine_favor", new=AsyncMock(return_value=None)),
+        patch("db_activity_queries.get_divine_favor", new=AsyncMock(return_value=None)),
     ):
         await bg._deliver_speech()
     assert sd.displeasure_heard_by == set()

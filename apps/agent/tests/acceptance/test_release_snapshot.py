@@ -222,7 +222,7 @@ async def test_live_sessions_observe_their_own_catalogs_and_keep_writing(
     monkeypatch.setenv("MEDIA_BASE_URL", prefix)
     catalog_edition(authored_release, "Copper Hollow", hp=8, reward=2, durability="standard")
     first = await apply(fresh_migrated_db)
-    async with release_session(livekit_server, tmp_path, "copper", location="fixture_cave", preserve=True) as (
+    async with release_session(livekit_server, tmp_path, "copper", location="fixture_quay", preserve=True) as (
         a,
         session_a,
     ):
@@ -240,7 +240,7 @@ async def test_live_sessions_observe_their_own_catalogs_and_keep_writing(
         second = await apply(fresh_migrated_db)
         public_location = await get_location("fixture_cave")
         assert public_location is not None and public_location["description"] == "The bell echoes over Silver Hollow."
-        async with release_session(livekit_server, tmp_path, "silver", location="fixture_cave") as (b, session_b):
+        async with release_session(livekit_server, tmp_path, "silver", location="fixture_quay") as (b, session_b):
             assert session_b["release_id"] == second
             start = await tool(b, "update_quest", quest_id="fixture_bell", new_stage_id=0)
             assert start["objective"] == "Find the bell at Silver Hollow."
@@ -339,7 +339,7 @@ async def test_destructive_quest_edit_waits_for_live_session(
         authored_release, "quests", "fixture_bell", **{key: value for key, value in quest.items() if key != "id"}
     )
 
-    async with release_session(livekit_server, tmp_path, "quest", location="fixture_cave", preserve=True) as (
+    async with release_session(livekit_server, tmp_path, "quest", location="fixture_quay", preserve=True) as (
         a,
         session,
     ):
@@ -373,7 +373,7 @@ async def test_destructive_quest_edit_waits_for_live_session(
         assert worker.release_id == first
     finally:
         await worker.close()
-    async with release_session(livekit_server, tmp_path, "resume", location="fixture_cave", player_id=player) as (
+    async with release_session(livekit_server, tmp_path, "resume", location="fixture_quay", player_id=player) as (
         b,
         session,
     ):

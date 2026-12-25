@@ -4,8 +4,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from content_retirement import is_retired
+from exit_policy import requirement_leaves
 from inventory_pools import parse_inventory_pools
 from npc_schedule import parse_schedule
+from player_flag_effect import ENGINE_TRUE_FLAGS
 from sale_pricing import economy_size
 from scene_encounter_registry import admit_scene_encounters
 from starter_zone import STARTER_ZONE_TAG
@@ -303,3 +305,111 @@ def voice_reference_errors(indexes: dict[str, dict[str, dict] | None]) -> list[s
     except ContentSchemaError as error:
         return [str(error)]
     return []
+
+
+def _true_player_flags(indexes: dict, quest_flags: set[str]) -> set[str]:
+    flags = set(ENGINE_TRUE_FLAGS) | quest_flags
+    flags.update(
+        f"{element['id']}.discovered"
+        for location in (indexes["locations"] or {}).values()
+        if not is_retired(location)
+        for element in location.get("hidden_elements", [])
+    )
+    flags.update(
+        row["grant"]["flag"]
+        for row in (indexes["archetype_milestones"] or {}).values()
+        if row.get("grant") and row["grant"].get("flag")
+    )
+    return flags
+
+
+def check_world_gates(
+    indexes: dict,
+    report: Callable[[str, str, str, str], None],
+    requirements: list[RequiredRow] | None,
+    quest_flags: set[str],
+    world_flags: set[str],
+) -> None:
+    player_flags = _true_player_flags(indexes, quest_flags)
+
+    def reference(source: str, identity: str, path: str, value: str, catalog: str, label: str) -> bool:
+        return admit_reference(
+            indexes,
+            report,
+            source,
+            identity,
+            path,
+            value,
+            catalog,
+            label,
+            requirements=requirements,
+        )
+
+    gates = []
+    for identity, row in (indexes["locations"] or {}).items():
+        if "requires" in row:
+            gates.append(("locations", identity, "/requires", row["requires"]))
+        gates.extend(
+            ("locations", identity, f"/exits/{direction}/requires", edge["requires"])
+            for direction, edge in row["exits"].items()
+            if "requires" in edge
+        )
+    gates.extend(
+        ("quests", identity, "/prerequisite", row["prerequisite"])
+        for identity, row in (indexes["quests"] or {}).items()
+        if "prerequisite" in row
+    )
+    for source, identity, prefix, requirement in gates:
+        for path, kind, value in requirement_leaves(requirement, prefix):
+            match kind:
+                case "item":
+                    reference(source, identity, path, value, "items", "item")
+                case "quest_completed":
+                    reference(source, identity, path, value, "quests", "quest")
+                case "quest_stage":
+                    quest, stage = value["quest"], value["stage"]
+                    if reference(source, identity, f"{path}/quest", quest, "quests", "quest") and not any(
+                        row["id"] == stage for row in indexes["quests"][quest]["stages"]
+                    ):
+                        report(
+                            source,
+                            identity,
+                            f"{path}/stage",
+                            f"unknown stage {stage!r} in quest {quest!r}",
+                        )
+                case "faction_tier":
+                    faction, tier = value["faction"], value["tier"]
+                    if reference(
+                        source,
+                        identity,
+                        f"{path}/faction",
+                        faction,
+                        "factions",
+                        "faction",
+                    ) and (tier not in indexes["factions"][faction]["reputation_tiers"]):
+                        report(
+                            source,
+                            identity,
+                            f"{path}/tier",
+                            f"unknown tier {tier!r} in faction {faction!r}",
+                        )
+                case "player_flag" if value not in player_flags:
+                    report(
+                        source,
+                        identity,
+                        path,
+                        f"no producer for player flag {value!r}",
+                    )
+                case "world_flag" if value not in world_flags:
+                    report(source, identity, path, f"no producer for world_flag {value!r}")
+                case "beat":
+                    report(
+                        source,
+                        identity,
+                        path,
+                        f"no producer for {kind} {value!r}",
+                    )
+                case "level_at_least" | "player_flag" | "world_flag":
+                    pass
+                case _:
+                    raise ValueError(f"{source}: {identity}: {path}: unhandled requirement kind {kind!r}")

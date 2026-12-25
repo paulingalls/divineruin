@@ -12,6 +12,7 @@ import pytest
 from acceptance._seed_snapshot import default_mode as default_mode
 from acceptance._seed_snapshot import row_counts, rows
 from acceptance.market_seed_cases import assert_market_errors, author_market_errors
+from acceptance.quest_seed_cases import QUEST_ERRORS, author_quest_error
 from acceptance.still_action_exemplar import shipped_rejection
 from acceptance.test_creature_catalog import seed_content
 from pack_files import pack_file, scratch_pack
@@ -25,8 +26,7 @@ ROOT = Path(__file__).resolve().parents[4]
 @pytest.mark.parametrize(
     "kind",
     [
-        "duplicate_quest_stage",
-        "unknown_quest_npc",
+        *QUEST_ERRORS,
         "creature",
         "world_clock",
         "zero_season",
@@ -66,27 +66,11 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         check_status = importlib.import_module("content_check").main()
         check_output = capsys.readouterr().out
         expected = "events.json:"
-    elif kind == "duplicate_quest_stage":
-        path = pack / "quests.json"
-        quests = json.loads(path.read_text())
-        quest = quests[0]
-        stage = quest["stages"][0]
-        quest["stages"].append(stage)
-        path.write_text(json.dumps(quests))
-        expected = f"quests.json: {quest['id']}: stages: duplicate stage id {stage['id']!r}"
-        assert importlib.import_module("content_check").main() == 1
-        assert expected in capsys.readouterr().out
-    elif kind == "unknown_quest_npc":
-        path = pack / "quests.json"
-        quests = json.loads(path.read_text())
-        quest = next(row for row in quests if row["id"] == "fixture_bell")
-        quest["stages"][0]["completion_conditions"] = {
-            "type": "npc_interaction",
-            "npc": "fixture_gude_typo",
-            "topic": "the tide bell",
-        }
-        path.write_text(json.dumps(quests))
-        expected = "quests.json: fixture_bell: stages[0].completion_conditions.npc: unknown NPC 'fixture_gude_typo'"
+    elif kind in QUEST_ERRORS:
+        expected = author_quest_error(pack, kind)
+        if kind == "duplicate_quest_stage":
+            assert importlib.import_module("content_check").main() == 1
+            assert expected in capsys.readouterr().out
     elif kind == "creature":
         path = pack / "creatures.json"
         rows = json.loads(path.read_text())

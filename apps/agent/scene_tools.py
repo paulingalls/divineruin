@@ -15,8 +15,10 @@ import db_relationship_queries
 import encounter_registry
 import scene_encounter_registry
 from db_errors import db_tool
+from location_gates import Way, describe_gates
 from market_prices import market_field
 from npc_presence import describe_absences, project_refused_companion, reinvitation_facts
+from quest_admission import quest_offers
 from session_data import SessionData
 from tool_support import (
     _location_for_narration,
@@ -78,6 +80,7 @@ async def _build_scene_context(
     location: dict | None = None,
     *,
     instant: datetime | None = None,
+    crossed: Way | None = None,
     content=db_content_queries,
     queries=db_queries,
     relationship_queries=db_relationship_queries,
@@ -99,6 +102,14 @@ async def _build_scene_context(
         queries.get_settlement_market(location, instant),
     )
 
+    offers = {}
+    if location_id == session.location_id:
+        offers = await quest_offers(
+            session.primary_player_id,
+            session.present_member_ids,
+            (npc["id"] for npc in presence.present),
+            queries=queries,
+        )
     npcs_raw = presence.present
     if player and speaker_id == session.primary_player_id and player.get("location_id") == location_id:
         npcs_raw = project_refused_companion(npcs_raw, player, location_id)
@@ -107,12 +118,15 @@ async def _build_scene_context(
     npcs = []
     for npc in npcs_raw:
         disposition = dispositions.get(npc["id"]) or str(npc.get("default_disposition", "neutral"))
-        npcs.append(_npc_summary(npc, disposition))
+        summary = _npc_summary(npc, disposition)
+        if npc["id"] in offers:
+            summary["quest_offers"] = offers[npc["id"]]
+        npcs.append(summary)
 
     targets = [_target_summary(t) for t in targets_raw]
     player_info = _player_summary(player) if player else None
 
-    return {
+    result = {
         **await encounter_registry.location_facts(
             session, queries=queries, content=content, location_id=location_id, location=location
         ),
@@ -127,6 +141,16 @@ async def _build_scene_context(
         "targets": targets,
         "player": player_info,
     }
+
+    if None in offers:
+        result["quest_offers"] = offers[None]
+    if location_id == session.location_id:
+        result.update(
+            await describe_gates(
+                location, result["location"], session.present_member_ids, content=content, crossed=crossed
+            )
+        )
+    return result
 
 
 @function_tool()

@@ -31,7 +31,7 @@
       "type": "string"
     },
     "prerequisite": {
-      "type": "string"
+      "$ref": "requirement.schema.json"
     },
     "tier": {
       "type": "integer"

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "minProperties": 1,
+  "maxProperties": 1,
+  "additionalProperties": false,
+  "properties": {
+    "any": { "$ref": "#/$defs/group" },
+    "all": { "$ref": "#/$defs/group" },
+    "player_flag": { "$ref": "#/$defs/nonblank" },
+    "item": { "$ref": "#/$defs/nonblank" },
+    "world_flag": { "$ref": "#/$defs/nonblank" },
+    "beat": { "$ref": "#/$defs/nonblank" },
+    "level_at_least": { "type": "integer", "minimum": 1 },
+    "quest_completed": { "$ref": "#/$defs/nonblank" },
+    "quest_stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quest", "stage"],
+      "properties": {
+        "quest": { "$ref": "#/$defs/nonblank" },
+        "stage": { "$ref": "#/$defs/nonblank" }
+      }
+    },
+    "faction_tier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["faction", "tier"],
+      "properties": {
+        "faction": { "$ref": "#/$defs/nonblank" },
+        "tier": { "$ref": "#/$defs/nonblank" }
+      }
+    }
+  },
+  "$defs": {
+    "group": { "type": "array", "minItems": 1, "items": { "$ref": "#" } },
+    "nonblank": { "type": "string", "pattern": "\\S" }
+  }
+}

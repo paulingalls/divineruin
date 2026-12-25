@@ -129,7 +129,7 @@ async def facts(session, *, queries, location_id: str, location: dict, content=N
     owner = await queries.get_player(session.primary_player_id)
     record = read(owner, location_id)
     details = {}
-    if "still" in location.get("tags", []) and (record is None or record["status"] == "dormant"):
+    if record is None or record["status"] == "dormant":
         encounter_id = scene_template_id(still_encounter.KEY)
         details.update(encounter_id=encounter_id, entry=f'enter_mode(mode="combat", encounter_id="{encounter_id}")')
     if record is not None and record["status"] != "destroyed":
@@ -161,9 +161,6 @@ async def enter_location(
     mutations,
     conn,
 ) -> None:
-    if destination_id == previous_location_id or still_encounter.KEY not in destination_location.get("tags", []):
-        return
-
     players = await lock_players(member_ids, queries=queries, conn=conn)
     scene = read(players[session.primary_player_id], destination_id)
     if scene is None or scene["status"] != "destroyed":
@@ -171,6 +168,4 @@ async def enter_location(
 
 
 async def arrival(session, *, queries, location_id: str, location: dict) -> dict[str, dict | None]:
-    if still_encounter.KEY not in location.get("tags", []):
-        return {}
     return {still_encounter.KEY: await facts(session, queries=queries, location_id=location_id, location=location)}

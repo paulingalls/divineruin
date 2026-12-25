@@ -1,7 +1,9 @@
 """Scene encounter admission and arbitration through the seeded combat entry."""
 
+import importlib
 import json
 import logging
+from dataclasses import replace
 from pathlib import Path
 
 import asyncpg
@@ -14,6 +16,7 @@ from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import WORKS
 from acceptance.test_architect_fight import fight as fight
 from acceptance.test_lost_scout import scout as scout
+from pack_files import pack_file
 
 import architect_scene
 import choir_scene
@@ -63,6 +66,38 @@ async def test_rider_settlement_requires_registration(fragment_player) -> None:
         assert not any(row["id"] == "greyvale_veil_fragment" for row in inventory)
     finally:
         await load_scene_encounters()
+
+
+@pytest.mark.parametrize(
+    "key, role, ids, tags, diagnostic",
+    [
+        ("first_episode", "arrival", (), (), "requires a place selector"),
+        ("first_episode", "hint", (), (), "requires a place selector"),
+        ("lost_scout", "discovery", (), (), "requires a place selector"),
+        ("lost_scout", "departure", (), (), "requires a place selector"),
+        ("lost_scout", "scene_facts", (), (), "requires a place selector"),
+        ("first_episode", "arrival", (), ("market",), "scene tags are not allowed"),
+        ("first_episode", "arrival", (" ",), (), "expected tuples of nonblank place selectors"),
+        ("first_episode", "arrival", "market", (), "expected tuples of nonblank place selectors"),
+    ],
+)
+async def test_admission_refuses_invalid_scene_places(
+    reset_db_pool, caplog, capsys, monkeypatch, key, role, ids, tags, diagnostic
+):
+    module = json.loads(pack_file("scene_encounters.json").read_text())[key]
+    provider = importlib.import_module(module)
+    registration = provider.register()
+    binding = replace(getattr(registration, role), ids=ids, tags=tags)
+    monkeypatch.setattr(provider, "register", lambda: replace(registration, **{role: binding}))
+    expected = f"registration {key!r} from module {module!r}.{role}: {diagnostic}"
+    with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit) as refusal:
+        await production_preflight("agent")
+    assert refusal.value.code == 1
+    assert expected in caplog.text
+    assert "preflight complete" not in caplog.text
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[4] / "scripts"))
+    assert importlib.import_module("content_check").main() == 1
+    assert expected in capsys.readouterr().out
 
 
 def write_provider(directory: Path, module: str, key: str, *, owns: str = "lambda state: True") -> None:
@@ -262,3 +297,46 @@ async def test_worker_retries_unconsumed_scene_whisper(reset_db_pool: str, caplo
         await observe(player_id, [whisper["id"]], pending=[whisper["id"]], receipt=True, last=0)
     finally:
         await cleanup(player_id)
+
+
+async def test_scout_routes_roles_by_requested_room_and_movement_source(scout, monkeypatch, rolls):
+    from acceptance.lost_scout_harness import ENTRANCE, INNER, TOKEN
+
+    registration = scenes.installed()["lost_scout"]
+    assert registration.discovery and registration.scene_facts and registration.departure
+
+    def probe(binding, owned):
+        async def observed(session, *args, **kwargs):
+            assert owned(session, *args)
+            return await binding.callback(session, *args, **kwargs)
+
+        return replace(binding, callback=observed)
+
+    monkeypatch.setattr(
+        scenes,
+        "_installed",
+        {
+            **scenes.installed(),
+            "lost_scout": replace(
+                registration,
+                discovery=probe(registration.discovery, lambda session, *_: session.location_id == ENTRANCE),
+                scene_facts=probe(registration.scene_facts, lambda _, room: room == INNER),
+                departure=probe(
+                    registration.departure, lambda session, source, dest, *_: source == INNER and dest != INNER
+                ),
+            ),
+        },
+    )
+    assert (await scout.search())["element_id"] == TOKEN
+    assert (await scout.enter(INNER))["scene_encounters"]["lost_scout"]["entry"]
+    await scout.pool.execute(
+        "UPDATE locations SET data = jsonb_set(data, '{exits,loop}', $2::jsonb) WHERE id = $1",
+        INNER,
+        json.dumps({"destination": INNER}),
+    )
+    assert (await scout.enter(INNER))["moved"]
+    assert "lost_scout" not in await scout.flags()
+    with rolls({20: 20}):
+        assert TOKEN not in json.dumps(await scout.search("something else"))
+    assert "lost_scout" not in (await scout.enter(ENTRANCE))["scene_encounters"]
+    assert json.loads((await scout.flags())["lost_scout"])["outcome"] == "withdrew"

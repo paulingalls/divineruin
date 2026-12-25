@@ -104,6 +104,9 @@
       },
       "south": {
         "destination": "fixture_watch"
+      },
+      "pier": {
+        "destination": "fixture_tide_pier"
       }
     }
   },
@@ -681,5 +684,90 @@
     "ambient_sounds": "harbor_quiet",
     "ambient_sounds_night": "harbor_quiet",
     "exits": {}
+  },
+  {
+    "id": "fixture_tide_pier",
+    "name": "Tide Quay",
+    "tier": 1,
+    "danger_level": 1,
+    "district": "fixture_spindle",
+    "region": "fixture_isle",
+    "region_type": "city",
+    "terrain": "city",
+    "corruption_level": 0,
+    "tags": [],
+    "atmosphere": "windworn",
+    "key_features": [],
+    "hidden_elements": [],
+    "conditions": {},
+    "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "wind_ruins",
+    "map_position": {
+      "label": "Tide Quay",
+      "x": 23,
+      "y": 10,
+      "region": "Spindle Isle"
+    },
+    "description": "Water slaps the planks.",
+    "exits": {
+      "path": {
+        "destination": "fixture_path"
+      },
+      "loft": {
+        "destination": "fixture_signal_loft",
+        "requires": {
+          "world_flag": "fixture_signal_ready"
+        },
+        "blocked_hint": "The ladder is still tied.",
+        "open_hint": "The ladder drops."
+      }
+    },
+    "requires": {
+      "world_flag": "fixture_pier_open"
+    },
+    "blocked_hint": "The pier gate rattles in its lock.",
+    "open_hint": "The pier gate swings wide."
+  },
+  {
+    "id": "fixture_signal_loft",
+    "name": "Bell Watch",
+    "tier": 1,
+    "danger_level": 1,
+    "district": "fixture_spindle",
+    "region": "fixture_isle",
+    "region_type": "city",
+    "terrain": "city",
+    "corruption_level": 0,
+    "tags": [],
+    "atmosphere": "windworn",
+    "key_features": [],
+    "hidden_elements": [],
+    "conditions": {},
+    "ambient_sounds": "harbor_quiet",
+    "ambient_sounds_night": "wind_ruins",
+    "map_position": {
+      "label": "Bell Watch",
+      "x": 25,
+      "y": 10,
+      "region": "Spindle Isle"
+    },
+    "description": "The rafters creak in the wind.",
+    "exits": {
+      "pier": {
+        "destination": "fixture_tide_pier"
+      }
+    },
+    "requires": {
+      "any": [
+        {
+          "item": "fixture_bell_token"
+        },
+        {
+          "world_flag": "fixture_loft_open"
+        }
+      ]
+    },
+    "blocked_hint": "The loft latch holds.",
+    "open_hint": "The loft latch clicks open."
   }
 ]

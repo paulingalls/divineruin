@@ -4,8 +4,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from quest_world_effects import _apply_world_effects
 from session_data import SessionData
+from world_effects import apply_world_effects
 
 
 def _content(faction: dict | None) -> MagicMock:
@@ -30,7 +30,7 @@ async def test_unsupported_effect_refuses(effect: str, faction: dict | None) -> 
     mutations = MagicMock()
     reputation = MagicMock()
     with pytest.raises(ValueError, match="effect"):
-        await _apply_world_effects(
+        await apply_world_effects(
             [effect],
             session,
             [],
@@ -49,4 +49,4 @@ async def test_absent_companion_refuses():
     from livekit.agents.llm import ToolError
 
     with pytest.raises(ToolError, match="bound companion"):
-        await _apply_world_effects(["companion_disposition +3"], SessionData(player_id="p", location_id="l"), [])
+        await apply_world_effects(["companion_disposition +3"], SessionData(player_id="p", location_id="l"), [])

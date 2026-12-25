@@ -8,12 +8,6 @@ import time
 from functools import partial
 from typing import TYPE_CHECKING, cast
 
-import aethos_clock
-import db_activity_queries
-import db_content_queries
-import db_queries
-import db_quest_queries
-import db_training
 import encounter_state_registry as encounter_state
 import event_types as E
 import scene_encounter_registry as scenes
@@ -24,18 +18,17 @@ from bg_whisper_delivery import mark_whisper, named_whisper
 from companion_cue_events import publish_companion_cue
 from companion_prompts import is_companion_cue
 from companion_refusal import get_companion_refusal
-from guidance_ladder import current_stage, rank_objectives
+from guidance_ladder import rank_objectives
 from guidance_session import GuidanceSession, wait_for_signal
 from hollowed_hallucinations import HallucinationSelections
-from npc_presence import quest_npc_locations, warm_npc_presence, warm_present_npcs
 from quest_world_effects import quests_for_player
 from scene_beat_hints import companion_idle, scene_beat_hint
 from session_limits import LimitClock
-from speaker_context import build_speaker_context
 from speech_delivery import deliver_speech
 from task_logging import log_task_failure
 from time_of_day_events import TimeOfDayEvents
-from warm_prompts import build_full_prompt, build_warm_layer
+from warm_layer import gather_warm_layer
+from warm_prompts import build_full_prompt
 
 if TYPE_CHECKING:
     from livekit.agents import AgentSession
@@ -357,121 +350,27 @@ class BackgroundProcess:
 
     async def _rebuild_warm_layer(self) -> bool:
         async with self._warm_lock:
-            return await self._build_warm_layer()
-
-    async def _build_warm_layer(self) -> bool:
-        primary = self._sd.primary_player_id
-        craft_members, instant = self._sd.present_member_ids, aethos_clock.now()
-        try:
-            (
-                quests,
-                location,
-                (presence, away),
-                training,
-                scene_contexts,
-                (decisions, resolved),
-            ) = await asyncio.gather(
-                db_quest_queries.get_active_player_quests(primary),
-                db_content_queries.get_location(self._sd.location_id),
-                warm_npc_presence(self._sd, self._session.current_agent, instant, queries=db_queries),
-                db_training.get_player_active_training_activities(self._sd.primary_player_id),
-                scenes.warm_contexts(primary, db_quest_queries),
-                asyncio.gather(
-                    db_quest_queries.get_player_quest_decisions(self._sd.primary_player_id),
-                    asyncio.gather(
-                        *(db_activity_queries.get_player_activities(pid, status="resolved") for pid in craft_members)
-                    ),
-                ),
-            )
-            scene_cache = await scenes.load_warm_scenes(quests, scene_contexts, content=db_content_queries)
-        except TRANSIENT_IO_ERRORS:
-            logger.error("Warm layer data fetch failed", exc_info=True)
-            return False
-
-        players, training_by_player = await self._refresh_speakers(quests, training)
-        primary_player = players.get(primary)
-
-        try:
-            # Update hot context caches on SessionData (read by voice loop, zero I/O)
-            self._sd.cached_location_name = (location or {}).get("name", self._sd.location_id)
-            npcs_raw = warm_present_npcs(presence, primary_player, self._sd)
-            known_npcs = {npc_id: fact.current_room for npc_id, fact in presence.facts.items()}
-            npc_locations = await quest_npc_locations(map(current_stage, quests), instant, known_npcs)
-            present = self._sd.present_member_ids
-            hallucinations = await self._hallucinations.for_present_players(players, present, self._sd.location_id)
-            base = await build_warm_layer(
-                self._sd.location_id,
-                self._sd.primary_player_id,
-                aethos_clock.period(instant),
-                companion=self._sd.companion,
-                quests=quests,
-                corruption_level=self._sd.corruption_level,
-                location=location,
-                market=await db_queries.get_settlement_market(location, instant),
-                npcs_raw=npcs_raw,
-                away_npcs=away,
-                npc_locations=npc_locations,
-                scene_cache=scene_cache or None,
-                training_by_player=training_by_player,
-                scene_contexts=scene_contexts,
-                party_member_ids=present,
-                quest_decisions=decisions,
-                hallucinations=hallucinations,
-                resolved_activities_by_player=dict(zip(craft_members, resolved, strict=True)),
-                players=players,
-            )
-        except TRANSIENT_IO_ERRORS:
-            logger.error("Warm layer build failed", exc_info=True)
-            return False
-
-        if primary != self._sd.primary_player_id:
-            return False
-        await self._apply_warm(base)
-        if primary != self._sd.primary_player_id:
-            return False
-        self._quest_cache = quests
-        self._scene_cache = scene_cache
-        self._scene_contexts = scene_contexts
-        guidance_quests = quests_for_player(primary_player, quests)
-        companion_refused = primary_player is not None and get_companion_refusal(primary_player) is not None
-        if self._guidance.set_objectives(
-            rank_objectives(guidance_quests, self._sd.location_id, npc_locations), companion_refused=companion_refused
-        ):
-            self._drop_queued_guidance()
-        return True
-
-    async def _refresh_speakers(
-        self, host_quests: list[dict], host_training: list[dict]
-    ) -> tuple[dict[str, dict], dict[str, list[dict]]]:
-        member_ids = self._sd.party.member_ids
-        current = self._sd.speaker_summaries
-        refreshed = {pid: current[pid] for pid in member_ids if pid in current}
-        players = {}
-        training_by_player = {self._sd.primary_player_id: host_training}
-        for pid in member_ids:
-            try:
-                player, activities = await asyncio.gather(
-                    db_queries.get_player(pid),
-                    db_activity_queries.get_player_activities(pid, status="in_progress"),
-                )
-                if player is None:
-                    logger.warning("Speaker player %s is missing", pid)
-                    continue
-                players[pid] = player
-                if pid == self._sd.primary_player_id:
-                    quests, training = host_quests, host_training
-                else:
-                    quests, training = await asyncio.gather(
-                        db_quest_queries.get_active_player_quests(pid),
-                        db_training.get_player_active_training_activities(pid),
-                    )
-            except TRANSIENT_IO_ERRORS:
-                logger.warning("Speaker refresh failed for %s", pid, exc_info=True)
-                continue
-            training_by_player[pid] = training
-            refreshed[pid] = build_speaker_context(pid, player, quests, activities, training)
-        self._sd.speaker_summaries = refreshed
-        return players, training_by_player
+            primary = self._sd.primary_player_id
+            layer = await gather_warm_layer(self._sd, primary, self._session.current_agent, self._hallucinations)
+            if layer is None:
+                return False
+            if primary != self._sd.primary_player_id:
+                return False
+            await self._apply_warm(layer.text)
+            if primary != self._sd.primary_player_id:
+                return False
+            self._quest_cache = layer.quests
+            self._scene_cache = layer.scene_cache
+            self._scene_contexts = layer.scene_contexts
+            primary_player = layer.primary_player
+            guidance_quests = quests_for_player(primary_player, layer.quests)
+            companion_refused = primary_player is not None and get_companion_refusal(primary_player) is not None
+            if self._guidance.set_objectives(
+                rank_objectives(guidance_quests, self._sd.location_id, layer.npc_locations),
+                companion_refused=companion_refused,
+            ):
+                self._drop_queued_guidance()
+            return True
 
     async def apply_cached_warm(self, agent: BaseGameAgent) -> None:
         await agent.update_instructions(build_full_prompt(agent.static_prompt(self._sd), self._last_warm_layer))

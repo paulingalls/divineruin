@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 from typing import TYPE_CHECKING
 
 from architect_legendary_bindings import LEGENDARY_ACTIONS
 from encounter_family_content import CreatureRules
+from encounter_places import AtPlace, FamilyPlaces, deferred
 
 if TYPE_CHECKING:
     from encounter_registry import EncounterFamily
@@ -31,6 +33,11 @@ CREATURE_RULES = CreatureRules(
 )
 
 
+PLACES = FamilyPlaces(
+    location_facts=AtPlace(deferred(lambda: import_module("architect_scene"), "facts"), tags=("architect",)),
+)
+
+
 def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: CreatureRules) -> EncounterFamily:
     import architect_actions
     import architect_constructs
@@ -52,7 +59,7 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
         spatial_zone_kinds=("cathedral",),
         tidewalker_area_kinds=(architect_encounter.DOMAIN_KIND,),
         legendary_resistance=True,
-        location_facts=architect_scene.facts,
+        places=PLACES,
         effects=EncounterEffects(
             ac_bonus=architect_encounter.cathedral_bonus,
             save_modifier=architect_encounter.cathedral_bonus,

@@ -161,7 +161,7 @@ SAMPLE_LOCATION = {
     "atmosphere": "busy, purposeful",
     "key_features": ["the main counter"],
     "hidden_elements": [],
-    "exits": {"south": {"destination": "accord_market_square"}},
+    "exits": {},
     "tags": ["guild"],
 }
 

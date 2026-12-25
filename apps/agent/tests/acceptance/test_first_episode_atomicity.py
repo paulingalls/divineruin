@@ -6,8 +6,10 @@ from unittest.mock import patch
 import pytest
 from acceptance.first_episode_settlement_harness import assert_settled
 from acceptance.first_episode_settlement_harness import fragment_player as fragment_player
+from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
+import db
 import db_queries
 import db_quest_queries
 import encounter_registry
@@ -54,3 +56,32 @@ async def test_two_sessions_settle_the_saved_episode_once(fragment_player):
         await asyncio.gather(end_combat(first, "fled"), end_combat(second, "fled"))
     await assert_settled(first if first.userdata.session_quests_progressed else second)
     assert sum(bool(ctx.userdata.session_quests_progressed) for ctx in (first, second)) == 1
+
+
+async def test_rider_ignores_timing_but_refuses_a_retired_quest(fragment_player):
+    ctx = await fragment_player()
+    sd = ctx.userdata
+    player = sd.primary_player_id
+    quest_id = "greyvale_anomaly"
+    pool = await db.get_pool()
+    original = await pool.fetchval("SELECT data FROM quests WHERE id=$1", quest_id)
+    await pool.execute(
+        """UPDATE quests SET data=data || '{"retired": {}, "prerequisite": {"level_at_least": 15}}'::jsonb
+        WHERE id=$1""",
+        quest_id,
+    )
+    try:
+        before = published_payloads(sd.room)
+        with pytest.raises(ToolError, match="Quest 'greyvale_anomaly' is retired"):
+            await end_combat(ctx, "fled")
+        assert await db_quest_queries.get_player_flag_value(player, "first_episode") == "rider"
+        assert await db_quest_queries.get_player_quest(player, quest_id) is None
+        assert not any(row["id"] == "greyvale_veil_fragment" for row in await db_queries.get_player_inventory(player))
+        assert sd.combat_state is not None
+        assert published_payloads(sd.room) == before
+
+        await pool.execute("UPDATE quests SET data=data - 'retired' WHERE id=$1", quest_id)
+        await end_combat(ctx, "fled")
+        await assert_settled(ctx)
+    finally:
+        await pool.execute("UPDATE quests SET data=$2::jsonb WHERE id=$1", quest_id, original)

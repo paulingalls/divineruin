@@ -63,7 +63,7 @@ def add_round(content: Path, quest: dict) -> None:
 
 
 def author_rollback_world(content: Path, lamps: dict) -> None:
-    add_place(content, connected=False)
+    add_place(content, connected=True)
     add_round(content, lamps)
     potion = catalog_row(content, "items", "healing_potion")
     append_row(content, "items", {**potion, "id": DRAUGHT, "name": "Bell Draught"})
