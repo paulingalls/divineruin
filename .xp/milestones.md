@@ -306,3 +306,9 @@ Goal: Proof derives the content files, schemas and migrations an acceptance test
 Measure: python3 -c 'import subprocess; o=subprocess.run(["git","log","--no-merges","--since=30.days","--numstat","--format=","--","scripts/proof_runtime_inputs*","scripts/proof-runtime*"],capture_output=True,text=True,check=True).stdout; a=sum(int(l.split()[0]) for l in o.splitlines() if l[:1].isdigit()); print("distance=%d added=%d" % (max(0,a-60),a))'
 Counts lines added over the last 30 days, with a target of at most 60. It read distance 243 on 2026-12-24 at `e399e6a52`. A module or data file split from `scripts/proof_runtime_inputs.py` keeps one of the two filename prefixes, so it stays counted.
 Candidates: the published card free-proof-inputs-derived.
+
+## An acceptance test names its own Proof family
+Goal: each acceptance test states its family where the test lives, or Proof derives it, so adding or splitting an acceptance file needs no edit to a central pattern list and no family claims files by a name suffix (human 2026-12-24, accepting the region-gates retro's proposal).
+Measure: python3 -c 'import subprocess; o=subprocess.run(["git","log","--no-merges","--since=30.days","--numstat","--format=","--","scripts/proof-famil*"],capture_output=True,text=True,check=True).stdout; a=sum(int(l.split()[0]) for l in o.splitlines() if l[:1].isdigit()); print("distance=%d added=%d" % (max(0,a-60),a))'
+Reading 2026-12-24: distance=493 added=553. Target: at most 60 lines added to `scripts/proof-famil*` over the 30 days after landing.
+Candidates: after sprint region-lands. The combat family claims every `*_shipped.py` acceptance file, so a non-combat one with no exclusion and no entry of its own is filed under combat silently.
