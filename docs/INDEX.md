@@ -976,7 +976,7 @@ Operate the world scheduler using Compose logs, Postgres watermarks and targeted
 
 ---
 
-## milestones/11_world_loop.md (248 lines)
+## milestones/11_world_loop.md (249 lines)
 
 ---
 

@@ -189,6 +189,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - [ ] No event-bus publication until cascade settlement; scoped routing metadata present on every publication
 - [ ] Cascade lineage reconstructable from `world_events_log` alone
 - [ ] [P12] Publications carry scope/world_id; a director beat with `reband` crosses a band boundary while the identical non-director effect is rejected
+- [ ] A faction's `current_strength` shifts after it gains or loses territory, and something the player can meet reads the new strength
 - [ ] M11.4's depth-0 shim replaced; its event-evaluation tests pass unchanged with cascades live
 
 **Key references:** *World Data & Simulation — Layer 4 / The Cascade Engine (L762-808)*; *Technical Architecture — Background Process (event bus consumption, proactive speech priority)*.
