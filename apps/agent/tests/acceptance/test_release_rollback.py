@@ -10,7 +10,7 @@ from acceptance._seed_snapshot import default_mode as default_mode
 from acceptance.content_plan_state import catalog_lines, plan_command, read_catalog, release, write_catalog
 from acceptance.first_episode_harness import episode, until
 from acceptance.market_seed_cases import CHILD, PARENT
-from acceptance.release_rollback_cli import rollback
+from acceptance.release_rollback_cli import assert_receipt_integrity, rollback
 from acceptance.release_rollback_world import (
     ANNEX,
     BEACON,
@@ -96,24 +96,7 @@ async def test_compose_reads_receipts_after_the_old_schema_expires(
         assert artifact.catalogs["voice_registry.json"][-1]["character_id"] == "ROLLBACK_NEW_VOICE"
         assert "ROLLBACK_NEW_VOICE" in result.stdout
 
-        original = path.read_bytes()
-        absent = rollback(third + 1, path)
-        assert absent.returncode == 1
-        assert f"content release {third + 1}: receipt does not exist" in absent.stderr
-        for release_id in (first, third):
-            catalogs = await conn.fetchval("SELECT catalogs FROM content_releases WHERE id=$1", release_id)
-            await conn.execute("UPDATE content_releases SET catalogs=NULL WHERE id=$1", release_id)
-            missing = rollback(first, path)
-            assert missing.returncode == 1
-            assert f"content release {release_id}: no stored catalogs" in missing.stderr
-            tampered = json.loads(catalogs)
-            tampered["items.json"][0]["name"] += " tampered"
-            await conn.execute("UPDATE content_releases SET catalogs=$2 WHERE id=$1", release_id, json.dumps(tampered))
-            corrupt = rollback(first, path)
-            assert corrupt.returncode == 1
-            assert f"content release {release_id}: content release hash mismatch" in corrupt.stderr
-            await conn.execute("UPDATE content_releases SET catalogs=$2 WHERE id=$1", release_id, catalogs)
-        assert path.read_bytes() == original
+        await assert_receipt_integrity(conn, first, third, path)
 
         restored = await admit_rollback(path, fresh_migrated_db, monkeypatch)
         schema = await conn.fetchval("SELECT public.content_release_schema($1)", restored)
