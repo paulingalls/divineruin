@@ -139,6 +139,8 @@ async def _build_scene_context(
         "player": player_info,
     }
 
+    if None in offers:
+        result["quest_offers"] = offers[None]
     if location_id == session.location_id:
         result.update(
             await describe_gates(

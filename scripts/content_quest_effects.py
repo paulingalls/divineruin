@@ -1,0 +1,78 @@
+"""Check effect targets and collect the flags live quests can produce."""
+
+from collections.abc import Callable
+from functools import partial
+
+from world_content_references import RequiredRow, admit_reference
+
+from content_retirement import is_retired
+from world_effect_parser import parse_world_effect
+from world_effect_targets import COMPANION_SHORTHAND, unlock_flag
+
+
+def check_quest_effects(
+    indexes: dict,
+    aliases: dict[str, str],
+    report: Callable[[str, str, str, str], None],
+    requirements: list[RequiredRow] | None,
+) -> tuple[set[str], set[str]]:
+    player_flags: set[str] = set()
+    world_flags: set[str] = set()
+    for identity, quest in (indexes["quests"] or {}).items():
+        for i, stage in enumerate(quest["stages"]):
+            groups = [
+                (
+                    f"stages[{i}].on_complete.world_effects",
+                    stage["on_complete"].get("world_effects", []),
+                )
+            ]
+            groups.extend(
+                (
+                    f"stages[{i}].completion_conditions.options.{key}.effects",
+                    option.get("effects", []),
+                )
+                for key, option in stage["completion_conditions"].get("options", {}).items()
+            )
+            for field, effects in groups:
+                for j, raw in enumerate(effects):
+                    try:
+                        effect = parse_world_effect(raw)
+                        target = effect[1]
+                        path = f"{field}[{j}]"
+
+                        reference = partial(
+                            admit_reference, indexes, report, "quests", identity, path, requirements=requirements
+                        )
+                        flag = None
+                        match effect:
+                            case ("player_flag", name, True):
+                                if not is_retired(quest):
+                                    player_flags.add(name)
+                            case ("disposition", _, _):
+                                npc_id = aliases.get(target, target)
+                                npcs, companions = (
+                                    indexes["npcs"],
+                                    indexes["companions"],
+                                )
+                                if npcs is not None and npc_id in npcs:
+                                    reference(npc_id, "npcs", "disposition target")
+                                elif (
+                                    npcs is not None
+                                    and companions is not None
+                                    and not (target in companions or (target == COMPANION_SHORTHAND and companions))
+                                ):
+                                    raise ValueError(f"unknown disposition target {target!r}")
+                            case ("reputation", _, _, _):
+                                reference(target, "factions", "faction")
+                            case ("offer_quest", _):
+                                reference(target, "quests", "quest")
+                            case ("world_flag", _):
+                                flag = target
+                            case ("unlock_location", _):
+                                if reference(target, "locations", "location"):
+                                    flag = unlock_flag(indexes["locations"][target])
+                        if flag is not None and not is_retired(quest):
+                            world_flags.add(flag)
+                    except ValueError as error:
+                        report("quests", identity, f"{field}[{j}]", f"{raw!r}: {error}")
+    return player_flags, world_flags

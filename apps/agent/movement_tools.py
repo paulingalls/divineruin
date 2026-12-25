@@ -68,7 +68,7 @@ async def move_player(
     """Move the party to a connected location. Provide the destination
     location ID from the current location's exits. Returns the full scene
     context for the new location. Arriving may complete a location-based quest stage; it then appears in
-    `quest_updates` — narrate its `narrative_beat` and do not call `update_quest` for it.
+    `quest_updates` — voice its `narrative_beat` and any `gate_openings` lines. The stage has already advanced.
     If `level_warning` is returned, voice it before narrating arrival."""
     return await _move_player_impl(context, destination_id)
 

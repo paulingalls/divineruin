@@ -9,13 +9,13 @@ StartRefusal = Literal["retired", "giver", "timing"]
 
 
 def start_refusal(
-    quest: dict, *, giver_present: bool, facts: GateFacts, engine_start: bool = False
+    quest: dict, *, giver_present: bool, facts: GateFacts, offered: bool = False, engine_start: bool = False
 ) -> StartRefusal | None:
     if is_retired(quest):
         return "retired"
     if engine_start:
         return None
-    if not giver_present:
+    if not (giver_present or offered):
         return "giver"
     if not exit_allowed(quest.get("prerequisite"), facts):
         return "timing"

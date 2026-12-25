@@ -10,6 +10,7 @@ from livekit.agents.llm import ToolError
 import aethos_clock
 from content_retirement import is_retired
 from db_exit_queries import load_exit_facts
+from db_quest_queries import has_quest_offer
 from exit_policy import GateFacts
 from quest_start_policy import start_refusal
 
@@ -20,15 +21,16 @@ if TYPE_CHECKING:
 async def require_quest_start(
     session: SessionData, quest_id: str, quest: dict, *, conn, queries, content, engine_start: bool
 ) -> None:
-    present = False
+    present = offered = False
     facts = GateFacts()
     if not engine_start and not is_retired(quest):
         npcs = await queries.get_npcs_at_location(session.location_id, instant=aethos_clock.now(), conn=conn)
         present = any(npc["id"] == quest["giver"] for npc in npcs)
-        if present and (requirement := quest.get("prerequisite")) is not None:
+        offered = not present and await has_quest_offer(session.primary_player_id, quest_id, conn=conn)
+        if (present or offered) and (requirement := quest.get("prerequisite")) is not None:
             facts = await load_exit_facts(session.present_member_ids, [requirement], conn=conn)
 
-    match start_refusal(quest, giver_present=present, facts=facts, engine_start=engine_start):
+    match start_refusal(quest, giver_present=present, offered=offered, facts=facts, engine_start=engine_start):
         case "retired":
             raise ToolError(f"Quest '{quest_id}' is retired and cannot be started.")
         case "giver":
@@ -42,14 +44,13 @@ async def require_quest_start(
 
 async def quest_offers(
     primary_id: str, member_ids: Sequence[str], giver_ids: Iterable[str], *, queries
-) -> dict[str, list[dict[str, str]]]:
+) -> dict[str | None, list[dict[str, str]]]:
     givers = sorted(set(giver_ids))
-    if not givers:
-        return {}
     quests = await queries.get_unstarted_quests_by_giver(primary_id, givers)
     facts = await load_exit_facts(member_ids, [quest["prerequisite"] for quest in quests if "prerequisite" in quest])
-    offers: dict[str, list[dict[str, str]]] = {}
+    offers: dict[str | None, list[dict[str, str]]] = {}
     for quest in quests:
-        if start_refusal(quest, giver_present=quest["giver"] in givers, facts=facts) is None:
-            offers.setdefault(quest["giver"], []).append({"id": quest["id"], "name": quest["name"]})
+        giver = quest["giver"] if quest["giver"] in givers else None
+        if start_refusal(quest, giver_present=giver is not None, offered=quest["offered"], facts=facts) is None:
+            offers.setdefault(giver, []).append({"id": quest["id"], "name": quest["name"]})
     return offers

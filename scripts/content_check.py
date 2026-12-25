@@ -2,7 +2,6 @@
 
 # The standalone checker resolves agent modules from the repository root.
 import json
-import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -21,6 +20,7 @@ from content_agent_catalogs import (
     check_encounter_templates,
 )
 from content_audio import check_ambience
+from content_quest_effects import check_quest_effects
 from content_world_rows import WORLD_SCHEMAS, world_indexes
 from loot_validation import loot_table_errors
 from world_content_references import (
@@ -41,7 +41,7 @@ from creature_schema import validate_creature_stat_block
 from encounter_family_content import CreatureRules
 from npcs import admit_npcs
 from terrain import region_type
-from world_effect_targets import COMPANION_SHORTHAND, disposition_aliases
+from world_effect_targets import disposition_aliases
 from world_schema import ContentSchemaError
 
 Snapshot = dict[str, Any]
@@ -156,7 +156,6 @@ class ReferenceCheck:
                     ):
                         record_requirement(self.requirements, (name, entity), (name, dest), return_exit=True)
                         error(f"{field}.destination", f"exit to {dest!r} has no return exit")
-        check_world_gates(self.indexes, self.error, self.requirements)
 
     def cultures(self) -> None:
         cultures = self.entities("cultures")
@@ -319,17 +318,6 @@ class ReferenceCheck:
                                 "items",
                                 "reward item",
                             )
-                self.effects(
-                    entity,
-                    f"{field}.on_complete.world_effects",
-                    complete.get("world_effects", []),
-                )
-                for option, value in cc.get("options", {}).items():
-                    self.effects(
-                        entity,
-                        f"{condition}.options.{option}.effects",
-                        value.get("effects", []),
-                    )
 
     def itineraries(self) -> None:
         if not self.entities("world_clock"):
@@ -353,32 +341,6 @@ class ReferenceCheck:
                     requirements=self.requirements,
                 ):
                     self.error("npcs", entity, field, message)
-
-    def valid_disposition_target(self, target: str, npcs: EntityIndex, companions: EntityIndex) -> bool:
-        if target == COMPANION_SHORTHAND:
-            return bool(companions)
-        return target in self.aliases or target in npcs or target in companions
-
-    def effects(self, entity: str, field: str, effects: list) -> None:
-        npcs, companions = self.indexes["npcs"], self.indexes["companions"]
-        for i, effect in enumerate(effects):
-            target = re.match(r"^(\w+)_disposition\s*[+-]\d+$", effect)
-            if (
-                target
-                and npcs is not None
-                and companions is not None
-                and not self.valid_disposition_target(target[1], npcs, companions)
-            ):
-                self.error(
-                    "quests",
-                    entity,
-                    f"{field}[{i}]",
-                    f"unknown disposition target {target[1]!r}",
-                )
-            elif target and npcs is not None:
-                npc_id = self.aliases.get(target[1], target[1])
-                if npc_id in npcs:
-                    self.reference("quests", entity, f"{field}[{i}]", npc_id, "npcs", "disposition target")
 
     def loot_and_gathering(self, family_rules: dict[str, CreatureRules]) -> None:
         loot_ids = self.indexes["loot_tables"]
@@ -452,6 +414,8 @@ def validate_rows(
     check.starting_kits()
     check.npcs()
     check.quests()
+    player_flags, world_flags = check_quest_effects(check.indexes, check.aliases, check.error, requirements)
+    check_world_gates(check.indexes, check.error, requirements, player_flags, world_flags)
     check.itineraries()
     check.errand_frames()
     check_encounter_templates(check.indexes, named_owner_ids, check.error)

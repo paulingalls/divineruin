@@ -2,6 +2,8 @@
 
 from collections.abc import Collection, Mapping
 
+from world_flags import flag_key
+
 COMPANION_SHORTHAND = "companion"
 
 
@@ -19,3 +21,15 @@ def disposition_aliases(npcs: Mapping[str, dict], companion_ids: Collection[str]
             raise ValueError(f"{npc_id}: effect_shorthand {alias!r} collides with a direct target id")
         aliases[alias] = npc_id
     return aliases
+
+
+def unlock_flag(location: Mapping[str, object]) -> str:
+    """Find the one world flag that can open this location on its own."""
+    requirement = location.get("requires")
+    flags = []
+    if isinstance(requirement, dict):
+        leaves = requirement.get("any", [requirement])
+        flags = [leaf["world_flag"] for leaf in leaves if "world_flag" in leaf]
+    if len(flags) != 1:
+        raise ValueError(f"location {location['id']!r} needs exactly one direct world_flag to unlock")
+    return flag_key(flags[0])

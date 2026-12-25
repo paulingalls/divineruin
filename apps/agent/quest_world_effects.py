@@ -1,7 +1,6 @@
 """Deterministic world effects declared by a quest stage."""
 
 import logging
-import re
 
 import asyncpg
 from livekit.agents.llm import ToolError
@@ -13,18 +12,15 @@ import db_relationship_queries
 import event_types as E
 from companion_refusal import get_companion_refusal
 from disposition import build_disposition_changed_payload, resolve_disposition, resolve_disposition_target
+from location_gates import Way, claim_openings
 from npcs import disposition_npc_id
-from player_flag_effect import parse_flag_effect
-from reputation import reputation_shift
 from role_archetypes import shift_disposition
 from session_data import SessionData
-from world_effect_targets import COMPANION_SHORTHAND
+from world_effect_parser import parse_world_effect
+from world_effect_targets import COMPANION_SHORTHAND, unlock_flag
+from world_flags import set_world_flag
 
 logger = logging.getLogger("divineruin.tools")
-
-
-_EFFECT_DISPOSITION_RE = re.compile(r"^(\w+)_disposition\s*([+-]\d+)$")
-_EFFECT_REPUTATION_RE = re.compile(r"^(\w+)_reputation\s+(\w+)$")
 
 
 COMPANION_SHARE = "show_companion"
@@ -119,20 +115,21 @@ async def _apply_world_effects(
     party_ids: tuple[str, ...] | None = None,
     pending_notes: list[str] | None = None,
     actor_id: str | None = None,
+    pending_openings: list[str] | None = None,
 ) -> None:
-    """Parse and apply deterministic world_effects from quest on_complete."""
+    """Apply authored effects on the caller's transaction and collect their output."""
     record_note = session.record_event if pending_notes is None else pending_notes.append
     actor_id = actor_id if actor_id is not None else session.acting_player_id
     party_ids = party_ids if party_ids is not None else tuple(session.party.member_ids)
     for effect_str in effects:
-        if effect_str.startswith("set_flag:"):
-            flag, value = parse_flag_effect(effect_str)
+        effect = parse_world_effect(effect_str)
+        if effect[0] == "player_flag":
+            _, flag, value = effect
             for pid in party_ids:
                 await mutations.set_player_flag(pid, flag, value, conn=conn)
             continue
-        m = _EFFECT_DISPOSITION_RE.match(effect_str)
-        if m:
-            shorthand, delta_str = m.group(1), int(m.group(2))
+        if effect[0] == "disposition":
+            _, shorthand, delta = effect
             if shorthand == COMPANION_SHORTHAND:
                 if session.companion is None:
                     raise ToolError("This effect requires a bound companion.")
@@ -152,7 +149,7 @@ async def _apply_world_effects(
                     relationship_queries_mod=relationship_queries,
                     default_disposition=default_disposition,
                 )
-                new_disp = shift_disposition(current, delta_str, off_ladder="neutral")
+                new_disp = shift_disposition(current, delta, off_ladder="neutral")
                 await mutations.set_npc_disposition(npc_id, pid, new_disp, reason, conn=conn)
                 if pid == actor_id:
                     pending_events.append(
@@ -164,16 +161,11 @@ async def _apply_world_effects(
                 logger.info("World effect: %s disposition %s → %s", npc_id, current, new_disp)
             continue
 
-        m = _EFFECT_REPUTATION_RE.match(effect_str)
-        if m:
-            faction_id, event_type = m.group(1), m.group(2)
+        if effect[0] == "reputation":
+            _, faction_id, event_type, delta = effect
             faction = await content.get_faction(faction_id)
             if faction is None:
                 raise ValueError(f"Unknown faction in world effect: {effect_str}")
-            try:
-                delta = reputation_shift(event_type)
-            except ValueError as exc:
-                raise ValueError(f"Unknown reputation world effect: {effect_str}") from exc
             for pid in party_ids:
                 new_value = await reputation_mutations.adjust_player_faction_reputation(
                     pid, faction_id, delta, f"world_effect: {effect_str}", conn=conn
@@ -183,8 +175,47 @@ async def _apply_world_effects(
                 logger.info("World effect: %s reputation %+d → %s", faction_id, delta, new_value)
             continue
 
-        if effect_str == "event:god_whisper:player_patron":
-            pending_events.append((E.WORLD_EVENT, {"event_id": "god_whisper:player_patron"}))
+        if effect[0] == "event":
+            pending_events.append((E.WORLD_EVENT, {"event_id": effect[1]}))
             continue
 
-        raise ValueError(f"Unknown world effect: {effect_str}")
+        await _apply_shared_effect(effect[0], effect[1], session, party_ids, pending_openings, conn, content)
+
+
+async def _apply_shared_effect(
+    kind: str,
+    target: str,
+    session: SessionData,
+    party_ids: tuple[str, ...],
+    pending_openings: list[str] | None,
+    conn: asyncpg.Connection | asyncpg.Pool | None,
+    content,
+) -> None:
+    if conn is None:
+        raise ValueError(f"{kind} requires a transaction")
+    match kind:
+        case "world_flag":
+            await set_world_flag(target, True, conn=conn)
+        case "unlock_location":
+            if pending_openings is None:
+                raise ValueError("unlock_location requires an opening cue sink")
+            location = await content.get_location(target, uncached_conn=conn)
+            if location is None:
+                raise ValueError(f"Unknown location in world effect: {target!r}")
+            key = Way(target, None, None, location).key(location)
+            changed = await set_world_flag(unlock_flag(location), True, conn=conn)
+            receipt = await claim_openings(
+                session.present_member_ids, {key: location["open_hint"]}, opened=(key,) if changed else (), conn=conn
+            )
+            if receipt:
+                pending_openings.extend(receipt["gate_openings"]["lines"])
+        case "offer_quest":
+            await conn.execute(
+                """
+                INSERT INTO public.quest_offers (player_id, quest_id)
+                SELECT player_id, $2 FROM unnest($1::text[]) AS player_id
+                ON CONFLICT DO NOTHING
+                """,
+                party_ids,
+                target,
+            )

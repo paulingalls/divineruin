@@ -23,6 +23,7 @@ from combat_events import EventSink
 from companion_refusal import get_companion_refusal
 from content_retirement import is_retired
 from guidance_ladder import stage_target_location
+from location_gates import opening_cues
 from quest_admission import require_quest_start
 from quest_path import project_quest, record_stage
 from quest_world_effects import COMPANION_SHARE, _apply_world_effects, decision_option, quests_for_player
@@ -80,6 +81,7 @@ async def _advance_one(
     xp_paid_ids: set[str] = set()
     favor_paid_ids: set[str] = set()
     pending_notes: list[str] = []
+    pending_openings: list[str] = []
 
     validate()
     # Freeze the roster before awaits and lock quest rows in the same order in every session.
@@ -162,6 +164,7 @@ async def _advance_one(
                 relationship_queries=relationship_queries,
                 content=content,
                 pending_notes=pending_notes,
+                pending_openings=pending_openings,
                 party_ids=tuple(eligible_ids),
             )
             paid_ids.update(eligible_ids)
@@ -248,6 +251,7 @@ async def _advance_one(
                 relationship_queries=relationship_queries,
                 content=content,
                 pending_notes=pending_notes,
+                pending_openings=pending_openings,
                 party_ids=tuple(party_ids),
                 actor_id=actor_id,
             )
@@ -302,6 +306,7 @@ async def _advance_one(
     pending_events.append((E.QUEST_UPDATED, quest_updated_payload))
     quest_name = quest.get("name", quest_id)
     response = {
+        **opening_cues(pending_openings),
         "quest_id": quest_id,
         "quest_name": quest_name,
         "new_stage": new_stage_id,
@@ -415,6 +420,10 @@ async def advance_quest_db(
         beats = [p.response["narrative_beat"] for p in (pending, following) if p.response.get("narrative_beat")]
         if beats:
             following.response["narrative_beat"] = "\n".join(beats)
+        openings = [
+            line for step in (pending, following) for line in step.response.get("gate_openings", {}).get("lines", [])
+        ]
+        following.response.update(opening_cues(openings))
         if pending.xp:
             if following.xp is None:
                 following.xp = pending.xp

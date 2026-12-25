@@ -23,19 +23,25 @@ def _validate_location(location_id: str, data: dict) -> dict:
     return data
 
 
-async def get_location(location_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None) -> dict | None:
+async def get_location(
+    location_id: str,
+    *,
+    conn: asyncpg.Connection | asyncpg.Pool | None = None,
+    uncached_conn: asyncpg.Connection | asyncpg.Pool | None = None,
+) -> dict | None:
     cache_key = f"location:{location_id}"
-    cached = await db._cache_get(cache_key)
+    cached = await db._cache_get(cache_key) if uncached_conn is None else None
     if cached is not None:
         return _validate_location(location_id, json.loads(cached))
 
-    connection = conn or await db.get_pool()
+    connection = uncached_conn or conn or await db.get_pool()
     row = await connection.fetchrow("SELECT data FROM locations WHERE id = $1", location_id)
     if row is None:
         return None
 
     data = _validate_location(location_id, json.loads(row["data"]))
-    await db._cache_set(cache_key, json.dumps(data))
+    if uncached_conn is None:
+        await db._cache_set(cache_key, json.dumps(data))
     return data
 
 
