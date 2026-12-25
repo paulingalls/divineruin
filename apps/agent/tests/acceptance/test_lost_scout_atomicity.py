@@ -1,18 +1,23 @@
 """The Scout's scene record rolls back with the operation that changes it."""
 
+import asyncio
+import json
 from unittest.mock import patch
 
 import pytest
-from acceptance.lost_scout_harness import ENTRANCE, HALL, INNER
+from acceptance.lost_scout_harness import ENTRANCE, HALL, INNER, SCOUT
 from acceptance.test_lost_scout import (
     mock_combat_agent_factory as mock_combat_agent_factory,
 )
 from acceptance.test_lost_scout import scout as scout
-from sample_fixtures import published_payloads
+from sample_fixtures import make_context, make_mock_room, published_payloads
 
 import db_mutations
 import db_queries
 import event_types as E
+import scene_state
+from combat_end import end_combat
+from mode_tools import enter_mode
 
 # Exercises the authored scout residue transaction.
 pytestmark = pytest.mark.pack_acceptance
@@ -82,3 +87,44 @@ async def test_failed_arrival_rolls_back_withdrawal_and_can_retry(scout):
     await scout.stage_at(HALL)
     offer = await scout.torin()
     assert (await scout.command("select", offer["report_action"]))["outcome"] == "withdrew"
+
+
+async def test_late_flight_cannot_reopen_a_scout_closed_by_another_room(scout, monkeypatch):
+    await scout.start_scout()
+    late = make_context(scout.players[0], location_id=INNER, room=make_mock_room())
+    await enter_mode(late, "combat", SCOUT, "Follow the Scout.")
+    for actor in scout.sd.combat_state.participants:
+        if actor.type == "enemy":
+            actor.hp_current = 0
+            actor.is_fallen = True
+
+    transition = scene_state.transition
+    victory_writing = asyncio.Event()
+    flight_writing = asyncio.Event()
+    victory_committed = asyncio.Event()
+
+    async def interleave(*args, close, outcome, **kwargs):
+        if close:
+            victory_writing.set()
+            await asyncio.wait([flight_ready], timeout=2)
+        elif outcome == "fled":
+            flight_writing.set()
+            await victory_committed.wait()
+        await transition(*args, close=close, outcome=outcome, **kwargs)
+
+    async def win():
+        receipt = await scout.command("end_combat", {"outcome": "victory"})
+        victory_committed.set()
+        return receipt
+
+    monkeypatch.setattr(scene_state, "transition", interleave)
+    async with asyncio.timeout(10), asyncio.TaskGroup() as rooms:
+        flight_ready = rooms.create_task(flight_writing.wait())
+        won = rooms.create_task(win())
+        await victory_writing.wait()
+        fled = rooms.create_task(end_combat(late, "fled"))
+        await won
+        flight_ready.cancel()
+    assert won.result()["outcome"] == "victory"
+    assert json.loads(fled.result()[1])["outcome"] == "fled"
+    assert dict(await scout.scene_record()) == {"outcome": "fought", "reported": None, "closed": True}
