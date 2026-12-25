@@ -13,15 +13,8 @@
     "beat": { "$ref": "#/$defs/nonblank" },
     "level_at_least": { "type": "integer", "minimum": 1 },
     "quest_completed": { "$ref": "#/$defs/nonblank" },
-    "quest_stage": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["quest", "stage"],
-      "properties": {
-        "quest": { "$ref": "#/$defs/nonblank" },
-        "stage": { "$ref": "#/$defs/nonblank" }
-      }
-    },
+    "quest_stage": { "$ref": "#/$defs/quest_stage_ref" },
+    "quest_stage_exact": { "$ref": "#/$defs/quest_stage_ref" },
     "faction_tier": {
       "type": "object",
       "additionalProperties": false,
@@ -33,6 +26,15 @@
     }
   },
   "$defs": {
+    "quest_stage_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quest", "stage"],
+      "properties": {
+        "quest": { "$ref": "#/$defs/nonblank" },
+        "stage": { "$ref": "#/$defs/nonblank" }
+      }
+    },
     "group": { "type": "array", "minItems": 1, "items": { "$ref": "#" } },
     "nonblank": { "type": "string", "pattern": "\\S" }
   }

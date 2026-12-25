@@ -261,14 +261,16 @@ export interface RequirementSchema {
   beat?: string;
   level_at_least?: number;
   quest_completed?: string;
-  quest_stage?: {
-    quest: string;
-    stage: string;
-  };
+  quest_stage?: QuestStageRef;
+  quest_stage_exact?: QuestStageRef;
   faction_tier?: {
     faction: string;
     tier: string;
   };
+}
+export interface QuestStageRef {
+  quest: string;
+  stage: string;
 }
 export interface Location {
   successor: string;

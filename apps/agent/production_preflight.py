@@ -25,6 +25,7 @@ CATALOGS = (
     ("encounter_registry_catalog", "load_encounter_families"),
     ("unbound_autonomy", "load_unbound_catalog"),
     ("ability_registry_catalog", "load_ability_modules"),
+    ("event_rows", "load_event_rows"),
     ("scene_encounter_registry_catalog", "load_scene_encounters"),
     ("spells", "load_spells"),
     ("racial_resonance", "load_racial_resonance"),
@@ -74,7 +75,7 @@ async def load_catalogs(command: str, *, require_nonempty: bool = False) -> None
         catalogs = [row for row in catalogs if row[0] == "aethos_clock"]
     elif command == "worker":
         catalogs = [("training_rules", "load_training_activity_types")] + [
-            row for row in catalogs if row[0] != "settlement_templates"
+            row for row in catalogs if row[0] not in {"settlement_templates", "event_rows"}
         ]
     for name, loader in catalogs:
         await load_catalog(name, loader, require_nonempty=require_nonempty)

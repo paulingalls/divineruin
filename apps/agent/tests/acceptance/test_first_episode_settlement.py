@@ -5,6 +5,7 @@ import json
 import pytest
 from acceptance.first_episode_settlement_harness import assert_settled
 from acceptance.first_episode_settlement_harness import fragment_player as fragment_player
+from authored_event_fixture import authored_event, install_events
 
 import db_queries
 import db_quest_queries
@@ -37,7 +38,11 @@ async def test_standalone_settlement(fragment_player, quest_starts, outcome):
             if actor.type == "enemy":
                 actor.hp_current = 0
                 actor.is_fallen = True
-    await end_combat(ctx, outcome)
+    event = authored_event("", "The oilcloth stirs.", trigger={"moments": ["quest_stage_changed"]})
+    async with install_events(event):
+        agent, _ = await end_combat(ctx, outcome)
+    [summary] = agent.chat_ctx.messages()
+    assert summary.text_content.count(event["description"]) == 1
     await assert_settled(ctx)
     assert quest_starts.await_count == 1
     assert quest_starts.await_args.args[1:] == ("greyvale_anomaly", 0)

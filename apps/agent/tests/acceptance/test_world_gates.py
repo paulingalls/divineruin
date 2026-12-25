@@ -15,6 +15,7 @@ from acceptance.release_rollback_cli import rollback
 from acceptance.release_snapshot_fixtures import apply, replace_row
 from acceptance.release_snapshot_fixtures import authored_release as authored_release
 from acceptance.seeds import seed_player
+from authored_event_fixture import authored_event, install_events
 from content_check import load_tree, validate_rows  # type: ignore[import-not-found]
 from content_release import digest  # type: ignore[import-not-found]
 from pack_files import pack_file
@@ -290,14 +291,22 @@ async def test_nested_leaves_need_present_holders_and_refusals_follow_each_playe
         await db_mutations.add_inventory_item(guest, ITEM, 1, tainted=False)
         lifecycle._on_disconnected(participant)
         await db_mutations.add_inventory_item(host, ITEM, 1, tainted=False)
-        host_receipt = await call("move_player", destination_id=ROAD)
-        assert host_receipt["gate_openings"]["lines"] == [OPEN]
+        cue = "The watch bell rattles in the wind."
+        event = authored_event(ROAD, cue, world_effects=["set_flag:watch_bell:true"])
+        async with install_events(event):
+            host_receipt = await call("move_player", destination_id=ROAD)
+            assert host_receipt["gate_openings"]["lines"] == [OPEN]
+            assert json.dumps(host_receipt).count(cue) == 1
 
-        await db_mutations.set_player_flag(guest, FLAG, True)
-        solo = make_context(guest, location_id=QUAY, room=make_mock_room()).userdata
-        guest_call = game_tools(solo, enter_location)
-        assert (await guest_call("enter_location", location_id=QUAY))["gate_openings"]["lines"] == [OPEN]
-        assert "gate_openings" not in await guest_call("enter_location", location_id=QUAY)
+            guest_row = await db_queries.get_player(guest)
+            assert guest_row is not None and "watch_bell" not in guest_row.get("flags", {})
+            await db_mutations.set_player_flag(guest, FLAG, True)
+            solo = make_context(guest, location_id=QUAY, room=make_mock_room()).userdata
+            guest_call = game_tools(solo, enter_location, move_player)
+            assert (await guest_call("enter_location", location_id=QUAY))["gate_openings"]["lines"] == [OPEN]
+            assert "gate_openings" not in await guest_call("enter_location", location_id=QUAY)
+            guest_receipt = await guest_call("move_player", destination_id=ROAD)
+            assert json.dumps(guest_receipt).count(cue) == 1
     finally:
         await lifecycle.aclose()
         await restore(pool, origin)

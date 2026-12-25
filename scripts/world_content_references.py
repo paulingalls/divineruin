@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from content_retirement import is_retired
+from event_rows import active
 from exit_policy import requirement_leaves
 from inventory_pools import parse_inventory_pools
 from npc_schedule import parse_schedule
@@ -359,6 +360,11 @@ def check_world_gates(
         for identity, row in (indexes["quests"] or {}).items()
         if "prerequisite" in row
     )
+    gates.extend(
+        ("events", identity, "/trigger/condition", trigger["condition"])
+        for identity, row in (indexes["events"] or {}).items()
+        if active(row) and isinstance(trigger := row["trigger"], dict) and "condition" in trigger
+    )
     for source, identity, prefix, requirement in gates:
         for path, kind, value in requirement_leaves(requirement, prefix):
             match kind:
@@ -366,7 +372,9 @@ def check_world_gates(
                     reference(source, identity, path, value, "items", "item")
                 case "quest_completed":
                     reference(source, identity, path, value, "quests", "quest")
-                case "quest_stage":
+                case "quest_stage_exact" if source != "events":
+                    report(source, identity, path, "quest_stage_exact requires an event condition")
+                case "quest_stage" | "quest_stage_exact":
                     quest, stage = value["quest"], value["stage"]
                     if reference(source, identity, f"{path}/quest", quest, "quests", "quest") and not any(
                         row["id"] == stage for row in indexes["quests"][quest]["stages"]

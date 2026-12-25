@@ -1,5 +1,6 @@
 """Post-commit quest memory and metrics, shared by tools and combat."""
 
+from event_triggers import record_started_quests
 from quest_authority import PendingQuest
 from session_data import SessionData
 
@@ -25,6 +26,7 @@ def finish_quest(session: SessionData, pending: PendingQuest) -> dict:
         session.session_quests_progressed.append(quest_id)
     for pid in pending.party_ids:
         session.record_player_metric(pid, "quest_progress", quest_id)
+    record_started_quests(session, response)
     for pid, name in pending.item_recipients:
         session.record_item_found(pid, name)
     if pending.xp is not None:

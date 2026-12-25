@@ -236,6 +236,7 @@ class BackgroundProcess:
         *,
         silence_generated: bool = False,
         guidance: GuidanceCue | None = None,
+        retain: bool = False,
     ) -> None:
         if silence_generated and self._idle_suppressed:
             return
@@ -245,6 +246,7 @@ class BackgroundProcess:
                 instructions=instructions,
                 silence_generated=silence_generated,
                 guidance=guidance,
+                retain=retain,
                 recipient_id=self._sd.primary_player_id if guidance is not None else None,
             )
         )
@@ -274,7 +276,10 @@ class BackgroundProcess:
             if previous is None or (speech.priority, speech.created) > (previous.priority, previous.created):
                 winners[key] = speech
         ordered = sorted(winners.values(), key=lambda s: (s.priority, s.created), reverse=True)
-        self._speech_queue = held + ordered
+        chosen = {id(speech) for speech in ordered}
+        self._speech_queue = (
+            held + [speech for speech in speakable if speech.retain and id(speech) not in chosen] + ordered
+        )
         for top in ordered:
             if not any(s is top for s in self._speech_queue):
                 continue

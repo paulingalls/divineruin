@@ -11,6 +11,7 @@ import db_content_queries
 import db_mutations_resonance
 import db_queries
 import encounter_registry
+import event_triggers
 from content_retirement import is_retired
 from location_gates import Way, refuse_entry
 from player_rows import lock_players
@@ -52,6 +53,7 @@ async def activate_locked(context: RunContext[SessionData], actor: str, *, targe
     session = context.userdata
     origin_id = session.location_id
     party_ids = tuple(sorted(session.party.member_ids))
+    authored = event_triggers.PendingEvents()
     async with db.transaction() as conn:
         session.validate_acting_player(actor)
         players = await lock_players(party_ids, queries=db_queries, conn=conn)
@@ -80,7 +82,7 @@ async def activate_locked(context: RunContext[SessionData], actor: str, *, targe
         instant = aethos_clock.now()
         period = aethos_clock.period(instant)
         apply = await movement_tools.write_arrival(
-            session, target_id, destination, origin_id, party_ids, conn=conn, period=period
+            session, target_id, destination, origin_id, party_ids, conn=conn, period=period, authored=authored
         )
         resonance = await db_mutations_resonance.read_player_resonance(actor, conn=conn)
         current = resonance["current"] + RESONANCE_COST
@@ -110,5 +112,6 @@ async def activate_locked(context: RunContext[SessionData], actor: str, *, targe
             "previous_location": origin_id,
             "quest_updates": quest_updates,
             **scene,
+            **authored.response(),
         },
     )

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -126,7 +127,10 @@ def finish(session: SessionData, pending: PendingEpisode | None) -> SceneFinish 
         return None
     quest = finish_quest(session, pending.quest) if pending.quest is not None else None
     session.record_item_found(session.primary_player_id, "Veil Fragment")
+    cue = pending.aftermath
+    if quest is not None and (authored := quest.get("authored_events")):
+        cue = f"{cue} {json.dumps(authored)}"
     return SceneFinish(
         facts={"item_id": FRAGMENT, "quest": quest, "first_episode": "complete", "aftermath": pending.aftermath},
-        cue=pending.aftermath,
+        cue=cue,
     )

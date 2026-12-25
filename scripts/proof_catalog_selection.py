@@ -161,6 +161,8 @@ def explicit_catalog_inputs(fixture_content):
             "scripts/content_agent_catalogs.py",
             "scripts/content_check.py",
             "scripts/content_quest_effects.py",
+            "scripts/content_event_rows.py",
+            "apps/agent/event_rows.py",
             "scripts/content_plan.py",
             "scripts/content_rollback.py",
             "scripts/seed_content.py",

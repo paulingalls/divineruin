@@ -9,6 +9,7 @@ from _kismet_fate_fixtures import game_tools
 from acceptance._gate_party import connect_gate_party
 from acceptance._seed_snapshot import local_release as local_release
 from acceptance.seeds import seed_player
+from authored_event_fixture import authored_event, install_events
 from content_check import load_tree, validate_rows  # type: ignore[import-not-found]
 from livekit.agents.llm import ToolError
 from pack_files import pack_file
@@ -90,6 +91,7 @@ DELAYED = "fixture_signal_delayed"
 FLAGS = [READY, OPEN, LOFT_OPEN, DELAYED]
 PIER_CUE = "The pier gate swings wide."
 LOFT_CUE = "The loft latch clicks open."
+REPUTATION = "fixture_tidemenders_circle_reputation completed_faction_quest"
 
 
 def test_content_check_refuses_conflicting_moves_from_a_retired_quest():
@@ -204,8 +206,17 @@ async def test_option_and_chained_stage_keep_ordered_cues_and_offer_after_handof
     assert (await call("move_player", destination_id=PIER))["blocked"]
     await db_mutations.add_inventory_item(guest, "fixture_bell_token", 1, tainted=False)
     await db_mutations.set_player_flag(guest, "fixture_bell_token.discovered", True)
-    with session._bind_authenticated_actor(guest, generation, lifecycle.require_authorized):
-        receipt = await advance(call, CHOICE, option="raise")
+    trigger = {"moments": ["quest_stage_changed"]}
+    reading = {"quest_stage_exact": {"quest": CHOICE, "stage": "read_signal"}}
+    async with install_events(
+        authored_event("", "The rope hums.", trigger={**trigger, "condition": reading}, world_effects=[REPUTATION]),
+        authored_event("", "The bell stills.", trigger={**trigger, "condition": {"quest_completed": CHOICE}}),
+    ):
+        with session._bind_authenticated_actor(guest, generation, lifecycle.require_authorized):
+            receipt = await advance(call, CHOICE, option="raise")
+    cues = [cue["description"] for cue in receipt["authored_events"]["cues"]]
+    assert cues == ["The rope hums.", "The bell stills."]
+    assert any("reputation +5" in note for note in session.recent_events)
     assert receipt["completed"]
     assert receipt["gate_openings"]["lines"] == [PIER_CUE, LOFT_CUE]
     assert receipt["narrative_beat"] == "The rope goes taut.\nA bell answers."
@@ -399,3 +410,29 @@ async def test_an_absent_member_keeps_their_opening_cue_until_they_return(world,
     scene = await guest_call("enter_location", location_id=guest_session.location_id)
     assert scene["gate_openings"]["lines"] == [PIER_CUE]
     assert "gate_openings" not in await guest_call("enter_location", location_id=guest_session.location_id)
+
+
+async def test_a_guest_keeps_what_an_event_already_gave_them(world, monkeypatch):
+    pool, new_session = world
+    host, session, call = await new_session()
+    guest, _, guest_call = await new_session()
+    paid = authored_event(PATH, "Gulls scatter.", world_effects=[REPUTATION])
+    start = authored_event(PATH, "A lamp gutters.", world_effects=[f"start_quest:{CHOICE}"])
+    async with install_events(paid):
+        await guest_call("move_player", destination_id=PATH)
+        await guest_call("move_player", destination_id=QUAY)
+        await advance(guest_call, CHOICE, 0)
+        held = await db_quest_queries.get_player_quest(guest, CHOICE)
+        await connect_gate_party(session, host, guest, monkeypatch)
+        async with install_events(start):
+            await call("move_player", destination_id=PATH)
+    standing = await pool.fetch(
+        "SELECT player_id, data->>'value' AS value FROM public.player_reputation WHERE player_id = ANY($1)",
+        [host, guest],
+    )
+    assert {row["player_id"]: row["value"] for row in standing} == {host: "5", guest: "5"}
+    assert await db_quest_queries.get_player_quest(guest, CHOICE) == held
+    [packet] = [event for event in published_payloads(session.room) if event.get("quest_id") == CHOICE]
+    assert set(packet["members"]) == {host}
+    assert session.player_summary_metrics[host]["quest_progress"] == session.session_quests_progressed == [CHOICE]
+    assert session.player_summary_metrics[guest]["quest_progress"] == []

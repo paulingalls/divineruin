@@ -24,7 +24,7 @@ async def _load(
     demand: dict[str, set[str]] = defaultdict(set)
     for requirement in requirements:
         for _, kind, value in requirement_leaves(requirement):
-            if kind == "quest_stage":
+            if kind in ("quest_stage", "quest_stage_exact"):
                 demand[kind].add(value["quest"])
             elif kind == "faction_tier":
                 demand[kind].add(value["faction"])
@@ -52,7 +52,9 @@ async def _load(
                 AND COALESCE((item->'slot_info'->>'quantity')::integer, 1) > 0) AS items""")
         if "level_at_least" in demand:
             members.append("p.data->'level' AS level")
-        if quests := demand.get("quest_stage", set()) | demand.get("quest_completed", set()):
+        if quests := {
+            quest for kind in ("quest_stage", "quest_completed", "quest_stage_exact") for quest in demand[kind]
+        }:
             keys = bind(sorted(quests))
             members.append(f"""(SELECT jsonb_object_agg(quest_id, data) FROM public.player_quests
                 WHERE player_id = p.player_id AND quest_id = ANY({keys}::text[])) AS quests""")

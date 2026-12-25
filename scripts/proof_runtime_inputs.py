@@ -153,15 +153,16 @@ def runtime_inputs(inventory, runtime):
     market_days = ACCEPTANCE + "test_market_days.py"
     market_prices = ACCEPTANCE + "test_market_prices.py"
     market_talk = ACCEPTANCE + "test_market_talk.py"
+    event_readers = {ACCEPTANCE + "test_event_triggers.py", ACCEPTANCE + "test_release_snapshot.py"}
     market_readers = {market_days, market_prices, world_runbook}
     production_world = market_readers | {node_respawn}
     readers = {
-        "games/fixture/content/events.json": {seed_atomic, release_rollback} | market_readers,
+        "games/fixture/content/events.json": {seed_atomic, release_rollback} | market_readers | event_readers,
         "games/fixture/content/regions.json": market_readers,
         "games/fixture/content/items.json": {seed_atomic, release_rollback, market_prices},
         "games/fixture/content/inventory_pools.json": {seed_atomic, market_prices},
         "games/fixture/content/locations.json": {market_prices},
-        "schema/event.schema.json": {seed_atomic, release_rollback, market_talk} | production_world,
+        "schema/event.schema.json": {seed_atomic, release_rollback, market_talk} | production_world | event_readers,
         "games/divineruin/content/world_clock.json": {node_respawn, market_talk},
         "games/divineruin/content/events.json": {node_respawn, market_talk},
         "games/divineruin/content/regions.json": {node_respawn, market_talk},
@@ -170,6 +171,7 @@ def runtime_inputs(inventory, runtime):
         "games/fixture/content/world_clock.json": {world_loop} | market_readers,
         "games/fixture/content/gathering_nodes.json": {world_runbook},
         "scripts/migrations/118_world_tick_watermarks.sql": {world_loop} | production_world,
+        "scripts/migrations/125_event_occurrences.sql": event_readers,
         "scripts/migrations/122_market_events.sql": production_world | {market_talk},
         "schema/wire/game_event.schema.json": {"apps/agent/event_types.py"},
         "schema/wire/events/world.schema.json": {"apps/agent/aethos_clock.py"},
