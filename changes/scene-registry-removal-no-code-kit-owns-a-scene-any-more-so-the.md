@@ -4,7 +4,7 @@ Authored scenes and events are now the sole source for the scenes that previousl
 
 Release steps:
 
-1. On the production host, export the existing `DEPLOY_ENV_FILE`, `COMPOSE_PROJECT_NAME`, and managed Postgres `DATABASE_URL` in the release checkout. Run `docker compose -f deploy/compose.yml stop agent worker world` before taking the backup. This stops production services and has no paid API calls.
+1. On the production host, export the existing `DEPLOY_ENV_FILE`, `MEDIA_PUBLISH_ENV_FILE`, `COMPOSE_PROJECT_NAME`, and managed Postgres `DATABASE_URL` in the release checkout. `deploy-up.sh` refuses without the media publisher file. Run `docker compose -f deploy/compose.yml stop agent worker world` before taking the backup. This stops production services and has no paid API calls.
 2. Run `pg_dump --dbname="$DATABASE_URL" --format=custom --file=pre-scene-registry-drop.dump` and verify the backup with `pg_restore --list pre-scene-registry-drop.dump`. These commands read production and write the local backup. After both succeed, run `bash scripts/deploy-up.sh` from the same checkout. Deployment builds, publishes media, migrates and seeds before starting the new services. It writes production and has no paid API calls. Migration and seeding commit separately. If seeding fails after migration 127, keep the services stopped while fixing forward or restoring the backup.
 3. On a local stack, run `bun run migrate` and then `bun run seed` before starting the agent or worker. These commands write the local database and have no paid API calls.
 
