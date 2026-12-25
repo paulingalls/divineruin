@@ -26,16 +26,11 @@ from guidance_ladder import stage_target_location
 from location_gates import opening_cues
 from quest_admission import require_quest_start
 from quest_path import project_quest, record_stage
-from quest_world_effects import (
-    COMPANION_SHARE,
-    PendingOpenings,
-    _apply_world_effects,
-    decision_option,
-    quests_for_player,
-)
+from quest_world_effects import COMPANION_SHARE, decision_option, quests_for_player
 from session_data import SessionData
 from skill_fate import SkillScope
 from tool_support import _validate_id
+from world_effects import PendingOpenings, apply_world_effects
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -161,7 +156,7 @@ async def _advance_one(
         ]
 
         if selection is not None:
-            await _apply_world_effects(
+            await apply_world_effects(
                 selection["effects"],
                 session,
                 pending_events,
@@ -248,7 +243,7 @@ async def _advance_one(
 
         world_effects = on_complete.get("world_effects", [])
         if world_effects:
-            await _apply_world_effects(
+            await apply_world_effects(
                 world_effects,
                 session,
                 pending_events,

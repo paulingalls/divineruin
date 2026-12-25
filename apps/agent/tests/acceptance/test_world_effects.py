@@ -21,7 +21,7 @@ import db
 import db_mutations
 import db_queries
 import db_quest_queries
-import quest_world_effects
+import world_effects
 from hollowed_hallucinations import HallucinationSelections
 from movement_tools import move_player
 from participant_lifecycle import _setup_party_join
@@ -313,7 +313,7 @@ async def test_concurrent_finishes_both_commit_and_claim_each_players_refusal(wo
         await advance(call, stage=0)
         session.location_id = PATH
         assert (await call("move_player", destination_id=PIER))["blocked"]
-    original = quest_world_effects.set_world_flag
+    original = world_effects.set_world_flag
     barrier = asyncio.Barrier(2)
 
     async def synchronize(identity, value, **kwargs):
@@ -321,7 +321,7 @@ async def test_concurrent_finishes_both_commit_and_claim_each_players_refusal(wo
             await barrier.wait()
         return await original(identity, value, **kwargs)
 
-    monkeypatch.setattr(quest_world_effects, "set_world_flag", synchronize)
+    monkeypatch.setattr(world_effects, "set_world_flag", synchronize)
     receipts = await asyncio.wait_for(asyncio.gather(advance(one), advance(two)), timeout=10)
     assert all(receipt["completed"] for receipt in receipts)
     assert sorted(receipt["gate_openings"]["lines"] for receipt in receipts) == sorted(

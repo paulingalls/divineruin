@@ -9,8 +9,8 @@ from quest_fixtures import quest_progress
 from sample_fixtures import GUILD_PLAYER, make_context, make_db_mod, make_mock_room
 
 from quest_tools import _update_quest_impl
-from quest_world_effects import _apply_world_effects
 from session_summary import generate_session_summary
+from world_effects import apply_world_effects
 
 
 async def named_recap(sd, player_id):
@@ -201,7 +201,7 @@ async def test_quest_reputation_effects_reach_each_member(speaker):
     events = []
     reputation = MagicMock(adjust_player_faction_reputation=AsyncMock(return_value=-5))
     with ctx.userdata._bind_authenticated_actor(speaker, 1, lambda *_: None):
-        await _apply_world_effects(
+        await apply_world_effects(
             ["thornwatch_reputation killed_faction_member"],
             ctx.userdata,
             events,
