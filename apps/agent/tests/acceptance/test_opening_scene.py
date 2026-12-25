@@ -124,6 +124,9 @@ async def test_opening_resumes_all_three_objectives(livekit_server, reset_db_poo
             assert run.guided_agent.beat_id == beat_id
             if beat_id == "arrival":
                 await until(lambda: run.instructed("deliver Beat 1: the Arrival"))
+                error = await run.command("advance_guided_beat", {"companion_choice": "soft"}, error=True)
+                assert "at the companion meeting" in error
+                assert await _progress(player_id) == (beat_id, False)
             else:
                 assert not run.instructed("deliver Beat 1: the Arrival")
             speech_at = run.session.userdata.last_player_speech_time
