@@ -282,7 +282,8 @@ async def test_killing_verdict_delivers_scout_residue(scout, rolls, monkeypatch)
     assert summary.count(cue) == 1
 
 
-async def test_standing_scout_survives_declared_victory_and_can_be_fought_again(scout):
+async def test_standing_scout_survives_declared_victory_and_can_be_fought_again(scout, set_aethos_clock):
+    set_aethos_clock(10)
     await scout.start_scout()
     await scout.command("end_combat", {"outcome": "victory"})
     assert dict(await scout.scene_record()) == {"outcome": "fought", "reported": None, "closed": False}
@@ -290,6 +291,18 @@ async def test_standing_scout_survives_declared_victory_and_can_be_fought_again(
     await scout.command("enter_mode", offer["entry"])
     await scout.command("end_combat", {"outcome": "fled"})
     assert (await scout.scene_record())["outcome"] == "fled"
+    await scout.stage_at(HALL)
+    first_report = await scout.command("select", REPORT)
+    assert first_report["outcome"] == "fled"
+
+    await scout.stage_at(INNER)
+    await scout.command("enter_mode", (await scout.scene())["scene_encounters"]["lost_scout"]["entry"])
+    assert dict(await scout.scene_record()) == {"outcome": "fought", "reported": "fled", "closed": False}
+    await scout.command("end_combat", {"outcome": "defeat"})
+    await scout.stage_at(HALL)
+    torin = await scout.torin()
+    assert torin["knowledge"][-1] == first_report["response"]
+    assert (await scout.command("select", torin["report_action"]))["outcome"] == "fought"
 
 
 @pytest.mark.parametrize("prior", ["fought", "fled", "closed"])
@@ -349,3 +362,21 @@ async def test_visiting_scout_record_keeps_its_own_history_on_withdrawal(
         assert (await visitor.scene_record())["closed"] is (prior == "closed")
     finally:
         await visitor.close()
+
+
+async def test_declared_defeat_after_last_enemy_falls_keeps_the_scene_open(scout, rolls):
+    await scout.start_scout()
+    state = await scout.position_by_scout()
+    enemy = state.get_participant("hollowed_scout_1")
+    assert enemy is not None
+    enemy.hp_current = 1
+    await scout.persist()
+    await scout.declare_scout(scout.attack_action())
+    with rolls({20: 19, 8: 5}):
+        phase = await scout.command("resolve_phase", {})
+    assert "outcome" not in phase
+    state = await scout.reload()
+    enemy = state.get_participant("hollowed_scout_1")
+    assert enemy is not None and enemy.is_fallen
+    assert (await scout.command("end_combat", {"outcome": "defeat"}))["outcome"] == "defeat"
+    assert dict(await scout.scene_record()) == {"outcome": "fought", "reported": None, "closed": False}
