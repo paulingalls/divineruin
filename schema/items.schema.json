@@ -25,6 +25,12 @@
         "type": "string"
       }
     },
+    "economic_tags": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "vocabulary.schema.json#/$defs/economic_tag" }
+    },
     "weight": {
       "type": "number"
     },

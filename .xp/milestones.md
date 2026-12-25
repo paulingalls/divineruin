@@ -298,3 +298,11 @@ Goal: a sprint or free patch reruns the acceptance tests that can see its change
 Measure: python3 -c 'import math,re,subprocess; s=subprocess.check_output(["python3","scripts/proof_key_breadth.py"],text=True); n,m,f=re.fullmatch(r"distance=(\d+) mean=([\d.]+) files=(\d+)",s.splitlines()[0]).groups(); print(f"distance={max(0,math.ceil(float(m))-20)} mean={m} files_above_20={n} files={f}")'
 Baseline at `919428fe94870c6ccce3d25434bf694ac9a6974a` was distance 51, mean 70.4, and 887 of 3,519 files above 20 tasks. The above-target file count is informational. Registry and registration inputs reach nearly every acceptance task. The proxy read mean 12.2, distance 0, when the first patch landed on 2026-12-24. The goal stays open: in a replay of landed merges on 60 sampled tasks, free patches on agent code fell to 7-38%, but 12 of 19 sprint merges still rerun 90% or more.
 Candidates: narrow the registration inputs (scripts/proof_registration_inputs.py keys each registry, its registration files and four schemas on about 443 tasks), then the package manifests and the stack script. Score sprint merges directly once the proxy stops moving.
+
+
+## Proof works out what a test reads
+
+Goal: Proof derives the content files, schemas and migrations an acceptance test reads from the test's declared pack, fixtures and imported readers, so adding an acceptance file needs no edit to a list of test names (human 2026-12-24).
+Measure: python3 -c 'import subprocess; o=subprocess.run(["git","log","--no-merges","--since=30.days","--numstat","--format=","--","scripts/proof_runtime_inputs*","scripts/proof-runtime*"],capture_output=True,text=True,check=True).stdout; a=sum(int(l.split()[0]) for l in o.splitlines() if l[:1].isdigit()); print("distance=%d added=%d" % (max(0,a-60),a))'
+Counts lines added over the last 30 days, with a target of at most 60. It read distance 243 on 2026-12-24 at `e399e6a52`. A module or data file split from `scripts/proof_runtime_inputs.py` keeps one of the two filename prefixes, so it stays counted.
+Candidates: the published card free-proof-inputs-derived.

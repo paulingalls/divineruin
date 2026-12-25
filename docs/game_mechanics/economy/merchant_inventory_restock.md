@@ -236,7 +236,7 @@ Personality traits stack on top of size multipliers:
 
 ### Daily Restock Mechanics
 
-Inventory restocks once per in-game day, at dawn (06:00 in-game time). The simulation tick layer 1 (time-driven) handles this.
+Inventory restocks once per in-game day, at dawn (06:00 in-game time). The first trade with a merchant after dawn computes it (Decision 137).
 
 #### Restock Process
 
@@ -346,7 +346,7 @@ Neris Cartwright visits Millhaven twice per Aethos week, starting on weekdays 0 
 
 The first trade read of each visit rolls a fresh cart. Tier 1 general supplies are unlimited. Each general-supplies Tier 2 town roll is halved and rounded up. The cart also carries one each of one or two distinct exotic Tier 2 goods. Depletion carries through the visit, including overnight. The purse and buyback limits reset at dawn. Each visit also carries one feature piece from the merchant’s authored rotation. Neris tells its road story, and once sold the piece stays gone until the next visit brings a different one.
 
-A purchase costs 110% of the rounded fixed-merchant total, rounded half up to whole silver. The purchase sink records the rounded premium as part of the charge. When Neris buys, she pays 90% of the fixed-merchant unit offer, rounded half up to whole silver per unit before applying quantity. She offers partial cash when available and declines consignments. Receipts include the final departure time.
+A purchase costs 110% of the rounded fixed-merchant total, rounded half up to whole silver and capped at three times base. The purchase sink records the premium actually charged. When Neris buys, she pays 90% of the fixed-merchant unit offer, rounded half up to whole silver per unit before applying quantity. She offers partial cash when available and declines consignments. Receipts include the final departure time.
 
 Neris also offers road rumors tied to active quest stages. She shares the Greyvale Road Sighting Notes while a player gathers intel for the Greyvale Anomaly and the Millhaven Defense Sketch while a player assesses the town’s defenses. Eligible players can buy any quantity. Purchases leave quest progress unchanged.
 
@@ -513,7 +513,7 @@ This tells the player "the world has refreshed" without breaking immersion. Afte
 def daily_restock_at_dawn():
     """
     Runs once per in-game day at 06:00. Refreshes all merchant inventory and gold.
-    Called by simulation tick layer 1 (time-driven).
+    Computed per merchant at the first trade after dawn (Decision 137).
     """
     for merchant in get_all_merchants():
         settlement = get_settlement(merchant.location)

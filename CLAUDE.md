@@ -77,7 +77,7 @@ Write for the ear: short sentences, concrete sensory details, sound/smell before
 
 Commit checks staged languages and affected projects, then Proof lint and staged `commit` selection. Story land runs staged Proof `land` selection (including `commit`) on the merged index. Every free patch's Acceptance runs staged `land` then `sprint` selection on the trial-merged tree via `bash scripts/free-acceptance.sh`. `.githooks/sprint` runs Proof `sprint` selection (including Playwright) at sprint close. Both sprint entry points export paid-approval flags empty so env files cannot restore approval. Push scans outgoing secrets without starting services. PR CI runs full static checks in `lint-and-typecheck` and `lint-python`. The scheduled fresh super tier runs `scripts/super-test.sh` (`proof run --fresh --set super`) on a dedicated clone of develop; its installer runs it nightly at 00:30, clear of the legacy super run at 02:00.
 
-Commit runs the environment-template inventory as its own Python Proof task. The cross-language server purification and inventory-taint suites run at land with their agent inputs.
+Commit runs the environment-template inventory as its own Python Proof task. Bun tasks that need the database stack run at land, not commit. The cross-language server purification and inventory-taint suites run at land with their agent inputs.
 
 The `dependency-report` Proof task runs the all-scope dependency upgrade report check in commit, land, and super.
 

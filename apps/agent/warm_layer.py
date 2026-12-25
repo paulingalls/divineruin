@@ -100,6 +100,7 @@ async def gather_warm_layer(
             quests=quests,
             corruption_level=sd.corruption_level,
             location=location,
+            market=await db_queries.get_settlement_market(location, instant),
             npcs_raw=npcs_raw,
             offered_quests=[
                 (scheduled[giver] if giver is not None else None, quest)

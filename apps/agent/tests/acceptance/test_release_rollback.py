@@ -2,15 +2,14 @@
 
 import asyncio
 import json
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from pathlib import Path
 
 import asyncpg
 import pytest
 from acceptance._seed_snapshot import default_mode as default_mode
-from acceptance.content_plan_state import catalog_lines, plan_command, read_catalog, release, snapshot, write_catalog
+from acceptance.content_plan_state import catalog_lines, plan_command, read_catalog, release, write_catalog
 from acceptance.first_episode_harness import episode, until
+from acceptance.market_seed_cases import CHILD, PARENT
 from acceptance.release_rollback_cli import rollback
 from acceptance.release_rollback_world import (
     ANNEX,
@@ -25,7 +24,10 @@ from acceptance.release_rollback_world import (
     append_row,
     author_rollback_world,
     catalog_row,
+    durable_world,
+    observe_world,
     short_lamps,
+    state_with_schemas,
 )
 from acceptance.release_session_peer import ReleaseSession, release_session, tool
 from acceptance.release_snapshot_fixtures import apply, replace_row
@@ -36,12 +38,20 @@ import db
 
 
 async def test_compose_reads_receipts_after_the_old_schema_expires(
-    authored_release: Path, fresh_migrated_db: str, tmp_path: Path
+    authored_release: Path, fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from content_release import read  # type: ignore[import-not-found]
 
     from session_cap import SESSION_CAP_SECONDS
 
+    items = read_catalog(authored_release, "items")
+    events = read_catalog(authored_release, "events")
+    write_catalog(
+        authored_release,
+        "items",
+        [{key: value for key, value in row.items() if key != "economic_tags"} for row in items],
+    )
+    write_catalog(authored_release, "events", [row for row in events if row["type"] != "economic"])
     first = await apply(fresh_migrated_db)
     conn = await asyncpg.connect(fresh_migrated_db)
     try:
@@ -62,6 +72,8 @@ async def test_compose_reads_receipts_after_the_old_schema_expires(
             }
         )
         write_catalog(authored_release, "voice_registry", voice)
+        write_catalog(authored_release, "items", items)
+        write_catalog(authored_release, "events", events)
         third = await apply(fresh_migrated_db)
         assert await conn.fetchval("SELECT to_regnamespace(public.content_release_schema($1)) IS NULL", first)
         replace_row(authored_release, "items", spear["id"], name="Unpublished spear")
@@ -72,7 +84,15 @@ async def test_compose_reads_receipts_after_the_old_schema_expires(
         stored = await conn.fetchrow("SELECT version, catalogs FROM content_releases WHERE id=$1", first)
         assert artifact.version == stored["version"] + "+rollback"
         assert artifact.composed_against == third
-        assert artifact.catalogs["items.json"] == json.loads(stored["catalogs"])["items.json"]
+        old = json.loads(stored["catalogs"])
+        current = json.loads(await conn.fetchval("SELECT catalogs FROM content_releases WHERE id=$1", third))
+        assert all("economic_tags" not in row for row in old["items.json"])
+        assert any(row.get("economic_tags") for row in current["items.json"])
+        assert all(row["type"] != "economic" for row in old["events.json"])
+        live = {row["id"]: row for row in current["events.json"]}
+        assert "retired" not in live[PARENT] and "retired" not in live[CHILD]
+        assert live[CHILD]["market"]["during"] == PARENT
+        assert artifact.catalogs["items.json"] == old["items.json"]
         assert artifact.catalogs["voice_registry.json"][-1]["character_id"] == "ROLLBACK_NEW_VOICE"
         assert "ROLLBACK_NEW_VOICE" in result.stdout
 
@@ -94,23 +114,23 @@ async def test_compose_reads_receipts_after_the_old_schema_expires(
             assert f"content release {release_id}: content release hash mismatch" in corrupt.stderr
             await conn.execute("UPDATE content_releases SET catalogs=$2 WHERE id=$1", release_id, catalogs)
         assert path.read_bytes() == original
+
+        restored = await admit_rollback(path, fresh_migrated_db, monkeypatch)
+        schema = await conn.fetchval("SELECT public.content_release_schema($1)", restored)
+        for namespace in ("public", schema):
+            restored_events = {
+                row["id"]: json.loads(row["data"])
+                for row in await conn.fetch(f'SELECT id, data FROM "{namespace}".events')
+            }
+            assert restored_events[PARENT].get("retired") == {}
+            assert restored_events[CHILD].get("retired") == {}
+            assert restored_events[CHILD]["market"]["during"] == PARENT
+            assert "retired" not in restored_events["fixture_bell_event"]
+            assert not await conn.fetchval(
+                f"SELECT EXISTS (SELECT FROM \"{namespace}\".items WHERE data ? 'economic_tags')"
+            )
     finally:
         await conn.close()
-
-
-@asynccontextmanager
-async def observe_world(dsn: str) -> AsyncIterator[asyncpg.Connection]:
-    conn = await asyncpg.connect(dsn)
-    try:
-        yield conn
-    finally:
-        await conn.close()
-
-
-async def state_with_schemas(conn: asyncpg.Connection) -> tuple:
-    return await snapshot(conn), await conn.fetch(
-        "SELECT nspname FROM pg_namespace WHERE nspname LIKE 'content_r%' ORDER BY nspname"
-    )
 
 
 async def admit_rollback(path: Path, dsn: str, monkeypatch: pytest.MonkeyPatch) -> int:
@@ -332,19 +352,6 @@ async def buy_draught(peer: ReleaseSession) -> None:
     assert quote["status"] == "offer", quote
     bought = await peer.request("trade", name="purchase_item", arguments={**args, "offer_id": quote["offer_id"]})
     assert bought["status"] == "purchased", bought
-
-
-async def durable_world(conn: asyncpg.Connection) -> tuple:
-    queries = (
-        "SELECT to_jsonb(s) FROM npc_state s ORDER BY npc_id",
-        "SELECT id, data->'quantity' FROM gathering_nodes ORDER BY id",
-        "SELECT npc_id, data->'current_gold_sp' FROM merchant_state ORDER BY npc_id",
-        "SELECT player_id, data->'gold', data->'xp', data->'location_id' FROM players ORDER BY player_id",
-        "SELECT to_jsonb(i) FROM player_inventory i ORDER BY player_id, item_id, data::text",
-        "SELECT to_jsonb(q) FROM player_quests q ORDER BY player_id, quest_id",
-        "SELECT to_jsonb(m) FROM player_map_progress m ORDER BY player_id, location_id",
-    )
-    return tuple([await conn.fetch(query) for query in queries])
 
 
 async def test_rollback_preserves_the_world_and_replays_the_original_release(

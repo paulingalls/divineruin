@@ -14,6 +14,7 @@ from sample_fixtures import (
     SAMPLE_DESTINATION,
     SAMPLE_LOCATION,
     fake_location_content,
+    fake_scene_queries,
 )
 from sample_fixtures import (
     make_context as _make_context,
@@ -27,7 +28,6 @@ from sample_fixtures import (
 
 import event_types as E
 from movement_tools import _move_player_impl
-from npc_presence import NPCPresence
 from quest_tools import _update_quest_impl
 
 SAMPLE_QUEST = {
@@ -62,16 +62,7 @@ class TestMovePlayer:
 
         mock_db.extract_exit_connections = extract_exit_connections
         mock_content = fake_location_content(*(row for row in locations or () if row is not None))
-        mock_queries = MagicMock()
-        mock_queries.get_active_player_quests = AsyncMock(return_value=[])
-        mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))
-        mock_queries.get_unstarted_quests_by_giver = AsyncMock(return_value=[])
-        mock_queries.get_npc_dispositions = AsyncMock(return_value={})
-        mock_queries.get_targets_at_location = AsyncMock(return_value=[])
-        mock_queries.get_player = AsyncMock(return_value=SAMPLE_PLAYER)
-        mock_queries.get_players_for_update = AsyncMock(
-            side_effect=lambda ids, **_: {pid: SAMPLE_PLAYER for pid in ids}
-        )
+        mock_queries = fake_scene_queries(player=SAMPLE_PLAYER)
         mock_mutations = MagicMock()
         mock_mutations.update_player_location = AsyncMock()
         mock_mutations.upsert_map_progress = AsyncMock()

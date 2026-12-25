@@ -11,7 +11,52 @@
     "world_effects",
     "once"
   ],
+  "if": {
+    "required": ["type"],
+    "properties": { "type": { "const": "economic" } }
+  },
+  "then": {
+    "required": ["market"],
+    "properties": { "trigger": { "const": "world_tick" } }
+  },
+  "else": {
+    "properties": { "market": { "not": {} } }
+  },
   "properties": {
+    "retired": { "$ref": "retirement.schema.json#/$defs/mark" },
+    "market": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "regions",
+        "daily_chance",
+        "active_min_days",
+        "active_max_days",
+        "recovery_days",
+        "cooldown_days",
+        "multipliers",
+        "active_line",
+        "recovery_line"
+      ],
+      "properties": {
+        "regions": { "$ref": "#/$defs/market_names" },
+        "seasons": { "$ref": "#/$defs/market_names" },
+        "during": { "$ref": "#/$defs/market_name" },
+        "daily_chance": { "type": "number", "minimum": 0, "maximum": 1 },
+        "active_min_days": { "type": "integer", "minimum": 1 },
+        "active_max_days": { "type": "integer", "minimum": 1 },
+        "recovery_days": { "type": "integer", "minimum": 2 },
+        "cooldown_days": { "type": "integer", "minimum": 0 },
+        "multipliers": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "vocabulary.schema.json#/$defs/economic_tag" },
+          "additionalProperties": { "type": "number", "minimum": 0.5, "maximum": 3 }
+        },
+        "active_line": { "$ref": "#/$defs/market_line" },
+        "recovery_line": { "$ref": "#/$defs/market_line" }
+      }
+    },
     "id": {
       "type": "string",
       "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
@@ -64,5 +109,15 @@
         }
       }
     }
+  },
+  "$defs": {
+    "market_name": { "type": "string", "pattern": "\\S" },
+    "market_names": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/market_name" }
+    },
+    "market_line": { "type": "string", "pattern": "^(?=.*\\S)[^0-9\\r\\n]+$" }
   }
 }

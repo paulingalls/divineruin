@@ -16,6 +16,7 @@ import encounter_registry
 import scene_encounter_registry
 from db_errors import db_tool
 from location_gates import Way, describe_gates
+from market_prices import market_field
 from npc_presence import describe_absences, project_refused_companion, reinvitation_facts
 from quest_admission import quest_offers
 from session_data import SessionData
@@ -94,10 +95,11 @@ async def _build_scene_context(
     presentation = location_for_period(location, aethos_clock.period(instant))
     speaker_id = session.acting_player_id
 
-    presence, targets_raw, player = await asyncio.gather(
+    presence, targets_raw, player, market = await asyncio.gather(
         queries.get_npc_presence(location_id, instant=instant),
         queries.get_targets_at_location(location_id),
         queries.get_player(speaker_id),
+        queries.get_settlement_market(location, instant),
     )
 
     offers = {}
@@ -132,6 +134,7 @@ async def _build_scene_context(
             session, location_id, queries=queries, content=content
         ),
         "location": _location_for_narration(presentation),
+        **market_field(market),
         "npcs": npcs,
         "away_npcs": await describe_absences(presence, instant, content=content),
         "companion_reinvitation": reinvitation_facts(npcs_raw, speaker_id),

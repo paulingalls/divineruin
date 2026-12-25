@@ -1,8 +1,11 @@
 """Author recognizable changes on the fixture pack for rollback acceptance."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from acceptance.content_plan_state import read_catalog, write_catalog
+import asyncpg
+from acceptance.content_plan_state import read_catalog, snapshot, write_catalog
 from acceptance.release_snapshot_fixtures import replace_row
 from pack_files import edit_plain_words
 
@@ -100,3 +103,31 @@ def author_rollback_world(content: Path, lamps: dict) -> None:
         quest["id"],
         stages=[{**first, "objective": "Report to B."}, catalog_row(content, "quests", quest["id"])["stages"][1]],
     )
+
+
+@asynccontextmanager
+async def observe_world(dsn: str) -> AsyncIterator[asyncpg.Connection]:
+    conn = await asyncpg.connect(dsn)
+    try:
+        yield conn
+    finally:
+        await conn.close()
+
+
+async def state_with_schemas(conn: asyncpg.Connection) -> tuple:
+    return await snapshot(conn), await conn.fetch(
+        "SELECT nspname FROM pg_namespace WHERE nspname LIKE 'content_r%' ORDER BY nspname"
+    )
+
+
+async def durable_world(conn: asyncpg.Connection) -> tuple:
+    queries = (
+        "SELECT to_jsonb(s) FROM npc_state s ORDER BY npc_id",
+        "SELECT id, data->'quantity' FROM gathering_nodes ORDER BY id",
+        "SELECT npc_id, data->'current_gold_sp' FROM merchant_state ORDER BY npc_id",
+        "SELECT player_id, data->'gold', data->'xp', data->'location_id' FROM players ORDER BY player_id",
+        "SELECT to_jsonb(i) FROM player_inventory i ORDER BY player_id, item_id, data::text",
+        "SELECT to_jsonb(q) FROM player_quests q ORDER BY player_id, quest_id",
+        "SELECT to_jsonb(m) FROM player_map_progress m ORDER BY player_id, location_id",
+    )
+    return tuple([await conn.fetch(query) for query in queries])

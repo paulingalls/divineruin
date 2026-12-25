@@ -15,7 +15,7 @@ from traveling_merchant import EXOTIC_POOL, itinerary_from_validated_npc
 from voices import admit_voices
 from world_schema import ContentSchemaError
 
-RETIRABLE_CATALOGS = frozenset({"items", "spells", "recipes", "quests", "npcs", "locations"})
+RETIRABLE_CATALOGS = frozenset({"items", "spells", "recipes", "quests", "npcs", "locations", "events"})
 
 
 @dataclass(frozen=True)

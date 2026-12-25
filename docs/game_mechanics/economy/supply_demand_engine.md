@@ -18,7 +18,7 @@ The system is a layer on top of the existing pricing infrastructure. Items alrea
 
 #### Hard Bounds
 
-All final computed prices are clamped to the range **0.5× to 3.0×** of the item's `value_base`. These bounds apply to the *combined* result of all modifiers (events, disposition, faction, regional, etc.).
+Purchase multipliers are clamped to **0.5×–3.0×** after combining all price factors. Sale payouts use the sale rate and can fall below half of base.
 
 | Bound | Multiplier | Rationale |
 |---|---|---|
@@ -32,7 +32,7 @@ Individual events typically apply smaller multipliers (1.1× to 2.0× for crisis
 When multiple events affect the same item, modifiers stack multiplicatively:
 
 ```
-event_modifier = product of all active event multipliers
+event_modifier = product of the strongest matching factor from each live event
 final_price = base_price × disposition_mod × faction_mod × event_modifier
 final_price = clamp(final_price, base_price × 0.5, base_price × 3.0)
 ```
@@ -152,6 +152,7 @@ The following events form the baseline economic event set. Each event is a conte
 **Trigger:** Bandit camp established near trade route (faction simulation creates), OR 3+ bandit attacks reported within in-game week.
 **Active duration:** Until camp cleared, OR 2 in-game weeks elapsed.
 **Recovery duration:** 3 in-game days.
+The authored market event runs for 14 days while camp clearance is unavailable.
 **Effects:**
 
 | Tag | Active Multiplier | Notes |
@@ -167,6 +168,7 @@ The following events form the baseline economic event set. Each event is a conte
 **Trigger:** Plague event fires (random or quest-driven), OR `disease_active` flag set on region.
 **Active duration:** 1-3 in-game weeks (varies by disease severity).
 **Recovery duration:** Half the active duration, minimum 1 week.
+The authored market event rolls 7–14 active days and recovers over 7 days.
 **Effects:**
 
 | Tag | Active Multiplier | Notes |
@@ -227,6 +229,7 @@ The following events form the baseline economic event set. Each event is a conte
 **Trigger:** Bandit activity event, Hollow corruption blocks route, war between factions controlling route, natural disaster.
 **Active duration:** Until disruption resolved.
 **Recovery duration:** 5 in-game days (rebuilding caravan trust takes time).
+The authored market event requires active Bandit Activity in the region. It rolls 3–7 active days, capped by the remaining active bandit days, then recovers over 5 days.
 **Effects:**
 
 | Tag | Active Multiplier | Notes |
@@ -384,7 +387,7 @@ A Hollow incursion strikes a settlement near the Hollowmere border. Within days,
 | Hollow-Ward Amulet | `anti-hollow`, `divine`, `protective` | 150 sp | 150 × 0.9 × 0.9 × 2.0 = 243 sp | "She's selling these as fast as she can make them. Three times what they normally cost" |
 | Rations (1 day) | `food`, `consumable` | 5 cp | 5 × 0.9 × 0.9 × 1.5 = ~6 cp | Slight increase, barely noticeable on common goods |
 | Longsword | `weapons`, `martial` | 10 sp | 10 × 0.9 × 0.9 × 1.2 = 10 sp | Roughly normal — weapons aren't the bottleneck here |
-| Imported wine | `luxury`, `imported` | 8 sp | 8 × 0.9 × 0.9 × 1.5 × 1.8 = 17 sp (clamped: 24 sp max) | "Caravans aren't getting through. Wine's not worth what it used to be" |
+| Imported wine | `luxury`, `imported` | 8 sp | 8 × 0.9 × 0.9 × 1.8 ≈ 12 sp | "Caravans aren't getting through. Wine's not worth what it used to be" |
 
 The player feels the crisis viscerally — anti-Hollow gear is unaffordable for the casual buyer, and even daily supplies are noticeably more expensive. The Faction reputation discount (Trusted Thornwatch) softens the blow, making Thornwatch-affiliated merchants the player's best option during the crisis.
 
@@ -396,130 +399,41 @@ When the player resolves the Hollow incursion (Phase shifts to Recovery), prices
 
 #### Data Structures
 
-```python
-# Event instance state (stored in world_events_log table)
-{
-  "event_id": "hollow_incursion_veldross_2026_03_15",
-  "event_template": "hollow_incursion",
-  "phase": "active",  # active | recovery | resolved
-  "started_at": 1736896000,
-  "phase_started_at": 1736896000,
-  "active_duration_seconds": 1209600,  # 14 in-game days
-  "recovery_duration_seconds": 604800,  # 7 in-game days
-  "affected_regions": ["veldross", "veldross_borderlands"],
-  "active_multipliers": {
-    "anti-hollow": 2.0,
-    "healing": 1.5,
-    "divine": 1.4,
-    "weapons": 1.2
-  },
-  "resolution_conditions": {
-    "hollow_corruption_below": 4,
-    "or_time_elapsed": True
-  }
-}
-```
+Occurrences live in `public.market_events` with a start day, actual active
+duration, recovery duration and a snapshot of the multipliers and spoken lines.
+`apps/agent/market_phase.py` derives phase and the exact tag multiplier for a
+given Aethos day. `world_events_log` carries the dawn-stamped player-facing
+transition history.
 
 #### Price Calculation
 
-```python
-def compute_item_price(item, merchant, player) -> int:
-    """
-    Computes the final price an item is offered at by a merchant to a player.
-    All modifiers stack multiplicatively, clamped to [0.5x, 3.0x] of base price.
-    """
-    base = item.value_base
-    
-    # Disposition modifier (per Merchant Pricing Formula)
-    disposition_mod = DISPOSITION_MODIFIERS[merchant.disposition_to(player)]
-    
-    # Faction reputation modifier (per Faction Reputation Pricing)
-    faction_mod = compute_faction_modifier(merchant.faction, player.reputation)
-    
-    # Event modifiers (this section)
-    event_mod = 1.0
-    active_events = get_active_events_for_region(merchant.region)
-    
-    for event in active_events:
-        # Determine effective multiplier based on phase
-        if event.phase == "active":
-            event_multipliers = event.active_multipliers
-        elif event.phase == "recovery":
-            event_multipliers = compute_recovery_multipliers(event)
-        else:
-            continue  # resolved events have no effect
-        
-        # Apply each matching tag (only once per event, even if item has multiple matching tags)
-        applied_this_event = False
-        for tag, multiplier in event_multipliers.items():
-            if tag in item.economic_tags and not applied_this_event:
-                event_mod *= multiplier
-                applied_this_event = True
-    
-    # Item-specific value_modifiers (existing system: regional, contextual)
-    context_mod = compute_context_modifiers(item, merchant.region, player)
-    
-    # Combine all modifiers
-    final_price = base * disposition_mod * faction_mod * event_mod * context_mod
-    
-    # Clamp to bounds
-    final_price = max(base * 0.5, min(base * 3.0, final_price))
-    
-    return round(final_price)
+Each merchant visit reads market occurrences for the trade location's authored
+region on the same connection it uses for pricing. The cart follows the
+region where it opens. The session's pinned item row supplies the economic
+tags. The merchant's current Aethos day determines the phase, with full
+strength on the first recovery dawn and a linear return to 1.0 at expiry.
 
+For each live occurrence, take the matching tag whose effective factor is
+furthest from 1.0. Break ties by tag name and multiply the winners from
+separate events. Multiply this product by the purchase disposition and frontier
+rates, clamp to 0.5–3.0, and round the basket half up to whole silver. Apply the
+cart premium to the rounded basket, cap the final charge at three times base,
+and record the premium actually charged.
 
-def compute_recovery_multipliers(event) -> dict:
-    """
-    Computes the current multiplier values for an event in recovery phase.
-    Linear decay from active_multiplier toward 1.0 over recovery duration.
-    """
-    elapsed = current_time() - event.phase_started_at
-    progress = min(1.0, elapsed / event.recovery_duration_seconds)
-    
-    recovery_multipliers = {}
-    for tag, active_mult in event.active_multipliers.items():
-        recovery_multipliers[tag] = active_mult + (1.0 - active_mult) * progress
-    
-    return recovery_multipliers
-```
+For ordinary merchant sales, cap the combined event factor at 1.0. If any
+matching event contributes a surplus, multiply the exact capped factor by the
+ordinary sale rate and disposition rate, then round the unit payout down. This
+also applies when a separate shortage offsets the surplus. The fence takes its
+usual share of that sale quote. Crafted sales, repairs, rentals, and placed
+consignments keep their existing pricing.
 
 #### Simulation Tick Integration
 
-The simulation tick (every 10 minutes real-time) handles event lifecycle:
+`apps/agent/world_loop_market.py` evaluates dawns oldest first on the ten-minute
+world tick. Each pass reads the live release and commits occurrences, transition
+logs and the job watermark together.
 
-```python
-def economy_simulation_tick():
-    """
-    Runs every 10 minutes. Updates event lifecycle and triggers new events.
-    """
-    now = current_time()
-    
-    # Update existing events
-    for event in get_all_active_events():
-        if event.phase == "active":
-            # Check resolution conditions
-            if event_resolution_conditions_met(event) or event_active_duration_expired(event):
-                event.phase = "recovery"
-                event.phase_started_at = now
-                emit_event_phase_transition(event)
-        
-        elif event.phase == "recovery":
-            # Check if recovery duration elapsed
-            if (now - event.phase_started_at) >= event.recovery_duration_seconds:
-                event.phase = "resolved"
-                emit_event_phase_transition(event)
-    
-    # Trigger new events
-    for event_template in get_event_templates(type="economic"):
-        if event_template_conditions_met(event_template):
-            instantiate_event(event_template)
-    
-    # Invalidate price caches for affected regions
-    for region in affected_regions:
-        redis.delete(f"region:{region}:prices")
-```
-
-Prices are computed on-demand when a player interacts with a merchant. They're cached briefly (60-second TTL in Redis) for performance, invalidated when event state changes.
+Prices are computed on demand. Confirming an offer recomputes its terms, so a changed price yields a fresh offer before settlement, including when the worker commits an event within the same Aethos day.
 
 ---
 

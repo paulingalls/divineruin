@@ -8,14 +8,19 @@ import asyncpg
 
 import aethos_clock
 import db
+from aethos_clock import aethos_day
+from catalog_parse import parse_str
 from db_inventory_snapshot import get_inventory_item as get_inventory_item
 from db_inventory_snapshot import get_inventory_snapshot as get_inventory_snapshot
 from db_inventory_snapshot import get_player_inventory as get_player_inventory
 from db_quest_queries import get_unstarted_quests_by_giver as get_unstarted_quests_by_giver
 from inventory_allocation import consumable_stacks as consumable_stacks
 from inventory_allocation import first_consumable_stack as first_consumable_stack
+from market_phase import MarketEntry, Occurrence
+from market_prices import regional_market
 from npc_moves import MOVES_AT_INSTANT
 from npc_presence import NPCPresence, PresenceHold, npcs_at_location, project_refused_companion, read_npc_presence
+from region_types import REGION_CITY
 
 logger = logging.getLogger("divineruin.db")
 
@@ -104,6 +109,26 @@ async def get_players_for_update(
         result[row["player_id"]] = data
     await _hydrate_skill_tiers(result, _conn)
     return result
+
+
+async def get_market_occurrences(region: str, *, conn: asyncpg.Connection | None = None) -> tuple[Occurrence, ...]:
+    reader = conn if conn is not None else await db.get_pool()
+    rows = await reader.fetch(
+        """
+        SELECT event_id, region_id, start_day, active_days, recovery_days, data
+        FROM public.market_events WHERE region_id = $1
+        ORDER BY event_id, start_day
+        """,
+        region,
+    )
+    return tuple(Occurrence.from_row(row) for row in rows)
+
+
+async def get_settlement_market(location: dict | None, instant: datetime) -> list[MarketEntry]:
+    if location is None or location.get("region_type") != REGION_CITY:
+        return []
+    region = parse_str(location.get("region"), f"location {location['id']}.region")
+    return regional_market(await get_market_occurrences(region), aethos_day(instant))
 
 
 async def get_npc_presence(location_id: str, *, instant: datetime, hold: PresenceHold | None = None) -> NPCPresence:

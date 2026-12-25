@@ -7,13 +7,13 @@ from sample_fixtures import (
     SAMPLE_ENCOUNTER,
     SAMPLE_PLAYER,
     fake_location_content,
+    fake_scene_queries,
     load_test_creature,
     make_db_mod,
     mock_txn,
 )
 
 from exploration_agent import ExplorationAgent
-from npc_presence import NPCPresence
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
@@ -75,16 +75,7 @@ class TestNewPlayerHandoffChain:
         mock_mutations.update_player_location = AsyncMock()
         mock_mutations.upsert_map_progress = AsyncMock()
         mock_mutations.record_departure = AsyncMock()
-        mock_queries = MagicMock()
-        mock_queries.get_player = AsyncMock(return_value=SAMPLE_PLAYER)
-        mock_queries.get_players_for_update = AsyncMock(
-            side_effect=lambda ids, **_: {pid: SAMPLE_PLAYER for pid in ids}
-        )
-        mock_queries.get_targets_at_location = AsyncMock(return_value=[])
-        mock_queries.get_npc_dispositions = AsyncMock(return_value={})
-        mock_queries.get_active_player_quests = AsyncMock(return_value=[])
-        mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))
-        mock_queries.get_unstarted_quests_by_giver = AsyncMock(return_value=[])
+        mock_queries = fake_scene_queries(player=SAMPLE_PLAYER)
         mock_content = fake_location_content(*(dict(row, id=key) for key, row in locations.items()))
 
         agent = ExplorationAgent(initial_location="accord_market_square", region_type=REGION_CITY)
@@ -181,16 +172,7 @@ class TestNewPlayerHandoffChain:
         mock_mutations.update_player_location = AsyncMock()
         mock_mutations.upsert_map_progress = AsyncMock()
         mock_mutations.record_departure = AsyncMock()
-        mock_queries = MagicMock()
-        mock_queries.get_player = AsyncMock(return_value=SAMPLE_PLAYER)
-        mock_queries.get_players_for_update = AsyncMock(
-            side_effect=lambda ids, **_: {pid: SAMPLE_PLAYER for pid in ids}
-        )
-        mock_queries.get_targets_at_location = AsyncMock(return_value=[])
-        mock_queries.get_npc_dispositions = AsyncMock(return_value={})
-        mock_queries.get_active_player_quests = AsyncMock(return_value=[])
-        mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))
-        mock_queries.get_unstarted_quests_by_giver = AsyncMock(return_value=[])
+        mock_queries = fake_scene_queries(player=SAMPLE_PLAYER)
         mock_content = fake_location_content(*(dict(row, id=key) for key, row in locations.items()))
 
         agent = ExplorationAgent(initial_location="accord_market_square", region_type=REGION_CITY)

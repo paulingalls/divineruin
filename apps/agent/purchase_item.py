@@ -17,6 +17,7 @@ from content_retirement import is_retired
 from db_errors import db_tool
 from disposition import resolve_disposition
 from inventory_pools import InventoryPool
+from market_prices import market_field
 from merchant_tools import merchant_visit, receipt
 from purchase_pricing import PurchaseQuote, attempt_purchase
 from session_data import SessionData
@@ -71,6 +72,7 @@ async def purchase_item(
         with localcontext() as decimal_context:
             decimal_context.prec = len(gold.as_tuple().digits) + len(silver_per_gold.as_tuple().digits)
             balance_sp = gold * silver_per_gold
+        market = visit.market_for(item.get("economic_tags", ()))
         quote = attempt_purchase(
             merchant.state,
             pool,
@@ -81,6 +83,7 @@ async def purchase_item(
             balance_sp=balance_sp,
             pricing=visit.pricing,
             traveling=visit.slot is not None,
+            market_multiplier=market.multiplier,
         )
         if not isinstance(quote, PurchaseQuote):
             return receipt(visit, {"status": "refused", **request, "reason": quote})
@@ -98,7 +101,16 @@ async def purchase_item(
         )
         current_offer = hashlib.sha256(json.dumps(terms).encode()).hexdigest()
         if offer_id != current_offer:
-            return receipt(visit, {"status": "offer", **request, "total_price_sp": total_sp, "offer_id": current_offer})
+            return receipt(
+                visit,
+                {
+                    "status": "offer",
+                    **request,
+                    "total_price_sp": total_sp,
+                    "offer_id": current_offer,
+                    **market_field(market.narration()),
+                },
+            )
 
         await db_mutations_merchant.record_purchase(npc_id, merchant.state, item_id, quantity, quote, conn=conn)
         balance = await visit.debit(Decimal(total_sp) / silver_per_gold, "merchant_purchase")

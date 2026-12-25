@@ -735,7 +735,7 @@ The Python agent derives one shared calendar from the seeded epoch, day length, 
 
 Run `uv run --frozen --project apps/agent python apps/agent/world_loop_worker.py` from
 the repository root with the service environment exported. World preflight loads
-the world clock catalog. The gathering-node respawn job runs every ten minutes.
+the world clock catalog. Gathering-node respawn and market events run every ten minutes.
 The worker's `DATABASE_URL` must connect directly to
 Postgres. A transaction-mode pooler cannot preserve the session advisory lock.
 
@@ -765,7 +765,7 @@ NPC presence resolves authored schedules at the requested Aethos instant. A ques
 
 Session snapshots and arrivals carry the current scene period. Active sessions publish `time_of_day_changed` when the period changes, and repair clients that receive an older scene. Shop services follow their NPC's presence.
 
-Ordinary content caching holds authored rows. Readers derive positions and scene overlays without writing them to Valkey or `npc_state`. Layer 2 owns the dawn crossing for restock.
+Ordinary content caching holds authored rows. Readers derive positions and scene overlays without writing them to Valkey or `npc_state`. The first trade with a merchant after dawn rolls its stock and purse for that day.
 
 ### Simulation Layer 2: Simulation Tick (every 10 minutes)
 
@@ -792,16 +792,21 @@ For each region:
 - Rate: ~1 point per in-game day for minor NPCs, slower for major NPCs
 - This means relationships require maintenance — a merchant you befriended last week is slightly less warm if you haven't visited
 
-**Economy tick:**
-- Merchants restock from their `inventory_pool` (depleted items regenerate over time)
-- Prices adjust based on `value_modifiers` conditions (regional demand, corruption levels, supply disruptions)
-- Trade route events (caravan arrived, road blocked) shift availability
+**Market events:** The worker evaluates economic templates at each Aethos dawn
+in its uncommitted span, oldest first. It reads the live release on each pass,
+including after a restart. Missed dawns use the release live at resume, so a
+catch-up matches uninterrupted operation when the content is unchanged.
+An occurrence keeps its original durations, effects and spoken lines across
+later edits and retirement. Starts, recovery and ends reach world news with
+their dawn timestamps. The transaction commits this history and its watermark
+together. A new occurrence becomes visible to pricing at commit, which can
+follow the day's first trade.
 
 **Weather progression:**
 - Weather state advances along probabilistic patterns per region and season
 - Feeds into location `conditions` for atmosphere changes
 
-**Event evaluation:**
+**Planned broader event evaluation:**
 - After all state updates, evaluate all `events` whose `trigger.conditions` now match
 - For eligible events: roll against `probability`, check `cooldown` and `max_occurrences`
 - Fire matching events → apply `effects` → cascade (see below)

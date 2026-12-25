@@ -110,6 +110,7 @@
   },
   {
     "id": "leather_armor_basic",
+    "economic_tags": ["armor"],
     "name": "Leather Armor",
     "tier": 2,
     "type": "armor",
@@ -198,6 +199,7 @@
   },
   {
     "id": "rope_hemp",
+    "economic_tags": ["travel"],
     "name": "Hemp Rope",
     "tier": 2,
     "type": "equipment",
@@ -242,6 +244,7 @@
   },
   {
     "id": "healing_potion",
+    "economic_tags": ["healing"],
     "name": "Healing Potion",
     "tier": 1,
     "type": "consumable",
@@ -271,6 +274,7 @@
   },
   {
     "id": "shortsword_basic",
+    "economic_tags": ["weapons"],
     "name": "Shortsword",
     "tier": 2,
     "type": "weapon",
@@ -306,6 +310,7 @@
   },
   {
     "id": "longsword_guild",
+    "economic_tags": ["weapons"],
     "name": "Guild Longsword",
     "tier": 2,
     "type": "weapon",
@@ -340,6 +345,7 @@
   },
   {
     "id": "dagger_balanced",
+    "economic_tags": ["weapons"],
     "name": "Balanced Dagger",
     "tier": 2,
     "type": "weapon",
@@ -375,6 +381,7 @@
   },
   {
     "id": "shield_iron",
+    "economic_tags": ["armor"],
     "name": "Iron Shield",
     "tier": 2,
     "type": "shield",
@@ -481,6 +488,7 @@
   },
   {
     "id": "battleaxe_common",
+    "economic_tags": ["weapons"],
     "name": "Battleaxe",
     "tier": 1,
     "type": "weapon",
@@ -506,6 +514,7 @@
   },
   {
     "id": "spear_common",
+    "economic_tags": ["weapons"],
     "name": "Spear",
     "tier": 1,
     "type": "weapon",
@@ -532,6 +541,7 @@
   },
   {
     "id": "padded_armor",
+    "economic_tags": ["armor"],
     "name": "Padded Armor",
     "tier": 1,
     "type": "armor",
@@ -553,6 +563,7 @@
   },
   {
     "id": "hide_armor",
+    "economic_tags": ["armor"],
     "name": "Hide Armor",
     "tier": 1,
     "type": "armor",
@@ -574,6 +585,7 @@
   },
   {
     "id": "half_plate",
+    "economic_tags": ["armor"],
     "name": "Half Plate",
     "tier": 3,
     "type": "armor",
@@ -637,6 +649,7 @@
   },
   {
     "id": "healers_kit",
+    "economic_tags": ["healing"],
     "name": "Healer's Kit",
     "tier": 1,
     "type": "equipment",
@@ -785,6 +798,7 @@
   },
   {
     "id": "quality_longsword",
+    "economic_tags": ["weapons"],
     "name": "Quality Longsword",
     "tier": 2,
     "type": "weapon",
@@ -844,6 +858,7 @@
   },
   {
     "id": "mace_common",
+    "economic_tags": ["weapons"],
     "name": "Mace",
     "tier": 1,
     "type": "weapon",
@@ -961,6 +976,7 @@
   },
   {
     "id": "shortbow_common",
+    "economic_tags": ["weapons"],
     "name": "Shortbow",
     "tier": 1,
     "type": "weapon",
@@ -986,6 +1002,7 @@
   },
   {
     "id": "crystal_flask",
+    "economic_tags": ["crafting_material"],
     "name": "Crystal Flask",
     "tier": 1,
     "type": "equipment",
@@ -1115,6 +1132,7 @@
   },
   {
     "id": "tainted_hollow_materials",
+    "economic_tags": ["crafting_material"],
     "name": "Tainted Hollow Materials",
     "tier": 3,
     "type": "material",
@@ -1159,6 +1177,7 @@
   },
   {
     "id": "alindra_star_chart",
+    "economic_tags": ["imported", "luxury"],
     "name": "Alindra Star Chart",
     "tier": 3,
     "type": "equipment",
@@ -1174,6 +1193,7 @@
   },
   {
     "id": "antidote_basic",
+    "economic_tags": ["healing"],
     "name": "Basic Antidote",
     "tier": 2,
     "type": "consumable",
@@ -1200,6 +1220,7 @@
   },
   {
     "id": "backpack",
+    "economic_tags": ["travel"],
     "name": "Backpack",
     "tier": 1,
     "type": "equipment",
@@ -1220,6 +1241,7 @@
   },
   {
     "id": "bedroll",
+    "economic_tags": ["travel"],
     "name": "Bedroll",
     "tier": 1,
     "type": "equipment",
@@ -1240,6 +1262,7 @@
   },
   {
     "id": "climbing_kit",
+    "economic_tags": ["travel"],
     "name": "Climbing Kit",
     "tier": 2,
     "type": "equipment",
@@ -1260,6 +1283,7 @@
   },
   {
     "id": "crossbow_light",
+    "economic_tags": ["weapons"],
     "name": "Light Crossbow",
     "tier": 1,
     "type": "weapon",
@@ -1296,6 +1320,7 @@
   },
   {
     "id": "dravik_ceremonial_blade",
+    "economic_tags": ["weapons", "imported", "luxury"],
     "name": "Dravik Ceremonial Blade",
     "tier": 3,
     "type": "weapon",
@@ -1348,6 +1373,7 @@
   },
   {
     "id": "foreign_cultural_goods",
+    "economic_tags": ["imported", "luxury"],
     "name": "Foreign Cultural Goods",
     "tier": 2,
     "type": "equipment",
@@ -1363,6 +1389,7 @@
   },
   {
     "id": "grappling_hook",
+    "economic_tags": ["travel"],
     "name": "Grappling Hook",
     "tier": 1,
     "type": "equipment",
@@ -1383,6 +1410,7 @@
   },
   {
     "id": "handaxe_common",
+    "economic_tags": ["weapons"],
     "name": "Handaxe",
     "tier": 1,
     "type": "weapon",
@@ -1483,6 +1511,7 @@
   },
   {
     "id": "holy_symbol",
+    "economic_tags": ["divine"],
     "name": "Holy Symbol",
     "tier": 1,
     "type": "equipment",
@@ -1504,6 +1533,7 @@
   },
   {
     "id": "holy_water",
+    "economic_tags": ["anti-hollow", "divine"],
     "name": "Holy Water",
     "tier": 2,
     "type": "consumable",
@@ -1541,6 +1571,7 @@
   },
   {
     "id": "imported_spices",
+    "economic_tags": ["imported", "luxury"],
     "name": "Imported Spices",
     "tier": 1,
     "type": "material",
@@ -1608,6 +1639,7 @@
   },
   {
     "id": "brannock_mining_tool",
+    "economic_tags": ["imported"],
     "name": "Brannock Mining Tool",
     "tier": 3,
     "type": "tool",
@@ -1624,6 +1656,7 @@
   },
   {
     "id": "lantern_hooded",
+    "economic_tags": ["travel"],
     "name": "Hooded Lantern",
     "tier": 1,
     "type": "equipment",
@@ -1644,6 +1677,7 @@
   },
   {
     "id": "masterwork_dagger",
+    "economic_tags": ["weapons"],
     "name": "Masterwork Dagger",
     "tier": 2,
     "type": "weapon",
@@ -1721,6 +1755,7 @@
   },
   {
     "id": "masterwork_spear",
+    "economic_tags": ["weapons"],
     "name": "Masterwork Spear",
     "tier": 2,
     "type": "weapon",
@@ -1757,6 +1792,7 @@
   },
   {
     "id": "oil_flask",
+    "economic_tags": ["travel"],
     "name": "Oil Flask",
     "tier": 1,
     "type": "equipment",
@@ -1777,6 +1813,7 @@
   },
   {
     "id": "purified_hollow_materials",
+    "economic_tags": ["crafting_material", "imported"],
     "name": "Purified Hollow Materials",
     "tier": 2,
     "type": "material",
@@ -1792,6 +1829,7 @@
   },
   {
     "id": "rare_crafting_reagents",
+    "economic_tags": ["crafting_material", "imported"],
     "name": "Rare Crafting Reagents",
     "tier": 3,
     "type": "material",
@@ -1807,6 +1845,7 @@
   },
   {
     "id": "rations_basic",
+    "economic_tags": ["food"],
     "name": "Trail Rations",
     "tier": 2,
     "type": "consumable",
@@ -1828,6 +1867,7 @@
   },
   {
     "id": "restoration_salve",
+    "economic_tags": ["healing"],
     "name": "Restoration Salve",
     "tier": 2,
     "type": "consumable",
@@ -1855,6 +1895,7 @@
   },
   {
     "id": "sealed_temple_reliquary",
+    "economic_tags": ["divine", "imported"],
     "name": "Sealed Temple Reliquary",
     "tier": 3,
     "type": "wondrous",
@@ -1890,6 +1931,7 @@
   },
   {
     "id": "tent_two",
+    "economic_tags": ["travel"],
     "name": "Tent (2 person)",
     "tier": 1,
     "type": "equipment",
@@ -1910,6 +1952,7 @@
   },
   {
     "id": "torch_bundle",
+    "economic_tags": ["travel"],
     "name": "Bundle of Torches",
     "tier": 2,
     "type": "equipment",
@@ -1960,6 +2003,7 @@
   },
   {
     "id": "waterskin",
+    "economic_tags": ["travel"],
     "name": "Waterskin",
     "tier": 2,
     "type": "equipment",
