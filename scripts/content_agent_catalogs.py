@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import get_args
 
 from content_audio import media_references
 from world_content_references import RequiredRow, admit_reference
@@ -12,6 +13,7 @@ from _gods_content import admit_gods
 from abilities import parse_ability_row
 from ability_variants import parse_ability_variant_row
 from action_sound_content import SoundCatalogError, parse_sound_catalogs
+from aethos_clock import Season
 from archetypes import parse_archetype_row
 from companion_profiles import parse_companion_row
 from economy_pricing import parse_economy_pricing
@@ -129,6 +131,7 @@ def catalog_references(
     requirements: list[RequiredRow] | None = None,
 ) -> tuple[frozenset[str], dict[str, CreatureRules]]:
     media_references(indexes, report)
+    check_weather_references(indexes, report)
     owners: dict[str, str] = {}
     rules: dict[str, CreatureRules] = {}
     if (families := indexes.get("encounter_families")) and (creatures := indexes.get("creatures")) is not None:
@@ -195,6 +198,35 @@ def catalog_references(
                 )
 
     return frozenset(owners.values()), rules
+
+
+def check_weather_references(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
+    season_names = set(get_args(Season))
+    for identity, row in (indexes["regions"] or {}).items():
+        if "weather" not in row:
+            continue
+        weather = row["weather"]
+        seen = set()
+        for index, kind in enumerate(weather["kinds"]):
+            kind_id = kind["id"]
+            if kind_id in seen:
+                report("regions", identity, f"/weather/kinds/{index}/id", f"duplicate kind {kind_id!r}")
+            seen.add(kind_id)
+        seasons = weather["seasons"]
+        for name in sorted(season_names - seasons.keys()):
+            report("regions", identity, f"/weather/seasons/{name}", "missing season")
+        for name in sorted(seasons.keys() - season_names):
+            report("regions", identity, f"/weather/seasons/{name}", "unknown season")
+        for name, pattern in seasons.items():
+            weights = pattern["weights"]
+            path = f"/weather/seasons/{name}/weights"
+            for kind_id in sorted(weights.keys() - seen):
+                report("regions", identity, f"{path}/{kind_id}", "unknown kind")
+            if sum(weights.values()) == 0:
+                report("regions", identity, path, "expected positive total weight")
+    for identity, row in (indexes["locations"] or {}).items():
+        if row.get("open_sky") and row["terrain"] == "underground":
+            report("locations", identity, "/open_sky", "underground terrain cannot be open to the sky")
 
 
 def check_encounter_templates(

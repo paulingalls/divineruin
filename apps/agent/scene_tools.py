@@ -26,6 +26,7 @@ from tool_support import (
     _validate_id,
     location_for_period,
 )
+from weather import location_weather
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -119,7 +120,7 @@ async def _build_scene_context(
         "scene_encounters": await scene_encounter_registry.scene_facts(
             session, location_id, queries=queries, content=content
         ),
-        "location": _location_for_narration(presentation),
+        "location": {**_location_for_narration(presentation), **location_weather(location, instant)},
         **market_field(market),
         "npcs": npcs,
         "away_npcs": await describe_absences(presence, instant, content=content),

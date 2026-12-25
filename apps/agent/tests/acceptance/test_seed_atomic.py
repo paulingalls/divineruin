@@ -14,7 +14,12 @@ from acceptance._seed_snapshot import row_counts, rows
 from acceptance.market_seed_cases import assert_market_errors, author_market_errors
 from acceptance.still_action_exemplar import shipped_rejection
 from acceptance.test_creature_catalog import seed_content
-from acceptance.world_seed_cases import assert_terrain_errors, author_terrain_errors
+from acceptance.world_seed_cases import (
+    assert_terrain_errors,
+    assert_weather_errors,
+    author_terrain_errors,
+    author_weather_errors,
+)
 from pack_files import pack_file, scratch_pack
 
 from patron_passives import effective_hp
@@ -44,6 +49,7 @@ ROOT = Path(__file__).resolve().parents[4]
         "gathering_node",
         "market_events",
         "location_terrain",
+        "weather",
         "production",
         "ambience",
         "recipe_material",
@@ -67,6 +73,11 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         check_status = importlib.import_module("content_check").main()
         check_output = capsys.readouterr().out
         expected = "events.json:"
+    elif kind == "weather":
+        weather_errors = author_weather_errors(pack)
+        check_status = importlib.import_module("content_check").main()
+        check_output = capsys.readouterr().out
+        expected = "regions.json:"
     elif kind == "duplicate_quest_stage":
         path = pack / "quests.json"
         quests = json.loads(path.read_text())
@@ -250,6 +261,10 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         assert check_status == 1
         assert_market_errors(check_output, market_errors)
         assert_market_errors(output, market_errors)
+    if kind == "weather":
+        assert check_status == 1
+        assert_weather_errors(check_output, weather_errors)
+        assert_weather_errors(output, weather_errors)
     if kind == "location_terrain":
         assert_terrain_errors(output, invalid_rows)
     assert all(count == 0 for count in asyncio.run(row_counts(fresh_migrated_db)).values())

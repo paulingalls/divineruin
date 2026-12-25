@@ -1,6 +1,7 @@
 [
   {
     "id": "accord_market_square",
+    "open_sky": true,
     "corruption_level": 0,
     "map_position": {"label": "Market Square", "x": 500, "y": 400, "region": "Accord"},
     "settlement_tier": "city",
@@ -66,6 +67,7 @@
   },
   {
     "id": "millhaven",
+    "open_sky": true,
     "corruption_level": 0,
     "map_position": {"label": "Millhaven", "x": 400, "y": 770, "region": "Millhaven"},
     "navigation": "established_road",
@@ -296,6 +298,7 @@
   },
   {
     "id": "accord_temple_row",
+    "open_sky": true,
     "corruption_level": 0,
     "map_position": {"label": "Temple Row", "x": 650, "y": 400, "region": "Accord"},
     "settlement_tier": "city",
@@ -330,6 +333,7 @@
   },
   {
     "id": "accord_dockside",
+    "open_sky": true,
     "corruption_level": 0,
     "map_position": {"label": "Dockside", "x": 500, "y": 520, "region": "Accord"},
     "settlement_tier": "city",
@@ -405,6 +409,7 @@
   },
   {
     "id": "greyvale_ruins_exterior",
+    "open_sky": true,
     "corruption_level": 0,
     "map_position": {"label": "Ruins Exterior", "x": 470, "y": 920, "region": "Greyvale"},
     "name": "Greyvale Ruins \u2014 Surface",
@@ -467,6 +472,7 @@
   },
   {
     "id": "greyvale_wilderness_north",
+    "open_sky": true,
     "corruption_level": 1,
     "map_position": {"label": "Wilderness North", "x": 350, "y": 880, "region": "Greyvale"},
     "name": "Northern Greyvale",
@@ -508,6 +514,7 @@
   },
   {
     "id": "greyvale_south_road",
+    "open_sky": true,
     "corruption_level": 0,
     "map_position": {"label": "South Road", "x": 500, "y": 650, "region": "Greyvale"},
     "name": "South Road",
@@ -696,6 +703,7 @@
   },
   {
     "id": "thornwall_old_growth_grove",
+    "open_sky": true,
     "corruption_level": 0,
     "map_position": {"label": "Old-Growth Grove", "x": 150, "y": 650, "region": "Thornwall"},
     "name": "The Old-Growth Grove",
@@ -769,6 +777,7 @@
   },
   {
     "id": "brannock_southern_pass",
+    "open_sky": true,
     "corruption_level": 0,
     "map_position": {"label": "Southern Pass", "x": 325, "y": 650, "region": "Brannock"},
     "name": "Brannock Southern Pass",
@@ -843,6 +852,7 @@
   },
   {
     "id": "sunward_tidal_shore",
+    "open_sky": true,
     "corruption_level": 0,
     "map_position": {"label": "Tidal Shore", "x": 750, "y": 520, "region": "Sunward Coast"},
     "name": "The Tidal Shore",
@@ -913,6 +923,7 @@
   },
   {
     "id": "sunward_reed_marsh",
+    "open_sky": true,
     "corruption_level": 0,
     "map_position": {"label": "Reed Marsh", "x": 850, "y": 380, "region": "Sunward Coast"},
     "name": "The Reed Marsh",
@@ -1014,6 +1025,7 @@
   },
   {
     "id": "ashmark_corrupted_front",
+    "open_sky": true,
     "corruption_level": 0,
     "map_position": {"label": "Ashmark Front", "x": 170, "y": 920, "region": "Ashmark"},
     "name": "The Ashmark Front",
@@ -1057,6 +1069,7 @@
   },
   {
     "id": "ashmark_lost_voices",
+    "open_sky": true,
     "corruption_level": 0,
     "map_position": {"label": "The Lost Voices", "x": 215, "y": 880, "region": "Ashmark"},
     "name": "The Lost Voices",
@@ -1087,6 +1100,7 @@
   },
   {
     "id": "ashmark_still",
+    "open_sky": true,
     "corruption_level": 0,
     "map_position": {"label": "The Still", "x": 125, "y": 880, "region": "Ashmark"},
     "name": "The Still",
@@ -1120,6 +1134,7 @@
   },
   {
     "id": "ashmark_architect_works",
+    "open_sky": true,
     "corruption_level": 0,
     "map_position": {"label": "Architect's Works", "x": 75, "y": 840, "region": "Ashmark"},
     "name": "The Architect's Works",

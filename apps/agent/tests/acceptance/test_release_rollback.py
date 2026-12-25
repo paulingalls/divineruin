@@ -22,6 +22,7 @@ from acceptance.release_rollback_world import (
     add_place,
     add_round,
     append_row,
+    assert_quay_weather,
     author_rollback_world,
     catalog_row,
     durable_world,
@@ -38,7 +39,7 @@ import db
 
 
 async def test_compose_reads_receipts_after_the_old_schema_expires(
-    authored_release: Path, fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    authored_release: Path, fresh_migrated_db: str, livekit_server, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from content_release import read  # type: ignore[import-not-found]
 
@@ -52,6 +53,12 @@ async def test_compose_reads_receipts_after_the_old_schema_expires(
         [{key: value for key, value in row.items() if key != "economic_tags"} for row in items],
     )
     write_catalog(authored_release, "events", [row for row in events if row["type"] != "economic"])
+    weather_fields = {"regions": "weather", "locations": "open_sky"}
+    outdoor_catalogs = {name: read_catalog(authored_release, name) for name in weather_fields}
+    for name, key in weather_fields.items():
+        write_catalog(
+            authored_release, name, [{k: v for k, v in row.items() if k != key} for row in outdoor_catalogs[name]]
+        )
     first = await apply(fresh_migrated_db)
     conn = await asyncpg.connect(fresh_migrated_db)
     try:
@@ -74,7 +81,10 @@ async def test_compose_reads_receipts_after_the_old_schema_expires(
         write_catalog(authored_release, "voice_registry", voice)
         write_catalog(authored_release, "items", items)
         write_catalog(authored_release, "events", events)
+        for name, rows in outdoor_catalogs.items():
+            write_catalog(authored_release, name, rows)
         third = await apply(fresh_migrated_db)
+        await assert_quay_weather(livekit_server, tmp_path, third, present=True)
         assert await conn.fetchval("SELECT to_regnamespace(public.content_release_schema($1)) IS NULL", first)
         replace_row(authored_release, "items", spear["id"], name="Unpublished spear")
         path = tmp_path / "rollback.json"
@@ -92,6 +102,10 @@ async def test_compose_reads_receipts_after_the_old_schema_expires(
         live = {row["id"]: row for row in current["events.json"]}
         assert "retired" not in live[PARENT] and "retired" not in live[CHILD]
         assert live[CHILD]["market"]["during"] == PARENT
+        for name, key in weather_fields.items():
+            assert all(key not in row for row in old[f"{name}.json"])
+            assert any(key in row for row in current[f"{name}.json"])
+            assert all(key not in row for row in artifact.catalogs[f"{name}.json"])
         assert artifact.catalogs["items.json"] == old["items.json"]
         assert artifact.catalogs["voice_registry.json"][-1]["character_id"] == "ROLLBACK_NEW_VOICE"
         assert "ROLLBACK_NEW_VOICE" in result.stdout
@@ -99,6 +113,8 @@ async def test_compose_reads_receipts_after_the_old_schema_expires(
         await assert_receipt_integrity(conn, first, third, path)
 
         restored = await admit_rollback(path, fresh_migrated_db, monkeypatch)
+        await assert_quay_weather(livekit_server, tmp_path, restored, present=False)
+
         schema = await conn.fetchval("SELECT public.content_release_schema($1)", restored)
         for namespace in ("public", schema):
             restored_events = {

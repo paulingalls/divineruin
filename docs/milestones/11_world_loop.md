@@ -37,7 +37,7 @@ These are surfaced here rather than buried in milestones because each one change
 | M11.1 — World Clock (SSOT) | Wall-clock → game-time pure module, epoch, calendar, dawn/dusk periods | D-A resolved | world_data_simulation §World Clock |
 | M11.2 — Tick Harness & Ops | Single-instance scheduler, watermarks, idempotency, catch-up, metrics | M11.1, D-C, D-D | (new — implied, never specified) |
 | M11.3 — Layer 1: Time-Driven State | NPC presence, scene overlays and live period delivery | M11.1 | world_data_simulation §Layer 1 |
-| M11.4 — Layer 2: Simulation & Economy Tick | Corruption drift, disposition decay, weather, restock, node respawn (M16 first caller), supply/demand lifecycle, event evaluation (depth-0, scoped); [P12] drift clamp, campaign gates, delve respawn, contract boards | M11.2, M9.6/M9.7 specs, M16, D-B; P12 M12.1 | world_data_simulation §Layer 2 |
+| M11.4 — Layer 2: Simulation & Economy Tick | Corruption drift, disposition decay, weather on read, restock, node respawn (M16 first caller), supply/demand lifecycle, event evaluation (depth-0, scoped); [P12] drift clamp, campaign gates, delve respawn, contract boards | M11.2, M9.6/M9.7 specs, M16, D-B; P12 M12.1 | world_data_simulation §Layer 2 |
 | M11.5 — Layer 4: Cascade Engine & Event Routing | ≤3-level cascade, atomic per tick, alphabetical order, world_events_log, cross-session event-bus routing; [P12] scope metadata, reband authorization | M11.4 | world_data_simulation §Layer 4 |
 | M11.6 — Layer 3: God-Agent Heartbeat | Per-god evaluation, rule/LLM split, Hollow-as-actor, contested regions (deterministic arbitration), world_effects emission; [P12] agenda-versioned context, tier validation | M11.4, M11.5, Phase 8, D-E; P12 M12.5 agendas | world_data_simulation §Layer 3, tech_arch §Agent Layer |
 
@@ -152,7 +152,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - [x] Exactly one restock per in-game day per merchant, at the first trade after dawn; several missed dawns still yield exactly one (`test_merchant_restock.py`)
 - [x] A depleted ore node refills on the first pass at or after its configured 1–3 Aethos days. Salvage sites stay depleted. The job invokes the M16 resolver.
 - [x] A supply/demand event walks onset → peak → resolution across ticks with correct price-modifier values at each phase (active, recovering, over in `test_market_days.py` and `test_market_prices.py`)
-- [ ] Outdoor scenes carry their region's weather, which steps by season and Aethos period. Entering, asking and the DM's instructions agree at any instant.
+- [x] Outdoor scenes carry their region's weather, which steps by season and Aethos period. Entering, asking and the DM's instructions agree at any instant.
 - [ ] Event evaluation respects probability, cooldown, and max_occurrences; fired events land in `world_events_log`
 - [ ] [P12] A `per_world` max_occurrences=1 event fires once per world; the `per_player` equivalent fires once per player; cooldowns isolate per scope
 - [ ] [P12] Max ambient drift over 30 in-game days never crosses a band boundary (property test); a rejected band-crossing attempt is review-logged

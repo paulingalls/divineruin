@@ -6,6 +6,7 @@ from pathlib import Path
 
 import asyncpg
 from acceptance.content_plan_state import read_catalog, snapshot, write_catalog
+from acceptance.release_session_peer import release_session, tool
 from acceptance.release_snapshot_fixtures import replace_row
 from pack_files import edit_plain_words
 
@@ -131,3 +132,19 @@ async def durable_world(conn: asyncpg.Connection) -> tuple:
         "SELECT to_jsonb(m) FROM player_map_progress m ORDER BY player_id, location_id",
     )
     return tuple([await conn.fetch(query) for query in queries])
+
+
+async def assert_quay_weather(server: dict[str, str], tmp_path: Path, release_id: int, *, present: bool) -> None:
+    async with release_session(server, tmp_path, f"weather-{release_id}", location=QUAY) as (peer, admission):
+        assert admission["release_id"] == release_id
+        scene = await tool(peer, "enter_location", location_id=QUAY)
+        query = await tool(peer, "query_info", kind="location", target_id=QUAY)
+        (warm,) = [line for line in (await peer.request("warm")).splitlines() if line.startswith("SCENE —")]
+        if present:
+            expected = scene["location"]["weather"]
+            assert expected and query["weather"] == expected
+            assert f" | weather: {expected} |" in warm
+        else:
+            assert "weather" not in scene["location"]
+            assert "weather" not in query
+            assert " | weather:" not in warm

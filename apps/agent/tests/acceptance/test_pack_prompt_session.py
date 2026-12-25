@@ -11,6 +11,7 @@ from acceptance.first_episode_harness import episode, prepare_persisted_player
 from acceptance.pack_recognizers import session_keyterms
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
+from livekit.agents.llm import FunctionTool, ToolContext
 from pack_files import scratch_pack
 from sample_fixtures import make_context
 
@@ -137,6 +138,19 @@ async def test_session_renders_seeded_world_for_every_prompt(
         exploration = text_instructions(exploration_agent)
         for field in ("example_beat", "navigation_exit_example", "navigation_blocked_example", "travel_example"):
             assert world[field] in exploration
+        dice_instruction = next(line for line in exploration.splitlines() if 'check with kind="dice"' in line)
+        (check_tool,) = [
+            tool for tool in exploration_agent.tools if isinstance(tool, FunctionTool) and tool.info.name == "check"
+        ]
+        for vendor in ("openai", "anthropic"):
+            [definition] = ToolContext([check_tool]).parse_function_tools(vendor, strict=True)
+            schema = json.dumps(definition).lower()
+            assert "a narrative-only random moment" in schema
+            assert "weather" not in schema
+        assert "crowd reactions" in dice_instruction
+        assert "weather" not in dice_instruction
+        assert "The regional weather reading sets the sky." in exploration
+        assert "Weather spells affect the party's surroundings only." in exploration
         tags_heading = "God voice tags use the same ventriloquism format as NPCs:"
         assert exploration.split(tags_heading + "\n")[1].splitlines()[0] == expected_tags
         combat = text_instructions(combat_agent)
