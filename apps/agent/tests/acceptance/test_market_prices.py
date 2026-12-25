@@ -28,8 +28,11 @@ from acceptance.test_buy_from_merchant import result, snapshot
 from acceptance.test_consignment import consign
 from acceptance.test_fence_sale import FENCE, MARKS, STALL, marked_selectors, sale_state
 from acceptance.test_traveling_merchant import TRAVELER, visit_morning
+from acceptance.test_traveling_merchant_rumors import BELL
+from quest_fixtures import stored_quest_progress
 
 import db
+from db_mutations import set_player_quest
 
 FEN = "fixture_fen"
 AID = "fixture_aid_stall"
@@ -162,7 +165,6 @@ async def test_stacking_strongest_tag_and_recovery(
         await fund_merchant(FEN, 800, current_inventory={POTION: 8, HOLY_WATER: 8})
         await advance(child, prior, FIRST)
         assert result(await fen.purchase(POTION, FEN, 1))["total_price_sp"] == 44
-        assert result(await fen.browse(FEN))["market"] == [spoken_event("Incursion"), spoken_event("Refugees")]
         assert result(await pip.purchase(BEDROLL, PIP, 10))["total_price_sp"] == 6
 
     async with (
@@ -170,6 +172,7 @@ async def test_stacking_strongest_tag_and_recovery(
         merchant_session(location=SUPPLY_LANE, npc=PIP, held=0, gold=100) as pip,
     ):
         await fund_merchant(FEN, 800, current_inventory={HOLY_WATER: 8})
+        assert result(await fen.browse(FEN))["market"] == [spoken_event("Incursion"), spoken_event("Refugees")]
         for day, holy, food, rope in ((1, 150, 30, 6), (4, 150, 30, 6), (5, 113, 25, 8), (6, 75, 20, 10)):
             if day != 1:
                 await advance(child, prior, dawn(day))
@@ -184,11 +187,14 @@ async def test_purchase_bounds_and_cart_charge(loop: Harness, authored_release: 
     replace_row(authored_release, "locations", SUPPLY_LANE, personality="frontier")
     replace_row(authored_release, "locations", SUPPLY_HOUSE, region=CRAGS)
     replace_row(authored_release, "items", BEDROLL, economic_tags=["armor", "luxury"])
+    quest, _, stage, notes = BELL
+    replace_row(authored_release, "items", notes, economic_tags=["anti-hollow"])
     await publish(
         loop,
         authored_release,
         market("road_glut", once=True, multipliers={"travel": 0.5, "food": 2.5}),
         market("cart_shortage", once=True, regions=[CRAGS], multipliers={"food": 2.8}),
+        market("notes_shortage", once=True, regions=[CRAGS], multipliers={"anti-hollow": 2}),
         market("second_glut", once=True, multipliers={"travel": 0.5}),
         market("faded_shortage", once=True, multipliers={"armor": 3}),
         market("luxury_glut", once=True, multipliers={"luxury": 0.5}),
@@ -214,7 +220,12 @@ async def test_purchase_bounds_and_cart_charge(loop: Harness, authored_release: 
         async with merchant_session(
             location=SUPPLY_HOUSE, npc=TRAVELER, held=0, disposition=disposition, gold=Decimal("1.5")
         ) as cart:
-            result(await cart.browse(TRAVELER))
+            await set_player_quest(cart.player_id, quest, await stored_quest_progress(quest, stage))
+            overview = result(await cart.browse(TRAVELER))
+            assert overview["market"] == [spoken_event("Cart Shortage"), spoken_event("Notes Shortage")]
+            (rumor,) = overview["rumors"]
+            named = result(await cart.browse(TRAVELER, rumor["name"]))
+            assert named["item_id"] == notes and named["market"] == [spoken_event("Notes Shortage")]
             before, *_ = await snapshot(cart, TRAVELER)
             offer = result(await cart.purchase(RATIONS, TRAVELER, 1))
             assert (offer["status"], offer.get("total_price_sp")) == ("offer", 15)
@@ -311,7 +322,13 @@ async def test_exact_recovery_sale(loop: Harness, authored_release: Path, set_ae
 async def test_fence_requotes_but_placed_consignment_keeps_terms(
     loop: Harness, authored_release: Path, set_aethos_clock: Clock, rolls
 ) -> None:
-    await publish(loop, authored_release, market("armory_glut", once=True, multipliers={"weapons": 0.6}))
+    replace_row(authored_release, "items", SWORD, economic_tags=["weapons", "luxury"])
+    await publish(
+        loop,
+        authored_release,
+        market("armory_glut", once=True, multipliers={"weapons": 0.6}),
+        market("luxury_demand", once=True, multipliers={"luxury": 1.01}),
+    )
     assert await db.pin_content_release() is not None
     child, prior = await before_dawn(loop)
     set_aethos_clock(FIRST)
