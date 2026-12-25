@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 
 import asyncpg
 from asyncpg.pool import PoolConnectionProxy
@@ -14,8 +15,15 @@ Connect = Callable[[], Awaitable[asyncpg.Connection]]
 DM_RELEASE_LEASE = "divineruin-dm-release"
 
 
-async def latest_content_release(conn: asyncpg.Connection | asyncpg.Pool | PoolConnectionProxy) -> int | None:
-    return await conn.fetchval("SELECT id FROM public.content_releases ORDER BY id DESC LIMIT 1")
+async def latest_content_release(
+    conn: asyncpg.Connection | asyncpg.Pool | PoolConnectionProxy, *, at: datetime | None = None
+) -> int | None:
+    return await conn.fetchval(
+        """SELECT id FROM public.content_releases
+           WHERE $1::timestamptz IS NULL OR applied_at <= $1
+           ORDER BY id DESC LIMIT 1""",
+        at,
+    )
 
 
 async def live_releases(conn: asyncpg.Connection, *, lease: str | None = None) -> list[asyncpg.Record]:

@@ -179,6 +179,7 @@ async def test_worker_continues_and_closes_resources(monkeypatch, capsys, caplog
         (worker, "advance_training_cycles"),
         (worker, "check_god_whisper_triggers"),
         (worker.db_training, "prune_training_cycle_accruals"),
+        (worker.session_ledger, "close_lost"),
     ]:
         monkeypatch.setattr(owner, name, AsyncMock())
     attempted = []
@@ -214,6 +215,7 @@ async def test_worker_continues_and_closes_resources(monkeypatch, capsys, caplog
     assert worker.advance_training_cycles.await_count == sleeps
     assert worker.check_god_whisper_triggers.await_count == sleeps
     assert worker.db_training.prune_training_cycle_accruals.await_count == sleeps
+    assert worker.session_ledger.close_lost.await_count == sleeps
     worker.db.close_all.assert_awaited_once()
     if not loop_failure:
         worker.generate_world_news.assert_awaited_once_with("local")

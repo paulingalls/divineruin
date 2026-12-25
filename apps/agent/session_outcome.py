@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Literal, cast
@@ -12,6 +13,10 @@ from redis.asyncio import Redis
 
 import db
 import db_quest_queries
+import session_ledger
+from session_ledger import LiveEndReason
+from session_lifetime import SessionLifetime
+from session_versions import SessionVersions
 from world_schema import schema_const, validate_wire
 
 logger = logging.getLogger("divineruin.session_outcome")
@@ -61,6 +66,7 @@ class Predecessor:
     prior_summary: dict | None
     skip_reason: str = ""
     session_id: str = ""
+    lifetime: SessionLifetime | None = None
 
 
 def _validated(player_id: str, record: object) -> dict[str, str]:
@@ -160,7 +166,9 @@ async def _taken_over(player_id: str, room_name: str) -> bool:
 
 
 @asynccontextmanager
-async def startup(player_id: str, room_name: str):
+async def startup(
+    player_id: str, room_name: str, versions: SessionVersions
+) -> AsyncIterator[tuple[str, Predecessor] | tuple[None, None]]:
     """Yield (session_id, predecessor), or (None, None) when a newer dispatch took the player over."""
     try:
         predecessor = await resolve_predecessor(player_id)
@@ -189,25 +197,63 @@ async def startup(player_id: str, room_name: str):
     if not registered:
         raise RuntimeError(f"Session outcome owner changed during startup for {player_id}")
     try:
+        pool = await db.get_pool()
+        lifetime = SessionLifetime(pool, session_id)
+        predecessor.lifetime = lifetime
+        # A commit acknowledgement can be interrupted after PostgreSQL has committed the row.
+        await session_ledger.register(pool, session_id, player_id, versions)
+        lifetime.start()
         yield session_id, predecessor
-    except BaseException:
+    except BaseException as exc:
+        if isinstance(exc, asyncio.CancelledError) and predecessor.lifetime and predecessor.lifetime.session_running:
+            # LiveKit cancels an entrypoint still speaking its greeting at shutdown, then closes the
+            # session. That close owns the recap and the reason.
+            predecessor.lifetime.started = True
+            raise
         try:
-            await complete(player_id, session_id, "failed")
+            await finalize(player_id, session_id, "failed", predecessor.lifetime, reason="startup_failed")
         except Exception:
             logger.exception("Failed to record interrupted startup for player %s session %s", player_id, session_id)
         raise
+    else:
+        predecessor.lifetime.started = True
+    finally:
+        if predecessor.lifetime is not None:
+            predecessor.lifetime.startup_finished.set()
+
+
+async def finalize(
+    player_id: str,
+    session_id: str,
+    state: State | None,
+    lifetime: SessionLifetime | None,
+    *,
+    reason: LiveEndReason,
+    takeover_room: str | None = None,
+) -> None:
+    try:
+        if state is not None:
+            await complete(player_id, session_id, state)
+    finally:
+        if lifetime is not None:
+            try:
+                if takeover_room is not None:
+                    from session_room_ownership import replaced_room
+
+                    if await replaced_room(player_id, takeover_room):
+                        reason = "takeover"
+            except Exception:
+                logger.exception("Failed to check takeover of session %s", session_id)
+            finally:
+                await lifetime.close(reason)
 
 
 def watch_close(session, sd) -> None:
     sd.outcome_player_id = sd.primary_player_id
 
-    def closed(_event):
-        if sd.session_end_task is None:
-            if sd.background is None:
-                sd.session_end_task = asyncio.create_task(complete(sd.primary_player_id, sd.session_id, "failed"))
-            else:
-                from session_end import ensure_session_end
+    def closed(event):
+        from session_end import ensure_session_end
 
-                ensure_session_end(sd)
+        ensure_session_end(sd, event=event)
 
     session.on("close", closed)

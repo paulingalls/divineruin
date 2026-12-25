@@ -23,8 +23,11 @@ from token_tracker import TokenTracker
 
 if TYPE_CHECKING:
     from background_process import BackgroundProcess
+    from leave_request_handler import LeaveRequestHandler
     from participant_lifecycle import ReconnectionLifecycle
     from roll_interventions import FateOffer
+    from session_ledger import LiveEndReason
+    from session_lifetime import SessionLifetime
     from session_limits import SessionLimits
     from session_startup import GameplayInputOwner
     from speaker_context import SpeakerSummary
@@ -78,6 +81,8 @@ class SessionData:
     session_id: str = field(default_factory=lambda: uuid.uuid4().hex)
     outcome_player_id: str = ""
     versions: SessionVersions = field(default=SessionVersions(), kw_only=True, repr=False)
+    lifetime: SessionLifetime | None = field(default=None, kw_only=True, repr=False)
+    close_reason: LiveEndReason | None = field(default=None, init=False, repr=False)
     room: rtc.Room | None = field(default=None, repr=False)
     _actor_binding: ContextVar[AuthenticatedActor | None] = field(
         default_factory=lambda: ContextVar("actor_player_id", default=None),
@@ -171,6 +176,7 @@ class SessionData:
     session_end_task: asyncio.Task | None = field(default=None, repr=False, compare=False)
     multiplayer_owner: GameplayInputOwner | None = field(default=None, repr=False, compare=False)
     reconnection_owner: ReconnectionLifecycle | None = field(default=None, repr=False, compare=False)
+    leave_owner: LeaveRequestHandler | None = field(default=None, repr=False, compare=False)
     multiplayer_close_task: asyncio.Task | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -251,6 +257,11 @@ class SessionData:
         if member is None:
             raise ValueError(f"No party member with player_id {player_id!r}")
         return member
+
+    def settle_departure(self) -> None:
+        self.departing_player_id = None
+        if self.leave_owner is not None:
+            self.leave_owner.replay_held()
 
     def handoff_primary(self, departing_player_id: str) -> str:
         if self._actor_binding.get() is not None:

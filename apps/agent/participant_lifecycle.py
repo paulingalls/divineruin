@@ -111,7 +111,9 @@ class ReconnectionLifecycle:
             )
 
     def _on_disconnect(self, participant: rtc.RemoteParticipant) -> None:
-        identity = participant.identity
+        self.member_dropped(participant.identity)
+
+    def member_dropped(self, identity: str) -> None:
         if not self.userdata.party.contains(identity) or identity in self._disconnected:
             return
         self._disconnected.add(identity)
@@ -184,6 +186,7 @@ class ReconnectionLifecycle:
             logger.info("Reconnect grace period expired for %s", identity)
             if len(self.userdata.party.members) == 1:
                 self._grace_closer = asyncio.current_task()
+                self.userdata.close_reason = self.userdata.close_reason or "disconnect"
                 try:
                     await self.session.aclose()
                 finally:
@@ -265,6 +268,7 @@ class PartyLifecycle:
         self._last_generation: dict[str, int] = {}
         self._revocations: dict[tuple[str, int], asyncio.Event] = {}
         self._pending_joins: dict[str, asyncio.Task[None]] = {}
+        self._admission_lock = asyncio.Lock()
         # Retain a strong reference to EVERY spawned join task until it finishes. asyncio only
         # holds a weak reference, so an unreferenced create_task() can be garbage-collected
         # mid-await — silently dropping the member append/hydrate (a fail-silent violation of
@@ -308,7 +312,8 @@ class PartyLifecycle:
         pending = self._pending_joins.get(identity)
         if pending is not None:
             try:
-                await pending
+                # The speech input drops its wait when the player disconnects; the join still finishes.
+                await asyncio.shield(pending)
             except Exception as exc:
                 raise RuntimeError(f"party hydration failed for {identity!r}") from exc
         failure = self._join_failures.get(identity)
@@ -396,24 +401,25 @@ class PartyLifecycle:
         await session_hydration.hydrate_patron_ability_session(self.userdata, identity)
         res = await self.resonance_mod.read_player_resonance(identity)
         conc = await self.concentration_mod.read_player_concentration(identity)
-        if self.userdata.party.contains(identity):
-            return
-        member = PartyMember(
-            player_id=identity,
-            resonance=ResonanceTrack(current=res["current"], flickering_bonus=res["flickering_bonus"]),
-            concentration=ConcentrationState.from_record(conc),
-        )
-        self.userdata.party.members.append(member)
-        # patron_id is per-member: read from the joiner's OWN row (mirrors dm_session's primary read).
-        divine_favor = row.get("divine_favor") or {}
-        member.patron_id = divine_favor.get("patron", "none")
-        # Joiners inherit the live room's corruption because it is not persisted on the player.
-        member.corruption_level = self.userdata.party.primary.corruption_level
-        try:
+        async with self._admission_lock:
+            if self.userdata.party.contains(identity):
+                return
             row, relocation = await session_hydration.admit_player_places(identity, row)
-        except (Exception, asyncio.CancelledError):
-            self.userdata.party.members[:] = [joined for joined in self.userdata.party.members if joined is not member]
-            raise
+            if self.userdata.lifetime is not None:
+                await self.userdata.lifetime.member_joined(identity)
+            member = PartyMember(
+                player_id=identity,
+                resonance=ResonanceTrack(current=res["current"], flickering_bonus=res["flickering_bonus"]),
+                concentration=ConcentrationState.from_record(conc),
+            )
+            divine_favor = row.get("divine_favor") or {}
+            member.patron_id = divine_favor.get("patron", "none")
+            # Joiners inherit the live room's corruption because it is not persisted on the player.
+            member.corruption_level = self.userdata.party.primary.corruption_level
+            self.userdata.party.members.append(member)
+            # Their disconnect came before they were a member, so it started no grace.
+            if not self.is_live(identity) and self.userdata.reconnection_owner is not None:
+                self.userdata.reconnection_owner.member_dropped(identity)
         favor_loss = await session_hydration.apply_session_favor_decay(self.userdata, identity)
         await self._publish_member_snapshot(identity)
         if favor_loss or relocation:

@@ -118,8 +118,8 @@ The first-share offers, default race and calling patrons come from the seeded cr
   Reseeding prunes shelf entries removed from the active stock pool and preserves retained quantities and the merchant purse. Local fixture seeds reset NPC and gathering-node state.
   The seeder writes authored god data to `gods`. M11.6 will create the runtime `god_agent_state` table outside the seeder's tables.
 - [x] Every session record carries the content version and code version it ran on.
-  Summary rows record the content release at session start and at save, along with the agent's code version.
-  A session that dies before its summary or is left during creation or onboarding has no row. M17.5's play ledger will give every session a row and carry these columns.
+  The session ledger records the pinned content release and agent code version at registration, then records the content release in effect at the session's end.
+  Earlier summary rows retain their original stamps.
 - [x] The previous release can be re-applied as a rollback, exercised against a world with live player state.
 
 **Measure:** unchecked boxes in this milestone.
@@ -158,6 +158,7 @@ The first-share offers, default race and calling patrons come from the seeded cr
 **Goal:** Everything an operator or a balancer needs to know is a row.
 
 - [ ] A `sessions` table records start, end, end reason, duration, party, world, content version, code version and cost.
+  Session and member rows now cover registration, handoff and terminal paths, including lost-process recovery. Duration is derived from the stored timestamps. World and cost reporting remain open.
 - [ ] A gameplay event log records tool calls, quest stage changes, location moves, combat outcomes by encounter id with rounds and HP remaining, deaths with encounter and location, XP, and every currency faucet and sink.
 - [ ] Cost is recorded per session across gameplay LLM, background LLM, STT, TTS, LiveKit minutes and image generation, in dollars from one rate table.
 - [ ] Per-turn latency is stored. The share of turns over the 1500 ms budget is one query.

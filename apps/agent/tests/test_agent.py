@@ -206,6 +206,7 @@ class TestDMSession:
                     player_id="player_1",
                     session_id="isolated-session",
                     versions=SessionVersions(),
+                    lifetime=None,
                     location_id="accord_guild_hall",
                     room=mock_ctx.room,
                     patron_id="none",

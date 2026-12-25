@@ -18,6 +18,7 @@ from acceptance._livekit_client import (
     mint_access_token,
     wait_for_peer,
 )
+from acceptance.manual_sleep import ManualSleep
 from acceptance.seeds import seed_player
 from livekit import rtc
 from livekit.agents import Agent, AgentSession, utils
@@ -56,25 +57,6 @@ class Resonance:
 class Concentration:
     async def read_player_concentration(self, _player_id: str) -> dict[str, None]:
         return {"spell_id": None}
-
-
-class ManualSleep:
-    def __init__(self) -> None:
-        self.now = 0
-        self.waiters: list[tuple[int, asyncio.Future[None]]] = []
-
-    async def __call__(self, delay: float) -> None:
-        future = asyncio.get_running_loop().create_future()
-        self.waiters.append((self.now + int(delay), future))
-        await future
-
-    async def advance(self, seconds: int) -> None:
-        self.now += seconds
-        for deadline, future in tuple(self.waiters):
-            if deadline <= self.now and not future.done():
-                future.set_result(None)
-        await asyncio.sleep(0)
-        await asyncio.sleep(0)
 
 
 async def wait_for(predicate, description: str) -> None:

@@ -154,6 +154,7 @@ def explicit_catalog_inputs(fixture_content):
         "test_fixture_pack": fixture_content,
         "test_content_release": fixture_content | receipt_schema,
         "test_session_versions": fixture_content | receipt_schema,
+        "test_session_liveness": snapshot,
         "test_release_snapshot": snapshot,
         "test_release_pickup": snapshot,
         "test_region_lands": snapshot,

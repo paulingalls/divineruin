@@ -171,7 +171,7 @@ async def dm_session(ctx: agents.JobContext) -> None:
     already_pinned = db.pinned_content_release() is not None
     versions = await session_versions.capture(on_failure=lambda reason: ctx.shutdown(reason=reason))
     reload_catalogs = not already_pinned and versions.content_release_id is not None
-    async with session_outcome.startup(player_id, room_name) as (session_id, predecessor):
+    async with session_outcome.startup(player_id, room_name, versions) as (session_id, predecessor):
         if session_id is None:
             ctx.shutdown(reason="player taken over")
             return
@@ -210,6 +210,7 @@ async def _start_dm_session(
             player_id=player_id,
             session_id=session_id,
             versions=versions,
+            lifetime=predecessor.lifetime,
             location_id="",
             room=ctx.room,
             creation_state=CreationState(),
@@ -236,6 +237,7 @@ async def _start_dm_session(
             player_id=player_id,
             session_id=session_id,
             versions=versions,
+            lifetime=predecessor.lifetime,
             location_id=location_id,
             room=ctx.room,
             patron_id=patron_id,

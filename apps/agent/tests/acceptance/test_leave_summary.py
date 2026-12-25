@@ -440,6 +440,12 @@ async def test_failed_recap_still_closes(livekit_server, reset_db_pool):
             redis = await db.get_redis()
             raw = await redis.get(f"session_outcome:{pid}")
             assert raw is not None and json.loads(raw)["state"] == "failed"
+            assert (
+                await (await db.get_pool()).fetchval(
+                    "SELECT end_reason FROM sessions WHERE session_id=$1", sd.session_id
+                )
+                == "player_leave"
+            )
 
 
 async def test_leave_before_gameplay_ends_the_room(livekit_server, reset_db_pool, monkeypatch):
@@ -459,3 +465,7 @@ async def test_leave_before_gameplay_ends_the_room(livekit_server, reset_db_pool
         await join_end(sd)
         raw = await (await db.get_redis()).get(f"session_outcome:{pid}")
         assert raw is not None and json.loads(raw)["state"] == "failed"
+        assert (
+            await (await db.get_pool()).fetchval("SELECT end_reason FROM sessions WHERE session_id=$1", sd.session_id)
+            == "player_leave"
+        )
