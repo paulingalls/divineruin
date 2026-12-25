@@ -1,5 +1,5 @@
 import validate from "@divineruin/shared/wire/player_hints";
-import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 import { Room } from "livekit-client";
 import { createElement, useEffect } from "react";
@@ -9,6 +9,7 @@ import { sendSpecializationChoice } from "@/audio/specialization-hint";
 import { useLeaveRequest, type SessionTransport } from "@/session/leave-request";
 import { sessionStore } from "@/stores/session-store";
 import schema from "../../../../schema/wire/player_hints.schema.json";
+import { TestSteps } from "../../../server/src/test-steps";
 import { captureTimers, resetStores } from "./use-game-events.helpers";
 
 const room = new Room();
@@ -67,7 +68,93 @@ type Delivery = {
 
 const schemaPath = "wire/player_hints.schema.json";
 
+function startAgent() {
+  const child = Bun.spawn(
+    [
+      fileURLToPath(new URL("../../../../apps/agent/.venv/bin/python", import.meta.url)),
+      "apps/agent/tests/wire_player_hints_packets.py",
+      "230",
+      "12",
+    ],
+    {
+      cwd: fileURLToPath(new URL("../../../..", import.meta.url)),
+      env: {
+        ...process.env,
+        PYTHONPATH: "apps/agent",
+        GAME_PACK_DIR: "games/fixture",
+        ALLOW_PAID_TESTS: "",
+        REQUIRE_REAL_LLM: "",
+      },
+      stdin: "pipe",
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+  );
+  return {
+    child,
+    stdout: child.stdout.pipeThrough(new TextDecoderStream()).getReader(),
+    stderr: new Response(child.stderr).text(),
+  };
+}
+
+let agent: ReturnType<typeof startAgent> | undefined;
+let afterReady = "";
+
+async function stopAgent() {
+  if (!agent) return;
+  if (agent.child.exitCode === null) agent.child.kill("SIGKILL");
+  await agent.child.exited;
+  return agent.stderr;
+}
+
+async function runStage<T>(steps: TestSteps, stage: string, run: () => Promise<T>) {
+  try {
+    return await steps.step(stage, run);
+  } catch (error) {
+    const stderr = await stopAgent();
+    throw new Error(`${String(error)}\n${stderr ?? ""}`, { cause: error });
+  }
+}
+
+beforeAll(async () => {
+  const steps = new TestSteps();
+  steps.start(245_000);
+  const running = startAgent();
+  agent = running;
+  await runStage(steps, "start-up", async () => {
+    let output = "";
+    for (;;) {
+      const { done, value } = await running.stdout.read();
+      if (done) throw new Error(`Python exited before READY. Stdout: ${output}`);
+      output += value;
+      const newline = output.indexOf("\n");
+      if (newline === -1) continue;
+      const ready = output.slice(0, newline);
+      if (ready !== "READY") throw new Error(`Expected READY, received ${ready}`);
+      afterReady = output.slice(newline + 1);
+      return;
+    }
+  });
+}, 250_000);
+
+afterAll(async () => {
+  await stopAgent();
+});
+
+async function readDelivery(stdout: ReturnType<typeof startAgent>["stdout"]) {
+  let output = afterReady;
+  for (;;) {
+    const { done, value } = await stdout.read();
+    if (done) return output;
+    output += value;
+  }
+}
+
 test("mobile hints reach the registered agent callbacks and malformed packets leave a valid retry eligible", async () => {
+  const steps = new TestSteps();
+  steps.start(14_000);
+  const running = agent;
+  if (!running) throw new Error("Python was not started");
   const publish = spyOn(room.localParticipant, "publishData").mockResolvedValue(undefined);
   await act(() => {
     tree = create(createElement(Creation));
@@ -146,35 +233,11 @@ test("mobile hints reach the registered agent callbacks and malformed packets le
     invalid: mutate(entry.valid, fields),
   }));
 
-  const agent = Bun.spawn(
-    [
-      "uv",
-      "run",
-      "--no-sync",
-      "--project",
-      "apps/agent",
-      "python",
-      "apps/agent/tests/wire_player_hints_packets.py",
-    ],
-    {
-      cwd: fileURLToPath(new URL("../../../..", import.meta.url)),
-      env: {
-        ...process.env,
-        PYTHONPATH: "apps/agent",
-        GAME_PACK_DIR: "games/fixture",
-        ALLOW_PAID_TESTS: "",
-        REQUIRE_REAL_LLM: "",
-      },
-      stdin: new TextEncoder().encode(JSON.stringify(cases)),
-      stdout: "pipe",
-      stderr: "pipe",
-    },
-  );
-  const [output, errors, exitCode] = await Promise.all([
-    new Response(agent.stdout).text(),
-    new Response(agent.stderr).text(),
-    agent.exited,
-  ]);
+  const [output, errors, exitCode] = await runStage(steps, "delivery", async () => {
+    await running.child.stdin.write(JSON.stringify(cases));
+    await running.child.stdin.end();
+    return Promise.all([readDelivery(running.stdout), running.stderr, running.child.exited]);
+  });
   expect(exitCode, errors).toBe(0);
   const results = JSON.parse(output) as Delivery[];
   expect(results).toHaveLength(cases.length);
