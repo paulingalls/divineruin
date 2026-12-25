@@ -19,7 +19,7 @@ def read_weather(region: dict, instant: datetime) -> dict[str, str] | None:
     weights = [pattern["weights"].get(kind["id"], 0) for kind in kinds]
     clock = aethos_clock.world_clock()
     day = aethos_clock.aethos_day(instant)
-    first_day = day - (day - 1) % clock.season_length_days
+    first_day = aethos_clock.season_first_day(instant)
     current_period = aethos_clock.period(instant)
     selected = None
     for step_day in range(first_day, day + 1):

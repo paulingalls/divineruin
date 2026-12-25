@@ -137,9 +137,19 @@ def aethos_day(instant: datetime) -> int:
     return game_time(instant).day
 
 
+def _season_position(day: int) -> tuple[int, int]:
+    return divmod(day - 1, world_clock().season_length_days)
+
+
 def season(instant: datetime) -> Season:
-    index = (aethos_day(instant) - 1) // world_clock().season_length_days
+    index, _ = _season_position(aethos_day(instant))
     return _SEASONS[index % len(_SEASONS)]
+
+
+def season_first_day(instant: datetime) -> int:
+    day = aethos_day(instant)
+    _, days_into_season = _season_position(day)
+    return day - days_into_season
 
 
 def aethos_dawn(day: int) -> datetime:
