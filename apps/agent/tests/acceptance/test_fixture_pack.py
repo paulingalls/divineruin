@@ -345,6 +345,7 @@ async def test_fixture_session_and_worker_load_no_episode_roles(
     reset_db_pool: str, livekit_server: dict[str, str], tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     from acceptance.first_episode_harness import episode, prepare_persisted_player
+    from acceptance.first_episode_settlement_harness import save_rider_state
     from acceptance.first_episode_whisper_harness import Worker, cleanup, observe, set_favor
 
     import async_worker
@@ -357,7 +358,7 @@ async def test_fixture_session_and_worker_load_no_episode_roles(
 
     async def prepare(player_id: str) -> None:
         await prepare_persisted_player(player_id, location="fixture_quay", companion="fixture_rook")
-        await db_mutations.set_player_flag(player_id, "first_episode", "complete")
+        await save_rider_state(player_id, closed=True, scene_id="fixture_bell_scene")
         await db_mutations.set_player_quest(
             player_id, "fixture_bell", await stored_quest_progress("fixture_bell", 0, status="active")
         )
@@ -385,9 +386,9 @@ async def test_fixture_session_and_worker_load_no_episode_roles(
 
         await Worker().poll(caplog)
         assert_no_episode_modules()
-        await observe(scene_player, [], pending=[], receipt=False, last=0)
+        await observe(scene_player, [], pending=[], last=0)
         (whisper,) = await db_activity_queries.get_pending_god_whispers(favor_player)
-        await observe(favor_player, [whisper["id"]], pending=[whisper["id"]], receipt=False, last=25)
+        await observe(favor_player, [whisper["id"]], pending=[whisper["id"]], last=25)
     finally:
         pool = await db.get_pool()
         await pool.execute("DELETE FROM player_quests WHERE player_id=$1", scene_player)

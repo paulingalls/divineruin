@@ -214,7 +214,7 @@ async def test_both_gates_must_open_before_either_opening_is_described(world, mo
     smithy = "fixture_smithy"
     smithy_open = "The forge bell rings. The smithy opens."
     inn = "fixture_inn"
-    await gate(pool, QUAY, {"player_flag": "first_episode_whisper_sent"}, direction="west", open_hint=smithy_open)
+    await gate(pool, QUAY, {"player_flag": "test_bridge_pass"}, direction="west", open_hint=smithy_open)
     inn_row = await gate(pool, inn, {"level_at_least": 1}, direction="west", open_hint="The inn door swings wide.")
     try:
         assert (await call("move_player", destination_id=smithy))["message"] == CLOSED
@@ -248,7 +248,7 @@ async def test_both_gates_must_open_before_either_opening_is_described(world, mo
         )
         location_read = await call("query_info", kind="location", target_id=QUAY)
         assert location_read["exits"]["west"]["obstruction"] == CLOSED
-        await db_mutations.set_player_flag(player, "first_episode_whisper_sent", True)
+        await db_mutations.set_player_flag(player, "test_bridge_pass", True)
         location_read = await call("query_info", kind="location", target_id=QUAY)
         assert location_read["gate_openings"]["lines"] == [smithy_open]
         assert "obstruction" not in location_read["exits"]["west"]

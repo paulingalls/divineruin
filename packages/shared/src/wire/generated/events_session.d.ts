@@ -261,6 +261,11 @@ export interface RequirementSchema {
   quest_completed?: string;
   quest_stage?: QuestStageRef;
   quest_stage_exact?: QuestStageRef;
+  no_active_quest?: true;
+  scene_state?: {
+    scene: string;
+    state: "never" | "open" | "closed";
+  };
   faction_tier?: {
     faction: string;
     tier: string;

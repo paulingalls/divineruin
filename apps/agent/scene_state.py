@@ -4,8 +4,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from types import ModuleType
 
-from asyncpg import Connection
+from asyncpg import Connection, Pool
 
+import db
 from player_rows import lock_players
 
 
@@ -64,3 +65,29 @@ async def guided_progress(player_id: str, *, closed: bool, conn: Connection) -> 
         closed,
     )
     return [(row["scene_id"], row["outcome"]) for row in rows]
+
+
+def gate_projection(keys: str) -> str:
+    return f"""(SELECT jsonb_object_agg(scene_id, CASE WHEN closed THEN 'closed' ELSE 'open' END)
+        FROM public.scene_state WHERE player_id=p.player_id AND scene_id=ANY({keys}::text[])) AS scenes"""
+
+
+async def open_scene_ids(player_id: str) -> tuple[str, ...]:
+    pool = await db.get_pool()
+    rows = await pool.fetch(
+        "SELECT scene_id FROM public.scene_state WHERE player_id=$1 AND NOT closed ORDER BY scene_id", player_id
+    )
+    return tuple(row["scene_id"] for row in rows)
+
+
+async def whisper_candidates(pool: Pool) -> set[str]:
+    rows = await pool.fetch(
+        """SELECT DISTINCT state.player_id
+           FROM public.scene_state state
+           JOIN scenes ON scenes.id=state.scene_id AND scenes.data->>'catch_up_whisper'='true'
+           JOIN players p ON p.player_id=state.player_id
+           WHERE state.closed
+             AND COALESCE((p.data->'divine_favor'->>'last_whisper_level')::int, 0)=0
+             AND NOT EXISTS (SELECT 1 FROM god_whispers w WHERE w.player_id=state.player_id)"""
+    )
+    return {row["player_id"] for row in rows}

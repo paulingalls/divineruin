@@ -14,6 +14,9 @@ def check_scene_references(indexes: dict, report: Callable, reference: Callable)
             if opening in scenes and "guided" not in scenes[opening]:
                 report("prompt_world", identity, "/opening_scene_id", f"{opening!r} is not a guided scene")
     for identity, row in scenes.items():
+        for index, location in enumerate(row.get("hint_locations", ())):
+            if not is_retired(row):
+                reference("scenes", identity, f"/hint_locations/{index}", "locations", location)
         seen = set()
         meeting = False
         for index, beat in enumerate(row.get("guided", {}).get("beats", ())):

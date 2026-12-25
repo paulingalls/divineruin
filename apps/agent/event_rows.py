@@ -36,10 +36,12 @@ def install(rows: Iterable[dict], scenes: Iterable[dict] = ()) -> None:
     choices = {}
     by_id = {}
     for scene in scenes:
-        if "offer" not in scene or is_retired(scene):
+        if is_retired(scene):
             continue
         validate_world_row("scene", "scenes.json", scene["id"], scene)
         by_id[scene["id"]] = scene
+        if "offer" not in scene:
+            continue
         choice = report_choice(scene["id"])
         if choice in choices:
             raise ValueError(f"scenes.json: {scene['id']}: /id: duplicate scene choice {choice}")
@@ -53,13 +55,14 @@ def install(rows: Iterable[dict], scenes: Iterable[dict] = ()) -> None:
             location = trigger.get("location_id")
             if scene_id := row.get("scene_id"):
                 if scene_id not in by_id:
-                    raise ValueError(f"events.json: {row['id']}: /scene_id: missing active offer {scene_id}")
+                    raise ValueError(f"events.json: {row['id']}: /scene_id: missing active scene {scene_id}")
                 scene = by_id[scene_id]
-                offer = scene["offer"]
-                location = offer["location_id"]
                 row = {**row, "scene": scene}
-                if moment != "place_left":
-                    row["encounter_binding"] = offer["encounter_id"]
+                if "scene_action" not in row:
+                    offer = scene["offer"]
+                    location = offer["location_id"]
+                    if moment != "place_left":
+                        row["encounter_binding"] = offer["encounter_id"]
             index.setdefault((moment, location), []).append(row)
     _rows, _offers, _choices = index, offers, choices
 

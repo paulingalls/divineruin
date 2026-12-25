@@ -10,6 +10,13 @@ import scene_state
 from session_data import SessionData
 
 
+async def cue_recipients(
+    scene_id: str, roster: Sequence[str], *, begin: bool, conn: Connection
+) -> dict[str, scene_state.SceneState]:
+    states = {pid: await scene_state.read(pid, scene_id, conn=conn) for pid in roster}
+    return {pid: state for pid, state in states.items() if state.admits(untouched=begin)}
+
+
 async def transition(
     row: dict,
     scene: dict,

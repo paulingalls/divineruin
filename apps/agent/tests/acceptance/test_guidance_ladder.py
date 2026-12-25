@@ -18,6 +18,7 @@ from acceptance.first_episode_harness import (
     prepare_persisted_player,
     until,
 )
+from acceptance.first_episode_settlement_harness import save_rider_state
 from acceptance.multiplayer_voice._harness import PLAYER_TWO_SPEECH
 from acceptance.multiplayer_voice.test_guest_leaves import ToneTTS
 from acceptance.rider_reentry_walk import saved_rider
@@ -106,7 +107,7 @@ async def test_live_loop_escalates(livekit_server, reset_db_pool, tmp_path):
     async def two_quests(player_id):
         await prepare(player_id)
         await start_quest(player_id, "investigate_aldric")
-        await db_mutations.set_player_flag(player_id, "first_episode", "rider")
+        await save_rider_state(player_id)
 
     async with guidance(livekit_server, tmp_path, prepare_player=two_quests) as (run, clock):
         rendered = []

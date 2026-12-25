@@ -7,6 +7,7 @@ from collections.abc import Iterable, Mapping, Sequence
 import asyncpg
 
 import db
+import scene_state
 import world_flags
 from exit_policy import ExitFacts, GateFacts, Requirement, requirement_leaves
 from media_prefetch import media_candidates, order_media
@@ -26,6 +27,8 @@ async def _load(
         for _, kind, value in requirement_leaves(requirement):
             if kind in ("quest_stage", "quest_stage_exact"):
                 demand[kind].add(value["quest"])
+            elif kind == "scene_state":
+                demand[kind].add(value["scene"])
             elif kind == "faction_tier":
                 demand[kind].add(value["faction"])
             else:
@@ -50,6 +53,11 @@ async def _load(
                 FROM jsonb_array_elements(inventory_snapshot(p.player_id)->'inventory') item
                 WHERE item->>'id' = ANY({keys}::text[])
                 AND COALESCE((item->'slot_info'->>'quantity')::integer, 1) > 0) AS items""")
+        if scenes := demand.get("scene_state"):
+            members.append(scene_state.gate_projection(bind(sorted(scenes))))
+        if "no_active_quest" in demand:
+            members.append("""EXISTS (SELECT 1 FROM public.player_quests pq JOIN quests q ON q.id=pq.quest_id
+                WHERE pq.player_id=p.player_id AND COALESCE(pq.data->>'status', 'active')='active') AS has_active_quest""")
         if "level_at_least" in demand:
             members.append("p.data->'level' AS level")
         if quests := {
@@ -103,6 +111,8 @@ async def _load(
                     member.get("level") or 0,
                     member.get("quests") or {},
                     member.get("reputation") or {},
+                    member.get("scenes") or {},
+                    member.get("has_active_quest", False),
                 )
                 for member in row.get("members", [])
             },

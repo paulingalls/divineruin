@@ -21,6 +21,7 @@ import db_queries
 import db_training
 import patron_deeds
 import scene_encounter_registry as scenes
+import scene_state
 from async_worker_claim import claim_resolving, mark_resolved, reset_stale_resolving, revert_claim_safe
 from async_worker_config import POLL_INTERVAL
 from async_worker_training import advance_training_cycles
@@ -270,8 +271,8 @@ async def _backfill_progress_snippets(exclude_ids: set[str] | None = None) -> No
 async def check_god_whisper_triggers() -> int:
     """Check for players who should receive async god whispers.
 
-    A patron receives a whisper after their first completed episode or after
-    reaching the favor threshold/cooldown, provided none is pending.
+    Players receive a whisper after a scene with a catch-up cue ends or after
+    reaching the favor threshold and cooldown, provided none is pending.
 
     Returns the number of whispers generated.
     """
@@ -279,6 +280,7 @@ async def check_god_whisper_triggers() -> int:
     from god_whisper_generator import generate_god_whisper
 
     pool = await db.get_pool()
+    authored_candidates = await scene_state.whisper_candidates(pool)
     scene_candidates = await scenes.whisper_candidates(pool)
     rows = await pool.fetch(
         """
@@ -289,7 +291,7 @@ async def check_god_whisper_triggers() -> int:
           AND ((data->'divine_favor'->>'level')::int >= $1 OR player_id = ANY($2::text[]))
         """,
         FAVOR_WHISPER_THRESHOLD,
-        list(scene_candidates),
+        list(authored_candidates | scene_candidates.keys()),
     )
 
     count = 0
@@ -301,7 +303,7 @@ async def check_god_whisper_triggers() -> int:
 
         favor_eligible = should_trigger_whisper(level, last_whisper)
         registrations = scene_candidates.get(player_id, [])
-        if not favor_eligible and not registrations:
+        if not favor_eligible and not registrations and player_id not in authored_candidates:
             continue
 
         pending = await db_activity_queries.get_pending_god_whispers(player_id)

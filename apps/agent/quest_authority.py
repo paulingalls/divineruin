@@ -18,6 +18,7 @@ import event_triggers
 import event_types as E
 import milestones
 import progression_tools
+from authored_item_grant import grant_authored_item
 from combat_events import EventSink
 from companion_refusal import get_companion_refusal
 from content_retirement import is_retired
@@ -60,7 +61,6 @@ async def _advance_one(
     activities=db_activity_queries,
     divine_mutations=db_mutations_divine,
     scope: SkillScope | None = None,
-    engine_start: bool = False,
 ) -> tuple[PendingQuest, dict]:
     logger.info("update_quest called: quest_id=%s, new_stage_id=%d", quest_id, new_stage_id)
     _validate_id(quest_id, "quest_id")
@@ -98,7 +98,7 @@ async def _advance_one(
 
     if player_quest is None and (new_stage_id == 0 or is_retired(quest)):
         await require_quest_start(
-            session, quest_id, quest, conn=conn, queries=queries, content=content, engine_start=engine_start
+            session, quest_id, quest, conn=conn, queries=queries, content=content, engine_start=False
         )
     if is_retired(quest):
         party_quests = {pid: row for pid, row in party_quests.items() if row is not None}
@@ -231,10 +231,10 @@ async def _advance_one(
             item_id = item_reward.get("item") or item_reward.get("item_id")
             qty = item_reward.get("quantity", 1)
             if item_id:
-                item = await content.get_item(item_id)
-                item_name = item.get("name", item_id) if item else item_id
+                _, item_name = await grant_authored_item(
+                    item_id, qty, eligible_ids, conn=conn, content=content, mutations=mutations
+                )
                 for pid in eligible_ids:
-                    await mutations.add_inventory_item(pid, item_id, qty, tainted=False, conn=conn)
                     item_recipients.append((pid, item_name))
                     paid_ids.add(pid)
                 if actor_id in eligible_ids:
@@ -374,7 +374,6 @@ async def advance_quest_db(
     activities=db_activity_queries,
     divine_mutations=db_mutations_divine,
     scope: SkillScope | None = None,
-    engine_start: bool = False,
     location_id: str | None = None,
 ) -> PendingQuest:
     deps = dict(
@@ -387,9 +386,7 @@ async def advance_quest_db(
         activities=activities,
         divine_mutations=divine_mutations,
     )
-    pending, quest = await _advance_one(
-        session, quest_id, new_stage_id, option_id, conn=conn, scope=scope, engine_start=engine_start, **deps
-    )
+    pending, quest = await _advance_one(session, quest_id, new_stage_id, option_id, conn=conn, scope=scope, **deps)
     authored = event_triggers.PendingEvents()
     place = session.location_id if location_id is None else location_id
     await event_triggers.settle(
@@ -402,9 +399,7 @@ async def advance_quest_db(
             break
         if not await item_condition_satisfied(condition, pending.party_ids, conn=conn, queries=queries):
             break
-        following, quest = await _advance_one(
-            session, quest_id, index + 1, None, conn=conn, scope=scope, engine_start=False, **deps
-        )
+        following, quest = await _advance_one(session, quest_id, index + 1, None, conn=conn, scope=scope, **deps)
         await event_triggers.settle(
             session, "quest_stage_changed", place, authored, conn=conn, content=content, queries=queries
         )
@@ -448,4 +443,5 @@ async def advance_quest_db(
     pending.response.update(authored.response())
     pending.events.extend(authored.events)
     pending.notes.extend(authored.notes)
+    pending.item_recipients.extend(authored.item_recipients)
     return pending

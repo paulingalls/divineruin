@@ -6,7 +6,8 @@ from unittest.mock import patch
 
 from acceptance._capstone_helpers import _d20
 from acceptance.first_episode_harness import episode, store_opening_progress, until
-from acceptance.rider_walk import requested
+from acceptance.first_episode_settlement_harness import rider_state, save_rider_state
+from acceptance.rider_walk import requested, silence
 from livekit.agents import llm
 from quest_fixtures import stored_quest_progress
 
@@ -22,14 +23,15 @@ from creation_rules import build_character_data
 from exploration_agent import ExplorationAgent
 
 
-async def saved_rider(player_id):
+async def saved_rider(player_id, *, closed=False):
     row = build_character_data("Vale", "human", "warrior", "kaelen", "", created_at=datetime.now(UTC))
     row.update(
         location_id="accord_market_square",
-        flags={"first_episode": "rider", "companion_met": True},
+        flags={"companion_met": True},
     )
     await db_mutations.create_player(player_id, None, row)
     await store_opening_progress(player_id, closed=True)
+    await save_rider_state(player_id, closed=closed)
     await db_mutations_companion.upsert_companion_relationship(
         player_id, "companion_lira", relationship_tier=1, session_count=1, affinity=0, session_memories=[]
     )
@@ -52,7 +54,7 @@ async def reentry_and_defeat(server, tmp_path):
         assert not any("fragment_shade" in text for _, text in run.speeches)
     async with episode(server, tmp_path, player_id=pid, initial_agent="ExplorationAgent") as run:
         sd = run.session.userdata
-        assert await db_quest_queries.get_player_flag_value(pid, "first_episode") == "rider"
+        assert (await rider_state(pid)).outcome == "begun"
         scene = await db_content_queries.get_scene("scene_rider_arrival")
         assert scene is not None
         instructions = scene["instructions"]
@@ -67,22 +69,36 @@ async def reentry_and_defeat(server, tmp_path):
             ("complete", "complete", False),
             (None, "complete", True),
             (None, 2, False),
+            (None, None, False),
         ):
-            await pool.execute("UPDATE players SET data=data #- '{flags,first_episode}' WHERE player_id=$1", pid)
+            await pool.execute("DELETE FROM public.scene_state WHERE player_id=$1", pid)
             if receipt is not None:
-                await db_mutations.set_player_flag(pid, "first_episode", receipt)
-            await store_opening_progress(pid, closed=onboarding == "complete")
+                await save_rider_state(pid, closed=True)
+            if onboarding is not None:
+                await store_opening_progress(pid, closed=onboarding == "complete")
             if active_quest:
                 await db_mutations.set_player_quest(
-                    pid, "greyvale_anomaly", await stored_quest_progress("greyvale_anomaly", 0, status="active")
+                    pid, "greyvale_anomaly", await stored_quest_progress("greyvale_anomaly", 0)
                 )
             else:
                 await pool.execute("DELETE FROM player_quests WHERE player_id=$1", pid)
             await reenter(run)
-            assert await db_quest_queries.get_player_flag_value(pid, "first_episode") == receipt
+            state = await rider_state(pid)
+            assert state.closed if receipt else state.outcome is None
+            for destination in ("accord_guild_hall", "accord_market_square"):
+                movement = await run.turn("move_player", destination_id=destination)
+                assert not movement.is_error and instructions not in movement.output
+            assert (await rider_state(pid)) == state
         assert not any("fragment_shade" in text for _, text in run.speeches)
         await store_opening_progress(pid, closed=True)
-        await db_mutations.set_player_flag(pid, "first_episode", "rider")
+        for destination in ("accord_guild_hall", "accord_market_square"):
+            movement = await run.turn("move_player", destination_id=destination)
+            assert not movement.is_error
+        assert "Hooves stumble over the square cobbles" in movement.output
+        assert (await rider_state(pid)).outcome == "begun"
+        await reenter(run)
+        assert not any("Hooves stumble over the square cobbles" in text for _, text in run.speeches)
+        await silence(run, scene["beats"][0]["companion_hints"][0])
         for destination in ("accord_guild_hall", "accord_guild_infirmary"):
             result = await run.turn("move_player", destination_id=destination)
             assert not result.is_error, result.output
@@ -124,7 +140,7 @@ async def reentry_and_defeat(server, tmp_path):
         assert saved is not None
         assert saved["hp"]["current"] > 0 and saved["location_id"] == sd.location_id
         assert (await db_mutations_death.read_death_history(pid))["count"] == 1
-        assert saved["flags"]["first_episode"] == "complete"
+        assert (await rider_state(pid)).closed
         quest = await db_quest_queries.get_player_quest(pid, "greyvale_anomaly")
         assert quest is not None
         assert quest["stage_id"] == "stage_1_investigate"
@@ -132,11 +148,7 @@ async def reentry_and_defeat(server, tmp_path):
         assert len(fragments) == 1 and fragments[0]["slot_info"]["quantity"] == 1
         background = sd.background
         assert background is not None
-        await until(
-            lambda: (
-                (context := background._scene_contexts.get("first_episode")) is not None and context.state == "complete"
-            )
-        )
+        await until(lambda: "scene_rider_arrival" not in background._open_scene_ids)
         assert background._task is not None and not background._task.done()
         summary = " ".join(
             item.text_content or ""

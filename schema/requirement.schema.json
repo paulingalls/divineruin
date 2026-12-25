@@ -15,6 +15,16 @@
     "quest_completed": { "$ref": "#/$defs/nonblank" },
     "quest_stage": { "$ref": "#/$defs/quest_stage_ref" },
     "quest_stage_exact": { "$ref": "#/$defs/quest_stage_ref" },
+    "no_active_quest": { "const": true },
+    "scene_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scene", "state"],
+      "properties": {
+        "scene": { "$ref": "#/$defs/nonblank" },
+        "state": { "enum": ["never", "open", "closed"] }
+      }
+    },
     "faction_tier": {
       "type": "object",
       "additionalProperties": false,

@@ -264,7 +264,7 @@ async def test_seed_waits_for_the_first_consignment_write(
     ("catalog", "field", "target_catalog", "target"),
     [
         ("errand_templates", "valid_destinations", "locations", "fixture_fallow"),
-        ("scenes", "entry_conditions.location", "locations", "fixture_fallow"),
+        ("scenes", "hint_locations[0]", "locations", "fixture_fallow"),
         ("gods", "temple_locations", "locations", "fixture_fallow"),
         ("factions", "territory", "locations", "fixture_fallow"),
         ("mentor_variants", "mentor_id", "npcs", "fixture_pip"),
@@ -296,8 +296,8 @@ def test_retirement_rejects_catalog_edges(
     path = pack / f"{catalog}.json"
     rows = json.loads(path.read_text())
     source = next(row for row in rows if "spell_id" in row) if field == "spell_id" else rows[0]
-    if field == "entry_conditions.location":
-        source.setdefault("entry_conditions", {})["location"] = target
+    if field == "hint_locations[0]":
+        source["hint_locations"] = [target]
     elif field in {"valid_destinations", "temple_locations", "territory", "discovery_sources"}:
         source[field] = [target]
     else:
@@ -306,7 +306,7 @@ def test_retirement_rejects_catalog_edges(
 
     assert content_check.main() == 1
     identity = source["god_id"] if catalog == "gods" else source["id"]
-    diagnostic_field = "/mentor_id" if catalog == "training_programs" else field
+    diagnostic_field = {"training_programs": "/mentor_id", "scenes": "/hint_locations/0"}.get(catalog, field)
     diagnostic = f"{catalog}.json: {identity}: {diagnostic_field}: retired {target_catalog} reference '{target}'"
     assert diagnostic in capsys.readouterr().out
 

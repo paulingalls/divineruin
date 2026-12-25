@@ -15,17 +15,36 @@ def author_scene_errors(pack: Path) -> tuple[str, ...]:
         location_id="absent_room",
         encounter_id="absent_encounter",
         reporter_id="absent_reporter",
-        condition={"player_flag": "absent_discovery.discovered"},
+        condition={
+            "all": [
+                {"player_flag": "absent_discovery.discovered"},
+                {"scene_state": {"scene": "fixture_opening", "state": "closed"}},
+            ]
+        },
     )
     # A second scene whose choice id collides and whose reporter has no lines for it.
     twin = json.loads(json.dumps(scene)) | {"id": "scene_fixture_lookout_scene"}
     twin["offer"]["reporter_id"] = "fixture_artisan"
     scenes.append(twin)
+    scene["hint_locations"] = ["absent_hint_place"]
     write_catalog(pack, "scenes", scenes)
     events = read_catalog(pack, "events")
     next(row for row in events if row["id"] == "fixture_lookout_scene_engagement")["scene_id"] = "absent_scene"
     next(row for row in events if row["id"] == "fixture_lookout_scene_flight")["transition"]["outcome"] = (
         "absent_outcome"
+    )
+    events.append(
+        {
+            "id": "fixture_bell_aftermath",
+            "name": "Bell aftermath",
+            "type": "scripted",
+            "scope": "per_player",
+            "once": True,
+            "scene_id": "fixture_bell_scene",
+            "scene_action": "close",
+            "trigger": {"moments": ["fight_ended"], "location_id": "fixture_quay", "encounter_id": "absent_fight"},
+            "world_effects": ["start_quest:absent_quest", "grant_item:absent_item"],
+        }
     )
     write_catalog(pack, "events", events)
     npcs = read_catalog(pack, "npcs")
@@ -37,14 +56,32 @@ def author_scene_errors(pack: Path) -> tuple[str, ...]:
     locations = read_catalog(pack, "locations")
     path = next(row for row in locations if row["id"] == "fixture_path")
     path["hidden_elements"].append(path["hidden_elements"][0] | {"id": "chain_shirt"})
+    direction, edge = next(iter(path["exits"].items()))
+    edge.update(
+        requires={"all": [{"no_active_quest": True}]},
+        blocked_hint="The gate stays shut.",
+        open_hint="The gate swings open.",
+    )
     write_catalog(pack, "locations", locations)
+
+    quests = read_catalog(pack, "quests")
+    quest = next(row for row in quests if row["id"] == "fixture_bell")
+    quest["prerequisite"] = {"all": [{"scene_state": {"scene": "fixture_opening", "state": "closed"}}]}
+    write_catalog(pack, "quests", quests)
     return (
         "scenes.json: fixture_lookout_scene: /offer/location_id",
         "scenes.json: fixture_lookout_scene: /offer/encounter_id",
         "scenes.json: fixture_lookout_scene: /offer/reporter_id",
-        "scenes.json: fixture_lookout_scene: /offer/condition/player_flag",
+        "scenes.json: fixture_lookout_scene: /offer/condition/all/0/player_flag",
+        "scenes.json: fixture_lookout_scene: /offer/condition/all/1/scene_state: scene_state requires an event condition",
+        f"locations.json: fixture_path: /exits/{direction}/requires/all/0/no_active_quest: no_active_quest requires an event condition",
+        "quests.json: fixture_bell: /prerequisite/all/0/scene_state: scene_state requires an event condition",
         "events.json: fixture_lookout_scene_engagement: /scene_id",
         "events.json: fixture_lookout_scene_flight: /transition",
+        "events.json: fixture_bell_aftermath: /scene_id: scene 'fixture_bell_scene' has no aftermath",
+        "events.json: fixture_bell_aftermath: world_effects[0]: unknown quest 'absent_quest'",
+        "events.json: fixture_bell_aftermath: world_effects[1]: unknown item 'absent_item'",
+        "scenes.json: fixture_lookout_scene: /hint_locations/0: unknown locations reference 'absent_hint_place'",
         "npcs.json: fixture_guide: /scene_reports/absent_scene",
         "scenes.json: scene_fixture_lookout_scene: /id: duplicate scene choice",
         "scenes.json: scene_fixture_lookout_scene: /offer/reporter_id: 'fixture_artisan' has no report",

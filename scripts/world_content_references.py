@@ -128,10 +128,6 @@ def check_retirement_references(
             if value in entities("locations"):
                 reference("factions", identity, "territory", "locations", value)
 
-    for identity, row in entities("scenes").items():
-        if location := row.get("entry_conditions", {}).get("location"):
-            reference("scenes", identity, "entry_conditions.location", "locations", location)
-
     for identity, row in entities("npcs").items():
         if trigger := row["knowledge"].get("quest_triggered"):
             # This lore requires quest progress and cannot start the quest.
@@ -377,8 +373,10 @@ def check_world_gates(
                     reference(source, identity, path, value, "items", "item")
                 case "quest_completed":
                     reference(source, identity, path, value, "quests", "quest")
-                case "quest_stage_exact" if source != "events":
-                    report(source, identity, path, "quest_stage_exact requires an event condition")
+                case "quest_stage_exact" | "scene_state" | "no_active_quest" if source != "events":
+                    report(source, identity, path, f"{kind} requires an event condition")
+                case "scene_state":
+                    reference(source, identity, f"{path}/scene", value["scene"], "scenes", "scene")
                 case "quest_stage" | "quest_stage_exact":
                     quest, stage = value["quest"], value["stage"]
                     if reference(source, identity, f"{path}/quest", quest, "quests", "quest") and not any(
@@ -422,7 +420,7 @@ def check_world_gates(
                         path,
                         f"no producer for {kind} {value!r}",
                     )
-                case "level_at_least" | "player_flag" | "world_flag":
+                case "level_at_least" | "player_flag" | "world_flag" | "no_active_quest":
                     pass
                 case _:
                     raise ValueError(f"{source}: {identity}: {path}: unhandled requirement kind {kind!r}")
