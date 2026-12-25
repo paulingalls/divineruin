@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.136.4
+
+The player hints integration test gives agent startup a separate clock and reports Python thread stacks when startup or delivery stalls.
+
+Release steps: none.
+
 ## 0.136.3
 
 The DM's scene, NPC presence, dispositions and weather share one world-clock reading on every prompt rebuild.
