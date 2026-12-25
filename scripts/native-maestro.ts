@@ -351,10 +351,9 @@ function presentEnvironment(env: Record<string, string | undefined>): Record<str
 async function runNativeMaestro() {
   const { platform, microphone } = nativeOptions(Bun.argv.slice(2));
   const task = nativeTask(platform, microphone);
-  const prefix = platform === "android" ? "native-maestro[android]" : "native-maestro";
   const status = new Map<Flow, "PASS" | "FAIL">();
-  const iosFlows: readonly Flow[] = microphone ? [microphoneFlow] : simulatorFlows;
-  const candidates: readonly Flow[] = platform === "android" ? allFlows : iosFlows;
+  const journeyGroup: readonly Flow[] = microphone ? [microphoneFlow] : simulatorFlows;
+  const candidates: readonly Flow[] = platform === "android" ? allFlows : journeyGroup;
   let flows = candidates;
   try {
     const provider = providerEnvironment();
@@ -458,9 +457,9 @@ async function runNativeMaestro() {
       console.log(`Native Maestro artifacts: ${artifacts}`);
     }
   } finally {
-    for (const flow of candidates) {
+    for (const flow of journeyGroup) {
       const result = flows.includes(flow) ? (status.get(flow) ?? "NOT RUN") : "NOT ON ANDROID";
-      console.log(`${prefix}: ${flow} ${result}`);
+      console.log(`${task}: ${flow} ${result}`);
     }
   }
 }
