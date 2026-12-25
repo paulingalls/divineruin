@@ -254,6 +254,7 @@ async def seed_mentor_training_gates(
     mentor_id: str,
     *,
     disposition: str = "friendly",
+    standing_at: datetime | None = None,
     gold: int = 50,
     skill: tuple[str, str] | None = ("athletics", "trained"),
 ) -> None:
@@ -270,13 +271,16 @@ async def seed_mentor_training_gates(
         player_id,
         json.dumps(gold),
     )
-    await conn.execute(
-        "INSERT INTO npc_dispositions (npc_id, player_id, data) VALUES ($1, $2, $3::jsonb) "
-        "ON CONFLICT (npc_id, player_id) DO UPDATE SET data = $3::jsonb",
-        mentor_id,
-        player_id,
-        json.dumps({"disposition": disposition}),
-    )
+    if standing_at is not None:
+        await insert_standing(conn, mentor_id, player_id, disposition, standing_at)
+    else:
+        await conn.execute(
+            "INSERT INTO npc_dispositions (npc_id, player_id, data) VALUES ($1, $2, $3::jsonb) "
+            "ON CONFLICT (npc_id, player_id) DO UPDATE SET data = $3::jsonb",
+            mentor_id,
+            player_id,
+            json.dumps({"disposition": disposition}),
+        )
     if skill is not None:
         skill_id, tier = skill
         await conn.execute(
