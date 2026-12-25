@@ -38,7 +38,7 @@ class PendingEvents:
         return {"authored_events": {"instruction": "Speak these cues once to the party.", "cues": self.cues}}
 
     def speech(self) -> str:
-        return " ".join(
+        text = " ".join(
             line
             for cue in self.cues
             for line in (
@@ -48,6 +48,8 @@ class PendingEvents:
                 *(f"{quest['quest_name']}. {quest['objective']}" for quest in cue["quests_started"]),
             )
         )
+
+        return f"Speak this cue once. {text}" if text else ""
 
     def record_progress(self, session: SessionData) -> None:
         for note in self.notes:
@@ -79,6 +81,18 @@ async def _claim(conn: asyncpg.Connection, event_id: str, player_id: str | None)
     )
 
 
+async def _claim_party(
+    conn: asyncpg.Connection, event_id: str, primary: str, guests: tuple[str, ...]
+) -> tuple[str, ...]:
+    if not await _claim(conn, event_id, primary):
+        return ()
+    recipients = [primary]
+    for pid in guests:
+        if await _claim(conn, event_id, pid):
+            recipients.append(pid)
+    return tuple(recipients)
+
+
 async def settle(
     session: SessionData,
     moment: str,
@@ -94,12 +108,14 @@ async def settle(
     queries=db_queries,
 ) -> None:
     rows = event_rows.candidates(moment, location_id, encounter_id)
+    if not rows:
+        return
     primary = session.primary_player_id
     present = set(session.present_member_ids)
     if primary not in present and moment in {"place_entered", "quest_stage_changed"}:
         rows = [row for row in rows if not row["once"] or row["scope"] != "per_player"]
-    if not rows:
-        return
+        if not rows:
+            return
     guests = tuple(sorted(present - {primary}))
     roster = (primary, *guests)
     facts = await load_exit_facts(
@@ -127,43 +143,48 @@ async def settle(
                 combat_cleared=combat_cleared,
             )
             continue
-        if scene is not None and (action := row.get("scene_action")):
-            begin = action == "begin"
-            states = await scene_events.cue_recipients(scene["id"], roster, begin=begin, conn=conn)
-            if primary not in states or not await _claim(conn, row["id"], primary):
-                continue
-            recipients = [primary]
-            for pid in guests:
-                if pid in states and await _claim(conn, row["id"], pid):
-                    recipients.append(pid)
-            for pid in recipients:
-                await scene_state.transition(
-                    pid, scene["id"], states[pid], outcome="begun" if begin else "finished", close=not begin, conn=conn
-                )
-            line = scene["instructions" if begin else "aftermath"]
-            await _apply(
-                {**row, "description": line},
-                session,
-                pending,
-                tuple(recipients),
-                primary,
-                conn=conn,
-                content=content,
-                queries=queries,
-            )
+        if scene is not None and row.get("scene_action"):
+            await _settle_scene_cue(row, scene, session, pending, roster, conn=conn, content=content, queries=queries)
             continue
-        shared = row["scope"] == "per_world"
-        if not await _claim(conn, row["id"], None if shared else primary):
+        if row["scope"] == "per_world":
+            recipients = roster if await _claim(conn, row["id"], None) else ()
+        else:
+            recipients = await _claim_party(conn, row["id"], primary, guests)
+        if not recipients:
             continue
-        recipients = list(roster if shared else (primary,))
-        if not shared:
-            for pid in guests:
-                if await _claim(conn, row["id"], pid):
-                    recipients.append(pid)
         if scene is not None:
             pending.residue[event_rows.scene_key(scene["id"])] = scene["residue"]
             continue
-        await _apply(row, session, pending, tuple(recipients), primary, conn=conn, content=content, queries=queries)
+        await _apply(row, session, pending, recipients, primary, conn=conn, content=content, queries=queries)
+
+
+async def _settle_scene_cue(
+    row: dict,
+    scene: dict,
+    session: SessionData,
+    pending: PendingEvents,
+    roster: tuple[str, ...],
+    *,
+    conn: asyncpg.Connection,
+    content,
+    queries,
+) -> None:
+    primary, *guests = roster
+    begin = row["scene_action"] == "begin"
+    states = await scene_events.cue_recipients(scene["id"], roster, begin=begin, conn=conn)
+    if primary not in states:
+        return
+    recipients = await _claim_party(conn, row["id"], primary, tuple(pid for pid in guests if pid in states))
+    if not recipients:
+        return
+    for pid in recipients:
+        await scene_state.transition(
+            pid, scene["id"], states[pid], outcome="begun" if begin else "finished", close=not begin, conn=conn
+        )
+    line = scene["instructions"] if begin else scene["aftermath"]
+    await _apply(
+        {**row, "description": line}, session, pending, recipients, primary, conn=conn, content=content, queries=queries
+    )
 
 
 async def _settle_whisper(

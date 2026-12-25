@@ -113,7 +113,7 @@ def finish(
         authored.record_progress(session)
         response.update(authored.response())
         if speech := authored.speech():
-            summary_parts.append(f"Speak the authored event cue once. {speech}")
+            summary_parts.append(speech)
     if residue := end_data.get("scene_residue"):
         response["scene_residue"] = residue
         summary_parts.extend(residue.values())

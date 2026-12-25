@@ -137,7 +137,7 @@ class ExplorationAgent(BaseGameAgent):
             if speech := authored.speech():
                 from bg_speech import SpeechPriority
 
-                background._queue_speech(SpeechPriority.CRITICAL, f"Speak this cue once. {speech}", retain=True)
+                background._queue_speech(SpeechPriority.CRITICAL, speech, retain=True)
                 for event_type, payload in authored.events:
                     await publish_game_event(sd.room, event_type, payload, event_bus=sd.event_bus)
         if created:
