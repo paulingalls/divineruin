@@ -112,6 +112,13 @@ def partitions(path):
         if not names:
             raise ValueError(f"{path}: no tests")
         return [(name, "::" + name, "") for name in names]
+    if Path(path).stem == "test_companion_reinvitation":
+        # Each journey is minutes of real-time speech, so they run side by side.
+        tests = [n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name.startswith("test_")]
+        if len(tests) != 1 or len(tests[0].decorator_list) != 1:
+            raise ValueError(f"{path}: expected one parametrized journey")
+        rows = ast.literal_eval(tests[0].decorator_list[0].args[1])
+        return [(row[0], f"::{tests[0].name}[{'-'.join(row)}]", "") for row in rows]
     if Path(path).stem == "test_terrain_commands":
         values = [
             ast.literal_eval(n.value)
