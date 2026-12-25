@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 import ability_participant_registry
@@ -143,9 +144,7 @@ REGION_REGISTER: dict[str, str] = {
         "is traveling eyes-closed.\n"
         "\n"
         "Narration style:\n"
-        "- Longer descriptions of landscape, weather, and distance than in cities.\n"
-        "- Environmental hazards are constant companions: weather shifts, terrain "
-        "difficulty, wildlife signs.\n"
+        "- Describe the landscape, terrain, and wildlife signs. Narrate the supplied weather.\n"
         "- No NPC commerce rules apply. There are no shopkeepers out here.\n"
         "- No social context rules. Wilderness encounters are about survival and discovery.\n"
         "\n"
@@ -247,6 +246,8 @@ async def build_warm_layer(
     away_npcs: list[dict] | None = None,
     npc_locations: dict[str, str | None] | None = None,
     market: list[MarketEntry] | None = None,
+    *,
+    instant: datetime | None = None,
 ) -> str:
     import asyncio
 
@@ -257,7 +258,10 @@ async def build_warm_layer(
     from npc_presence import quest_npc_locations, reinvitation_facts, whereabouts_text
     from quest_world_effects import quests_for_player
     from tool_support import _location_for_narration, _npc_summary, location_for_period
+    from weather import weather_scene_segment
 
+    if instant is None:
+        instant = aethos_clock.now()
     sections: list[str] = []
     for quest_id, decisions in (quest_decisions or {}).items():
         quest = await db_content_queries.get_quest(quest_id)
@@ -365,7 +369,7 @@ async def build_warm_layer(
         advance_lines = []
         deciding_players = party_member_ids or (player_id,)
         if npc_locations is None:
-            npc_locations = await quest_npc_locations(map(current_stage, quests or []), aethos_clock.now())
+            npc_locations = await quest_npc_locations(map(current_stage, quests or []), instant)
         for objective in rank_objectives(quests or [], location_id, npc_locations):
             quest = objective.quest
             stage_index = quest.get("current_stage", 0)
@@ -412,11 +416,13 @@ async def build_warm_layer(
         if len(affordances) > 1:
             sections.append("\n".join(affordances))
 
-        # SCENE — ambient audio | time-of-day | danger BAND (the integer stays in engine/HUD).
-        scene_bits = [world_time, f"danger: {numeric_to_danger(location.get('danger_level'))}"]
-        ambient = location["ambient_sounds"]
-        if ambient:
-            scene_bits.insert(1, f"ambient: {ambient}")
+        # Narration uses a danger band. The number belongs to mechanics and the HUD.
+        scene_bits = [world_time]
+        if ambient := location["ambient_sounds"]:
+            scene_bits.append(f"ambient: {ambient}")
+        if weather_segment := weather_scene_segment(location, instant):
+            scene_bits.append(weather_segment)
+        scene_bits.append(f"danger: {numeric_to_danger(location.get('danger_level'))}")
         sections.append("SCENE — " + " | ".join(scene_bits))
 
     for member_id in party_member_ids if party_member_ids is not None else (player_id,):

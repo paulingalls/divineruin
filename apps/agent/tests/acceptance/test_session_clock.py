@@ -1,18 +1,24 @@
+import asyncio
 import re
+from datetime import datetime
 
 import pytest
+from _kismet_fate_fixtures import game_tools
 from _prompt_render_fixtures import text_instructions
 from acceptance._livekit_client import CleanupStack
 from acceptance.first_episode_harness import _delete_saved_player, episode, prepare_persisted_player, until
 from acceptance.gnasher_harness import GnasherHarness
+from acceptance.session_limits_harness import ManualClock
 from aethos_clock_fixture import dial_instant
 from sample_fixtures import published_payloads
 
 import aethos_clock
+import background_process
 import db_content_queries
 import event_types as E
 from fate_tool_boundary import wrap_tool
 from movement_tools import move_player
+from query_tools import query_info
 
 pytestmark = [pytest.mark.pack_acceptance, pytest.mark.asyncio]
 
@@ -24,6 +30,15 @@ def mock_combat_agent_factory():
 
 MARKET = "accord_market_square"
 DOCK = "accord_dockside"
+COAST_BREEZE = "A salt breeze whistles past."
+COAST_RAIN = "Rain patters, sharp with salt."
+
+
+async def advance_maintenance(clock: ManualClock) -> None:
+    await until(lambda: clock.waiting is not None)
+    deadline = clock.now() + background_process.encounter_state.maintenance_interval()
+    await clock.advance_to(deadline)
+    await until(lambda: clock.waiting is not None and clock.waiting > deadline)
 
 
 def presentation(location: dict, period: str) -> tuple[str, str, str]:
@@ -34,7 +49,7 @@ def presentation(location: dict, period: str) -> tuple[str, str, str]:
 
 
 def assert_snapshot(packet: dict, location: dict, period: str) -> None:
-    assert "conditions" not in packet["location"]
+    assert not {"conditions", "open_sky"} & packet["location"].keys()
     assert packet["world_state"]["time"] == period
     assert tuple(
         packet["location"][field] for field in ("description", "atmosphere", "ambient_sounds")
@@ -42,7 +57,9 @@ def assert_snapshot(packet: dict, location: dict, period: str) -> None:
 
 
 @pytest.mark.parametrize(("hour", "period"), [(21, "night"), (10, "morning")])
-async def test_startup_uses_clock(livekit_server, reset_db_pool, tmp_path, set_aethos_clock, hour, period):
+async def test_startup_uses_clock(livekit_server, reset_db_pool, tmp_path, set_aethos_clock, monkeypatch, hour, period):
+    clock = ManualClock()
+    monkeypatch.setattr(background_process, "LimitClock", lambda: clock)
     set_aethos_clock(hour)
     async with episode(
         livekit_server, tmp_path, prepare=prepare_persisted_player, initial_agent="ExplorationAgent"
@@ -61,7 +78,9 @@ async def test_startup_uses_clock(livekit_server, reset_db_pool, tmp_path, set_a
         assert query["atmosphere"] == atmosphere
         assert_snapshot(run.packets(E.SESSION_INIT)[-1], location, period)
         assert run.instructed(f"CURRENT SCENE — {location['name']} ({period})\n{description}\nAtmosphere: {atmosphere}")
-        assert run.instructed(f"SCENE — {period} | ambient: {ambience} |")
+        weather = COAST_RAIN if period == "night" else COAST_BREEZE
+        assert scene["location"]["weather"] == query["weather"] == weather
+        assert run.instructed(f"SCENE — {period} | ambient: {ambience} | weather: {weather} |")
         assert run.instructed(f"[Context: {location['name']}, {period}]")
 
         previous = len(run.packets(E.SESSION_INIT))
@@ -70,6 +89,9 @@ async def test_startup_uses_clock(livekit_server, reset_db_pool, tmp_path, set_a
         await run.reconnect()
         await until(lambda: len(run.packets(E.SESSION_INIT)) > previous)
         assert_snapshot(run.packets(E.SESSION_INIT)[-1], location, next_period)
+        await advance_maintenance(clock)
+        next_weather = COAST_BREEZE if period == "night" else COAST_RAIN
+        await until(lambda: f"| weather: {next_weather} |" in text_instructions(run.session.current_agent))
 
 
 async def test_night_arrival(livekit_server, reset_db_pool, tmp_path, set_aethos_clock):
@@ -133,6 +155,8 @@ async def test_arrival_keeps_first_period_across_nightfall(reset_db_pool, monkey
         scene = await walk.command("move_player", {"destination_id": destination})
         assert scene["location"]["description"] == location["description"]
         assert scene["location"]["atmosphere"] == location["atmosphere"]
+        if destination == DOCK:
+            assert scene["location"]["weather"] == COAST_BREEZE
         if destination == "accord_forge":
             assert "mentor_brannock_forgemaster" in {npc["id"] for npc in scene["npcs"]}
         assert walk.sd.room is not None
@@ -148,14 +172,11 @@ async def test_arrival_keeps_first_period_across_nightfall(reset_db_pool, monkey
 
 @pytest.mark.parametrize("scenario", ["ordinary", "first_pass", "paused", "combat", "retry", "stale", "guest"])
 async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_aethos_clock, monkeypatch, scenario):
-    import asyncio
     import json
 
     from acceptance.rider_reentry_walk import saved_rider
-    from acceptance.session_limits_harness import ManualClock
     from livekit.rtc.participant import PublishDataError
 
-    import background_process
     import db_mutations
     import game_events
     from combat_agent import CombatAgent
@@ -179,12 +200,6 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
         else:
             await prepare_persisted_player(player_id, location=MARKET)
 
-    async def maintenance():
-        await until(lambda: clock.waiting is not None)
-        deadline = clock.now() + background_process.encounter_state.maintenance_interval()
-        await clock.advance_to(deadline)
-        await until(lambda: clock.waiting is not None and clock.waiting > deadline)
-
     set_aethos_clock(dial_instant(17, minute=59))
     async with (
         CleanupStack() as cleanup,
@@ -201,18 +216,20 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
         market = await db_content_queries.get_location(MARKET)
         assert market is not None
 
-        async def assert_scene(period: str, danger: str) -> None:
-            await background.refresh_companion_context()
+        def assert_scene(period: str, danger: str, weather: str) -> None:
             description, atmosphere, ambience = presentation(market, period)
             prompt = text_instructions(run.session.current_agent)
             assert f"CURRENT SCENE — {market['name']} ({period})\n{description}\nAtmosphere: {atmosphere}" in prompt
-            assert f"SCENE — {period} | ambient: {ambience} | danger: {danger}" in prompt.splitlines()
+            assert (
+                f"SCENE — {period} | ambient: {ambience} | weather: {weather} | danger: {danger}" in prompt.splitlines()
+            )
 
         if scenario == "ordinary":
-            await assert_scene("dusk", "moderate")
+            await until(lambda: "SCENE — dusk" in text_instructions(run.session.current_agent))
+            assert_scene("dusk", "moderate", COAST_BREEZE)
 
         if scenario != "first_pass":
-            await maintenance()
+            await advance_maintenance(clock)
             assert not run.packets(event_type)
         guest_location = "accord_guild_hall"
         guest_packets = []
@@ -252,7 +269,7 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
 
             with monkeypatch.context() as patch:
                 patch.setattr(db_content_queries, "get_location", fail_location)
-                await maintenance()
+                await advance_maintenance(clock)
             assert not run.packets(event_type)
 
             publish = room.local_participant.publish_data
@@ -264,7 +281,7 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
 
             with monkeypatch.context() as patch:
                 patch.setattr(room.local_participant, "publish_data", fail_period)
-                await maintenance()
+                await advance_maintenance(clock)
             assert not run.packets(event_type)
 
             async def disconnected(_room):
@@ -273,11 +290,11 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
             with monkeypatch.context() as patch:
                 patch.setattr(room, "isconnected", lambda: False)
                 patch.setattr(game_events, "_wait_for_connection", disconnected)
-                await maintenance()
+                await advance_maintenance(clock)
             assert not run.packets(event_type)
 
         speech_count = len(run.speeches)
-        await maintenance()
+        await advance_maintenance(clock)
         async with asyncio.timeout(5):
             await until(lambda: run.packets(event_type))
         location = await db_content_queries.get_location(MARKET)
@@ -307,28 +324,27 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
         else:
             expected_packets = [expected]
         assert run.packets(event_type) == expected_packets
-        await maintenance()
+        await advance_maintenance(clock)
         assert run.packets(event_type) == expected_packets
         if scenario == "ordinary":
             assert len(run.speeches) == speech_count
-            await assert_scene("night", "safe")
-            await assert_scene("night", "safe")
+            assert_scene("night", "safe", COAST_RAIN)
             set_aethos_clock(dial_instant(29, minute=59, day=101))
-            await maintenance()
-            await assert_scene("night", "safe")
+            await advance_maintenance(clock)
+            assert_scene("night", "safe", COAST_RAIN)
             assert run.packets(event_type) == expected_packets
 
             set_aethos_clock(dial_instant(6, day=102))
-            await maintenance()
+            await advance_maintenance(clock)
             await until(lambda: len(run.packets(event_type)) > len(expected_packets))
-            await assert_scene("dawn", "moderate")
+            assert_scene("dawn", "moderate", COAST_BREEZE)
             dawn = {
                 **expected,
                 "time_of_day": "dawn",
                 "atmosphere": market["atmosphere"],
                 "ambient_sounds": market["ambient_sounds"],
             }
-            await maintenance()
+            await advance_maintenance(clock)
             assert run.packets(event_type) == [*expected_packets, dawn]
 
         if stale_arrival is not None:
@@ -344,7 +360,7 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
                     sd.event_bus,
                     destination_identities=recipients,
                 )
-                await maintenance()
+                await advance_maintenance(clock)
                 async with asyncio.timeout(5):
                     await until(lambda count=count: len(run.packets(event_type)) > count)
                 assert run.packets(event_type)[count:] == [expected]
@@ -354,3 +370,45 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
                     if sender == "episode-agent" and packet["type"] in (kind, event_type)
                 ]
                 assert scene_updates == [kind, event_type]
+
+
+@pytest.mark.parametrize("location", ["accord_hearthstone_tavern", "greyvale_ruins_entrance"])
+async def test_sheltered_location_has_no_weather(livekit_server, reset_db_pool, tmp_path, location):
+    async def prepare(player_id: str) -> None:
+        await prepare_persisted_player(player_id, location=location)
+
+    async with episode(livekit_server, tmp_path, prepare=prepare, initial_agent="ExplorationAgent") as run:
+        scene = await run.command("enter_location", {"location_id": location})
+        query = await run.command("query_info", {"kind": "location", "target_id": location})
+        (warm,) = [
+            line for line in text_instructions(run.session.current_agent).splitlines() if line.startswith("SCENE —")
+        ]
+        assert "weather" not in scene["location"]
+        assert "weather" not in query
+        assert " | weather:" not in warm
+
+
+async def test_query_and_warm_keep_the_sample_before_nightfall(livekit_server, reset_db_pool, tmp_path, monkeypatch):
+    dusk = dial_instant(17, minute=59)
+    night = dial_instant(18)
+    async with episode(
+        livekit_server, tmp_path, prepare=prepare_persisted_player, initial_agent="ExplorationAgent"
+    ) as run:
+        background = run.session.userdata.background
+        assert background is not None
+        query = game_tools(run.session.userdata, query_info)
+        test_task = asyncio.current_task()
+        original_now = aethos_clock.now
+        instants = iter((dusk,))
+
+        def now() -> datetime:
+            return next(instants, night) if asyncio.current_task() is test_task else original_now()
+
+        with monkeypatch.context() as clock:
+            clock.setattr(aethos_clock, "now", now)
+            result = await query("query_info", kind="location", target_id=MARKET)
+            assert result["weather"] == COAST_BREEZE
+
+            instants = iter((dusk,))
+            await background.refresh_companion_context()
+        assert f" | weather: {COAST_BREEZE} |" in text_instructions(run.session.current_agent)

@@ -155,19 +155,22 @@ def runtime_inputs(inventory, runtime):
     market_talk = ACCEPTANCE + "test_market_talk.py"
     market_readers = {market_days, market_prices, world_runbook}
     production_world = market_readers | {node_respawn}
+    weather_scenes = ACCEPTANCE + "test_weather_scenes.py"
+    npc_hours = ACCEPTANCE + "test_npc_hours.py"
+    session_clock = ACCEPTANCE + "test_session_clock.py"
     readers = {
         "games/fixture/content/events.json": {seed_atomic, release_rollback} | market_readers,
-        "games/fixture/content/regions.json": market_readers,
+        "games/fixture/content/regions.json": market_readers | {seed_atomic, weather_scenes, npc_hours},
         "games/fixture/content/items.json": {seed_atomic, release_rollback, market_prices},
         "games/fixture/content/inventory_pools.json": {seed_atomic, market_prices},
-        "games/fixture/content/locations.json": {market_prices},
+        "games/fixture/content/locations.json": {market_prices, weather_scenes},
         "schema/event.schema.json": {seed_atomic, release_rollback, market_talk} | production_world,
-        "games/divineruin/content/world_clock.json": {node_respawn, market_talk},
+        "games/divineruin/content/world_clock.json": {node_respawn, market_talk, session_clock},
         "games/divineruin/content/events.json": {node_respawn, market_talk},
-        "games/divineruin/content/regions.json": {node_respawn, market_talk},
-        "games/divineruin/content/locations.json": {market_talk},
+        "games/divineruin/content/regions.json": {node_respawn, market_talk, session_clock},
+        "games/divineruin/content/locations.json": {market_talk, session_clock},
         "games/divineruin/content/gathering_nodes.json": {node_respawn},
-        "games/fixture/content/world_clock.json": {world_loop} | market_readers,
+        "games/fixture/content/world_clock.json": {world_loop, weather_scenes} | market_readers,
         "games/fixture/content/gathering_nodes.json": {world_runbook},
         "scripts/migrations/118_world_tick_watermarks.sql": {world_loop} | production_world,
         "scripts/migrations/122_market_events.sql": production_world | {market_talk},

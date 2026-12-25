@@ -2,32 +2,313 @@
   {
     "id": "greyvale",
     "name": "Greyvale",
-    "gathering_dc": 10
+    "gathering_dc": 10,
+    "weather": {
+      "kinds": [
+        {
+          "id": "rain",
+          "line": "Rain drums softly on the leaves."
+        },
+        {
+          "id": "breeze",
+          "line": "A breeze carries the smell of cut grass."
+        },
+        {
+          "id": "frost",
+          "line": "Frost crunches in the cold air."
+        }
+      ],
+      "seasons": {
+        "spring": {
+          "hold": 0.4,
+          "weights": {
+            "rain": 8,
+            "breeze": 6
+          }
+        },
+        "summer": {
+          "hold": 0.55,
+          "weights": {
+            "rain": 4,
+            "breeze": 12
+          }
+        },
+        "autumn": {
+          "hold": 0.45,
+          "weights": {
+            "rain": 10,
+            "breeze": 4,
+            "frost": 3
+          }
+        },
+        "winter": {
+          "hold": 0.6,
+          "weights": {
+            "rain": 5,
+            "frost": 12
+          }
+        }
+      }
+    }
   },
   {
     "id": "thornwall",
     "name": "Thornwall",
-    "gathering_dc": 12
+    "gathering_dc": 12,
+    "weather": {
+      "kinds": [
+        {
+          "id": "drizzle",
+          "line": "Drizzle ticks through the canopy."
+        },
+        {
+          "id": "still",
+          "line": "The still air smells of pine resin."
+        },
+        {
+          "id": "wind",
+          "line": "Wind hums high in the branches."
+        }
+      ],
+      "seasons": {
+        "spring": {
+          "hold": 0.6,
+          "weights": {
+            "drizzle": 13,
+            "still": 6
+          }
+        },
+        "summer": {
+          "hold": 0.55,
+          "weights": {
+            "drizzle": 5,
+            "still": 12
+          }
+        },
+        "autumn": {
+          "hold": 0.45,
+          "weights": {
+            "drizzle": 8,
+            "wind": 9
+          }
+        },
+        "winter": {
+          "hold": 0.55,
+          "weights": {
+            "drizzle": 4,
+            "still": 2,
+            "wind": 12
+          }
+        }
+      }
+    }
   },
   {
     "id": "dravik_steppe",
     "name": "Dravik Steppe",
-    "gathering_dc": 12
+    "gathering_dc": 12,
+    "weather": {
+      "kinds": [
+        {
+          "id": "gusts",
+          "line": "Dry grass rattles in sharp gusts."
+        },
+        {
+          "id": "rain",
+          "line": "Rain hisses through the grass."
+        },
+        {
+          "id": "sleet",
+          "line": "Sleet rattles over the scrub."
+        }
+      ],
+      "seasons": {
+        "spring": {
+          "hold": 0.45,
+          "weights": {
+            "gusts": 10,
+            "rain": 6
+          }
+        },
+        "summer": {
+          "hold": 0.6,
+          "weights": {
+            "gusts": 14,
+            "rain": 3
+          }
+        },
+        "autumn": {
+          "hold": 0.4,
+          "weights": {
+            "gusts": 10,
+            "rain": 5,
+            "sleet": 3
+          }
+        },
+        "winter": {
+          "hold": 0.6,
+          "weights": {
+            "gusts": 6,
+            "sleet": 11
+          }
+        }
+      }
+    }
   },
   {
     "id": "sunward_coast",
     "name": "Sunward Coast",
-    "gathering_dc": 12
+    "gathering_dc": 12,
+    "weather": {
+      "kinds": [
+        {
+          "id": "breeze",
+          "line": "A salt breeze whistles past."
+        },
+        {
+          "id": "rain",
+          "line": "Rain patters, sharp with salt."
+        },
+        {
+          "id": "fog",
+          "line": "Damp air smells of seaweed."
+        }
+      ],
+      "seasons": {
+        "spring": {
+          "hold": 0.25,
+          "weights": {
+            "breeze": 8,
+            "fog": 12
+          }
+        },
+        "summer": {
+          "hold": 0.45,
+          "weights": {
+            "breeze": 12,
+            "rain": 4
+          }
+        },
+        "autumn": {
+          "hold": 0.35,
+          "weights": {
+            "breeze": 11,
+            "rain": 9
+          }
+        },
+        "winter": {
+          "hold": 0.55,
+          "weights": {
+            "rain": 14,
+            "fog": 6
+          }
+        }
+      }
+    }
   },
   {
     "id": "brannock_mountains",
     "name": "Brannock Mountains",
-    "gathering_dc": 14
+    "gathering_dc": 14,
+    "weather": {
+      "kinds": [
+        {
+          "id": "wind",
+          "line": "Wind sings along the ridges."
+        },
+        {
+          "id": "rain",
+          "line": "Cold rain ticks against stone."
+        },
+        {
+          "id": "snow",
+          "line": "Dry snow whispers over the stone."
+        }
+      ],
+      "seasons": {
+        "spring": {
+          "hold": 0.5,
+          "weights": {
+            "wind": 8,
+            "rain": 3,
+            "snow": 7
+          }
+        },
+        "summer": {
+          "hold": 0.55,
+          "weights": {
+            "wind": 10,
+            "rain": 7
+          }
+        },
+        "autumn": {
+          "hold": 0.4,
+          "weights": {
+            "wind": 9,
+            "snow": 6
+          }
+        },
+        "winter": {
+          "hold": 0.65,
+          "weights": {
+            "wind": 4,
+            "snow": 14
+          }
+        }
+      }
+    }
   },
   {
     "id": "ashmark",
     "name": "Ashmark",
-    "gathering_dc": 16
+    "gathering_dc": 16,
+    "weather": {
+      "kinds": [
+        {
+          "id": "ash",
+          "line": "Grit rasps on the wind."
+        },
+        {
+          "id": "rain",
+          "line": "Warm rain hisses on the ash."
+        },
+        {
+          "id": "still",
+          "line": "The still air smells of burnt clay."
+        }
+      ],
+      "seasons": {
+        "spring": {
+          "hold": 0.55,
+          "weights": {
+            "ash": 8,
+            "rain": 5
+          }
+        },
+        "summer": {
+          "hold": 0.6,
+          "weights": {
+            "ash": 7,
+            "still": 10
+          }
+        },
+        "autumn": {
+          "hold": 0.45,
+          "weights": {
+            "ash": 10,
+            "rain": 4,
+            "still": 2
+          }
+        },
+        "winter": {
+          "hold": 0.55,
+          "weights": {
+            "ash": 12,
+            "still": 5
+          }
+        }
+      }
+    }
   },
   {
     "id": "underground",

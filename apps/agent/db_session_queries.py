@@ -191,7 +191,11 @@ async def get_session_init_payload(player_id: str, *, present_member_ids: Sequen
     roster = (player_id,) if present_member_ids is None else present_member_ids
     media_prefetch = await db_exit_queries.load_media_prefetch(location_id, locations, roster)
     if location is not None:
-        location = {key: value for key, value in location_for_period(location, period).items() if key != "conditions"}
+        location = {
+            key: value
+            for key, value in location_for_period(location, period).items()
+            if key not in {"conditions", "open_sky"}
+        }
 
     # The companion's identity: resolved ONCE and passed into the portrait builder so the
     # payload and the portrait can never name two different companions. Nothing shipped a

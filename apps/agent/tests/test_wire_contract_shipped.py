@@ -47,6 +47,7 @@ async def test_session_init_builder_publishes_shared_world_state(dev_db_pool) ->
         assert wire["world_state"] == {"time": "morning"}
         expected_location = json.loads(raw_location)
         del expected_location["conditions"]
+        expected_location.pop("open_sky", None)
         assert wire["location"] == expected_location
     finally:
         await dev_db_pool.execute("DELETE FROM players WHERE player_id = $1", player_id)

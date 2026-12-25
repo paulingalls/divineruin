@@ -584,7 +584,7 @@ The first version gives the DM sensory hooks to perform — sounds, temperature,
 
 **Include atmosphere, not just geometry.** Don't describe the layout of a room. Describe how it makes you feel to walk into it. A tavern isn't "a large room with tables and a bar." It's warm, noisy, smells of woodsmoke and ale, and there's a feeling of relief when you step in from the cold. The player's brain builds the geometry from the atmosphere.
 
-**Write conditions as overlays, not replacements.** The `conditions` field in the location schema defines how the description changes based on time, weather, corruption, or quest state. Write these as modifications to the base atmosphere, not full rewrites.
+**Write conditions as overlays, not replacements.** The `conditions` field in the location schema defines how the description changes based on time, corruption, or quest state. Write these as modifications to the base atmosphere, not full rewrites.
 
 Base: *"The market square is alive with sound — vendors calling prices, cart wheels on cobblestone, fragments of a dozen conversations in as many languages."*
 
@@ -802,9 +802,9 @@ their dawn timestamps. The transaction commits this history and its watermark
 together. A new occurrence becomes visible to pricing at commit, which can
 follow the day's first trade.
 
-**Weather progression:**
-- Weather state advances along probabilistic patterns per region and season
-- Feeds into location `conditions` for atmosphere changes
+**Weather on read (Decision 139).** A region can author `weather.kinds` with an id and a short spoken line for each kind. Each entry in `weather.seasons` gives the season's kind weights and the chance that the previous reading holds. At the first dawn of a season the reading draws by weight. Each later Aethos period either keeps that reading or draws again. The region id, Aethos day and period seed each step. The hours before dawn use the previous Aethos day's night reading.
+
+Mark a location `open_sky: true` to surface the region's reading in scene entry, location queries and the DM's SCENE instructions. Underground terrain is ineligible. Regions can omit weather. The DM describes the supplied sky, and weather spells affect the party's immediate surroundings. The reading needs no stored state or tick.
 
 **Planned broader event evaluation:**
 - After all state updates, evaluate all `events` whose `trigger.conditions` now match
@@ -977,7 +977,7 @@ These hold the current game state. Written by mutation tools (async), simulation
 | `player_reputation` | `player_id, faction_id` | Per-faction reputation scores |
 | `npc_dispositions` | `npc_id, player_id` | Per-player disposition overrides |
 | `npc_state` | `npc_id` | Mutable NPC attack-target state |
-| `region_state` | `region_id` | Corruption levels, god influence values, weather, tension |
+| `region_state` | `region_id` | Corruption levels, god influence values, tension |
 | `combat_instances` | `combat_id` | Active combats, turn order, participant HP/status |
 | `world_events_log` | `event_id, timestamp` | Fired events history (cascade tracking, debugging) |
 | `session_summaries` | `player_id, session_id` | Compressed recaps for cross-session continuity |
@@ -992,7 +992,7 @@ The following data lives in Redis for sub-millisecond reads by the DM agent and 
 |---|---|---|---|
 | `session:{player_id}` | Active session state (location, combat, userdata) | Session duration | Mutation tools |
 | `combat:{combat_id}` | Active combat state | Combat duration | Mechanics tools |
-| `region:{region_id}:state` | Current corruption, influence, weather | 60 seconds | Simulation tick |
+| `region:{region_id}:state` | Current corruption and influence | 60 seconds | Simulation tick |
 | `player:{player_id}:reputation` | Faction reputation scores | 5 minutes | Mutation tools |
 | `events:recent:{region_id}` | Recently fired events | 1 hour | Event system |
 

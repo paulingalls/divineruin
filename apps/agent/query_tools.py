@@ -45,6 +45,7 @@ from tool_support import (
     filter_knowledge,
     location_for_period,
 )
+from weather import location_weather
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -275,8 +276,9 @@ async def _query_location_impl(
         raise ToolError(f"Location '{location_id}' not found.")
 
     session: SessionData = context.userdata
-    location = location_for_period(location, aethos_clock.period(aethos_clock.now()))
-    narration = _location_for_narration(location)
+    instant = aethos_clock.now()
+    presentation = location_for_period(location, aethos_clock.period(instant))
+    narration = {**_location_for_narration(presentation), **location_weather(location, instant)}
     current_id = session.combat_state.location_id if session.combat_state is not None else session.location_id
     if location_id == current_id:
         favor = await activities.get_divine_favor(session.acting_player_id)
