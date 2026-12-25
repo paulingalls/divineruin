@@ -436,7 +436,8 @@ async def test_reinvitation_journey(
                     await seek_at_hall(fresh, companion_id, set_aethos_clock)
                     location = HALL
                     scene = await fresh.command("enter_location", {"location_id": location})
-                    assert companion_id in {npc["id"] for npc in scene["npcs"]}
+                    [traveler] = [npc for npc in scene["npcs"] if npc["id"] == companion_id]
+                    assert traveler["voice_id"] is None, "A non-verbal companion must not be given a dialogue tag"
                     invite = scene["companion_reinvitation"]["action"]
                 async with guest_isolation(fresh, companion_id, location, guest_refused=choice == "soft") as (
                     guest_events,
