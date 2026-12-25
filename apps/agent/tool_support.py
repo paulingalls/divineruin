@@ -168,6 +168,7 @@ def _npc_summary(npc: dict, disposition: str) -> dict:
         "name": npc.get("name"),
         "role": npc.get("role"),
         "disposition": disposition,
+        "voice_id": None if npc.get("non_verbal") else npc.get("voice_id"),
         "voice_notes": npc.get("voice_notes"),
     }
 

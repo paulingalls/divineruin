@@ -31,11 +31,12 @@ def container_url(value: str) -> str:
 
 
 class Operator:
-    def __init__(self, project: str, env: dict[str, str], tmp: Path, dsn: str) -> None:
+    def __init__(self, project: str, env: dict[str, str], tmp: Path, dsn: str, media_url: str) -> None:
         self.project = project
         self.env = env
         self.tmp = tmp
         self.dsn = dsn
+        self.media_url = media_url
         self.compose = ["docker", "compose", "-f", "deploy/compose.yml", "-p", project]
 
     async def invoke(self, artifact: Path, *, plan: bool = False) -> tuple[int, str]:
@@ -145,7 +146,7 @@ def _operator_with_bucket(dsn: str, tmp: Path, project: str, bucket: SmokeBucket
     bucket.install(env, settings)
     runtime.write_text("".join(f"{key}={value}\n" for key, value in settings.items()))
     runtime.chmod(0o600)
-    harness = Operator(project, env, tmp, dsn)
+    harness = Operator(project, env, tmp, dsn, bucket.url)
     subprocess.run([*harness.compose, "build", "migrate"], cwd=ROOT, env=env, check=True, timeout=600)
     try:
         real_docker = shutil.which("docker")

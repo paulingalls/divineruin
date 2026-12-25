@@ -1,0 +1,108 @@
+[
+  {
+    "id": "edition_open_way",
+    "name": "The Lantern Way",
+    "tier": 1,
+    "type": "side",
+    "description": "Check the tide from the old path.",
+    "giver": "fixture_guide",
+    "global_hints": {
+      "edition_read_tide": [
+        "Ask Neri where to read the tide.",
+        "Take the east path from the quay.",
+        "Return after the tide turns."
+      ]
+    },
+    "stages": [
+      {
+        "id": "edition_read_tide",
+        "name": "Read the Tide",
+        "objective": "Check the tide from the old path.",
+        "completion_conditions": {
+          "type": "location_reached",
+          "location": "fixture_path"
+        },
+        "on_complete": {
+          "xp": 5,
+          "world_effects": [
+            "set_world_flag:edition_way_open"
+          ],
+          "narrative_beat": "The tide has turned."
+        }
+      }
+    ],
+    "failure_conditions": {}
+  },
+  {
+    "id": "edition_watch_round",
+    "name": "The Bell Watch",
+    "tier": 1,
+    "type": "side",
+    "description": "Drive the shade from the lantern.",
+    "giver": "edition_hob",
+    "global_hints": {
+      "edition_clear_lantern": [
+        "Listen beside the lantern.",
+        "Find the hiss below the wick.",
+        "Drive off the shade."
+      ],
+      "edition_clear_brass": [
+        "Follow the path past the herbs.",
+        "Look for the clacking hinge.",
+        "Clear the shade from the shed."
+      ],
+      "edition_report": [
+        "Follow the bell past the shed.",
+        "Keep going past the watch.",
+        "Reach the stones where the waves break."
+      ]
+    },
+    "stages": [
+      {
+        "id": "edition_clear_lantern",
+        "name": "Clear Lantern Quay",
+        "objective": "Drive the shade from the lantern.",
+        "completion_conditions": {
+          "type": "combat_completed",
+          "encounter": "edition_lantern_shade",
+          "outcome": "victory"
+        },
+        "on_complete": {
+          "xp": 5,
+          "world_effects": [],
+          "narrative_beat": "The lantern burns steady."
+        }
+      },
+      {
+        "id": "edition_clear_brass",
+        "name": "Clear Brass Shed",
+        "objective": "Drive the shade away from the hinge.",
+        "completion_conditions": {
+          "type": "combat_completed",
+          "encounter": "edition_brass_shade",
+          "outcome": "victory"
+        },
+        "on_complete": {
+          "xp": 5,
+          "world_effects": [],
+          "narrative_beat": "The hinge falls still."
+        }
+      },
+      {
+        "id": "edition_report",
+        "name": "Finish the Round",
+        "objective": "Reach the breakwater.",
+        "completion_conditions": {
+          "type": "location_reached",
+          "location": "edition_breakwater"
+        },
+        "on_complete": {
+          "xp": 5,
+          "world_effects": [],
+          "narrative_beat": "The watch is done."
+        }
+      }
+    ],
+    "failure_conditions": {}
+  }
+]

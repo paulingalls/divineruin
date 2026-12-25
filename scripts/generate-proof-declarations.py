@@ -430,7 +430,8 @@ def main():
     }
     unkeyed = restored | content | SHARED_INPUTS | runtime_sources
     audit_schemas(tasks, inventory, content_assignments, e2e_sources, runtime_schemas)
-    include_migrate_image(tasks["agent-acceptance:test_release_pickup"], unkeyed, SHARED_KEY)
+    for name in ("test_release_pickup", "test_region_lands"):
+        include_migrate_image(tasks[f"agent-acceptance:{name}"], unkeyed, SHARED_KEY)
     # Proof drains earlier tasks and releases their providers before admitting a solo task.
     native = {name: tasks.pop(name) for name in ("native-maestro", "native-microphone")}
     for name, task in native.items():

@@ -1,0 +1,68 @@
+[
+  {
+    "npc_id": "edition_hob",
+    "name": "Hob",
+    "location": "edition_lantern",
+    "ac": 10,
+    "hp": {
+      "current": 10,
+      "max": 10
+    },
+    "description": "The wick needs a pinch of salt."
+  },
+  {
+    "npc_id": "edition_rill",
+    "name": "Rill",
+    "location": "edition_lantern",
+    "ac": 10,
+    "hp": {
+      "current": 10,
+      "max": 10
+    },
+    "description": "Lift the grate by its iron ring."
+  },
+  {
+    "npc_id": "edition_pim",
+    "name": "Pim",
+    "location": "edition_tide",
+    "ac": 10,
+    "hp": {
+      "current": 10,
+      "max": 10
+    },
+    "description": "Pinch the stems below the lowest leaf."
+  },
+  {
+    "npc_id": "edition_tallow",
+    "name": "Tallow",
+    "location": "edition_brass",
+    "ac": 10,
+    "hp": {
+      "current": 10,
+      "max": 10
+    },
+    "description": "Mind the loose hinge."
+  },
+  {
+    "npc_id": "edition_wickline",
+    "name": "Wickline",
+    "location": "edition_watch",
+    "ac": 10,
+    "hp": {
+      "current": 10,
+      "max": 10
+    },
+    "description": "Tie the rope before you ring."
+  },
+  {
+    "npc_id": "edition_netter",
+    "name": "Netter",
+    "location": "edition_breakwater",
+    "ac": 10,
+    "hp": {
+      "current": 10,
+      "max": 10
+    },
+    "description": "Stand clear when the waves hit."
+  }
+]

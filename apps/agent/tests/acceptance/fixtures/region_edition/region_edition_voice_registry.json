@@ -1,0 +1,68 @@
+[
+  {
+    "character_id": "EDITION_HOB",
+    "inworld_voice": "Hazel",
+    "rate_offset": 0.0,
+    "prompt_order": 100,
+    "name": "Hob",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "EDITION_HOB",
+    "notes": "Measured and close."
+  },
+  {
+    "character_id": "EDITION_RILL",
+    "inworld_voice": "Levi",
+    "rate_offset": 0.01,
+    "prompt_order": 101,
+    "name": "Rill",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "EDITION_RILL",
+    "notes": "Measured and close."
+  },
+  {
+    "character_id": "EDITION_PIM",
+    "inworld_voice": "Graham",
+    "rate_offset": 0.02,
+    "prompt_order": 102,
+    "name": "Pim",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "EDITION_PIM",
+    "notes": "Measured and close."
+  },
+  {
+    "character_id": "EDITION_TALLOW",
+    "inworld_voice": "Bianca",
+    "rate_offset": 0.03,
+    "prompt_order": 103,
+    "name": "Tallow",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "EDITION_TALLOW",
+    "notes": "Measured and close."
+  },
+  {
+    "character_id": "EDITION_WICKLINE",
+    "inworld_voice": "Cedric",
+    "rate_offset": 0.04,
+    "prompt_order": 104,
+    "name": "Wickline",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "EDITION_WICKLINE",
+    "notes": "Measured and close."
+  },
+  {
+    "character_id": "EDITION_NETTER",
+    "inworld_voice": "Camille",
+    "rate_offset": 0.05,
+    "prompt_order": 105,
+    "name": "Netter",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "EDITION_NETTER",
+    "notes": "Measured and close."
+  }
+]

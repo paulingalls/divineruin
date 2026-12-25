@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -18,6 +17,7 @@ from pack_files import edit_plain_words, scratch_pack
 import db
 import prompt_world
 from exploration_agent import ExplorationAgent
+from production_preflight import load_catalogs
 from voices import DEFAULT_VOICE, EMOTION_RATES, VOICES
 
 SPEAKER = "CONTENT_AUTHORED_SPEAKER_WITH_A_TAG_LONGER_THAN_THE_OLD_REGISTRY_BOUND"
@@ -50,9 +50,11 @@ async def test_seeded_speaker_is_advertised_and_heard(
     voices_path.write_text(json.dumps(rows))
     npcs_path = pack / "npcs.json"
     npcs = json.loads(npcs_path.read_text())
+    speaker = npcs[0].copy()
+    speaker.pop("scene_reports", None)
     npcs.append(
         {
-            **npcs[0],
+            **speaker,
             "id": "pack_speaker",
             "effect_shorthand": "pack_speaker",
             "name": "Pack Speaker",
@@ -68,6 +70,12 @@ async def test_seeded_speaker_is_advertised_and_heard(
     role_keys = {row["voice_id"] for row in json.loads((pack / "role_archetypes.json").read_text())}
     constructs, spoken, fragments, make_tts, observe_tts_input = recording_synthesis()
 
+    async def prepare(player_id: str) -> None:
+        # The persisted-player setup needs the opening catalog before the live job starts cold.
+        with prompt_world.cleared_prompt_world(), patch.dict(VOICES, clear=True):
+            await load_catalogs("agent")
+            await prepare_persisted_player(player_id, location="fixture_quay", companion="fixture_rook")
+
     try:
         await seed_content.main()
         with (
@@ -79,7 +87,7 @@ async def test_seeded_speaker_is_advertised_and_heard(
             async with episode(
                 livekit_server,
                 tmp_path,
-                prepare=partial(prepare_persisted_player, location="fixture_quay", companion="fixture_rook"),
+                prepare=prepare,
                 initial_agent="ExplorationAgent",
                 tts_factory=make_tts,
                 fragment_narration=True,
