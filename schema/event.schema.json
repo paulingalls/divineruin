@@ -19,7 +19,9 @@
       "held": { "$ref": "requirement.schema.json#/$defs/nonblank" }
     },
     "if": { "required": ["scene_id"] },
-    "then": { "$ref": "#/$defs/scene_event" },
+    "then": {
+      "oneOf": [{ "$ref": "#/$defs/scene_event" }, { "$ref": "#/$defs/cued_scene_event" }]
+    },
     "else": {
       "required": ["description", "dm_instructions", "world_effects"],
       "properties": {
@@ -116,6 +118,34 @@
     }
   },
   "$defs": {
+    "cued_scene_event": {
+      "additionalProperties": false,
+      "required": ["scene_action", "world_effects"],
+      "properties": {
+        "id": true,
+        "name": true,
+        "type": true,
+        "retired": true,
+        "once": { "const": true },
+        "scope": { "const": "per_player" },
+        "scene_id": true,
+        "scene_action": { "enum": ["begin", "close"] },
+        "world_effects": true,
+        "trigger": { "$ref": "#/$defs/scripted_trigger", "required": ["location_id"] }
+      },
+      "if": { "properties": { "scene_action": { "const": "begin" } } },
+      "then": {
+        "properties": { "trigger": { "properties": { "moments": { "const": ["place_entered"] } } } }
+      },
+      "else": {
+        "properties": {
+          "trigger": {
+            "required": ["encounter_id"],
+            "properties": { "moments": { "const": ["fight_ended"] } }
+          }
+        }
+      }
+    },
     "scene_event": {
       "additionalProperties": false,
       "properties": {

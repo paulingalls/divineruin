@@ -10,11 +10,13 @@ import db_content_queries
 import db_queries
 import still_scene
 from encounter_places import AtPlace, FamilyPlaces
-from first_episode_registration_ids import INFIRMARY, MARKET
 from movement_tools import move_player
 from tool_support import location_for_period
 
 pytestmark = pytest.mark.pack_acceptance
+
+MARKET = "accord_market_square"
+INFIRMARY = "accord_guild_infirmary"
 
 FAMILY_FACTS = {"architect": architect_scene.facts, "choir": choir_scene.facts, "still": still_scene.facts}
 
@@ -81,7 +83,10 @@ async def test_moves_dispatch_entry_to_destination_and_guard_to_source(reset_db_
         replace_family(
             monkeypatch,
             "architect",
-            places=FamilyPlaces(entry=AtPlace(entry, ids=(MARKET,)), departure_guard=AtPlace(guard, ids=(MARKET,))),
+            places=FamilyPlaces(
+                entry=AtPlace(entry, ids=(MARKET,)),
+                departure_guard=AtPlace(guard, ids=(MARKET,)),
+            ),
         )
         refusal = await walk.command("move_player", {"destination_id": hall}, error=True)
         assert "The market gate is closed." in refusal

@@ -56,6 +56,7 @@ class BackgroundProcess:
         self._speech_queue: list[PendingSpeech] = []
         self._stop = False
         self._quest_cache: list[dict] = []
+        self._open_scene_ids: tuple[str, ...] = ()
         self._scene_cache: dict[str, dict] = {}
         self._scene_hint_state: dict = {}
         self._scene_contexts: dict[str, scenes.SceneWarmContext] = {}
@@ -113,6 +114,7 @@ class BackgroundProcess:
             and (speech.recipient_id is None or speech.recipient_id in self._sd.present_member_ids)
         ]
         self._quest_cache.clear()
+        self._open_scene_ids = ()
         self._scene_cache.clear()
         self._scene_contexts.clear()
         self._scene_hint_state.clear()
@@ -216,7 +218,12 @@ class BackgroundProcess:
     def _check_scene_beat_hints(self) -> None:
         if not self._idle_suppressed and (
             cue := scene_beat_hint(
-                self._sd, self._scene_cache, self._quest_cache, self._scene_contexts, self._scene_hint_state
+                self._sd,
+                self._scene_cache,
+                self._quest_cache,
+                self._scene_contexts,
+                self._scene_hint_state,
+                open_scene_ids=self._open_scene_ids,
             )
         ):
             self._queue_speech(SpeechPriority.IMPORTANT, cue, silence_generated=True)
@@ -367,6 +374,7 @@ class BackgroundProcess:
             self._quest_cache = layer.quests
             self._scene_cache = layer.scene_cache
             self._scene_contexts = layer.scene_contexts
+            self._open_scene_ids = layer.open_scene_ids
             primary_player = layer.primary_player
             guidance_quests = quests_for_player(primary_player, layer.quests)
             companion_refused = primary_player is not None and get_companion_refusal(primary_player) is not None

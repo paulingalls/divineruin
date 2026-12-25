@@ -3,8 +3,7 @@
 import re
 
 COMPANION_MET = "companion_met"
-FIRST_EPISODE_WHISPER_SENT = "first_episode_whisper_sent"
-ENGINE_TRUE_FLAGS = frozenset({COMPANION_MET, FIRST_EPISODE_WHISPER_SENT})
+ENGINE_TRUE_FLAGS = frozenset({COMPANION_MET})
 
 
 def parse_flag_effect(effect: str) -> tuple[str, bool | int | str]:

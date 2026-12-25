@@ -49,6 +49,7 @@ async def apply_world_effects(
     actor_id: str | None = None,
     pending_openings: PendingOpenings | None = None,
     start_quest: Callable[[str], Awaitable[None]] | None = None,
+    grant_item: Callable[[str], Awaitable[None]] | None = None,
 ) -> None:
     """Apply authored effects on the caller's transaction and collect their output."""
     record_note = session.record_event if pending_notes is None else pending_notes.append
@@ -118,6 +119,12 @@ async def apply_world_effects(
             if start_quest is None:
                 raise ValueError("start_quest requires an authored event")
             await start_quest(effect[1])
+            continue
+
+        if effect[0] == "grant_item":
+            if grant_item is None:
+                raise ValueError("grant_item requires an authored event")
+            await grant_item(effect[1])
             continue
 
         await _apply_shared_effect(effect[0], effect[1], session, party_ids, pending_openings, conn, content)

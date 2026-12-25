@@ -9,7 +9,6 @@ import db_activity_queries
 import db_mutations_divine
 import db_queries
 
-RECEIPT = "first_episode_whisper_sent"
 TEXT = "I heard you stand against the dark."
 AUDIO = "https://example.test/episode-whisper.mp3"
 
@@ -71,11 +70,9 @@ async def cleanup(player_id):
     await pool.execute("DELETE FROM players WHERE player_id=$1", player_id)
 
 
-async def observe(player_id, ids, *, pending, receipt, last):
+async def observe(player_id, ids, *, pending, last):
     player = await db_queries.get_player(player_id)
     assert player is not None
-    if receipt is not None:
-        assert player.get("flags", {}).get(RECEIPT, False) is receipt
     assert player["divine_favor"].get("last_whisper_level", 0) == last
     rows = await db_activity_queries.get_pending_god_whispers(player_id)
     assert [row["id"] for row in rows] == pending
@@ -103,15 +100,17 @@ async def finish_whisper_walk(player_id, caplog):
         "level": 0,
         "last_whisper_level": 0,
     }
-    assert player["flags"]["first_episode"] == "complete"
-    await observe(player_id, [], pending=[], receipt=False, last=0)
+    from acceptance.first_episode_settlement_harness import rider_state
+
+    assert (await rider_state(player_id)).closed
+    await observe(player_id, [], pending=[], last=0)
     await worker.poll(caplog, ticks=2)
     assert worker.calls == [(player_id, "kaelen")]
-    await observe(player_id, worker.ids, pending=worker.ids, receipt=None, last=0)
+    await observe(player_id, worker.ids, pending=worker.ids, last=0)
     await db_mutations_divine.mark_god_whisper_played(worker.ids[0])
-    await observe(player_id, worker.ids, pending=[], receipt=None, last=0)
+    await observe(player_id, worker.ids, pending=[], last=0)
     await worker.poll(caplog)
-    await observe(player_id, worker.ids, pending=[], receipt=True, last=0)
+    await observe(player_id, worker.ids, pending=[], last=0)
     assert worker.calls == [(player_id, "kaelen")]
     player = await db_queries.get_player(player_id)
     assert player is not None
@@ -119,7 +118,7 @@ async def finish_whisper_walk(player_id, caplog):
     await set_favor(player_id, 25)
     await worker.poll(caplog)
     assert worker.calls == [(player_id, "kaelen")] * 2
-    await observe(player_id, worker.ids, pending=worker.ids[-1:], receipt=True, last=25)
+    await observe(player_id, worker.ids, pending=worker.ids[-1:], last=25)
 
 
 async def set_favor(player_id, level):

@@ -55,6 +55,7 @@ def _background_data():
         add("db_queries.get_player", return_value=None)
         add("db_activity_queries.get_player_activities", return_value=[])
         add("db_quest_queries.get_player_quest_decisions", return_value={})
+        add("scene_state.open_scene_ids", return_value=())
         mocks.scene_contexts = add("scene_encounter_registry.warm_contexts", return_value={})
         mocks.quests = add("db_quest_queries.get_active_player_quests", return_value=[])
         mocks.location = add("db_content_queries.get_location", return_value={"name": "Guild Hall"})

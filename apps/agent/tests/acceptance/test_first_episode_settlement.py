@@ -13,23 +13,22 @@ from combat_end import end_combat
 from mode_tools import enter_mode
 from quest_tools import update_quest
 
+
+def assert_aftermath(receipt, *recipients):
+    [cue] = json.loads(receipt)["authored_events"]["cues"]
+    assert "The oilcloth has slipped." in cue["description"]
+    assert set(cue["recipients"]) == set(recipients)
+    assert cue["items_granted"] == [
+        {"item_id": "greyvale_veil_fragment", "item_name": "Veil Fragment", "recipients": list(recipients)}
+    ]
+
+
 # Exercises the authored fragment and Greyvale quest settlement.
 pytestmark = pytest.mark.pack_acceptance
 
 
-@pytest.fixture
-def quest_starts(monkeypatch):
-    from unittest.mock import AsyncMock
-
-    import first_episode
-
-    observer = AsyncMock(wraps=first_episode.advance_quest_db)
-    monkeypatch.setattr(first_episode, "advance_quest_db", observer)
-    return observer
-
-
 @pytest.mark.parametrize("outcome", ["victory", "defeat", "fled"])
-async def test_standalone_settlement(fragment_player, quest_starts, outcome):
+async def test_standalone_settlement(fragment_player, outcome):
     ctx = await fragment_player()
     cs = ctx.userdata.combat_state
     combat_id = cs.combat_id
@@ -40,12 +39,11 @@ async def test_standalone_settlement(fragment_player, quest_starts, outcome):
                 actor.is_fallen = True
     event = authored_event("", "The oilcloth stirs.", trigger={"moments": ["quest_stage_changed"]})
     async with install_events(event):
-        agent, _ = await end_combat(ctx, outcome)
+        agent, receipt = await end_combat(ctx, outcome)
     [summary] = agent.chat_ctx.messages()
-    assert summary.text_content.count(event["description"]) == 1
+    assert summary.text_content.count(event["description"]) == 0
+    assert_aftermath(receipt, ctx.userdata.primary_player_id)
     await assert_settled(ctx)
-    assert quest_starts.await_count == 1
-    assert quest_starts.await_args.args[1:] == ("greyvale_anomaly", 0)
     import db_mutations
 
     assert await db_mutations.load_combat_state(combat_id) is None
@@ -56,18 +54,15 @@ async def test_standalone_settlement(fragment_player, quest_starts, outcome):
         assert ctx.userdata.location_id == player["location_id"]
 
 
-async def test_replay_preserves_fragment_and_advanced_quest(fragment_player, quest_starts):
+async def test_replay_preserves_fragment_and_advanced_quest(fragment_player):
     ctx = await fragment_player()
     await end_combat(ctx, "fled")
     await assert_settled(ctx)
-    assert quest_starts.await_count == 1
-    assert quest_starts.await_args.args[1:] == ("greyvale_anomaly", 0)
     await update_quest(ctx, "greyvale_anomaly", 1)
     ctx.userdata.location_id = "accord_guild_infirmary"
     await enter_mode(ctx, "combat", "fragment_shade", "Replay")
     await end_combat(ctx, "fled")
     await assert_settled(ctx, stage=1)
-    assert quest_starts.await_count == 1
     from sample_fixtures import published_payloads
 
     import event_types as E
@@ -90,18 +85,17 @@ async def test_replay_preserves_fragment_and_advanced_quest(fragment_player, que
         {"encounter": "shade_cluster"},
     ],
 )
-async def test_unrelated_fight_does_not_start_episode(fragment_player, quest_starts, overrides):
+async def test_unrelated_fight_does_not_start_episode(fragment_player, overrides):
     ctx = await fragment_player(**overrides)
     _, receipt = await end_combat(ctx, "fled")
-    assert json.loads(receipt)["scene_encounters"] == {}
-    quest_starts.assert_not_awaited()
+    assert "authored_events" not in json.loads(receipt)
     assert await db_quest_queries.get_player_quest(ctx.userdata.player_id, "greyvale_anomaly") is None
     inventory = await db_queries.get_player_inventory(ctx.userdata.player_id)
     assert not any(row["id"] == "greyvale_veil_fragment" for row in inventory)
 
 
 @pytest.mark.parametrize("outcome", ["victory", "defeat", "deescalated"])
-async def test_automatic_wrap_settlement(fragment_player, quest_starts, outcome):
+async def test_automatic_wrap_settlement(fragment_player, outcome):
     from unittest.mock import patch
 
     from acceptance._capstone_helpers import _d20
@@ -133,13 +127,10 @@ async def test_automatic_wrap_settlement(fragment_player, quest_starts, outcome)
             result = await drain(ctx)
             if isinstance(result, tuple):
                 break
-    import json
-
     assert isinstance(result, tuple)
     assert json.loads(result[1])["outcome"] == outcome
+    assert_aftermath(result[1], ctx.userdata.primary_player_id)
     await assert_settled(ctx)
-    assert quest_starts.await_count == 1
-    assert quest_starts.await_args.args[1:] == ("greyvale_anomaly", 0)
 
 
 async def test_seeded_rider_instructions_and_retained_events(reset_db_pool):
@@ -158,15 +149,64 @@ async def test_seeded_rider_instructions_and_retained_events(reset_db_pool):
     assert scene["beats"] and all(beat["companion_hints"] for beat in scene["beats"])
 
 
-async def test_quest_started_during_rider_is_preserved(fragment_player, quest_starts):
-    ctx = await fragment_player()
+async def test_present_guest_gets_fragment_without_resetting_the_hosts_quest(fragment_player, monkeypatch):
+    from acceptance._gate_party import connect_gate_party
+    from acceptance.first_episode_harness import store_opening_progress
+    from acceptance.first_episode_settlement_harness import rider_state
     from quest_fixtures import stored_quest_progress
+    from sample_fixtures import published_payloads
 
+    import event_types as E
     from db_mutations import set_player_quest
+    from movement_tools import move_player
 
+    ctx = await fragment_player(fight=False)
+    guest = await fragment_player(receipt=None, fight=False)
+    host_id, guest_id = ctx.userdata.primary_player_id, guest.userdata.primary_player_id
     quest = "greyvale_anomaly"
-    await set_player_quest(ctx.userdata.primary_player_id, quest, await stored_quest_progress(quest, 0))
+    await set_player_quest(host_id, quest, await stored_quest_progress(quest, 0))
     await update_quest(ctx, quest, 1)
-    await end_combat(ctx, "fled")
-    await assert_settled(ctx, stage=1)
-    quest_starts.assert_not_awaited()
+    lifecycle, participant = await connect_gate_party(ctx.userdata, host_id, guest_id, monkeypatch)
+    try:
+        await enter_mode(ctx, "combat", "fragment_shade", "The oilcloth bundle")
+        _, receipt = await end_combat(ctx, "fled")
+    finally:
+        lifecycle._on_disconnected(participant)
+    assert_aftermath(receipt, host_id, guest_id)
+    progress = await db_quest_queries.get_player_quest(host_id, quest)
+    assert progress and len(progress["completed_stages"]) == 1
+    assert (await rider_state(guest_id)).closed
+    packets = published_payloads(ctx.userdata.room)
+    assert {p["player_id"] for p in packets if p["type"] == E.ITEM_ACQUIRED} == {host_id, guest_id}
+    for pid in (host_id, guest_id):
+        [fragment] = [
+            row for row in await db_queries.get_player_inventory(pid) if row["id"] == "greyvale_veil_fragment"
+        ]
+        assert fragment["slot_info"]["quantity"] == 1 and not fragment["tainted"]
+        assert ctx.userdata.player_summary_metrics[pid]["items_found"] == ["Veil Fragment"]
+        assert any(p["type"] == E.INVENTORY_UPDATED and p["player_id"] == pid for p in packets)
+    [start] = [p for p in packets if p["type"] == E.QUEST_UPDATED and p["new_stage"] == 0]
+    assert set(start["members"]) == {guest_id}
+    await store_opening_progress(guest_id, closed=True)
+    for destination in ("accord_guild_hall", "accord_market_square"):
+        assert "authored_events" not in await move_player(guest, destination)
+    await update_quest(guest, quest, 1)
+    progress = await db_quest_queries.get_player_quest(guest_id, quest)
+    assert progress and len(progress["completed_stages"]) == 1
+
+    new_host = await fragment_player(receipt=None, fight=False, location="accord_guild_hall")
+    new_host_id = new_host.userdata.primary_player_id
+    lifecycle, participant = await connect_gate_party(new_host.userdata, new_host_id, guest_id, monkeypatch)
+    try:
+        # Only the guest has finished onboarding on the first crossing.
+        result = await move_player(new_host, "accord_market_square")
+        assert "authored_events" not in result
+        await move_player(new_host, "accord_guild_hall")
+        await store_opening_progress(new_host_id, closed=True)
+        result = await move_player(new_host, "accord_market_square")
+        [arrival] = json.loads(result)["authored_events"]["cues"]
+        assert "Hooves stumble over the square cobbles." in arrival["description"]
+        assert arrival["recipients"] == [new_host_id]
+        assert (await rider_state(guest_id)).closed
+    finally:
+        lifecycle._on_disconnected(participant)

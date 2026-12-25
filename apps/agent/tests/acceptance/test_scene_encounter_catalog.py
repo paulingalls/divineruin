@@ -3,7 +3,6 @@
 import importlib
 import json
 import logging
-from dataclasses import replace
 from pathlib import Path
 
 import asyncpg
@@ -12,11 +11,12 @@ from acceptance.choir_harness import HOME, ChoirFight
 from acceptance.combat_harness_helpers import isolated_content_cache as isolated_content_cache
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.first_episode_settlement_harness import fragment_player as fragment_player
+from acceptance.first_episode_settlement_harness import rider_state, save_rider_state
 from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_architect_fight import WORKS
 from acceptance.test_architect_fight import fight as fight
 from acceptance.test_lost_scout import scout as scout
-from pack_files import pack_file
+from pack_files import scratch_pack
 
 import architect_scene
 import choir_scene
@@ -50,48 +50,66 @@ async def test_scene_finish_surfaces_facts_and_its_own_cue(fight: GnasherHarness
         await load_scene_encounters()
 
 
-async def test_rider_settlement_requires_registration(fragment_player) -> None:
+async def test_rider_settlement_requires_authored_event(fragment_player, monkeypatch) -> None:
+    import event_rows
+
     ctx = await fragment_player()
     player_id = ctx.userdata.player_id
-    try:
-        scenes.install({})
-        _, receipt = await end_combat(ctx, "fled")
-        result = json.loads(receipt)
-        assert result["scene_encounters"] == {}
-        assert "first_episode" not in result
-        player = await db_queries.get_player(player_id)
-        assert player is not None and player["flags"]["first_episode"] == "rider"
-        assert await db_quest_queries.get_player_quest(player_id, "greyvale_anomaly") is None
-        inventory = await db_queries.get_player_inventory(player_id)
-        assert not any(row["id"] == "greyvale_veil_fragment" for row in inventory)
-    finally:
-        await load_scene_encounters()
+    candidates = event_rows.candidates
+    monkeypatch.setattr(
+        event_rows, "candidates", lambda *args: [row for row in candidates(*args) if row["id"] != "rider_aftermath"]
+    )
+    _, receipt = await end_combat(ctx, "fled")
+    assert "authored_events" not in json.loads(receipt)
+    assert not (await rider_state(player_id)).closed
+    assert await db_quest_queries.get_player_quest(player_id, "greyvale_anomaly") is None
+    inventory = await db_queries.get_player_inventory(player_id)
+    assert not any(row["id"] == "greyvale_veil_fragment" for row in inventory)
 
 
 @pytest.mark.parametrize(
     "key, role, ids, tags, diagnostic",
     [
-        ("first_episode", "arrival", (), (), "requires a place selector"),
-        ("first_episode", "hint", (), (), "requires a place selector"),
-        ("first_episode", "arrival", (), ("market",), "scene tags are not allowed"),
-        ("first_episode", "arrival", (" ",), (), "expected tuples of nonblank place selectors"),
-        ("first_episode", "arrival", "market", (), "expected tuples of nonblank place selectors"),
+        ("sample", "arrival", (), (), "requires a place selector"),
+        ("sample", "hint", (), (), "requires a place selector"),
+        ("sample", "arrival", (), ("market",), "scene tags are not allowed"),
+        ("sample", "arrival", (" ",), (), "expected tuples of nonblank place selectors"),
+        ("sample", "arrival", "market", (), "expected tuples of nonblank place selectors"),
     ],
 )
 async def test_admission_refuses_invalid_scene_places(
-    reset_db_pool, caplog, capsys, monkeypatch, key, role, ids, tags, diagnostic
+    reset_db_pool, caplog, capsys, monkeypatch, tmp_path, key, role, ids, tags, diagnostic
 ):
-    module = json.loads(pack_file("scene_encounters.json").read_text())[key]
-    provider = importlib.import_module(module)
-    registration = provider.register()
-    binding = replace(getattr(registration, role), ids=ids, tags=tags)
-    monkeypatch.setattr(provider, "register", lambda: replace(registration, **{role: binding}))
+    from uuid import uuid4
+
+    module = f"invalid_scene_place_{uuid4().hex}"
+    provider_dir = tmp_path / "providers"
+    provider_dir.mkdir()
+    (provider_dir / f"{module}.py").write_text(
+        "from scene_encounter_registry import AtPlace, SceneEncounter\n"
+        "def register():\n"
+        f"    return SceneEncounter({key!r}, owns=lambda state: True, content_ids={{}}, "
+        f"{role}=AtPlace(lambda *args: None, ids={ids!r}, tags={tags!r}))\n"
+    )
+    monkeypatch.syspath_prepend(str(provider_dir))
+    manifest = json.dumps({key: module})
     expected = f"registration {key!r} from module {module!r}.{role}: {diagnostic}"
-    with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit) as refusal:
-        await production_preflight("agent")
-    assert refusal.value.code == 1
-    assert expected in caplog.text
-    assert "preflight complete" not in caplog.text
+    connection = await asyncpg.connect(reset_db_pool)
+    try:
+        original = await connection.fetchval("SELECT data FROM scene_encounters WHERE id='scene_encounters'")
+        await connection.execute("UPDATE scene_encounters SET data=$1 WHERE id='scene_encounters'", manifest)
+        try:
+            with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit) as refusal:
+                await production_preflight("agent")
+            assert refusal.value.code == 1 and expected in caplog.text
+            assert "preflight complete" not in caplog.text
+        finally:
+            await connection.execute("UPDATE scene_encounters SET data=$1 WHERE id='scene_encounters'", original)
+    finally:
+        await connection.close()
+
+    pack = scratch_pack(tmp_path, monkeypatch)
+    (pack / "scene_encounters.json").write_text(manifest)
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[4] / "scripts"))
     assert importlib.import_module("content_check").main() == 1
     assert expected in capsys.readouterr().out
@@ -243,33 +261,20 @@ async def test_phase_settlement_surfaces_scene_cue_when_held_actions_drain(
         await load_scene_encounters()
 
 
-async def test_worker_eligibility_requires_scene_registration(reset_db_pool: str, caplog) -> None:
+async def test_worker_eligibility_requires_scene_opt_in(reset_db_pool: str, caplog) -> None:
     from uuid import uuid4
 
     from acceptance.first_episode_harness import prepare_persisted_player
     from acceptance.first_episode_whisper_harness import Worker, cleanup, observe
 
-    import db_mutations
-
     player_id = f"disabled-scene-{uuid4()}"
-    connection = await asyncpg.connect(reset_db_pool)
     try:
-        original = await connection.fetchval("SELECT data FROM scene_encounters WHERE id = 'scene_encounters'")
-        try:
-            await prepare_persisted_player(player_id, beat=0)
-            await db_mutations.set_player_flag(player_id, "first_episode", "complete")
-            await connection.execute(
-                "UPDATE scene_encounters SET data = $1 WHERE id = 'scene_encounters'",
-                json.dumps({}),
-            )
-            await Worker().poll(caplog)
-            await observe(player_id, [], pending=[], receipt=False, last=0)
-        finally:
-            await connection.execute("UPDATE scene_encounters SET data = $1 WHERE id = 'scene_encounters'", original)
-            await load_scene_encounters()
-            await cleanup(player_id)
+        await prepare_persisted_player(player_id, beat=0)
+        await save_rider_state(player_id, closed=True, scene_id="opening")
+        await Worker().poll(caplog)
+        await observe(player_id, [], pending=[], last=0)
     finally:
-        await connection.close()
+        await cleanup(player_id)
 
 
 async def test_worker_retries_unconsumed_scene_whisper(reset_db_pool: str, caplog, monkeypatch) -> None:
@@ -278,8 +283,6 @@ async def test_worker_retries_unconsumed_scene_whisper(reset_db_pool: str, caplo
     from acceptance.first_episode_harness import prepare_persisted_player
     from acceptance.first_episode_whisper_harness import Worker, cleanup, observe
 
-    import db_mutations
-
     player_id = f"retry-scene-{uuid4()}"
 
     async def fail_generation(player_id: str, deity_id: str) -> str:
@@ -287,15 +290,15 @@ async def test_worker_retries_unconsumed_scene_whisper(reset_db_pool: str, caplo
 
     try:
         await prepare_persisted_player(player_id, beat=0)
-        await db_mutations.set_player_flag(player_id, "first_episode", "complete")
+        await save_rider_state(player_id, closed=True)
         worker = Worker()
         with monkeypatch.context() as patch:
             patch.setattr(worker, "generate", fail_generation)
             await worker.poll(caplog, expected_errors=(f"Failed to generate god whisper for {player_id}",))
-        await observe(player_id, [], pending=[], receipt=False, last=0)
+        await observe(player_id, [], pending=[], last=0)
         await worker.poll(caplog)
         (whisper,) = await db_activity_queries.get_pending_god_whispers(player_id)
-        await observe(player_id, [whisper["id"]], pending=[whisper["id"]], receipt=True, last=0)
+        await observe(player_id, [whisper["id"]], pending=[whisper["id"]], last=0)
     finally:
         await cleanup(player_id)
 

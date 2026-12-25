@@ -24,6 +24,11 @@ def check_event_rows(indexes, report, notices, requirements, unplayable: set[str
             scene_id = row["scene_id"]
             if reference("/scene_id", scene_id, "scenes", "scene"):
                 scene = indexes["scenes"][scene_id]
+                if action := row.get("scene_action"):
+                    field = "instructions" if action == "begin" else "aftermath"
+                    if not scene.get(field, "").strip():
+                        report("events", identity, "/scene_id", f"scene {scene_id!r} has no {field}")
+                    continue
                 if "offer" not in scene:
                     report("events", identity, "/scene_id", f"scene {scene_id!r} has no offer")
                 if row["once"] and not scene.get("residue", "").strip():

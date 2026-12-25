@@ -11,6 +11,7 @@ import db_mutations
 import db_queries
 import db_quest_queries
 import event_types as E
+import scene_state
 from companion_refusal import stored_companion_id
 from creation_rules import build_character_data
 from mode_tools import enter_mode
@@ -22,17 +23,23 @@ async def fragment_player(reset_db_pool):
     contexts = []
 
     async def create(
-        *, location="accord_guild_infirmary", receipt="rider", encounter="fragment_shade", archetype="warrior"
+        *,
+        location="accord_guild_infirmary",
+        receipt="rider",
+        encounter="fragment_shade",
+        archetype="warrior",
+        fight=True,
     ):
         pid = f"fragment_{uuid4().hex}"
         row = build_character_data("Vale", "human", archetype, None, "", created_at=datetime(2026, 11, 1, tzinfo=UTC))
         row.update(location_id=location, flags={})
-        if receipt is not None:
-            row["flags"]["first_episode"] = receipt
         row = await db_mutations.create_player(pid, None, row)
+        if receipt is not None:
+            await save_rider_state(pid, closed=receipt == "complete")
         ctx = make_context(pid, location_id=location, room=make_mock_room(), companion_id=stored_companion_id(row))
         contexts.append(ctx)
-        await enter_mode(ctx, "combat", encounter, "The oilcloth bundle")
+        if fight:
+            await enter_mode(ctx, "combat", encounter, "The oilcloth bundle")
         return ctx
 
     yield create
@@ -42,11 +49,24 @@ async def fragment_player(reset_db_pool):
         await pool.execute("DELETE FROM players WHERE player_id=$1", ctx.userdata.player_id)
 
 
+async def save_rider_state(pid: str, *, closed: bool = False, scene_id: str = "scene_rider_arrival") -> None:
+    async with db.transaction() as conn:
+        state = await scene_state.read(pid, scene_id, conn=conn)
+        await scene_state.transition(
+            pid, scene_id, state, outcome="finished" if closed else "begun", close=closed, conn=conn
+        )
+
+
+async def rider_state(pid: str) -> scene_state.SceneState:
+    async with db.transaction() as conn:
+        return await scene_state.read(pid, "scene_rider_arrival", conn=conn)
+
+
 async def assert_settled(ctx, *, stage=0):
     pid = ctx.userdata.player_id
     player = await db_queries.get_player(pid)
     assert player is not None
-    assert player["flags"]["first_episode"] == "complete"
+    assert (await rider_state(pid)).closed
     quest = await db_quest_queries.get_player_quest(pid, "greyvale_anomaly")
     assert quest is not None
     assert quest.get("status", "active") == "active" and len(quest["completed_stages"]) == stage

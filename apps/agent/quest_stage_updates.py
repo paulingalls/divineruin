@@ -3,8 +3,10 @@
 import json
 
 import aethos_clock
+import db_quest_queries
 import event_types as E
 import npc_presence
+from content_retirement import is_retired
 from guidance_ladder import stage_target_location
 from quest_admission import require_quest_start
 from quest_path import record_stage
@@ -64,7 +66,13 @@ async def start_event_quest(
     quest = await content.get_quest(quest_id, uncached_conn=conn)
     if quest is None:
         raise ValueError(f"Unknown authored quest start: {quest_id!r}")
-    await require_quest_start(session, quest_id, quest, conn=conn, content=content, queries=queries, engine_start=True)
+    primary_progress = await db_quest_queries.get_player_quest(session.primary_player_id, quest_id, conn=conn)
+    if primary_progress is None:
+        await require_quest_start(
+            session, quest_id, quest, conn=conn, content=content, queries=queries, engine_start=True
+        )
+    if is_retired(quest):
+        return None
     stage = quest["stages"][0]
     members = {}
     stages = {}

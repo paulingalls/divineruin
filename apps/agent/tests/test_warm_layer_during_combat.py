@@ -46,6 +46,7 @@ DB_SEAMS = (
 def _mock_db():
     """Mock the warm-layer reads and the NPC disposition lookup."""
     with (
+        patch("scene_state.open_scene_ids", new_callable=AsyncMock, return_value=()),
         patch("db_quest_queries.get_player_quest_decisions", new_callable=AsyncMock, return_value={}),
         patch("db_queries.get_player", new_callable=AsyncMock, return_value=None),
         patch("db_activity_queries.get_player_activities", new_callable=AsyncMock, return_value=[]),

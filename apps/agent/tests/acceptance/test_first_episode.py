@@ -15,10 +15,8 @@ from livekit.agents import llm
 import db
 import db_queries
 import event_types as E
-import first_episode
 from creation_deities import DEITIES
 from exploration_agent import ExplorationAgent
-from first_episode_registration_ids import INFIRMARY, MARKET
 from patron_passives import effective_hp
 
 # Pins first-share choices, assigned companions, and onboarding.
@@ -166,26 +164,9 @@ async def test_creation_cards_and_rejected_choices(livekit_server, reset_db_pool
     ],
 )
 async def test_calling_and_name_finalize(
-    livekit_server, reset_db_pool, tmp_path, calling, patron, companion, source, caplog, monkeypatch
+    livekit_server, reset_db_pool, tmp_path, calling, patron, companion, source, caplog
 ):
     import spells
-
-    arrivals = []
-    arrival = first_episode.enter
-    hint = first_episode.hint_scene
-
-    async def observe_arrival(session):
-        arrivals.append(session.location_id)
-        assert session.location_id == MARKET
-        await arrival(session)
-
-    def observe_hint(cache, context, location_id):
-        assert location_id in (MARKET, INFIRMARY)
-        return hint(cache, context, location_id)
-
-    if calling == "warrior":
-        monkeypatch.setattr(first_episode, "enter", observe_arrival)
-        monkeypatch.setattr(first_episode, "hint_scene", observe_hint)
 
     async with episode(livekit_server, tmp_path, reload_companions=True, preserve=calling == "warrior") as run:
         from companion_profiles import _companion_profiles
@@ -367,7 +348,6 @@ async def test_calling_and_name_finalize(
             from acceptance.rider_walk import finish_first_episode
 
             await finish_first_episode(run)
-            assert arrivals == [MARKET]
 
     if calling == "warrior":
         from acceptance.first_episode_whisper_harness import cleanup, finish_whisper_walk
@@ -387,6 +367,7 @@ async def test_episode_guest_receives_join_snapshot(livekit_server, reset_db_poo
 async def test_worker_whisper_eligibility(reset_db_pool, caplog):
     from uuid import uuid4
 
+    from acceptance.first_episode_settlement_harness import save_rider_state
     from acceptance.first_episode_whisper_harness import AUDIO, TEXT, Worker, cleanup, observe, set_favor
 
     import db_mutations
@@ -412,8 +393,9 @@ async def test_worker_whisper_eligibility(reset_db_pool, caplog):
                 del data["divine_favor"]["patron"]
             else:
                 data["divine_favor"]["patron"] = patron
-            data["flags"] = {} if episode_flag is None else {"first_episode": episode_flag}
             await db_mutations.create_player(pid, None, data)
+            if episode_flag:
+                await save_rider_state(pid, closed=episode_flag == "complete")
         history = await db_mutations_divine.create_god_whisper(
             ids[4],
             {"deity_id": "kaelen", "narration_text": TEXT, "audio_url": AUDIO, "status": "pending"},
@@ -421,15 +403,15 @@ async def test_worker_whisper_eligibility(reset_db_pool, caplog):
         await db_mutations_divine.mark_god_whisper_played(history)
         await worker.poll(caplog, ticks=2)
         for pid, last in zip(ids[:-1], (0, 0, 0, 0, 25), strict=True):
-            await observe(pid, [history] if pid == ids[4] else [], pending=[], receipt=False, last=last)
+            await observe(pid, [history] if pid == ids[4] else [], pending=[], last=last)
         assert worker.calls == [(ids[-1], "kaelen")]
-        await observe(ids[-1], worker.ids, pending=worker.ids, receipt=True, last=25)
+        await observe(ids[-1], worker.ids, pending=worker.ids, last=25)
         pid = ids[1]
         await set_favor(pid, 25)
         await worker.poll(caplog)
         assert worker.calls == [(ids[-1], "kaelen"), (pid, "kaelen")]
         first = worker.ids[-1]
-        await observe(pid, [first], pending=[first], receipt=False, last=25)
+        await observe(pid, [first], pending=[first], last=25)
         await set_favor(pid, 50)
         await worker.poll(caplog)
         assert len(worker.calls) == 2
@@ -440,21 +422,21 @@ async def test_worker_whisper_eligibility(reset_db_pool, caplog):
         await set_favor(pid, 50)
         await worker.poll(caplog)
         assert worker.calls == [(ids[-1], "kaelen"), (pid, "kaelen"), (pid, "kaelen")]
-        await observe(pid, [first, worker.ids[-1]], pending=worker.ids[-1:], receipt=False, last=50)
+        await observe(pid, [first, worker.ids[-1]], pending=worker.ids[-1:], last=50)
 
         pid = ids[0]
-        await db_mutations.set_player_flag(pid, "first_episode", "complete")
+        await save_rider_state(pid, closed=True)
         pending = await db_mutations_divine.create_god_whisper(
             pid, {"deity_id": "kaelen", "narration_text": TEXT, "audio_url": AUDIO, "status": "pending"}
         )
         calls = list(worker.calls)
         await worker.poll(caplog)
         assert worker.calls == calls
-        await observe(pid, [pending], pending=[pending], receipt=False, last=0)
+        await observe(pid, [pending], pending=[pending], last=0)
         await db_mutations_divine.mark_god_whisper_played(pending)
         await worker.poll(caplog)
-        assert worker.calls == [*calls, (pid, "kaelen")]
-        await observe(pid, [pending, worker.ids[-1]], pending=worker.ids[-1:], receipt=True, last=0)
+        assert worker.calls == calls
+        await observe(pid, [pending], pending=[], last=0)
     finally:
         for pid in ids:
             await cleanup(pid)

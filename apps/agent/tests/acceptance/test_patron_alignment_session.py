@@ -35,8 +35,7 @@ def stub_companion_hydrate_io():
 
 
 async def prepared(pid):
-    await saved_rider(pid)
-    await db_mutations.set_player_flag(pid, "first_episode", "complete")
+    await saved_rider(pid, closed=True)
     pool = await db.get_pool()
     await pool.execute(
         "UPDATE players SET data=jsonb_set(data, '{divine_favor,level}', '50'::jsonb) WHERE player_id=$1", pid

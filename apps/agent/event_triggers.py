@@ -7,11 +7,16 @@ import asyncpg
 import db_content_queries
 import db_queries
 import event_rows
+import event_types as E
 import scene_events
 import scene_state
+from asset_utils import compute_item_image_url
+from authored_item_grant import grant_authored_item
 from db_exit_queries import load_exit_facts
 from exit_policy import exit_allowed
+from inventory_refresh import inventory_payload
 from session_data import SessionData
+from tool_support import build_item_acquired_payload
 from world_effects import PendingOpenings, apply_world_effects
 
 
@@ -21,6 +26,7 @@ class PendingEvents:
     cues: list[dict] = field(default_factory=list)
     events: list[tuple[str, dict]] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    item_recipients: list[tuple[str, str]] = field(default_factory=list)
     started_quests: set[str] = field(default_factory=set)
 
     def response(self) -> dict:
@@ -44,6 +50,8 @@ class PendingEvents:
         for note in self.notes:
             session.record_event(note)
         record_started_quests(session, self.response())
+        for pid, name in self.item_recipients:
+            session.record_item_found(pid, name)
 
 
 def record_started_quests(session: SessionData, response: dict) -> None:
@@ -53,6 +61,9 @@ def record_started_quests(session: SessionData, response: dict) -> None:
             quest_id, members = quest["quest_id"], quest["members"]
             if session.primary_player_id in members and quest_id not in session.session_quests_progressed:
                 session.session_quests_progressed.append(quest_id)
+            name = quest["quest_name"]
+            session.record_event(f"Quest '{name}' advanced to stage 0")
+            session.record_companion_memory(f"Quest '{name}' progressed to: {quest['objective']}")
             for pid in members:
                 session.record_player_metric(pid, "quest_progress", quest_id)
 
@@ -108,6 +119,31 @@ async def settle(
                 combat_cleared=combat_cleared,
             )
             continue
+        if scene is not None and (action := row.get("scene_action")):
+            begin = action == "begin"
+            states = await scene_events.cue_recipients(scene["id"], roster, begin=begin, conn=conn)
+            if primary not in states or not await _claim(conn, row["id"], primary):
+                continue
+            recipients = [primary]
+            for pid in guests:
+                if pid in states and await _claim(conn, row["id"], pid):
+                    recipients.append(pid)
+            for pid in recipients:
+                await scene_state.transition(
+                    pid, scene["id"], states[pid], outcome="begun" if begin else "finished", close=not begin, conn=conn
+                )
+            line = scene["instructions" if begin else "aftermath"]
+            await _apply(
+                {**row, "description": line},
+                session,
+                pending,
+                tuple(recipients),
+                primary,
+                conn=conn,
+                content=content,
+                queries=queries,
+            )
+            continue
         shared = row["scope"] == "per_world"
         if not await _claim(conn, row["id"], None if shared else primary):
             continue
@@ -127,6 +163,7 @@ async def _apply(row, session, pending, recipients, primary, *, conn, content, q
 
     openings = PendingOpenings()
     started = []
+    grants = []
 
     async def start(quest_id: str) -> None:
         summary = await start_event_quest(
@@ -135,6 +172,9 @@ async def _apply(row, session, pending, recipients, primary, *, conn, content, q
         if summary is not None:
             started.append(summary)
             pending.started_quests.add(quest_id)
+
+    async def grant(item_id: str) -> None:
+        grants.extend(await _grant_item(row["id"], item_id, recipients, pending, conn=conn, content=content))
 
     await apply_world_effects(
         row["world_effects"],
@@ -147,17 +187,41 @@ async def _apply(row, session, pending, recipients, primary, *, conn, content, q
         pending_notes=pending.notes,
         pending_openings=openings,
         start_quest=start,
+        grant_item=grant,
     )
     pending.cues.append(
         {
             "description": row["description"],
             **{
-                key: row["dm_instructions"][key]
+                key: row.get("dm_instructions", {})[key]
                 for key in ("mood", "pacing", "key_beats", "sound_effects")
-                if key in row["dm_instructions"]
+                if key in row.get("dm_instructions", {})
             },
             "openings": list(openings.lines.values()),
             "quests_started": started,
+            **({"items_granted": grants} if grants else {}),
             **({} if row["scope"] == "per_world" else {"recipients": list(recipients)}),
         }
     )
+
+
+async def _grant_item(event_id, item_id, recipients, pending, *, conn, content) -> list[dict]:
+    item, name = await grant_authored_item(item_id, 1, recipients, conn=conn, content=content, require_item=True)
+    assert item is not None
+    for pid in recipients:
+        pending.events.append(
+            (
+                E.ITEM_ACQUIRED,
+                build_item_acquired_payload(
+                    item,
+                    item_id=item_id,
+                    image_url=compute_item_image_url(item),
+                    quantity=1,
+                    source=event_id,
+                    player_id=pid,
+                ),
+            )
+        )
+        pending.events.append((E.INVENTORY_UPDATED, await inventory_payload(pid, conn=conn)))
+        pending.item_recipients.append((pid, name))
+    return [{"item_id": item_id, "item_name": name, "recipients": list(recipients)}]

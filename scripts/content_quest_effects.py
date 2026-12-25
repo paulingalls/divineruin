@@ -21,7 +21,7 @@ def check_quest_effects(
     groups = (
         ("events", row["id"], row, "world_effects", row["world_effects"])
         for row in (indexes["events"] or {}).values()
-        if active(row) and "scene_id" not in row
+        if active(row) and "world_effects" in row
     )
     return check_effect_groups(indexes, aliases, report, requirements, (*quest_effect_groups(indexes), *groups))
 
@@ -60,8 +60,8 @@ def check_effect_groups(indexes, aliases, report, requirements, groups) -> tuple
                     and effect[0] not in ("world_flag", "unlock_location", "move_npc")
                 ):
                     raise ValueError("per_world events require shared effects")
-                if effect[0] == "start_quest" and source != "events":
-                    raise ValueError("start_quest requires an authored event")
+                if effect[0] in ("start_quest", "grant_item") and source != "events":
+                    raise ValueError(f"{effect[0]} requires an authored event")
                 target = effect[1]
                 path = f"{field}[{j}]"
 
@@ -106,6 +106,8 @@ def check_effect_groups(indexes, aliases, report, requirements, groups) -> tuple
                         reference(target, "factions", "faction")
                     case ("offer_quest" | "start_quest", _):
                         reference(target, "quests", "quest")
+                    case ("grant_item", _):
+                        reference(target, "items", "item")
                     case ("world_flag", _):
                         flag = target
                     case ("unlock_location", _):

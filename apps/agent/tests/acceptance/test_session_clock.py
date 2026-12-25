@@ -177,7 +177,6 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
     from acceptance.rider_reentry_walk import saved_rider
     from livekit.rtc.participant import PublishDataError
 
-    import db_mutations
     import game_events
     from combat_agent import CombatAgent
 
@@ -195,8 +194,7 @@ async def test_live_period_change(livekit_server, reset_db_pool, tmp_path, set_a
 
     async def prepare(player_id):
         if scenario == "combat":
-            await saved_rider(player_id)
-            await db_mutations.set_player_flag(player_id, "first_episode", "complete")
+            await saved_rider(player_id, closed=True)
         else:
             await prepare_persisted_player(player_id, location=MARKET)
 

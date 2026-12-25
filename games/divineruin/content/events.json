@@ -420,5 +420,59 @@
         "phase_resolved"
       ]
     }
+  },
+  {
+    "id": "rider_arrival",
+    "name": "Rider arrival",
+    "type": "scripted",
+    "once": true,
+    "scope": "per_player",
+    "scene_id": "scene_rider_arrival",
+    "scene_action": "begin",
+    "trigger": {
+      "moments": ["place_entered"],
+      "location_id": "accord_market_square",
+      "condition": {
+        "all": [
+          {
+            "scene_state": {
+              "scene": "opening",
+              "state": "closed"
+            }
+          },
+          {
+            "scene_state": {
+              "scene": "scene_rider_arrival",
+              "state": "never"
+            }
+          },
+          {
+            "no_active_quest": true
+          }
+        ]
+      }
+    },
+    "world_effects": []
+  },
+  {
+    "id": "rider_aftermath",
+    "name": "Rider aftermath",
+    "type": "scripted",
+    "once": true,
+    "scope": "per_player",
+    "scene_id": "scene_rider_arrival",
+    "scene_action": "close",
+    "trigger": {
+      "moments": ["fight_ended"],
+      "location_id": "accord_guild_infirmary",
+      "condition": {
+        "scene_state": {
+          "scene": "scene_rider_arrival",
+          "state": "open"
+        }
+      },
+      "encounter_id": "fragment_shade"
+    },
+    "world_effects": ["start_quest:greyvale_anomaly", "grant_item:greyvale_veil_fragment"]
   }
 ]
