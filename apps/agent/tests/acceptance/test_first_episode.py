@@ -380,6 +380,7 @@ async def test_worker_whisper_eligibility(reset_db_pool, caplog):
         for patron, episode_flag, level, last in (
             ("kaelen", None, 0, 0),
             ("kaelen", "rider", 24, 0),
+            ("kaelen", "opening", 0, 0),
             ("none", "complete", 0, 0),
             (None, "complete", 0, 0),
             ("kaelen", "complete", 0, 25),
@@ -395,10 +396,14 @@ async def test_worker_whisper_eligibility(reset_db_pool, caplog):
                 data["divine_favor"]["patron"] = patron
             await db_mutations.create_player(pid, None, data)
             if episode_flag:
-                await save_rider_state(pid, closed=episode_flag == "complete")
-        # A favor whisper spoken live marks the level and stores no row, so ids[4] has only the level.
+                await save_rider_state(
+                    pid,
+                    closed=episode_flag != "rider",
+                    scene_id="opening" if episode_flag == "opening" else "scene_rider_arrival",
+                )
+        # A whisper spoken live can leave only the recorded favor level.
         await worker.poll(caplog, ticks=2)
-        for pid, last in zip(ids[:-1], (0, 0, 0, 0, 25), strict=True):
+        for pid, last in zip(ids[:-1], (0, 0, 0, 0, 0, 25), strict=True):
             await observe(pid, [], pending=[], last=last)
         assert worker.calls == [(ids[-1], "kaelen")]
         await observe(ids[-1], worker.ids, pending=worker.ids, last=25)
@@ -436,3 +441,31 @@ async def test_worker_whisper_eligibility(reset_db_pool, caplog):
     finally:
         for pid in ids:
             await cleanup(pid)
+
+
+async def test_worker_retries_unconsumed_scene_whisper(reset_db_pool: str, caplog, monkeypatch) -> None:
+    from uuid import uuid4
+
+    from acceptance.first_episode_harness import prepare_persisted_player
+    from acceptance.first_episode_settlement_harness import save_rider_state
+    from acceptance.first_episode_whisper_harness import Worker, cleanup, observe, set_favor
+
+    player_id = f"retry-scene-{uuid4()}"
+
+    async def fail_generation(player_id: str, deity_id: str) -> str:
+        raise RuntimeError("owned generation failure")
+
+    try:
+        await prepare_persisted_player(player_id, beat=0)
+        await save_rider_state(player_id, closed=True)
+        await set_favor(player_id, 24)
+        worker = Worker()
+        with monkeypatch.context() as patch:
+            patch.setattr(worker, "generate", fail_generation)
+            await worker.poll(caplog, expected_errors=(f"Failed to generate god whisper for {player_id}",))
+        await observe(player_id, [], pending=[], last=0)
+        await worker.poll(caplog)
+        (whisper_id,) = worker.ids
+        await observe(player_id, [whisper_id], pending=[whisper_id], last=0)
+    finally:
+        await cleanup(player_id)

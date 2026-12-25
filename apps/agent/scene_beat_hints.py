@@ -5,7 +5,6 @@ from __future__ import annotations
 from time import time
 from typing import TYPE_CHECKING
 
-import scene_encounter_registry
 from bg_speech import COMPANION_IDLE_SECS
 from companion_prompts import build_companion_cue
 
@@ -37,21 +36,19 @@ def companion_idle(sd: SessionData) -> str | None:
 
 def hint_scene(
     scene_cache: dict[str, dict],
-    contexts: dict[str, scene_encounter_registry.SceneWarmContext],
     location_id: str,
     open_scene_ids: tuple[str, ...],
 ) -> dict | None:
     for scene_id in open_scene_ids:
         if (scene := scene_cache.get(scene_id)) and location_id in scene.get("hint_locations", ()):
             return scene
-    return scene_encounter_registry.hint_scene(scene_cache, contexts, location_id)
+    return None
 
 
 def scene_beat_hint(
     sd: SessionData,
     scene_cache: dict[str, dict],
     quests: list[dict],
-    scene_contexts: dict[str, scene_encounter_registry.SceneWarmContext],
     state: dict,
     *,
     open_scene_ids: tuple[str, ...] = (),
@@ -63,7 +60,7 @@ def scene_beat_hint(
 
     from scene_tools import get_active_scene_for_context
 
-    scene = hint_scene(scene_cache, scene_contexts, sd.location_id, open_scene_ids)
+    scene = hint_scene(scene_cache, sd.location_id, open_scene_ids)
     if scene is None:
         scene = get_active_scene_for_context(scene_cache, quests, None)
     if scene is None:

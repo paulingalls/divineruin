@@ -10,7 +10,6 @@ from inventory_pools import parse_inventory_pools
 from npc_schedule import parse_schedule
 from player_flag_effect import ENGINE_TRUE_FLAGS
 from sale_pricing import economy_size
-from scene_encounter_registry import admit_scene_encounters
 from starter_zone import STARTER_ZONE_TAG
 from traveling_merchant import EXOTIC_POOL, itinerary_from_validated_npc
 from voices import admit_voices
@@ -99,7 +98,6 @@ def check_retirement_references(
     indexes: dict,
     report: Callable[[str, str, str, str], None],
     *,
-    scene_manifest: object,
     requirements: list[RequiredRow] | None = None,
 ) -> None:
     def entities(kind: str) -> dict:
@@ -186,17 +184,6 @@ def check_retirement_references(
                 for tier in row["starting_spell_tiers"]:
                     if (source, tier) not in live_tiers:
                         report("archetypes", identity, "starting_spell_tiers", f"no live {source} {tier} spell")
-
-    if scene_manifest is not None:
-        try:
-            registrations = admit_scene_encounters(scene_manifest)
-        except ContentSchemaError as error:
-            report("scene_encounters", "scene_encounters", "/", str(error))
-        else:
-            for registration in registrations.values():
-                for kind, ids in registration.content_ids.items():
-                    for identity in ids:
-                        reference("scene_encounters", registration.key, kind, kind, identity)
 
 
 def itinerary_errors(

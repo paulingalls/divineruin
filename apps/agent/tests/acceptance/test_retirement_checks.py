@@ -394,27 +394,6 @@ def test_indirect_references_refuse_retired_rows(
     assert diagnostic in capsys.readouterr().out
 
 
-def test_registered_scene_refuses_retired_and_missing_content(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    import content_check  # type: ignore[import-not-found]
-
-    pack = scratch_pack(tmp_path, monkeypatch)
-    (tmp_path / "retirement_scene_registration.py").write_text(
-        "from scene_encounter_registry import SceneEncounter\n"
-        "def register():\n"
-        "    ids = {'npcs': ('fixture_pip',), 'items': ('missing_relic',)}\n"
-        "    return SceneEncounter('bell_scene', lambda state: False, ids)\n"
-    )
-    monkeypatch.syspath_prepend(str(tmp_path))
-    (pack / "scene_encounters.json").write_text(json.dumps({"bell_scene": "retirement_scene_registration"}))
-    replace_row(pack, "npcs", "fixture_pip", retired={})
-    assert content_check.main() == 1
-    output = capsys.readouterr().out
-    assert "scene_encounters.json: bell_scene: npcs: retired npcs reference 'fixture_pip'" in output
-    assert "scene_encounters.json: bell_scene: items: unknown items reference 'missing_relic'" in output
-
-
 @pytest.mark.parametrize("key", ["item", "item_id"])
 def test_any_quest_reward_key_refuses_a_live_source(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], key: str
