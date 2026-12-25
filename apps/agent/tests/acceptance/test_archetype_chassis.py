@@ -1,3 +1,4 @@
+# proof-family: progression
 """Use one seeded database for both languages. No archetype endpoint exists, so successful Bun startup proves strict loading only."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# proof-family: combat
 """Registered fights use renamed pack creatures and their unchanged encounter templates."""
 
 import pytest

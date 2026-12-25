@@ -1,3 +1,4 @@
+# proof-family: magic
 """Promised Hour saves through registered combat tools."""
 
 import pytest

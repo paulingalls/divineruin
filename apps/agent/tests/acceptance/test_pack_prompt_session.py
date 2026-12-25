@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Pack text reaches actual agent instructions through seeded startup."""
 
 import json

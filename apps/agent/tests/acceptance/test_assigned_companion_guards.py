@@ -1,3 +1,4 @@
+# proof-family: npc-dispatch
 """Exercise assignment diagnostics through authenticated HTTP."""
 
 import asyncio

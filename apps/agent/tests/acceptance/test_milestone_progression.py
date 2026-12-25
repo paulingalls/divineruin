@@ -1,3 +1,4 @@
+# proof-family: progression
 """Reach leveling inside a locked transaction. Successful Bun startup certifies parsing, not an endpoint response."""
 
 from __future__ import annotations

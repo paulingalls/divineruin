@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Apply checked content artifacts through the seed entry point."""
 
 from __future__ import annotations

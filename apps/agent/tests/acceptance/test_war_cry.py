@@ -1,3 +1,4 @@
+# proof-family: combat
 """War Cry through equipped ability discovery, registered tools, and combat reloads."""
 
 from collections.abc import AsyncIterator

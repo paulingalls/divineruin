@@ -1,3 +1,4 @@
+# proof-family: sessions
 """Long-rest progression reaches the running DM through committed player rows."""
 
 import asyncio

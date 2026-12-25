@@ -1,3 +1,4 @@
+# proof-family: combat
 """A failed phase save rolls back the legacy pocket initialization."""
 
 from random import Random

@@ -1,3 +1,4 @@
+# proof-family: combat
 """Saltwind Casting through registered combat tools and saved encounter state."""
 
 from types import SimpleNamespace

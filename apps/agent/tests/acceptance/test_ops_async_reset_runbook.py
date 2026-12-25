@@ -1,3 +1,4 @@
+# proof-family: operations
 """Execute the exact runbook reset SQL: poisoned cached narration otherwise repeats forever.
 This is documented-command behavior, not a prose-accuracy pin."""
 

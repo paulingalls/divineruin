@@ -1,3 +1,4 @@
+# proof-family: combat
 """Target and resource checks at the combat command boundary."""
 
 from unittest.mock import patch

@@ -1,3 +1,4 @@
+# proof-family: combat
 """Read encounter roles through the combat tools and persisted snapshots."""
 
 from dataclasses import replace

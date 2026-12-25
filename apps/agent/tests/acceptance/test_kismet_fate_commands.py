@@ -1,3 +1,4 @@
+# proof-family: combat
 """Fate's Thread across authenticated microphone turns on the combat agent."""
 
 import asyncio

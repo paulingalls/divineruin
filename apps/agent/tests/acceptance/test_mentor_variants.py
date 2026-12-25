@@ -1,3 +1,4 @@
+# proof-family: progression
 """Advance training directly to avoid worker LLM/TTS machinery. Distinct base/variant costs prove selection and replacement."""
 
 from __future__ import annotations

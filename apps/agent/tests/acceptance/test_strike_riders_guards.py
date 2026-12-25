@@ -1,3 +1,4 @@
+# proof-family: combat
 """Write boundaries, target gates, and reloads for the rogue strike electives."""
 
 import json

@@ -1,3 +1,4 @@
+# proof-family: npc-social
 """A served role-archetype response reaches the TS loader's actual consumer; boot alone would not certify its contents."""
 
 from __future__ import annotations

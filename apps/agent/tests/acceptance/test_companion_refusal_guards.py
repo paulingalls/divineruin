@@ -1,3 +1,4 @@
+# proof-family: sessions
 """Meeting writes and stale sessions share one player transaction."""
 
 from functools import partial

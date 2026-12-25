@@ -1,3 +1,4 @@
+# proof-family: combat
 import pytest
 from acceptance.combat_harness_helpers import favor as favor
 from acceptance.combat_harness_helpers import fresh_session, pos

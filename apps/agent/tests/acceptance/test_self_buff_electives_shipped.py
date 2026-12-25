@@ -1,3 +1,4 @@
+# proof-family: combat
 """Shipped content coverage for self buff electives."""
 
 from unittest.mock import patch

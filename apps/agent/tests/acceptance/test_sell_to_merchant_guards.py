@@ -1,3 +1,4 @@
+# proof-family: merchant-sales
 import pytest
 from acceptance.merchant_harness import EBB, EXCHANGE, SWORD, merchant_session, rows
 

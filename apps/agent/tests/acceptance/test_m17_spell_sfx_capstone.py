@@ -1,3 +1,4 @@
+# proof-family: magic
 """Resolve the actual TypeScript registry under Bun; the Python key mirror cannot certify bundled asset resolution."""
 
 from __future__ import annotations

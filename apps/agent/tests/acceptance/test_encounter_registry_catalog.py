@@ -1,3 +1,4 @@
+# proof-family: combat
 """Seeded encounter families are admitted before gameplay starts."""
 
 import asyncio

@@ -1,3 +1,4 @@
+# proof-family: sessions
 """A voiced companion choice survives the room and the session."""
 
 from unittest.mock import patch

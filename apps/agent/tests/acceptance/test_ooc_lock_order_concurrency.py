@@ -1,3 +1,4 @@
+# proof-family: operations
 """Opposite casts need separate connections to exercise concurrent Postgres transactions.
 Ordered union locks avoid circular waits; intentionally reversing order would deadlock and hang the harness, so that reversal is not executed here."""
 

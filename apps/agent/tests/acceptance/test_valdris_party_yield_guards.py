@@ -1,3 +1,4 @@
+# proof-family: combat
 """Exclusions for party surrender and Measured Reprisal."""
 
 from types import SimpleNamespace

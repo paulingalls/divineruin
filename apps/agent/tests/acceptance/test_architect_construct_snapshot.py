@@ -1,3 +1,4 @@
+# proof-family: combat
 import pytest
 from acceptance.test_architect_constructs import summon
 from acceptance.test_architect_entomb import fight as fight

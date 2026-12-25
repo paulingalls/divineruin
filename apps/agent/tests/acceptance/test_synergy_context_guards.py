@@ -1,3 +1,4 @@
+# proof-family: magic
 """Context eligibility and resumed rejection through the registered verbs."""
 
 from copy import deepcopy

@@ -1,3 +1,4 @@
+# proof-family: combat
 """Selected player gear corrodes through public commands and committed events."""
 
 from dataclasses import replace

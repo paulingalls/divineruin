@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """The REST producer allows sub-Expert tainted work; completion remains the tainted-material gate.
 Rent a laboratory so workspace refusal cannot hide that gate. Call resolution directly to avoid LLM narration."""
 

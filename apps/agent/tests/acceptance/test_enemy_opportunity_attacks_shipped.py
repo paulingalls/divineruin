@@ -1,3 +1,4 @@
+# proof-family: combat
 """Shipped content coverage for enemy opportunity attacks."""
 
 from unittest.mock import patch

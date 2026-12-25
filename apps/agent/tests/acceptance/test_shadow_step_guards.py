@@ -1,3 +1,4 @@
+# proof-family: combat
 """Shadow Step refusals at declaration and after the battlefield changes."""
 
 import pytest

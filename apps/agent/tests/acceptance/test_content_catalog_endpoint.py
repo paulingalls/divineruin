@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Compare the authenticated endpoint response to Python reads from the same database; boot alone does not certify served content."""
 
 from __future__ import annotations

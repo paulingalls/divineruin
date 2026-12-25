@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Compose and apply stored catalog editions through the operator entry points."""
 
 import asyncio

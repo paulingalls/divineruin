@@ -1,3 +1,4 @@
+# proof-family: combat
 import pytest
 from acceptance import defensive_reactions_harness as defense
 from acceptance.combat_harness_helpers import pos, strike

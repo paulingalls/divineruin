@@ -1,3 +1,4 @@
+# proof-family: operations
 """Idle clip admission and visibility through worker and HTTP surfaces."""
 
 from collections.abc import AsyncIterator

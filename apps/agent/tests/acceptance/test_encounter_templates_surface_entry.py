@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Authored encounter discovery through authenticated public tools."""
 
 import json

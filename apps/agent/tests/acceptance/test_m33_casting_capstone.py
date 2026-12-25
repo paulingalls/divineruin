@@ -1,3 +1,4 @@
+# proof-family: magic
 """Resonance state derives from stored current; casts in this lane gate Focus rather than archetype or level."""
 
 from __future__ import annotations

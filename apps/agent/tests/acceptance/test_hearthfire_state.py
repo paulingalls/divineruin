@@ -1,3 +1,4 @@
+# proof-family: combat
 """Check Hearthfire state across combat reloads and scene reentry."""
 
 import json

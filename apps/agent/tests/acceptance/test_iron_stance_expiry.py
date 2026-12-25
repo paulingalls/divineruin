@@ -1,3 +1,4 @@
+# proof-family: combat
 """Iron Stance ends when the warrior's turn passes, even when that turn carries no packet."""
 
 from unittest.mock import patch

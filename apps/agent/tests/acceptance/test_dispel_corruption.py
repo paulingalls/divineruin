@@ -1,3 +1,4 @@
+# proof-family: magic
 """Dispel inventory objects through persisted deterministic tool commands."""
 
 import json

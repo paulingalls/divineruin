@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Craft start refuses an unstamped pledge before charging inventory."""
 
 from types import SimpleNamespace

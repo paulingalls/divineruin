@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Common Bond through registered checks, both crafting producers, and worker settlement."""
 
 import random

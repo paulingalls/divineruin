@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Reseeding retires content caches while preserving live state."""
 
 import asyncio

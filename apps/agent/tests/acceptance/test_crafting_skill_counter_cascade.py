@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Execute the real cascade and atomic upsert; mock connections cannot certify either."""
 
 from __future__ import annotations

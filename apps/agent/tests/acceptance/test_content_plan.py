@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Preview checked releases through the operator CLI against PostgreSQL."""
 
 import hashlib

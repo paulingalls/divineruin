@@ -1,3 +1,4 @@
+# proof-family: combat
 """Rally eligibility, payment and rollback through registered commands."""
 
 from unittest.mock import patch

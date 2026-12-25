@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Apply an artifact with the deployed migrate image while the readers stay up."""
 
 import asyncio

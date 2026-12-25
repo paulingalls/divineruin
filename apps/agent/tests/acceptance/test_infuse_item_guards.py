@@ -1,3 +1,4 @@
+# proof-family: combat
 """Infusion eligibility and atomicity through registered commands."""
 
 from unittest.mock import patch

@@ -1,3 +1,4 @@
+# proof-family: world
 """Pin only the argument d20. Death saves use another seam and are not auto-rolled, leaving the ally savable."""
 
 from __future__ import annotations

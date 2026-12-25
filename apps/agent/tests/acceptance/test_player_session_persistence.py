@@ -1,3 +1,4 @@
+# proof-family: sessions
 """Execute UPDATE RETURNING arithmetic; mock connections cannot certify counter accumulation or sibling preservation."""
 
 from __future__ import annotations

@@ -93,6 +93,8 @@ If Proof prints `REFUSED <task>`, first read the previous red’s log using the 
 
 Python files use `games/fixture` by default. Declare `pack_acceptance` in module-level `pytestmark` to use `games/divineruin`. Pack selection precedes collection and isolates catalog, PostgreSQL and Valkey reads in separate processes. Bare pytest accepts homogeneous file selections and refuses mixed packs. Production defaults to `games/divineruin`. Run `python3 scripts/shipped_pack_census.py` to audit pack selection and Proof ownership.
 
+Start each Python acceptance test file with `# proof-family: <name>`, including paid files and files in `multiplayer_voice`. Proof and the census read the directive before import. Coverage measurement digests omit that line and hash the remaining bytes. The TypeScript E2E families keep their path patterns in `scripts/proof-families.json`.
+
 Bun tests also default to `games/fixture`. Declare `packAcceptanceFile()` at file scope to select `games/divineruin`. Proof and package scripts run the packs in separate Bun processes and clone the selected seed for database tests. Bare `bun test` accepts homogeneous selections. Playwright and native Maestro use the shipped pack.
 
 ## Settled Decisions

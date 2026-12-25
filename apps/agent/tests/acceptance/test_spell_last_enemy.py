@@ -1,3 +1,4 @@
+# proof-family: combat
 """Dramatic attack receipts through the registered combat commands."""
 
 import json

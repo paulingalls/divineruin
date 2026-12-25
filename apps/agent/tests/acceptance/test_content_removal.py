@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Apply and preview omissions against a migrated world."""
 
 from pathlib import Path

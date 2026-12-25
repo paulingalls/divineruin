@@ -1,3 +1,4 @@
+# proof-family: combat
 """Weapon training through registered equip and combat commands."""
 
 import json

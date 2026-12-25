@@ -1,3 +1,4 @@
+# proof-family: sessions
 """A fresh session repairs retired place references against its own release."""
 
 import json

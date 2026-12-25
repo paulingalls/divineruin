@@ -1,6 +1,7 @@
-"""Static, pre-import selection of the content pack for a Python test file."""
+"""Static, pre-import selection of Python test packs and Proof families."""
 
 import ast
+import re
 from functools import cache
 from pathlib import Path
 
@@ -73,6 +74,17 @@ def test_files(directory: Path) -> list[Path]:
         for path in directory.rglob("test_*.py")
         if not any(part.startswith(".") for part in path.relative_to(directory).parts)
     )
+
+
+def split_proof_family(path: Path) -> tuple[str, bytes]:
+    source = path.read_bytes()
+    line, newline, body = source.partition(b"\n")
+    match = re.fullmatch(rb"# proof-family: ([a-z][a-z0-9-]*)\r?", line)
+    if not newline or not match:
+        raise ValueError(f"{path}: expected a first-line '# proof-family: <name>' declaration")
+    if re.search(rb"^[ \t]*#[ \t]*proof-family[ \t]*:", body, re.MULTILINE):
+        raise ValueError(f"{path}: multiple proof-family declarations")
+    return match[1].decode("ascii"), body
 
 
 def unit_batches() -> dict[str, list[str]]:

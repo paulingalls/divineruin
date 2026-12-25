@@ -1,3 +1,4 @@
+# proof-family: combat
 """A failed combat-end transaction cannot leave First Blood paid or remembered."""
 
 from unittest.mock import patch

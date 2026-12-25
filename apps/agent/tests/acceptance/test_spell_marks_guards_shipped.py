@@ -1,3 +1,4 @@
+# proof-family: combat
 """Shipped content coverage for spell marks guards."""
 
 import pytest

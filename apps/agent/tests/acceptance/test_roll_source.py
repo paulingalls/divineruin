@@ -1,3 +1,4 @@
+# proof-family: dice-rules
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.gnasher_harness import GnasherHarness
 from acceptance.test_martial_core_kit import adjacent_foe, weapon_attack

@@ -1,3 +1,4 @@
+# proof-family: magic
 """Seed without a concentration key to reach key creation. This does not execute the migration backfill on old rows."""
 
 from __future__ import annotations

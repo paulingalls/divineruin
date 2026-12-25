@@ -104,7 +104,7 @@ def python_census(family_filter: str | None, tasks: dict) -> None:
     if (ROOT / default_test_pack()).resolve() != ROOT / "games/fixture":
         raise ValueError("unflipped tree: the Python default is not the fixture pack")
 
-    from proof_family_selection import content_inventory, load_families, matches
+    from proof_family_selection import E2E_FAMILIES, acceptance_family, content_inventory, load_families
 
     files = python_files(TESTS)
     walked = set(test_files(TESTS))
@@ -118,10 +118,7 @@ def python_census(family_filter: str | None, tasks: dict) -> None:
     for path in sorted(files):
         marks = file_marks(path)
         if path.is_relative_to(ACCEPTANCE):
-            owners = [name for name, family in families.items() if matches(family["tests"], str(path))]
-            if len(owners) != 1:
-                raise ValueError(f"{path}: expected one acceptance family, found {owners}")
-            family = owners[0]
+            family = acceptance_family(path, families)
             if not marks & PAID_MARKS:
                 deterministic.add(path)
         else:
@@ -135,7 +132,7 @@ def python_census(family_filter: str | None, tasks: dict) -> None:
             paid[path] = pack
 
     required = {f"unit:{slice_name}" for slice_name in REQUIRED_UNIT_SLICES}
-    required |= set(families) - {"mobile-e2e", "web-e2e"}
+    required |= families.keys() - E2E_FAMILIES
     if missing := required - counts.keys():
         raise ValueError(f"empty required families: {sorted(missing)}")
     if family_filter and family_filter not in counts:

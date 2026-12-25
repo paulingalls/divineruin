@@ -1,3 +1,4 @@
+# proof-family: combat
 """Shipped Inner Fire pauses survive storage upgrades and reload."""
 
 import json

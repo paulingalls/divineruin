@@ -1,3 +1,4 @@
+# proof-family: combat
 """Catalog damage riders through declarations, settlement and persisted combat."""
 
 import json

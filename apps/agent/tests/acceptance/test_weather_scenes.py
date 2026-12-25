@@ -1,3 +1,4 @@
+# proof-family: world
 """Read the fixture region's sky through actual exploration sessions."""
 
 import pytest

@@ -1,3 +1,4 @@
+# proof-family: magic
 """Sage's Insight through registered exploration tools."""
 
 import json

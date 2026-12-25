@@ -736,3 +736,7 @@ production default. Each process selects its pack before collection, with
 separate seeded databases and Valkey storage. Mixed direct pytest selections
 refuse and point to Proof. `python3 scripts/shipped_pack_census.py` audits pack selection and Proof ownership, and
 reports paid test files separately.
+Each Python acceptance test module, including paid modules, declares its family
+on line one with `# proof-family: <name>`. Proof and the census share a static
+reader. Measurement digests omit only that line. The two TypeScript E2E
+families are assigned by the path patterns in `scripts/proof-families.json`.

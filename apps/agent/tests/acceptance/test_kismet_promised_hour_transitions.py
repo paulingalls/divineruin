@@ -1,3 +1,4 @@
+# proof-family: magic
 """Promised Hour objectives settle through registered combat tools."""
 
 from contextlib import nullcontext

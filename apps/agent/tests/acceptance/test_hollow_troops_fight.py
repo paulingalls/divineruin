@@ -1,3 +1,4 @@
+# proof-family: combat
 """Catalog Hollow troops fight to settlement through CLI combat tools and real dice."""
 
 import json

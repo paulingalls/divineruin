@@ -1,3 +1,4 @@
+# proof-family: combat
 """Exercise registered Inner Fire use in the shipped pack."""
 
 import json

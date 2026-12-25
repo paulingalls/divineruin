@@ -1,3 +1,4 @@
+# proof-family: combat
 """Justice at Stake through registered combat and patron tools."""
 
 from types import SimpleNamespace

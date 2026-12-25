@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Post-seed corruption is rejected at the agent CLI preflight boundary."""
 
 import json
