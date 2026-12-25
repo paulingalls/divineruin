@@ -30,6 +30,7 @@ def _make_context(creation_state: CreationState | None = None) -> MagicMock:
     return ctx
 
 
+@pytest.mark.usefixtures("stub_guided_creation_io")
 class TestFinalizeCharacter:
     async def test_not_in_creation_mode(self):
         ctx = _make_context()
@@ -41,7 +42,7 @@ class TestFinalizeCharacter:
     @patch(
         "creation_tools.db_mutations.create_player",
         new_callable=AsyncMock,
-        side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_rook"}},
+        side_effect=lambda _pid, _account, data, **_kwargs: {**data, "companion": {"assigned_id": "fixture_rook"}},
     )
     async def test_finalize_initializes_patron_clock(self, mock_create_player, mock_get_payload):
         mock_get_payload.return_value = {
@@ -72,7 +73,7 @@ class TestFinalizeCharacter:
     @patch(
         "creation_tools.db_mutations.create_player",
         new_callable=AsyncMock,
-        side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_rook"}},
+        side_effect=lambda _pid, _account, data, **_kwargs: {**data, "companion": {"assigned_id": "fixture_rook"}},
     )
     async def test_finalize_kaelen_projects_endurance_hp(self, mock_create_player, mock_get_payload):
         mock_get_payload.return_value = {

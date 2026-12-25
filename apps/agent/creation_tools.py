@@ -21,6 +21,7 @@ import db_mutations
 import db_mutations_companion
 import db_session_queries
 import event_types as E
+import scene_state
 import spell_knowledge
 import spells
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
@@ -32,6 +33,8 @@ from creation_portrait import generate_player_portrait
 from creation_rules import build_character_data, infer_culture, select_starting_spells
 from creation_subset import creation_offer, remaining_choices
 from game_events import publish_game_event
+from guided_scene import opening_scene
+from guided_scene_tools import meet_assigned_companion, open_exploration
 from patron_passives import effective_hp
 from racial_resonance import get_race
 from session_data import SessionData
@@ -272,12 +275,22 @@ async def finalize_character(context: RunContext) -> str | tuple:
     # A new character starts at full health, including patron bonuses.
     character_data["hp"]["current"] = effective_hp(character_data)["max"]
 
-    # Persist to DB
+    scene = await opening_scene()
+    beat_id = scene["guided"]["beats"][0]["id"] if scene else None
+    companion = None
     try:
-        character_data = await db_mutations.create_player(sd.player_id, None, character_data)
+        async with db.transaction() as conn:
+            character_data = await db_mutations.create_player(sd.player_id, None, character_data, conn=conn)
+            if scene is not None:
+                await scene_state.transition(
+                    sd.player_id, scene["id"], scene_state.SceneState(), outcome=beat_id, close=False, conn=conn
+                )
+            else:
+                companion = await meet_assigned_companion(sd.player_id, character_data, conn=conn)
     except Exception as e:
         logger.exception("Failed to create player %s", sd.player_id)
         raise ToolError("Failed to save character. Please try again.") from e
+    sd.companion = companion
     cs.race, cs.deity = race_id, deity_id
 
     # Grant starting elective spells (M8 story-003): the 9 single-source casters begin
@@ -297,11 +310,12 @@ async def finalize_character(context: RunContext) -> str | tuple:
         logger.exception("Failed to grant starting spells for %s", sd.player_id)
 
     companion_id = stored_companion_id(character_data)
-    try:
-        await db_mutations_companion.insert_companion_relationship_if_absent(sd.player_id, companion_id)
-    except Exception:
-        steps_succeeded = False
-        logger.exception("Failed to grant the starting companion relationship for %s", sd.player_id)
+    if scene is not None:
+        try:
+            await db_mutations_companion.insert_companion_relationship_if_absent(sd.player_id, companion_id)
+        except Exception:
+            steps_succeeded = False
+            logger.exception("Failed to grant the starting companion relationship for %s", sd.player_id)
 
     # Update session state
     sd.location_id = character_data["location_id"]
@@ -340,16 +354,14 @@ async def finalize_character(context: RunContext) -> str | tuple:
             "ac": character_data["ac"],
         },
         "instruction": (
-            "The character is complete. Narrate the transition from creation into the world. "
-            "The mist clears, identity solidifies, and the player finds themselves at their "
-            "starting location. Keep it to two vivid sentences. Then begin the first scene."
+            scene["guided"]["creation_transition"]
+            if scene
+            else "The character is complete. Narrate their entry into the world and begin exploration."
         ),
     }
-    # Tool-return handoff: return (OnboardingAgent, json_str) tuple.
-    # Framework detects the Agent and performs the handoff automatically.
     from livekit.agents.llm import ChatContext
 
-    from onboarding_agent import OnboardingAgent
+    from guided_scene_agent import GuidedSceneAgent
 
     summary_ctx = ChatContext()
     summary_ctx.add_message(
@@ -360,8 +372,11 @@ async def finalize_character(context: RunContext) -> str | tuple:
             f"Backstory: {cs.backstory or 'none provided'}."
         ),
     )
-    sd.onboarding_beat = 1
-    agent = OnboardingAgent(onboarding_beat=1, chat_ctx=summary_ctx, companion_id=companion_id)
+    agent = (
+        GuidedSceneAgent(scene, beat_id, chat_ctx=summary_ctx, companion_id=companion_id)
+        if scene is not None and beat_id is not None
+        else await open_exploration(sd, summary_ctx)
+    )
     if steps_succeeded:
         sound_id = ACTION_SOUND_EXPORTS["ACTION_FINALIZE_CHARACTER"]
         await publish_action_sound(sd, sound_id)

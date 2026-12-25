@@ -19,6 +19,7 @@ def isolated_outcome_startup():
 
     with (
         patch("session_outcome.startup", startup),
+        patch("guided_scene.resume_scene", new_callable=AsyncMock, return_value=None),
         patch("session_versions.capture", new_callable=AsyncMock, return_value=SessionVersions()),
     ):
         yield

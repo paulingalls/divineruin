@@ -85,6 +85,6 @@ export const DEBUG_SFX = [
   "action_sell_item",
   "action_enter_mode_blacksmith",
   "action_enter_mode_dispatch",
-  "action_advance_onboarding_beat",
+  "action_advance_guided_beat",
   "action_finalize_character",
 ];

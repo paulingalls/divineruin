@@ -223,6 +223,6 @@ export const ACTION_ALIASES = [
   { id: "action_sell_item", asset: "item_pickup" },
   { id: "action_enter_mode_blacksmith", asset: "shield_block" },
   { id: "action_enter_mode_dispatch", asset: "notification" },
-  { id: "action_advance_onboarding_beat", asset: "quest_sting" },
+  { id: "action_advance_guided_beat", asset: "quest_sting" },
   { id: "action_finalize_character", asset: "level_up_sting" },
 ];

@@ -32,8 +32,10 @@ from db_mutations_inventory import credit_player_gold
 from db_session_queries import get_session_init_payload
 from event_bus import EventBus
 from game_events import publish_game_event
+from guided_scene import opening_scene
+from guided_scene_agent import GuidedSceneAgent
+from guided_scene_tools import advance_guided_beat
 from native_transport_probe import session_init_hydration
-from onboarding_tools import FINAL_BEAT, advance_onboarding_beat
 from session_data import CreationState, SessionData
 
 
@@ -52,10 +54,16 @@ async def seeded_session_inits() -> AsyncIterator[dict[str, dict]]:
             known_spells=("arcane_bolt", "arcane_fireball"),
         )
         await seed_player(pool, player_id=wanderer, class_="warrior", location_id="")
-        await db_mutations.set_player_flag(wanderer, "onboarding_beat", FINAL_BEAT)
+        from acceptance.first_episode_harness import store_opening_progress
+
+        opening = await opening_scene()
+        assert opening is not None
+        meeting = next(beat for beat in opening["guided"]["beats"] if beat.get("kind") == "companion_meeting")
+        await store_opening_progress(wanderer, meeting["id"])
         session = SessionData(player_id=wanderer, location_id=location)
-        session.onboarding_beat = FINAL_BEAT
-        await advance_onboarding_beat._func(cast(RunContext, SimpleNamespace(userdata=session)), "hard")
+        agent = GuidedSceneAgent(opening, meeting["id"])
+        context = SimpleNamespace(userdata=session, session=SimpleNamespace(current_agent=agent))
+        await advance_guided_beat._func(cast(RunContext, context), "hard")
         await pool.execute(
             "UPDATE players SET data = data || $2::jsonb WHERE player_id = $1",
             caster,

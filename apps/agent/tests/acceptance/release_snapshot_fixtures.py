@@ -96,3 +96,33 @@ async def playback_bytes(server: dict[str, str], packet: dict) -> bytes | None:
     if diagnostic.encode() in stderr:
         return None
     raise AssertionError(f"Mobile replay produced no remote source: {stdout.decode()}\n{stderr.decode()}")
+
+
+async def assert_live_opening_refusal(dsn, content, server, tmp_path, capsys, change):
+    from acceptance._seed_snapshot import release_history
+    from acceptance.first_episode_harness import episode
+
+    first = await apply(dsn)
+    async with episode(server, tmp_path) as run:
+        pool = await db.get_pool()
+        assert not await pool.fetchval(
+            "SELECT EXISTS (SELECT FROM public.scene_state WHERE player_id=$1)", run.player_id
+        )
+        path = content / "scenes.json"
+        rows = json.loads(path.read_text())
+        beats = next(row["guided"]["beats"] for row in rows if row["id"] == "fixture_opening")
+        if change == "removed":
+            beats.pop()
+            reason = "held beat removed"
+        else:
+            beats.reverse()
+            reason = "companion meeting changed relative to held beat"
+        path.write_text(json.dumps(rows))
+        before = await release_history(dsn)
+        capsys.readouterr()
+        with pytest.raises(SystemExit) as refusal:
+            await seed_content.main()
+        assert refusal.value.code == 1
+        diagnostic = f"guided scene fixture_opening/listen (live release {first}): {reason}"
+        assert diagnostic in capsys.readouterr().out
+        assert await release_history(dsn) == before

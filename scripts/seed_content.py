@@ -30,6 +30,7 @@ from game_pack import game_pack_dir
 from _gods_content import install_gods, parse_engine_implementations
 from content_retirement import is_retired
 from db_transactions import write_transaction
+from guided_scene_reseed import guided_scene_refusals
 from merchant_stock_reseed import drop_stale_merchant_stock, retired_merchant_refusals
 from npc_moves import end_unsupported_moves
 from player_projections import stamp_player_projections
@@ -155,6 +156,8 @@ async def seed_refusals(
         refusals.append(refusal)
     quests = dict(seed_policy.catalog_rows(snapshot, "quests.json", "quests"))
     refusals.extend(await live_quest_refusals(conn, quests))
+    scenes = dict(seed_policy.catalog_rows(snapshot, "scenes.json", "scenes"))
+    refusals.extend(await guided_scene_refusals(conn, scenes))
     npcs = dict(seed_policy.catalog_rows(snapshot, "npcs.json", "npcs"))
     refusals.extend(await retired_merchant_refusals(conn, npcs))
     return refusals

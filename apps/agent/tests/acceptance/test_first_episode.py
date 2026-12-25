@@ -7,7 +7,6 @@ from datetime import UTC, datetime
 import pytest
 from acceptance.first_episode_harness import (
     assert_episode_guest_join_snapshot,
-    assert_persisted_onboarding_startup,
     episode,
     until,
 )
@@ -59,8 +58,8 @@ async def test_volunteered_creation(livekit_server, reset_db_pool, tmp_path):
         assert not receipt.is_error, receipt.output
         await until(
             lambda: (
-                run.session.current_agent.__class__.__name__ == "OnboardingAgent"
-                and run.session.userdata.onboarding_beat == 1
+                run.session.current_agent.__class__.__name__ == "GuidedSceneAgent"
+                and run.guided_agent.beat_id == "arrival"
                 and run.packets(E.SESSION_INIT)
                 # current_agent is set before the activity can take a turn; its Beat 1 narration proves entry.
                 and run.instructed("deliver Beat 1: the Arrival")
@@ -75,7 +74,7 @@ async def test_volunteered_creation(livekit_server, reset_db_pool, tmp_path):
         assert snapshot["character"]["name"] == "Vale"
         assert snapshot["character"]["player_id"] == run.player_id
         assert snapshot["world_state"]["time"] == "morning"
-        assert run.session.userdata.onboarding_beat == 1
+        assert run.guided_agent.beat_id == "arrival"
         assert len(run.model.calls) == 6
         assert len(run.model.receipts) == 6
         assert json.loads(receipt.output)["character"]["name"] == "Vale"
@@ -90,7 +89,6 @@ ALLOWED = {
 
 @pytest.mark.asyncio
 async def test_creation_entry_and_prompt(livekit_server, reset_db_pool, tmp_path):
-    import re
 
     from livekit.agents import llm
     from livekit.agents.llm.utils import build_legacy_openai_schema
@@ -215,17 +213,25 @@ async def test_calling_and_name_finalize(
                 assert progress["progress"]["deity"] is None
         receipt = await run.turn("finalize_character")
         assert not receipt.is_error, receipt.output
+        pool = await db.get_pool()
+        assert (
+            await pool.fetchval(
+                "SELECT outcome FROM public.scene_state WHERE player_id=$1 AND scene_id='opening'",
+                run.player_id,
+            )
+            == "arrival"
+        )
         await until(
             lambda: (
-                run.session.current_agent.__class__.__name__ == "OnboardingAgent"
-                and run.session.userdata.onboarding_beat == 1
+                run.session.current_agent.__class__.__name__ == "GuidedSceneAgent"
+                and run.guided_agent.beat_id == "arrival"
                 and run.packets(E.SESSION_INIT)
                 # current_agent is set before the activity can take a turn; its Beat 1 narration proves entry.
                 and run.instructed("deliver Beat 1: the Arrival")
             )
         )
-        assert run.session.current_agent.__class__.__name__ == "OnboardingAgent"
-        assert run.session.userdata.onboarding_beat == 1
+        assert run.session.current_agent.__class__.__name__ == "GuidedSceneAgent"
+        assert run.guided_agent.beat_id == "arrival"
         player = await db_queries.get_player(run.player_id)
         assert player is not None
         assert (player["name"], player["race"], player["class"], player["deity"]) == ("Vale", "human", calling, patron)
@@ -288,43 +294,53 @@ async def test_calling_and_name_finalize(
         assert all(row["is_prepared"] for row in exposed if row["spell_id"] in expected)
         assert len(run.model.calls) == len(run.model.receipts) == 5
 
+        instructions = run.session.current_agent.instructions
         for beat in (1, 2, 3):
             sounds = len(run.packets(E.PLAY_SOUND))
             if beat == 3 and calling == "warrior":
                 pool = await db.get_pool()
                 await pool.execute("UPDATE players SET data=data-'companion' WHERE player_id=$1", run.player_id)
-                failed = await run.turn("advance_onboarding_beat", companion_choice="accept")
+                failed = await run.turn("advance_guided_beat", companion_choice="accept")
                 await pool.execute(
                     "UPDATE players SET data=data || jsonb_build_object('companion', $2::jsonb) WHERE player_id=$1",
                     run.player_id,
                     json.dumps(player["companion"]),
                 )
                 assert failed.is_error
-                assert run.session.current_agent.__class__.__name__ == "OnboardingAgent"
-                assert run.session.userdata.onboarding_beat == 3
+                assert run.session.current_agent.__class__.__name__ == "GuidedSceneAgent"
+                assert run.guided_agent.beat_id == "companion_meeting"
                 saved = await db_queries.get_player(run.player_id)
                 assert saved is not None
-                assert saved["flags"]["onboarding_beat"] == 3
-                assert not saved["flags"].get("companion_met")
+                assert (
+                    await pool.fetchval(
+                        "SELECT outcome FROM public.scene_state WHERE player_id=$1 AND scene_id='opening'",
+                        run.player_id,
+                    )
+                    == "companion_meeting"
+                )
+                assert not saved.get("flags", {}).get("companion_met")
                 assert run.session.userdata.companion is None
                 assert len(run.packets(E.PLAY_SOUND)) == sounds
             snapshot_count = len(run.packets(E.SESSION_INIT))
-            receipt = await run.turn("advance_onboarding_beat", **({"companion_choice": "accept"} if beat == 3 else {}))
+            receipt = await run.turn("advance_guided_beat", **({"companion_choice": "accept"} if beat == 3 else {}))
             assert not receipt.is_error, receipt.output
             result = json.loads(receipt.output)
             saved = await db_queries.get_player(run.player_id)
             assert saved is not None
             added = run.packets(E.PLAY_SOUND)[sounds:]
-            assert [packet["sound_name"] for packet in added] == ["action_advance_onboarding_beat"]
+            assert [packet["sound_name"] for packet in added] == ["action_advance_guided_beat"]
             if beat < 3:
-                assert result == {"beat": beat + 1, "beat_name": "market" if beat == 1 else "companion_meeting"}
-                assert saved["flags"]["onboarding_beat"] == run.session.userdata.onboarding_beat == beat + 1
+                next_id = "market" if beat == 1 else "companion_meeting"
+                assert result["beat_id"] == result["objective"]["id"] == run.guided_agent.beat_id == next_id
+                assert result["objective"]["completion_condition"]
+                assert run.session.current_agent.instructions == instructions
             else:
-                assert result == {"onboarding_complete": True, "location": "accord_market_square"}
+                assert result["guided_scene_complete"] and result["location"] == "accord_market_square"
                 await until(lambda snapshot_count=snapshot_count: len(run.packets(E.SESSION_INIT)) > snapshot_count)
                 assert run.session.current_agent.__class__.__name__ == "ExplorationAgent"
-                assert run.session.userdata.onboarding_beat is None
-                assert saved["flags"]["onboarding_beat"] == "complete"
+                assert await pool.fetchval(
+                    "SELECT closed FROM public.scene_state WHERE player_id=$1 AND scene_id='opening'", run.player_id
+                )
                 assert saved["flags"]["companion_met"] is True
                 assert "companion_refusal" not in saved["flags"]
                 bound = run.session.userdata.companion
@@ -363,49 +379,8 @@ async def test_calling_and_name_finalize(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("beat", [3, 4, 5])
-async def test_persisted_onboarding_startup(livekit_server, reset_db_pool, tmp_path, beat):
-    await assert_persisted_onboarding_startup(livekit_server, tmp_path, beat)
-
-
-@pytest.mark.asyncio
 async def test_episode_guest_receives_join_snapshot(livekit_server, reset_db_pool, tmp_path):
     await assert_episode_guest_join_snapshot(livekit_server, tmp_path)
-
-
-@pytest.mark.parametrize("companion_id", ["companion_kael", "companion_lira", "companion_tam", "companion_sable", None])
-def test_three_beat_onboarding_surface(companion_id):
-    from companion_profiles import get_companion_profile
-    from onboarding_agent import OnboardingAgent
-    from onboarding_tools import advance_onboarding_beat
-
-    for beat in (1, 2, 3):
-        active = OnboardingAgent(onboarding_beat=beat, companion_id=companion_id)
-        prompt = active.instructions
-        assert isinstance(prompt, str)
-        assert re.findall(r"### Beat (\d+)", prompt) == ["1", "2", "3"]
-        assert prompt.count("**Complete when:**") == 3
-        assert not re.search(
-            r"\b(?:guild[- ]hall|tavern|Hearthstone|Greyvale|move_player|when the player moves)\b", prompt, re.I
-        )
-        names = set()
-        for tool in active.tools:
-            assert isinstance(tool, llm.FunctionTool)
-            names.add(tool.info.name)
-        assert "move_player" not in names
-        if companion_id:
-            profile = get_companion_profile(companion_id)
-            assert profile.onboarding_meeting in prompt and profile.name in prompt
-            if profile.non_verbal:
-                assert f"[{profile.voice_id}," not in prompt and "does not speak" in prompt
-            else:
-                assert f"[{profile.voice_id}," in prompt
-        else:
-            assert "Do NOT name them" in prompt
-            assert not any(name in prompt for name in ("Kael", "Lira", "Tam", "Sable"))
-    description = advance_onboarding_beat.info.description
-    assert description is not None
-    assert re.findall(r"Beat (\d+)", description) == ["1", "2", "3"]
 
 
 @pytest.mark.asyncio

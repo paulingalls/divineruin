@@ -13,7 +13,7 @@ PROMPT_MODULES = (
     "mode_prompts",
     "combat_prompts",
     "warm_prompts",
-    "onboarding_prompt",
+    "guided_scene_prompt",
     "prompt_world",
 )
 

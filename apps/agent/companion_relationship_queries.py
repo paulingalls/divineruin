@@ -60,7 +60,7 @@ async def hydrate_companion_state(
 
     Reconnects do NOT call this (the in-memory CompanionState is reused), so session_count is
     incremented exactly once per session. The caller sets transient fields (e.g. last_speech_time).
-    DRY helper shared by agent.py and onboarding_tools.py.
+    DRY helper shared by agent.py and guided_scene_tools.py.
 
     ``player_level`` has no default on purpose: it is the ONLY input to the prompt's companion
     progression filter, and a defaulted 1 would hide every gain from a level-20 player silently

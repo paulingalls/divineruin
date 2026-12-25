@@ -23,8 +23,8 @@ from creation_agent import CreationAgent
 from creation_tools import push_creation_cards
 from dispatch_agent import DispatchAgent
 from exploration_agent import ExplorationAgent
+from guided_scene_agent import GuidedSceneAgent
 from merchant_agent import MerchantAgent
-from onboarding_agent import OnboardingAgent
 from production_preflight import production_preflight
 from session_data import CreationState
 
@@ -85,9 +85,15 @@ async def test_session_renders_seeded_world_for_every_prompt(
     world_path = pack / "prompt_world.json"
     world = json.loads(world_path.read_text())
     for field, value in world.items():
-        if isinstance(value, str):
+        if isinstance(value, str) and field != "opening_scene_id":
             world[field] = f"Alternate pack {field}"
     world_path.write_text(json.dumps(world))
+
+    scene_path = pack / "scenes.json"
+    scenes = json.loads(scene_path.read_text())
+    opening = next(row for row in scenes if row["id"] == world["opening_scene_id"])
+    opening["instructions"] = world["short_title"]
+    scene_path.write_text(json.dumps(scenes))
 
     gods_path = pack / "gods.json"
     gods = json.loads(gods_path.read_text())
@@ -142,6 +148,10 @@ async def test_session_renders_seeded_world_for_every_prompt(
         combat = text_instructions(combat_agent)
         assert 'gift_triggered: "Alternate Resolve", voice the bronze pulse.' in combat
         assert 'gift_triggered: "Iron Resolve"' not in combat
-        onboarding = OnboardingAgent(onboarding_beat=3, companion_id=None)
+        from guided_scene import opening_scene
+
+        seeded_opening = await opening_scene()
+        assert seeded_opening is not None
+        onboarding = GuidedSceneAgent(seeded_opening, "companion_meeting")
         assert world["short_title"] in text_instructions(onboarding)
         assert world["short_title"] in onboarding.static_prompt(sd)

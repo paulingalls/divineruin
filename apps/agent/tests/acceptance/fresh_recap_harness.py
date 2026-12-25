@@ -208,8 +208,12 @@ class RecapHarness:
                 del data["location_id"]
             else:
                 data["location_id"] = saved_location
-            data["flags"] = {"onboarding_beat": beat, "first_episode": "complete"}
+            data["flags"] = {"first_episode": "complete"}
             await db_mutations.create_player(pid, None, data)
+            if beat != "complete":
+                from acceptance.first_episode_harness import store_opening_progress
+
+                await store_opening_progress(pid)
         return pid
 
     async def start(self, pid, *, prepare_player=None):

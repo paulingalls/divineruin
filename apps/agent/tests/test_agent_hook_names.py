@@ -7,8 +7,8 @@ import combat_agent
 import creation_agent
 import dispatch_agent
 import exploration_agent
+import guided_scene_agent
 import multiplayer_transcription
-import onboarding_agent
 import prologue_agent
 
 PROJECT_MODULES = {
@@ -21,7 +21,7 @@ PROJECT_MODULES = {
         dispatch_agent,
         exploration_agent,
         multiplayer_transcription,
-        onboarding_agent,
+        guided_scene_agent,
         prologue_agent,
     )
 }
@@ -48,7 +48,7 @@ def test_project_agent_hooks_exist_on_installed_livekit_agent():
         "ExplorationAgent",
         "CombatAgent",
         "CreationAgent",
-        "OnboardingAgent",
+        "GuidedSceneAgent",
         "PrologueAgent",
         "DispatchAgent",
         "_TranscriberAgent",

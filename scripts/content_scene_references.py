@@ -8,6 +8,24 @@ from event_rows import report_choice
 
 def check_scene_references(indexes: dict, report: Callable, reference: Callable) -> None:
     scenes = indexes["scenes"] or {}
+    for identity, row in (indexes.get("prompt_world") or {}).items():
+        if (opening := row.get("opening_scene_id")) is not None:
+            reference("prompt_world", identity, "/opening_scene_id", "scenes", opening)
+            if opening in scenes and "guided" not in scenes[opening]:
+                report("prompt_world", identity, "/opening_scene_id", f"{opening!r} is not a guided scene")
+    for identity, row in scenes.items():
+        seen = set()
+        meeting = False
+        for index, beat in enumerate(row.get("guided", {}).get("beats", ())):
+            path = f"/guided/beats/{index}"
+            if beat["id"] in seen:
+                report("scenes", identity, f"{path}/id", f"duplicate guided beat {beat['id']!r}")
+            seen.add(beat["id"])
+            if beat.get("kind") == "companion_meeting":
+                if meeting:
+                    report("scenes", identity, f"{path}/kind", "only one companion meeting is supported")
+                meeting = True
+
     npcs = indexes["npcs"] or {}
     choices = set()
     for identity, row in scenes.items():

@@ -58,7 +58,7 @@ async def test_refusal_survives_reentry(
     prepare = prepare_hard_refusal if choice == "hard" else None
     async with (
         httpx.AsyncClient(base_url=server["base_url"]) as client,
-        episode(livekit_server, tmp_path, prepare=prepare, initial_agent="OnboardingAgent", preserve=True) as run,
+        episode(livekit_server, tmp_path, prepare=prepare, initial_agent="GuidedSceneAgent", preserve=True) as run,
     ):
         player_id = run.player_id
         if prepare is None:
@@ -66,8 +66,8 @@ async def test_refusal_survives_reentry(
                 await run.command("set_creation_choice", {"category": category, "value": value})
             await run.command("finalize_character", {})
             await until(lambda: run.instructed("deliver Beat 1: the Arrival"))
-            for beat in (2, 3):
-                assert (await run.command("advance_onboarding_beat", {}))["beat"] == beat
+            for beat in ("market", "companion_meeting"):
+                assert (await run.command("advance_guided_beat", {}))["beat_id"] == beat
 
         await start_quest(player_id)
         await db_mutations.set_player_flag(player_id, "refusal_test_marker", True)
@@ -87,13 +87,12 @@ async def test_refusal_survives_reentry(
             reply = await client.post("/api/activities", headers=headers, json=payload)
             assert reply.status_code == 400 and "has not met" in reply.json()["error"]
 
-        result = await run.command("advance_onboarding_beat", {"companion_choice": choice})
+        result = await run.command("advance_guided_beat", {"companion_choice": choice})
         refusal = {"kind": choice, "companion_id": companion_id}
         saved = await db_queries.get_player(player_id)
         assert saved is not None and saved["flags"]["companion_refusal"] == refusal
         assert saved["flags"]["companion_met"] is True and saved["flags"]["refusal_test_marker"] is True
-        assert saved["flags"]["onboarding_beat"] == "complete"
-        assert result["onboarding_complete"] and result["companion_refusal"] == refusal
+        assert result["guided_scene_complete"] and result["companion_refusal"] == refusal
         assert "did not join" in result["narration"]
         await until(lambda: len(run.packets(E.SESSION_INIT)) > initial)
         assert run.session.current_agent.__class__.__name__ == "ExplorationAgent"

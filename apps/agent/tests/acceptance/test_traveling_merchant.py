@@ -121,7 +121,6 @@ async def test_registered_visit_lifecycle(
         data = build_character_data("Vale", "human", "warrior", "kaelen", "", created_at=datetime.now(UTC))
         data.update(session_count=7, location_id="fixture_supply_lane", gold=100)
         await db_mutations.create_player(pid, None, data)
-        await db_mutations.set_player_flag(pid, "onboarding_beat", 5)
         for npc in (TRAVELER, PIP):
             await db_mutations.set_npc_disposition(npc, pid, "friendly", "fixture")
         await stock(pid, ROPE, 5)

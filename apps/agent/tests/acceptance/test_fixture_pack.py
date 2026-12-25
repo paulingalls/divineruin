@@ -11,6 +11,7 @@ from acceptance.catalog_row_corruption import corrupt_row
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.gnasher_harness import GnasherHarness
 from acceptance.pack_recognizers import session_keyterms
+from acceptance.release_snapshot_fixtures import authored_release as authored_release
 from acceptance.seeds import _set_race
 from acceptance.still_action_exemplar import shipped_rejection
 from acceptance.test_creature_catalog import seed_content
@@ -24,6 +25,7 @@ import db
 import db_activity_queries
 import db_mutations
 import db_queries
+import db_relationship_queries
 import event_types as E
 import prompt_world
 import scene_encounter_registry
@@ -149,7 +151,7 @@ async def check_startup():
         tool_agents = [importlib.import_module(path.stem) for path in sorted(source.glob("*_agent.py"))]
         for collection in (
             "EXPLORATION_TOOLS", "COMBAT_AGENT_TOOLS", "DISPATCH_TOOLS",
-            "ONBOARDING_TOOLS", "BLACKSMITH_TOOLS", "MERCHANT_TOOLS", "CREATION_TOOLS",
+            "GUIDED_SCENE_TOOLS", "BLACKSMITH_TOOLS", "MERCHANT_TOOLS", "CREATION_TOOLS",
         ):
             assert any(getattr(module, collection, ()) for module in tool_agents), collection
 
@@ -391,3 +393,92 @@ async def test_fixture_session_and_worker_load_no_episode_roles(
         await pool.execute("DELETE FROM player_quests WHERE player_id=$1", scene_player)
         await cleanup(scene_player)
         await cleanup(favor_player)
+
+
+@pytest.mark.parametrize("choice", ["accept", "soft"])
+async def test_fixture_opening_meets_companion_before_final_objective(livekit_server, reset_db_pool, tmp_path, choice):
+    from acceptance.first_episode_harness import episode, until
+
+    async with episode(livekit_server, tmp_path, preserve=True) as run:
+        await run.command("set_creation_choice", {"category": "class", "value": "warrior"})
+        await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
+        created = await run.command("finalize_character", {})
+        assert "A bell rings at the gate" in created["instruction"]
+        await until(lambda: run.instructed("then begin A Welcome at the Gate."))
+        meeting = await run.command("advance_guided_beat", {"companion_choice": choice})
+        assert meeting["objective"]["heading"] == "Listen for the Bell"
+        assert "follow its echo" in meeting["objective"]["description"]
+        assert run.guided_agent.beat_id == "listen"
+        assert ("companion_joined" in meeting) == (choice == "accept")
+
+    async with episode(livekit_server, tmp_path, player_id=run.player_id, initial_agent="GuidedSceneAgent") as resumed:
+        assert resumed.guided_agent.beat_id == "listen"
+        company = resumed.session.userdata.companion
+        assert (company is not None) == (choice == "accept")
+        instructions = resumed.guided_agent.instructions
+        assert isinstance(instructions, str)
+        expected_company = "They are traveling together." if company else "is continuing alone."
+        assert expected_company in instructions
+        before = company.session_count if company else 0
+        result = await resumed.command("advance_guided_beat", {})
+        assert result["guided_scene_complete"] is True
+        assert "companion_refusal" not in result and "companion_joined" not in result
+        assert resumed.session.userdata.companion is company
+        if company:
+            relationship = await db_relationship_queries.get_companion_relationship(run.player_id, company.id)
+            assert relationship is not None and relationship["session_count"] == company.session_count == before == 2
+
+
+async def test_opening_without_a_meeting_assigns_the_companion_at_its_end(
+    livekit_server, fresh_migrated_db, authored_release, tmp_path
+):
+    from acceptance.first_episode_harness import episode
+    from acceptance.release_snapshot_fixtures import apply
+
+    path = authored_release / "scenes.json"
+    scenes = json.loads(path.read_text())
+    beats = next(row["guided"]["beats"] for row in scenes if row["id"] == "fixture_opening")
+    del beats[0]["kind"]
+    path.write_text(json.dumps(scenes))
+    await apply(fresh_migrated_db)
+    async with episode(livekit_server, tmp_path) as run:
+        await run.command("set_creation_choice", {"category": "class", "value": "warrior"})
+        await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
+        await run.command("finalize_character", {})
+        assert "companion_joined" not in await run.command("advance_guided_beat", {})
+        result = await run.command("advance_guided_beat", {})
+        assert result["guided_scene_complete"] is True
+        companion = run.session.userdata.companion
+        assert companion is not None and result["companion_joined"] == companion.name
+        player = await db_queries.get_player(run.player_id)
+        assert player is not None and player["flags"]["companion_met"] is True
+
+
+async def test_pack_without_an_opening_enters_exploration(
+    livekit_server, fresh_migrated_db, authored_release, tmp_path
+):
+    from acceptance.first_episode_harness import episode, until
+    from acceptance.release_snapshot_fixtures import apply
+
+    path = authored_release / "prompt_world.json"
+    world = json.loads(path.read_text())
+    del world["opening_scene_id"]
+    path.write_text(json.dumps(world))
+    await apply(fresh_migrated_db)
+    with prompt_world.cleared_prompt_world():
+        async with episode(livekit_server, tmp_path) as run:
+            await run.command("set_creation_choice", {"category": "class", "value": "warrior"})
+            await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
+            result = await run.command("finalize_character", {})
+            await until(lambda: type(run.session.current_agent).__name__ != "CreationAgent")
+            assert type(run.session.current_agent).__name__ == "ExplorationAgent"
+            player = await db_queries.get_player(run.player_id)
+            assert player is not None and player["flags"]["companion_met"] is True
+            companion = run.session.userdata.companion
+            assert companion is not None and companion.id == player["companion"]["assigned_id"]
+            pool = await db.get_pool()
+            assert not await pool.fetchval(
+                "SELECT EXISTS (SELECT FROM public.scene_state WHERE player_id=$1)", run.player_id
+            )
+            assert "begin exploration" in result["instruction"]
+            assert all(packet["sound_name"] != "action_advance_guided_beat" for packet in run.packets(E.PLAY_SOUND))

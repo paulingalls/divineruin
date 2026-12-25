@@ -385,7 +385,7 @@ async def test_reinvitation_journey(
                 tmp_path,
                 player_id=player_id,
                 prepare=prepare,
-                initial_agent="OnboardingAgent",
+                initial_agent="GuidedSceneAgent",
                 preserve=True,
             ) as run,
         ):
@@ -399,7 +399,7 @@ async def test_reinvitation_journey(
                 affinity=12,
                 session_memories=["Shared the rain."],
             )
-            receipt = await run.command("advance_onboarding_beat", {"companion_choice": choice})
+            receipt = await run.command("advance_guided_beat", {"companion_choice": choice})
             assert receipt["companion_refusal"]["companion_id"] == companion_id
             current = await run.command("enter_location", {"location_id": MARKET})
             assert companion_id not in json.dumps(current) and LEAD not in json.dumps(current)
@@ -413,10 +413,10 @@ async def test_reinvitation_journey(
                 tmp_path,
                 player_id=run.player_id + "-visitor",
                 prepare=prepare,
-                initial_agent="OnboardingAgent",
+                initial_agent="GuidedSceneAgent",
                 preserve=True,
             ) as guest:
-                receipt = await guest.command("advance_onboarding_beat", {"companion_choice": "soft"})
+                receipt = await guest.command("advance_guided_beat", {"companion_choice": "soft"})
                 assert receipt["companion_refusal"]["companion_id"] == companion_id
         # The agent's turn tasks inherit a roll scope only if it is open when the episode starts (ADR 0009).
         with scripted_rolls({20: 20}):

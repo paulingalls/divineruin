@@ -7,12 +7,16 @@ from system_prompts import build_system_prompt
 pytestmark = pytest.mark.pack_acceptance
 
 
-def _onboarding_prompt_surface() -> str:
+def _guided_scene_prompt_surface() -> str:
     """Render every companion and unresolved onboarding prompt for the tool walk."""
-    from onboarding_prompt import build_onboarding_instructions
+    from _prompt_render_fixtures import authored_opening
+
+    from guided_scene_prompt import build_guided_scene_instructions
 
     companions = ("companion_kael", "companion_lira", "companion_tam", "companion_sable", None)
-    return "\n".join(build_onboarding_instructions(3, cid) for cid in companions)
+    return "\n".join(
+        build_guided_scene_instructions(authored_opening(), "companion_meeting", cid) for cid in companions
+    )
 
 
 def _companion_prompt_surfaces() -> dict[str, str]:
@@ -40,7 +44,7 @@ def _registered_tool_descriptions() -> dict[str, str]:
     from creation_agent import CREATION_TOOLS
     from dispatch_agent import DISPATCH_TOOLS
     from exploration_agent import EXPLORATION_TOOLS
-    from onboarding_agent import ONBOARDING_TOOLS
+    from guided_scene_agent import GUIDED_SCENE_TOOLS
 
     toolsets = {
         "exploration tools": EXPLORATION_TOOLS,
@@ -48,7 +52,7 @@ def _registered_tool_descriptions() -> dict[str, str]:
         "dispatch tools": DISPATCH_TOOLS,
         "blacksmith tools": BLACKSMITH_TOOLS,
         "creation tools": CREATION_TOOLS,
-        "onboarding tools": ONBOARDING_TOOLS,
+        "onboarding tools": GUIDED_SCENE_TOOLS,
     }
     descriptions = {name: "\n".join(t.info.description or "" for t in tools) for name, tools in toolsets.items()}
     for name, blob in descriptions.items():
@@ -61,15 +65,15 @@ class TestPromptToolConsistency:
         from combat_agent import COMBAT_AGENT_TOOLS
         from dispatch_agent import DISPATCH_TOOLS
         from exploration_agent import EXPLORATION_TOOLS
+        from guided_scene_agent import GUIDED_SCENE_TOOLS
         from mode_tools import enter_mode
-        from onboarding_agent import ONBOARDING_TOOLS
         from query_tools import query_info
 
         agents = {
             "exploration": (build_system_prompt("loc"), EXPLORATION_TOOLS),
             "combat": (prompts().combat, COMBAT_AGENT_TOOLS),
             "training": (prompts().dispatch, DISPATCH_TOOLS),
-            "onboarding": (_onboarding_prompt_surface(), ONBOARDING_TOOLS),
+            "guided_scene": (_guided_scene_prompt_surface(), GUIDED_SCENE_TOOLS),
         }
         for name, (prompt, tools) in agents.items():
             if "query_info" in prompt:
@@ -119,7 +123,7 @@ class TestPromptToolConsistency:
             "exploration": build_system_prompt("loc"),
             "combat": prompts().combat,
             "training": prompts().dispatch,
-            "onboarding": _onboarding_prompt_surface(),
+            "guided_scene": _guided_scene_prompt_surface(),
         }
         for name, prompt in surfaces.items():
             for removed in ("play_sound", "set_music_state"):
@@ -132,7 +136,7 @@ class TestPromptToolConsistency:
             "exploration": build_system_prompt("loc"),
             "combat": prompts().combat,
             "training": prompts().dispatch,
-            "onboarding": _onboarding_prompt_surface(),
+            "guided_scene": _guided_scene_prompt_surface(),
         }
         for name, prompt in surfaces.items():
             for removed in ("award_xp", "award_divine_favor"):
@@ -154,7 +158,7 @@ class TestPromptToolConsistency:
             "exploration": build_system_prompt("loc"),
             "combat": prompts().combat,
             "training": prompts().dispatch,
-            "onboarding": _onboarding_prompt_surface(),
+            "guided_scene": _guided_scene_prompt_surface(),
             **{f"region_register:{region}": text for region, text in REGION_REGISTER.items()},
             **_companion_prompt_surfaces(),
             **_registered_tool_descriptions(),

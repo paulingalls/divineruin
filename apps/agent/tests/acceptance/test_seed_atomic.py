@@ -13,7 +13,7 @@ from acceptance._seed_snapshot import default_mode as default_mode
 from acceptance._seed_snapshot import row_counts, rows
 from acceptance.market_seed_cases import assert_market_errors, author_market_errors
 from acceptance.quest_seed_cases import QUEST_ERRORS, author_quest_error
-from acceptance.scene_seed_cases import author_scene_errors
+from acceptance.scene_seed_cases import assert_opening_error, author_scene_errors
 from acceptance.still_action_exemplar import shipped_rejection
 from acceptance.test_creature_catalog import seed_content
 from pack_files import pack_file, scratch_pack
@@ -45,6 +45,7 @@ ROOT = Path(__file__).resolve().parents[4]
         "market_events",
         "event_encounter_reference",
         "scene_references",
+        *("opening_" + change for change in ("unknown", "ordinary", "empty", "duplicate", "meeting")),
         "location_terrain",
         "production",
         "ambience",
@@ -69,6 +70,8 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         check_status = importlib.import_module("content_check").main()
         check_output = capsys.readouterr().out
         expected = "events.json:"
+    elif kind.startswith("opening_"):
+        expected = assert_opening_error(pack, kind.removeprefix("opening_"), capsys)
     elif kind == "scene_references":
         scene_errors = author_scene_errors(pack)
         expected = scene_errors[0]

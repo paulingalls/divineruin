@@ -284,10 +284,10 @@
   {
     "name": "sessions",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:first_episode(?:_atomicity|_reentry)?|m35_session_persistence_capstone|m83_patrons_playable_capstone|player_session_persistence|rest_.*|hollowed_(?:progression|wis_drain)|fresh_recap|leave_summary|guidance_ladder|companion_(?:refusal|reinvitation)(?:_guards)?|session_clock|every_place_sounds|region_prefetch|session_limits|closing_line_limit|session_versions|release_snapshot(?:_locks|_economy)?|retired_places|session_room_ownership|session_outcome_guards)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:opening_scene|first_episode(?:_atomicity|_reentry)?|m35_session_persistence_capstone|m83_patrons_playable_capstone|player_session_persistence|rest_.*|hollowed_(?:progression|wis_drain)|fresh_recap|leave_summary|guidance_ladder|companion_(?:refusal|reinvitation)(?:_guards)?|session_clock|every_place_sounds|region_prefetch|session_limits|closing_line_limit|session_versions|release_snapshot(?:_locks|_economy)?|retired_places|session_room_ownership|session_outcome_guards)\\.py"
     ],
     "owns": [
-      "apps/agent/(?:creation[^/]*|onboarding[^/]*|session[^/]*|participant[^/]*|rest[^/]*|hollowed_(?:hallucinations|progression)|first_episode[^/]*|character_creation[^/]*)\\.py"
+      "apps/agent/(?:creation[^/]*|guided_scene[^/]*|scene_state|session[^/]*|participant[^/]*|rest[^/]*|hollowed_(?:hallucinations|progression)|first_episode[^/]*|character_creation[^/]*)\\.py"
     ],
     "reads": [
       "games/divineruin/content/creation_offer.json",
@@ -306,6 +306,8 @@
       "games/divineruin/content/items.json",
       "games/divineruin/content/level_progression.json",
       "games/divineruin/content/locations.json",
+      "games/divineruin/content/prompt_world.json",
+      "games/divineruin/content/scenes.json",
       "games/divineruin/content/quests.json",
       "games/divineruin/content/racial_resonance_bonuses.json",
       "games/divineruin/content/spells.json"

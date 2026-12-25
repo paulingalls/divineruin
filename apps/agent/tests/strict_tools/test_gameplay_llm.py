@@ -86,7 +86,7 @@ async def test_luna_pilot_emits_every_tool_as_strict(monkeypatch, profile, tools
     assert all(tool["function"]["strict"] is True for tool in emitted)
 
     functions = {t["function"]["name"]: t["function"] for t in emitted}
-    if profile in {"exploration", "combat", "dispatch", "onboarding", "blacksmith"}:
+    if profile in {"exploration", "combat", "dispatch", "guided_scene", "blacksmith"}:
         schema = functions["query_info"]["parameters"]
         assert schema["additionalProperties"] is False
         assert "creature" in schema["properties"]["kind"]["enum"]

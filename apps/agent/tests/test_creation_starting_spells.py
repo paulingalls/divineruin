@@ -111,6 +111,7 @@ _PAYLOAD = {
 }
 
 
+@pytest.mark.usefixtures("stub_guided_creation_io")
 class TestFinalizeGrantsStartingSpells:
     @pytest.mark.parametrize(
         "archetype_id",
@@ -121,7 +122,7 @@ class TestFinalizeGrantsStartingSpells:
     @patch(
         "creation_tools.db_mutations.create_player",
         new_callable=AsyncMock,
-        side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_rook"}},
+        side_effect=lambda _pid, _account, data, **_kwargs: {**data, "companion": {"assigned_id": "fixture_rook"}},
     )
     async def test_every_starting_spell_passes_source_guard(self, _create, mock_payload, mock_record, archetype_id):
         mock_payload.return_value = _PAYLOAD
@@ -144,7 +145,7 @@ class TestFinalizeGrantsStartingSpells:
     @patch(
         "creation_tools.db_mutations.create_player",
         new_callable=AsyncMock,
-        side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_rook"}},
+        side_effect=lambda _pid, _account, data, **_kwargs: {**data, "companion": {"assigned_id": "fixture_rook"}},
     )
     async def test_off_source_starting_spell_blocks_every_grant(self, _create, mock_payload, mock_record, mock_select):
         mock_payload.return_value = _PAYLOAD
