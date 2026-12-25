@@ -1025,6 +1025,18 @@
     {
       "project": "apps/mobile",
       "group": "devDependencies",
+      "name": "@expo/fingerprint",
+      "requested": "0.22.0",
+      "locked": "0.22.0",
+      "installed": "0.22.0",
+      "candidate": "0.22.0",
+      "registry_latest": "0.22.0",
+      "reason": null,
+      "held_by": null
+    },
+    {
+      "project": "apps/mobile",
+      "group": "devDependencies",
       "name": "@types/react",
       "requested": "~19.3.0",
       "locked": "19.3.0",

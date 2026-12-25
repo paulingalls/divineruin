@@ -278,8 +278,8 @@ wt_cli() {
     authorize) wt_authorize "${1:-}" ;;
     authorize-runtime) wt_authorize_runtime "${1:-}" "${2:-}" ;;
     lifecycle-identity) wt_authorize reuse || return 1; wt_lifecycle_identity "$COMPOSE_PROJECT_NAME" ;;
-    # 78 is the adapter contract for refusal before Docker. Child exit codes,
-    # including pg_isready's ordinary not-ready status, pass through unchanged.
+    # 78 is the adapter contract for refusal before Docker. Child exit codes
+    # pass through unchanged.
     compose) local intent="${1:-}"; shift; wt_authorize "$intent" || return 78; wt_run_compose "$@" ;;
     expected-env) wt_export_env; printf '%s\n' "WT_PORT_OFFSET=$WT_OFFSET" "COMPOSE_PROJECT_NAME=$COMPOSE_PROJECT_NAME" "POSTGRES_HOST_PORT=$POSTGRES_HOST_PORT" "VALKEY_HOST_PORT=$VALKEY_HOST_PORT" "DATABASE_URL=$DATABASE_URL" "REDIS_URL=$REDIS_URL" "E2E_API_PORT=$E2E_API_PORT" "E2E_APP_PORT=$E2E_APP_PORT" "E2E_WEB_PORT=$E2E_WEB_PORT" "E2E_LH_DEBUG_PORT=$E2E_LH_DEBUG_PORT" "LIVEKIT_ACCEPTANCE_UDP_PORT=$LIVEKIT_ACCEPTANCE_UDP_PORT" "LIVEKIT_ACCEPTANCE_CONTAINER=$LIVEKIT_ACCEPTANCE_CONTAINER" "TYPEGEN_PORT_MIN=$TYPEGEN_PORT_MIN" "TYPEGEN_PORT_MAX=$TYPEGEN_PORT_MAX" ;;
     livekit-env) wt_expected_env; printf '%s\n' "LIVEKIT_ACCEPTANCE_CONTAINER=$LIVEKIT_ACCEPTANCE_CONTAINER" "LIVEKIT_ACCEPTANCE_UDP_PORT=$LIVEKIT_ACCEPTANCE_UDP_PORT" "WT_CLONE_ID=$WT_CLONE_ID" "WT_CHECKOUT_ID=$WT_CHECKOUT_ID" ;;

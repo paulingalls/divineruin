@@ -217,6 +217,8 @@ async function runJourneys(
       await sql.close();
     }
   });
+  // Maestro's stopApp can miss the app's exit and take its XCTest driver down.
+  await stopAppBeforeDevClientLaunch();
   await journey("choir-encounter.yaml", () =>
     runScenario(scope, root, environment, udid, "none", choirProbeScenario, prepared),
   );

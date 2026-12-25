@@ -86,7 +86,18 @@ export async function withChoirServices<T>(
     let ready = false;
     for (let attempt = 0; attempt < 60; attempt++) {
       try {
-        await command(["docker", "exec", pg, "pg_isready", "-U", "choir", "-d", "choir"]);
+        await command([
+          "docker",
+          "exec",
+          pg,
+          "pg_isready",
+          "-h",
+          "127.0.0.1",
+          "-U",
+          "choir",
+          "-d",
+          "choir",
+        ]);
         await command(["docker", "exec", redis, "valkey-cli", "ping"]);
         const response = await fetch(livekitUrl.replace("ws:", "http:"));
         if (response.status < 500) {

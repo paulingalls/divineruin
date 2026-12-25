@@ -196,6 +196,8 @@ if [ "$#" -eq 0 ]; then
   python3 scripts/proof_coverage_refresh.py blank >>"$LOG" 2>&1
   export PROOF_AGENT_COVERAGE_DIR="$coverage_dir"
 fi
+NATIVE_BUILD_RUN_ID="$(uuidgen)"
+export NATIVE_BUILD_RUN_ID
 set +e
 bunx proof run --fresh --set super 2>&1 | tee -a "$LOG"
 statuses=("${PIPESTATUS[@]}")

@@ -129,8 +129,10 @@ native gameplay delivery and checkpoints.
 
 A story's ACs must be executed by the surface-driving test named in its Verify.
 The `native-maestro` and `native-microphone` tasks belong to `super`. Each
-requires a logged-in macOS GUI session and the owned iOS simulator, builds a dev
-client, and drives its flows against its own API, Metro and provider services. The super log
+requires a logged-in macOS GUI session and the owned iOS simulator. The first native
+task in each scheduled super run builds the dev client. The other task installs the
+same cached build. Each drives its flows against its own API, Metro and provider
+services. The super log
 reports each flow, and the provider checkout retains JUnit and simulator
 artifacts under `flake-artifacts/native-maestro-*`.
 

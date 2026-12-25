@@ -1,8 +1,6 @@
 import { Socket } from "node:net";
 
 const OWNER = new URL("./worktree-common.sh", import.meta.url).pathname;
-const READY_TIMEOUT_MS = 60_000;
-const OWNERSHIP_REFUSAL_EXIT = 78;
 
 export type OwnershipIntent = "settings" | "create" | "connect" | "reuse" | "destroy";
 
@@ -11,18 +9,11 @@ export interface LifecycleDeps {
   authorize(intent: OwnershipIntent): Promise<void>;
   compose(intent: OwnershipIntent, ...args: string[]): Promise<number>;
   reachable(host: string, port: number): Promise<boolean>;
-  accepting(user: string): Promise<boolean>;
-  sleep(ms: number): Promise<void>;
-  now(): number;
 }
 
 export function parseHostPort(databaseUrl: string): { host: string; port: number } {
   const url = new URL(databaseUrl);
   return { host: url.hostname, port: Number(url.port) || 5432 };
-}
-
-export function parseUser(databaseUrl: string): string {
-  return decodeURIComponent(new URL(databaseUrl).username) || "divineruin";
 }
 
 export function isReachable(host: string, port: number, timeoutMs = 1000): Promise<boolean> {
@@ -74,40 +65,17 @@ async function compose(intent: OwnershipIntent, ...args: string[]): Promise<numb
 
 type OwnerResult = { exit: number; stderr: string };
 
-export async function isAcceptingQueries(
-  user: string,
-  runner: (...args: string[]) => Promise<OwnerResult> = runOwner,
-): Promise<boolean> {
-  const result = await runner(
-    "compose",
-    "connect",
-    "exec",
-    "-T",
-    "postgres",
-    "pg_isready",
-    "-U",
-    user,
-  );
-  if (result.exit === OWNERSHIP_REFUSAL_EXIT)
-    throw new Error(result.stderr.trim() || "ownership check failed during Postgres readiness");
-  return result.exit === 0;
-}
-
 const defaults: LifecycleDeps = {
   authorizeRuntime,
   authorize,
   compose,
   reachable: isReachable,
-  accepting: isAcceptingQueries,
-  sleep: Bun.sleep,
-  now: Date.now,
 };
 
 export async function ensureDbUp(deps: LifecycleDeps = defaults): Promise<boolean> {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error("DATABASE_URL is not set");
   const { host, port } = parseHostPort(databaseUrl);
-  const user = parseUser(databaseUrl);
   await deps.authorizeRuntime(databaseUrl, process.env.REDIS_URL);
   if (await deps.reachable(host, port)) {
     await deps.authorize("connect");
@@ -117,17 +85,9 @@ export async function ensureDbUp(deps: LifecycleDeps = defaults): Promise<boolea
   console.log(
     `[db-lifecycle] Postgres not reachable at ${host}:${port} — starting owned Compose project...`,
   );
-  const upExit = await deps.compose("create", "up", "-d");
-  if (upExit !== 0) throw new Error(`owned \`docker compose up -d\` failed (exit ${upExit})`);
-
-  const deadline = deps.now() + READY_TIMEOUT_MS;
-  while (deps.now() < deadline) {
-    if (await deps.accepting(user)) return true;
-    await deps.sleep(1000);
-  }
-  throw new Error(
-    `Postgres at ${host}:${port} did not accept queries within ${READY_TIMEOUT_MS}ms`,
-  );
+  const upExit = await deps.compose("create", "up", "-d", "--wait", "--wait-timeout", "60");
+  if (upExit !== 0) throw new Error(`owned docker compose up --wait failed (exit ${upExit})`);
+  return true;
 }
 
 export async function stopIfStarted(
