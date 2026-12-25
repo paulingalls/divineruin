@@ -219,6 +219,9 @@ async def early_close(server):
             assert not any(call.args == (0.05,) for call in sleep.call_args_list)
             assert job.started_agent == ("PrologueAgent" if not create else "GuidedSceneAgent")
             assert sd.background is None
+            # A server-dispatched room still mapped to this player is a shutdown, not a takeover.
+            redis = await db.get_redis()
+            await redis.set(f"player_room:{pid}", job.room_name, ex=60)
             with patch("session_end.generate_session_summary", side_effect=AssertionError("no gameplay summary")):
                 await job.delete_room()
                 async with asyncio.timeout(35):
@@ -229,6 +232,7 @@ async def early_close(server):
                 "SELECT end_reason FROM sessions WHERE session_id = $1", sd.session_id
             )
             assert reason == "job_shutdown"
+            await (await db.get_redis()).delete(f"player_room:{pid}")
 
 
 async def admit_guest(job, sd, identity):

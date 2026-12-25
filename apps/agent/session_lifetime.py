@@ -18,6 +18,7 @@ class SessionLifetime:
         self.pool = pool
         self.session_id = session_id
         self.startup_finished = asyncio.Event()
+        self.session_running = False
         self.started = False
         self._heartbeat: asyncio.Task[None] | None = None
 

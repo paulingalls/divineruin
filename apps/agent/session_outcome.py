@@ -204,7 +204,12 @@ async def startup(
         await session_ledger.register(pool, session_id, player_id, versions)
         lifetime.start()
         yield session_id, predecessor
-    except BaseException:
+    except BaseException as exc:
+        if isinstance(exc, asyncio.CancelledError) and predecessor.lifetime and predecessor.lifetime.session_running:
+            # LiveKit cancels an entrypoint still speaking its greeting at shutdown, then closes the
+            # session. That close owns the recap and the reason.
+            predecessor.lifetime.started = True
+            raise
         try:
             await finalize(player_id, session_id, "failed", predecessor.lifetime, reason="startup_failed")
         except Exception:

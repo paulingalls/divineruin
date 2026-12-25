@@ -307,6 +307,33 @@ async def test_replacement_closes_registered_session_as_takeover(livekit_server,
                 await child.wait()
 
 
+async def test_takeover_during_the_greeting_keeps_its_recap_and_reason(livekit_server, reset_db_pool):
+    async with RecapHarness(livekit_server, location="fixture_quay") as harness:
+        pid = await harness.player()
+        speaking = asyncio.Event()
+
+        async def greeting(*_args, **_kwargs):
+            speaking.set()
+            await asyncio.Event().wait()
+
+        with patch("agent.deliver_speech", side_effect=greeting):
+            job = await harness.start(pid)
+            async with asyncio.timeout(20):
+                await speaking.wait()
+            sid = job.episode.session.userdata.session_id
+            redis = await db.get_redis()
+            await redis.set(f"player_room:{pid}", "replacement-room", ex=120)
+            await job.delete_room()
+            # LiveKit gives the entrypoint 15 seconds before it cancels the greeting.
+            async with asyncio.timeout(50):
+                await asyncio.shield(job.task)
+        pool = await db.get_pool()
+        assert await pool.fetchval("SELECT end_reason FROM sessions WHERE session_id = $1", sid) == "takeover"
+        assert await pool.fetchval("SELECT 1 FROM session_summaries WHERE session_id = $1", sid) == 1
+        assert await outcome(pid) == {"session_id": sid, "state": "saved"}
+        await (await db.get_redis()).delete(f"player_room:{pid}")
+
+
 async def test_interrupted_commit_ack_closes_registered_row(livekit_server, reset_db_pool):
     async with RecapHarness(livekit_server, location="fixture_quay") as harness:
         pid = await harness.player(create=False)

@@ -135,6 +135,8 @@ async def start_session(room, session, agent, userdata, options=None) -> None:
     except BaseException:
         await userdata.limits.aclose()
         raise
+    if userdata.lifetime is not None:
+        userdata.lifetime.session_running = True
 
 
 def _register_speech_end_tracking(session: AgentSession) -> None:
