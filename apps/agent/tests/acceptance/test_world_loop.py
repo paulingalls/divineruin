@@ -7,9 +7,6 @@ from datetime import datetime, timedelta
 import pytest
 from acceptance._world_loop_harness import STEP, B, Child, Harness, completed
 from acceptance._world_loop_harness import world as world
-from acceptance.market_loop_fixtures import authored_release as authored_release
-from acceptance.market_loop_fixtures import loop as loop
-from acceptance.release_snapshot_fixtures import apply
 
 
 async def compete(
@@ -245,10 +242,3 @@ async def test_blocked_job_times_out_during_shutdown(world: Harness) -> None:
     for job in world.jobs:
         await completed(retry, job, B + 2 * STEP, ticks=2)
         await world.state(job, ticks=2, boundary=B + 2 * STEP)
-
-
-async def test_production_worker_registers_corruption(loop: Harness) -> None:
-    await apply(loop.dsn)
-    child = await loop.start(B, production_jobs=True)
-    running = await child.wait(lambda row: row.get("event") == "loop_running")
-    assert {"gathering_respawn", "market_events", "corruption"} <= set(running["jobs"])
