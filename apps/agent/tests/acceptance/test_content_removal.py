@@ -420,6 +420,7 @@ async def test_release_preserves_an_open_guided_beat(
         await run.command("finalize_character", {})
         await run.command("advance_guided_beat", {"companion_choice": "accept"})
         assert run.guided_agent.beat_id == "listen"
+    await db.close_all()
 
     rows = read_catalog(authored_release, "scenes")
     guided = next(row["guided"] for row in rows if row["id"] == "fixture_opening")

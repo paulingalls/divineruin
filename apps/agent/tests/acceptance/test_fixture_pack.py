@@ -25,6 +25,7 @@ import db
 import db_activity_queries
 import db_mutations
 import db_queries
+import db_relationship_queries
 import event_types as E
 import prompt_world
 import scene_encounter_registry
@@ -424,7 +425,8 @@ async def test_fixture_opening_meets_companion_before_final_objective(livekit_se
         assert "companion_refusal" not in result and "companion_joined" not in result
         assert resumed.session.userdata.companion is company
         if company:
-            assert company.session_count == before
+            relationship = await db_relationship_queries.get_companion_relationship(run.player_id, company.id)
+            assert relationship is not None and relationship["session_count"] == company.session_count == before == 2
 
 
 async def test_pack_without_an_opening_enters_exploration(
@@ -442,7 +444,8 @@ async def test_pack_without_an_opening_enters_exploration(
         await run.command("set_creation_choice", {"category": "class", "value": "warrior"})
         await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
         result = await run.command("finalize_character", {})
-        await until(lambda: type(run.session.current_agent).__name__ == "ExplorationAgent")
+        await until(lambda: type(run.session.current_agent).__name__ != "CreationAgent")
+        assert type(run.session.current_agent).__name__ == "ExplorationAgent"
         player = await db_queries.get_player(run.player_id)
         assert player is not None and player["flags"]["companion_met"] is True
         companion = run.session.userdata.companion

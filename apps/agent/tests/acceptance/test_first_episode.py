@@ -318,7 +318,7 @@ async def test_calling_and_name_finalize(
                     )
                     == "companion_meeting"
                 )
-                assert not saved["flags"].get("companion_met")
+                assert not saved.get("flags", {}).get("companion_met")
                 assert run.session.userdata.companion is None
                 assert len(run.packets(E.PLAY_SOUND)) == sounds
             snapshot_count = len(run.packets(E.SESSION_INIT))

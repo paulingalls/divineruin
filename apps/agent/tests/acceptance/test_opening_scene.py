@@ -12,6 +12,16 @@ import event_types as E
 pytestmark = [pytest.mark.asyncio, pytest.mark.pack_acceptance]
 
 
+@pytest.fixture
+def stub_companion_hydrate_io():
+    yield
+
+
+@pytest.fixture
+def stub_creation_companion_grant():
+    yield
+
+
 @pytest.mark.parametrize("beat", [3, 4, 5])
 async def test_persisted_guided_startup(livekit_server, reset_db_pool, tmp_path, beat):
     import db_relationship_queries
@@ -127,6 +137,9 @@ async def test_opening_progress_is_owned_by_the_room_primary(livekit_server, res
         room = await connect_room(livekit_server["ws_url"], token)
         try:
             await wait_for_peer(room, identity="episode-agent")
+            host_room = host.session.userdata.room
+            assert host_room is not None
+            await wait_for_peer(host_room, identity=guest_id)
             before = await db_queries.get_player(guest_id)
             relationship = await db_relationship_queries.get_companion_relationship(guest_id, "companion_lira")
             for args in ({}, {}, {"companion_choice": "soft"}):

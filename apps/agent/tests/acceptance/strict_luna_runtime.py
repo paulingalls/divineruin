@@ -181,7 +181,7 @@ async def run_luna_case(case) -> dict[str, Any]:
         if case.profile == "guided_scene":
             scene = await opening_scene()
             assert scene is not None
-            agent = GuidedSceneAgent(scene, "arrival")
+            agent = GuidedSceneAgent(scene, "arrival", returning=True)
         elif case.id == "exploration.enter_combat":
             agent = ExplorationAgent(initial_location=scenario.session_data.location_id)
         else:
