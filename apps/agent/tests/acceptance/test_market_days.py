@@ -281,27 +281,46 @@ async def test_world_news_reads_recent_dawn_description(
     now = await loop.db.fetchval("SELECT now()")
     assert isinstance(now, datetime)
     recent = JOBS[0].boundary(now) - STEP
-    edit_clock(authored_release, epoch=(recent - DAY - timedelta(hours=10)).isoformat(), season_length_days=1)
+    day = timedelta(hours=12)
+    edit_clock(
+        authored_release,
+        epoch=(recent - 2 * day - timedelta(hours=2, minutes=30)).isoformat(),
+        day_length_hours=12,
+        season_length_days=1,
+    )
     await publish(
         loop,
         authored_release,
         market("old_market", once=True, active_line="No barges are coming."),
-        market("recent_market", seasons=["summer"], active_line="Salt is scarce."),
+        market(
+            "salt_market",
+            seasons=["summer"],
+            active_min_days=1,
+            active_max_days=1,
+            active_line="Salt is scarce.",
+            recovery_line="Salt barges are sailing again.",
+        ),
+        market("recent_market", seasons=["autumn"], active_line="Flour sacks are running low."),
     )
-    prior = recent - DAY - STEP
+    prior = recent - 2 * day - STEP
     await loop.seed(prior, JOB)
     child = await start(loop, recent)
     await completed(child, JOB, recent, ticks=(recent - prior) // STEP)
-    [old, current] = await news(loop)
-    assert (old[1], current[1]) == (recent - DAY, recent)
-    assert current[2]["description"] == "Spindle Isle. Salt is scarce."
+    [old, active, recovery, current] = await news(loop)
+    assert (old[1], active[1], recovery[1], current[1]) == (recent - 2 * day, recent - day, recent, recent)
+    assert active[0] == recovery[0] == "salt_market"
+    assert recovery[2]["description"] == "Spindle Isle. Salt barges are sailing again."
+    assert current[2]["description"] == "Spindle Isle. Flour sacks are running low."
 
     class PromptCaptured(Exception):
         pass
 
     async def capture(*, messages: list[dict], **_kwargs: object) -> None:
-        assert current[2]["description"] in messages[0]["content"]
-        assert old[2]["description"] not in messages[0]["content"]
+        prompt = messages[0]["content"]
+        assert current[2]["description"] in prompt
+        assert recovery[2]["description"] in prompt
+        assert old[2]["description"] not in prompt
+        assert active[2]["description"] not in prompt
         raise PromptCaptured
 
     monkeypatch.setattr(world_news._client.messages, "create", capture)
