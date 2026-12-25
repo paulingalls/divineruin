@@ -231,12 +231,15 @@ async def test_scene_removal_waits_for_the_primary_to_close_it(
             "events",
             [{**row, "retired": {}} if row.get("scene_id") == scene_id else row for row in events],
         )
-        await apply(fresh_migrated_db)
-        omit(authored_release, "scenes", scene_id)
-        write_catalog(authored_release, "events", [row for row in events if row.get("scene_id") != scene_id])
+        scenes = read_catalog(authored_release, "scenes")
+        next(row for row in scenes if row["id"] == scene_id).pop("offer")
+        write_catalog(authored_release, "scenes", scenes)
         npcs = read_catalog(authored_release, "npcs")
         next(row for row in npcs if row["id"] == "fixture_guide").pop("scene_reports")
         write_catalog(authored_release, "npcs", npcs)
+        await apply(fresh_migrated_db)
+        omit(authored_release, "scenes", scene_id)
+        write_catalog(authored_release, "events", [row for row in events if row.get("scene_id") != scene_id])
 
         conn = await asyncpg.connect(fresh_migrated_db)
         try:
