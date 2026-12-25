@@ -113,7 +113,7 @@ def finish(
 
     summary_parts = [f"Combat resolved: {outcome}."]
     if (authored := end_data.get("authored")) is not None:
-        authored.record_notes(session)
+        authored.record_progress(session)
         response.update(authored.response())
         if speech := authored.speech():
             summary_parts.append(f"Speak the authored event cue once. {speech}")

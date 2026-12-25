@@ -220,7 +220,7 @@ async def write_arrival(
     def apply():
         # Session state updated ONLY after successful commit
         session.location_id = destination_id
-        authored.record_notes(session)
+        authored.record_progress(session)
 
         # Corruption tracking — location-based, resets on safe areas.
         for member_id in member_ids:

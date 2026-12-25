@@ -135,7 +135,7 @@ class ExplorationAgent(BaseGameAgent):
             authored = event_triggers.PendingEvents()
             async with db.transaction() as conn:
                 await event_triggers.settle(sd, "place_entered", sd.location_id, authored, conn=conn)
-            authored.record_notes(sd)
+            authored.record_progress(sd)
             if speech := authored.speech():
                 from bg_speech import SpeechPriority
 

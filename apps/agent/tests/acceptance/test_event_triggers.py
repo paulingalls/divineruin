@@ -37,6 +37,8 @@ from quest_tools import update_quest
 from scene_encounter_registry_catalog import load_scene_encounters
 from travel_tools import travel
 
+REPUTATION = "fixture_tidemenders_circle_reputation completed_faction_quest"
+
 
 @pytest.mark.parametrize(
     "change, field, diagnostic",
@@ -224,13 +226,21 @@ async def test_fight_event_is_shared_and_resolved_once_for_two_parties(reset_db_
         assert (await first.reload()).combat_id == combat_id
         assert published_payloads(first.sd.room) == before
         assert not await first.pool.fetchval("SELECT 1 FROM public.world_flags WHERE flag_name = 'fixture_bell_echo'")
-        outcomes = []
-        for fight in fights:
-            outcomes.append(await fight.command("end_combat", {"outcome": "fled"}))
+        other_fight = {"moments": ["fight_ended"], "encounter_id": "shade_cluster"}
+        others = [
+            authored_event("", "A shade hisses.", trigger=other_fight),
+            authored_event("", "Dust falls.", trigger={"moments": ["fight_ended"]}, world_effects=[REPUTATION]),
+        ]
+        async with install_events(*others):
+            outcomes = [await fight.command("end_combat", {"outcome": "fled"}) for fight in fights]
+        assert "A shade hisses." not in json.dumps(outcomes)
+        assert any("reputation +5" in note for note in first.sd.recent_events)
+        handoff = first.session.current_agent.chat_ctx.messages()
+        assert sum("A low echo rolls through the rock." in (item.text_content or "") for item in handoff) == 1
         assert json.dumps(outcomes[0]).count("A low echo rolls through the rock.") == 1
         row = await db_queries.get_player(player)
         assert row is not None and row["flags"]["fixture_bell_heard"] is True
-        assert "authored_events" not in outcomes[1]
+        assert "A low echo rolls through the rock." not in json.dumps(outcomes[1])
         assert (
             await fights[0].pool.fetchval(
                 "SELECT count(*) FROM public.event_occurrences WHERE event_id = 'fixture_bell_fight_event' AND player_id IS NULL"
@@ -277,7 +287,7 @@ async def test_authored_arrival_rolls_back_and_retries(reset_db_pool, monkeypatc
     event = authored_event(
         "fixture_cave",
         "A glass chime rings.",
-        world_effects=["set_flag:chime_heard:true", "fixture_tidemenders_circle_reputation completed_faction_quest"],
+        world_effects=["set_flag:chime_heard:true", REPUTATION],
     )
     original_write = movement_tools.write_arrival
 

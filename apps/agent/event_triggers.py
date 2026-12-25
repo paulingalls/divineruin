@@ -38,9 +38,21 @@ class PendingEvents:
             )
         )
 
-    def record_notes(self, session: SessionData) -> None:
+    def record_progress(self, session: SessionData) -> None:
         for note in self.notes:
             session.record_event(note)
+        record_started_quests(session, self.response())
+
+
+def record_started_quests(session: SessionData, response: dict) -> None:
+    """Credit each member whose quest an authored event started, for their session recap."""
+    for cue in response.get("authored_events", {}).get("cues", ()):
+        for quest in cue["quests_started"]:
+            quest_id, members = quest["quest_id"], quest["members"]
+            if session.primary_player_id in members and quest_id not in session.session_quests_progressed:
+                session.session_quests_progressed.append(quest_id)
+            for pid in members:
+                session.record_player_metric(pid, "quest_progress", quest_id)
 
 
 async def _claim(conn: asyncpg.Connection, event_id: str, player_id: str | None) -> bool:
