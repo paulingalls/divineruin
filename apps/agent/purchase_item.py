@@ -59,9 +59,7 @@ async def purchase_item(
             raise ToolError(f"Unknown item: {item_id}")
         if is_retired(item):
             return receipt(visit, {"status": "refused", **request, "reason": "retired_item"})
-        disposition = await resolve_disposition(
-            npc_id, player_id, conn=conn, default_disposition=visit.npc.get("default_disposition", "neutral")
-        )
+        disposition = await resolve_disposition(npc_id, player_id, conn=conn, npc=visit.npc)
         gold = cast(
             Decimal,
             await conn.fetchval(

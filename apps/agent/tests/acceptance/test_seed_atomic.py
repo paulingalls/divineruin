@@ -15,6 +15,12 @@ from acceptance.market_seed_cases import assert_market_errors, author_market_err
 from acceptance.quest_seed_cases import QUEST_ERRORS, author_quest_error
 from acceptance.still_action_exemplar import shipped_rejection
 from acceptance.test_creature_catalog import seed_content
+from acceptance.world_seed_cases import (
+    assert_region_errors,
+    assert_terrain_errors,
+    author_region_errors,
+    author_terrain_errors,
+)
 from pack_files import pack_file, scratch_pack
 
 from patron_passives import effective_hp
@@ -43,6 +49,7 @@ ROOT = Path(__file__).resolve().parents[4]
         "gathering_node",
         "market_events",
         "location_terrain",
+        "regions",
         "production",
         "ambience",
         "recipe_material",
@@ -66,6 +73,11 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         check_status = importlib.import_module("content_check").main()
         check_output = capsys.readouterr().out
         expected = "events.json:"
+    elif kind == "regions":
+        region_errors = author_region_errors(pack)
+        check_status = importlib.import_module("content_check").main()
+        check_output = capsys.readouterr().out
+        expected = "regions.json:"
     elif kind in QUEST_ERRORS:
         expected = author_quest_error(pack, kind)
         if kind == "duplicate_quest_stage":
@@ -216,13 +228,7 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         path.write_text(json.dumps(rows))
         expected = "training_activity_types[technique_base] minimum duration exceeds maximum"
     elif kind == "location_terrain":
-        path = pack / "locations.json"
-        rows = json.loads(path.read_text())
-        invalid_rows = [row for row in rows if row["region_type"] == "city"][:5]
-        invalid_rows[0].pop("terrain", None)
-        for row, value in zip(invalid_rows[1:], ["unknown_terrain", "mountain", None, 42], strict=True):
-            row["terrain"] = value
-        path.write_text(json.dumps(rows))
+        invalid_rows = author_terrain_errors(pack)
         expected = invalid_rows[0]["id"]
     else:
         path = pack / "gathering_nodes.json"
@@ -239,22 +245,12 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         assert check_status == 1
         assert_market_errors(check_output, market_errors)
         assert_market_errors(output, market_errors)
+    if kind == "regions":
+        assert check_status == 1
+        assert_region_errors(check_output, region_errors)
+        assert_region_errors(output, region_errors)
     if kind == "location_terrain":
-        for row, fragments in zip(
-            invalid_rows,
-            [
-                ("/terrain", "required property"),
-                ("unknown_terrain",),
-                ("mountain", "city", "wilderness"),
-                ("terrain", "None"),
-                ("terrain", "42"),
-            ],
-            strict=True,
-        ):
-            diagnostic = next(
-                line for line in output.splitlines() if row["id"] in line and all(part in line for part in fragments)
-            )
-            assert diagnostic
+        assert_terrain_errors(output, invalid_rows)
     assert all(count == 0 for count in asyncio.run(row_counts(fresh_migrated_db)).values())
 
 

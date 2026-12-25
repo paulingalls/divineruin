@@ -77,8 +77,7 @@ async def foretell(
             conn=conn,
             for_update=True,
             relationship_queries_mod=relationship_queries,
-            default_disposition=npc.get("default_disposition") if npc else None,
-            content_mod=content,
+            npc=npc,
         )
         try:
             binding = bind_forecast(

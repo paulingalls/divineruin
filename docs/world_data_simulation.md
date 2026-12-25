@@ -584,7 +584,7 @@ The first version gives the DM sensory hooks to perform — sounds, temperature,
 
 **Include atmosphere, not just geometry.** Don't describe the layout of a room. Describe how it makes you feel to walk into it. A tavern isn't "a large room with tables and a bar." It's warm, noisy, smells of woodsmoke and ale, and there's a feeling of relief when you step in from the cold. The player's brain builds the geometry from the atmosphere.
 
-**Write conditions as overlays, not replacements.** The `conditions` field in the location schema defines how the description changes based on time, weather, corruption, or quest state. Write these as modifications to the base atmosphere, not full rewrites.
+**Write conditions as overlays, not replacements.** The `conditions` field in the location schema defines how the description changes based on time, corruption, or quest state. Write these as modifications to the base atmosphere, not full rewrites.
 
 Base: *"The market square is alive with sound — vendors calling prices, cart wheels on cobblestone, fragments of a dozen conversations in as many languages."*
 
@@ -735,7 +735,7 @@ The Python agent derives one shared calendar from the seeded epoch, day length, 
 
 Run `uv run --frozen --project apps/agent python apps/agent/world_loop_worker.py` from
 the repository root with the service environment exported. World preflight loads
-the world clock catalog. Gathering-node respawn and market events run every ten minutes.
+the world clock catalog. Gathering-node respawn, market events and regional corruption run every ten minutes.
 The worker's `DATABASE_URL` must connect directly to
 Postgres. A transaction-mode pooler cannot preserve the session advisory lock.
 
@@ -771,26 +771,27 @@ Ordinary content caching holds authored rows. Readers derive positions and scene
 
 Periodic computation that evolves slow-moving world variables. These involve database reads and writes.
 
-**Hollow corruption drift:**
+**Hollow corruption drift.** A region's optional `corruption` object sets its `start` level, `base_drift` per tick, and `thresholds` with a level and a short `rise` and `fall` line. Use JSON numbers and write each line so it can be heard on its own without a number. The first due pass drifts from `start`. Subsequent passes drift from `region_state.data.corruption`, using the rate from the currently released catalog. Removing the configuration or region stops drift and retains the saved level.
+
 ```
-For each region:
-  base_drift = region.corruption_baseline_rate  (e.g., +0.1/tick in border regions)
-  god_suppression = sum(god_influence[region] for protective gods)
-  god_amplification = hollow_pressure[region]
-  event_modifier = sum(recent_event_effects on corruption)
-  
-  new_corruption = current_corruption + base_drift - god_suppression + god_amplification + event_modifier
-  clamp(new_corruption, 0, 10)
+step = base_drift - god_suppression + hollow_pressure + event_modifier
+new_corruption = clamp(current_corruption + elapsed_ticks × step, 0, 10)
 ```
+
+The worker calculates the span in exact decimals. Suppression and Hollow pressure are zero until M11.6 supplies them. The event modifier is zero until M11.5 supplies it. Reaching a threshold from below or falling below it writes a `regional_corruption` report to `world_events_log` at the crossing tick. World news selects the latest report per region within its usual window and five-event limit. Gameplay continues to use each location's authored corruption.
 
 **Faction influence adjustments:**
 - Factions that recently gained or lost territory adjust their `world_state.current_strength`
 - Inter-faction relationships shift based on recent events in the `world_events_log`
 
-**NPC disposition decay:**
-- Per-player dispositions drift toward the NPC's `default_disposition` over time
-- Rate: ~1 point per in-game day for minor NPCs, slower for major NPCs
-- This means relationships require maintenance — a merchant you befriended last week is slightly less warm if you haven't visited
+**NPC standing fades on read.** The stored step and its timestamp record the
+last earned standing. The effective step moves toward the NPC's default by one
+for each full 14 Aethos days for tier 1 or tierless NPCs, and each full 7 days
+for tier 2 NPCs. It stops at the default. A deed starts at the effective step
+and renews the timestamp even when the step is already at the ladder's end.
+An unchanged social check, or a grievance marked with no shift, leaves the row
+alone. Companions and other targets
+without an NPC content row keep their stored standing.
 
 **Market events:** The worker evaluates economic templates at each Aethos dawn
 in its uncommitted span, oldest first. It reads the live release on each pass,
@@ -802,9 +803,9 @@ their dawn timestamps. The transaction commits this history and its watermark
 together. A new occurrence becomes visible to pricing at commit, which can
 follow the day's first trade.
 
-**Weather progression:**
-- Weather state advances along probabilistic patterns per region and season
-- Feeds into location `conditions` for atmosphere changes
+**Weather on read (Decision 139).** A region can author `weather.kinds` with an id and a short spoken line for each kind. Each entry in `weather.seasons` gives the season's kind weights and the chance that the previous reading holds. At the first dawn of a season the reading draws by weight. Each later Aethos period either keeps that reading or draws again. The region id, Aethos day and period seed each step. The hours before dawn use the previous Aethos day's night reading.
+
+Mark a location `open_sky: true` to surface the region's reading in scene entry, location queries and the DM's SCENE instructions. Underground terrain is ineligible. Regions can omit weather. The DM describes the supplied sky, and weather spells affect the party's immediate surroundings. The reading needs no stored state or tick.
 
 **Planned broader event evaluation:**
 - After all state updates, evaluate all `events` whose `trigger.conditions` now match
@@ -978,7 +979,7 @@ These hold the current game state. Written by mutation tools (async), simulation
 | `npc_dispositions` | `npc_id, player_id` | Per-player disposition overrides |
 | `npc_state` | `npc_id` | Mutable NPC attack-target state |
 | `npc_moves` | `npc_id` | Shared NPC relocation: destination and the instant it began. It replaces the schedule until another move, or until a seed ends it. |
-| `region_state` | `region_id` | Corruption levels, god influence values, weather, tension |
+| `region_state` | `region_id` | Regional `data.corruption` level. Later milestones add god influence and tension. |
 | `combat_instances` | `combat_id` | Active combats, turn order, participant HP/status |
 | `world_events_log` | `event_id, timestamp` | Fired events history (cascade tracking, debugging) |
 | `session_summaries` | `player_id, session_id` | Compressed recaps for cross-session continuity |
@@ -993,7 +994,6 @@ The following data lives in Redis for sub-millisecond reads by the DM agent and 
 |---|---|---|---|
 | `session:{player_id}` | Active session state (location, combat, userdata) | Session duration | Mutation tools |
 | `combat:{combat_id}` | Active combat state | Combat duration | Mechanics tools |
-| `region:{region_id}:state` | Current corruption, influence, weather | 60 seconds | Simulation tick |
 | `player:{player_id}:reputation` | Faction reputation scores | 5 minutes | Mutation tools |
 | `events:recent:{region_id}` | Recently fired events | 1 hour | Event system |
 
@@ -1006,27 +1006,26 @@ Redis is not durable — if it crashes, all data is rebuilt from PostgreSQL on r
 1. Read player's current location from Redis: session:{player_id}
 2. Read the authored location and project its night scene at the current Aethos instant
 3. Query the location's NPC roster and evaluate schedules at the same instant
-4. For each NPC present: read disposition from Redis or DB
-5. Read region state: region:{region_id}:state
-6. Read active quests: SELECT from player_quests WHERE player_id = X AND status = 'active'
-7. Read god agent states for relevant gods
-8. Assemble warm layer prompt string
+4. Batch-read standing and timestamps for the present NPCs and resolve them at the same instant
+5. Read active quests: SELECT from player_quests WHERE player_id = X AND status = 'active'
+6. Read god agent states for relevant gods
+7. Assemble warm layer prompt string
 ```
 
 **DM tool `query_info(kind="npc", target_id=npc_id)`:**
 ```
 1. Read NPC definition from content DB (or Redis cache): npcs WHERE id = npc_id
-2. Read per-player disposition: npc_dispositions WHERE npc_id = X AND player_id = Y
-3. Compute available knowledge based on disposition tier
+2. Read the player's stored standing and timestamp and resolve the effective step
+3. Compute available knowledge from that step
 4. Return structured NPC data to the LLM
 ```
 
-**Simulation tick:**
+**Future simulation tick with M11.5 and M11.6:**
 ```
-1. Read all region_state rows
+1. Read authored corruption configuration and region_state rows
 2. Read all rows from the god_agent_state runtime table once M11.6 creates it
 3. Compute new corruption/influence values per region
-4. Write updated region_state (PostgreSQL + Redis)
+4. Write updated region_state in PostgreSQL
 5. Evaluate event triggers against new state
 6. Fire eligible events → cascade engine
 7. Write world_events_log entries

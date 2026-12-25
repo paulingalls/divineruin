@@ -408,7 +408,7 @@ Worktree bootstrap design brief and measured implementation outcome.
 
 ---
 
-## world_data_simulation.md (1078 lines)
+## world_data_simulation.md (1077 lines)
 
 DB schemas, JSON entity formats, world sim rules, content style guide.
 
@@ -419,10 +419,10 @@ Additional topics: Authoring a Location: required fields, terrain/region_type ru
 | Purpose | 3-10 | Content authoring format, world simulation rules, and data model; sparse data, DM narrates |
 | Content Authoring Format | 11-540 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
 | Content Style Guide | 541-720 | Write for the ear, description limits, NPC content, Hollow wrongness |
-| World Simulation Rules | 721-940 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
-| Data Model | 941-1037 | PostgreSQL + Redis: 10 content tables, 13 state tables, 5 Redis patterns |
-| MVP Content Scope | 1038-1066 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
-| Cross-References | 1067-1078 | Where these schemas and rules connect to the other design docs |
+| World Simulation Rules | 721-941 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
+| Data Model | 942-1036 | PostgreSQL + Redis: 10 content tables, 13 state tables, 5 Redis patterns |
+| MVP Content Scope | 1037-1065 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
+| Cross-References | 1066-1077 | Where these schemas and rules connect to the other design docs |
 
 ---
 
@@ -623,7 +623,7 @@ Recipe learning, crafting resolution, durability, item catalog.
 
 ---
 
-## game_mechanics/game_mechanics_decisions.md (374 lines)
+## game_mechanics/game_mechanics_decisions.md (378 lines)
 
 Master reference for numbered game mechanics decisions and their reasoning.
 
@@ -653,7 +653,8 @@ Additional topics: Async Activities: Decisions 58-61: errand models, concurrency
 | Carrying Capacity (Decision 134) | 357-361 | Unbounded carrying until the M14.2 carry rule ships; no purchase capacity refusal |
 | Aethos Day Length (Decision 135) | 362-366 | 48 real hours per day, five periods, and seven-day seasons |
 | Time-Driven Scene and Presence (Decision 136) | 367-371 | NPC presence and scene overlays computed on read; dispatch and resurrection use authored danger |
-| Merchant Restock on Read (Decision 137) | 372-374 |  |
+| Merchant Restock on Read (Decision 137) | 372-375 |  |
+| Weather and Fading Standings on Read (Decision 139) | 376-378 | Weather by region, season and period; standings step toward default every 14 or 7 Aethos days |
 
 ---
 
@@ -873,7 +874,7 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 
 ---
 
-## ops/world-tick.md (129 lines)
+## ops/world-tick.md (170 lines)
 
 Operate the world scheduler using Compose logs, Postgres watermarks and targeted repair SQL.
 
@@ -882,8 +883,8 @@ Operate the world scheduler using Compose logs, Postgres watermarks and targeted
 | Read startup and tick logs | 7-29 | Preflight, lock and job receipts |
 | Inspect job watermarks | 30-44 | Watermark age and future instants |
 | Recover a lagging or failing job | 45-56 | Restart and verify catch-up |
-| Correct a future watermark | 57-122 | Clock correction, targeted reset and gathering timestamp cleanup |
-| Identify a second instance | 123-129 | Lock holder and standby |
+| Correct a future watermark | 57-163 | Clock correction, targeted reset and gathering timestamp cleanup |
+| Identify a second instance | 164-170 | Lock holder and standby |
 
 ---
 
@@ -975,7 +976,7 @@ Operate the world scheduler using Compose logs, Postgres watermarks and targeted
 
 ---
 
-## milestones/11_world_loop.md (247 lines)
+## milestones/11_world_loop.md (249 lines)
 
 ---
 
@@ -987,7 +988,7 @@ Operate the world scheduler using Compose logs, Postgres watermarks and targeted
 
 ---
 
-## milestones/14_engine_completeness.md (177 lines)
+## milestones/14_engine_completeness.md (178 lines)
 
 ---
 

@@ -1,10 +1,14 @@
 """Database reads for relationship state."""
 
 import json
+from datetime import datetime
 
 import asyncpg
 
+import aethos_clock
 import db
+import db_content_queries
+from standing_fade import NpcLookup, effective_disposition
 
 
 async def get_npc_disposition(
@@ -13,16 +17,23 @@ async def get_npc_disposition(
     *,
     conn: asyncpg.Connection | asyncpg.Pool | None = None,
     for_update: bool = False,
+    npc: dict | NpcLookup | None = NpcLookup.UNLOADED,
+    instant: datetime | None = None,
 ) -> str | None:
     _conn = conn or await db.get_pool()
-    sql = "SELECT data FROM npc_dispositions WHERE npc_id = $1 AND player_id = $2"
+    sql = "SELECT data, updated_at FROM npc_dispositions WHERE npc_id = $1 AND player_id = $2"
     if for_update:
         sql += " FOR UPDATE"
     row = await _conn.fetchrow(sql, npc_id, player_id)
     if row is None:
         return None
-    data = json.loads(row["data"])
-    return data.get("disposition")
+    stored = json.loads(row["data"]).get("disposition")
+    if stored is None:
+        return None
+    if isinstance(npc, NpcLookup):
+        npc = await db_content_queries.get_npc(npc_id, conn=_conn)
+    now = instant if instant is not None else aethos_clock.now()
+    return effective_disposition(stored, npc, now - row["updated_at"], aethos_clock.world_clock().real_day)
 
 
 async def get_player_faction_reputation(
@@ -85,15 +96,22 @@ async def get_companion_relationship(
 
 
 async def get_npc_dispositions(
-    npc_ids: list[str], player_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
+    npcs_by_id: dict[str, dict],
+    player_id: str,
+    instant: datetime,
+    *,
+    conn: asyncpg.Connection | asyncpg.Pool | None = None,
 ) -> dict[str, str]:
-    """Batch-fetch dispositions for multiple NPCs. Returns {npc_id: disposition}."""
-    if not npc_ids:
-        return {}
+    """Batch-fetch effective overrides for the loaded NPCs."""
     _conn = conn or await db.get_pool()
     rows = await _conn.fetch(
-        "SELECT npc_id, data FROM npc_dispositions WHERE npc_id = ANY($1) AND player_id = $2",
-        npc_ids,
+        "SELECT npc_id, data, updated_at FROM npc_dispositions WHERE npc_id = ANY($1) AND player_id = $2",
+        list(npcs_by_id),
         player_id,
     )
-    return {row["npc_id"]: json.loads(row["data"]).get("disposition", "neutral") for row in rows}
+    real_day = aethos_clock.world_clock().real_day
+    return {
+        row["npc_id"]: effective_disposition(stored, npcs_by_id[row["npc_id"]], instant - row["updated_at"], real_day)
+        for row in rows
+        if (stored := json.loads(row["data"]).get("disposition")) is not None
+    }

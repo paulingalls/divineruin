@@ -1,15 +1,31 @@
 """Run the operator's SQL against persisted state and the real world process."""
 
+import asyncio
 import json
 import re
 from datetime import datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from typing import NamedTuple
 
 import asyncpg
 from acceptance._world_loop_harness import ROOT, STEP, Harness, completed
 from acceptance._world_loop_harness import world as world
-from acceptance.market_loop_fixtures import BANDITS, DAY, advance, edit_clock, market, news, occurrences, publish, start
+from acceptance.corruption_loop_fixtures import EVENT, crossing, drift, levels, release
+from acceptance.corruption_loop_fixtures import JOB as CORRUPTION_JOB
+from acceptance.market_loop_fixtures import (
+    BANDITS,
+    CRAGS,
+    DAY,
+    ISLE,
+    advance,
+    edit_clock,
+    market,
+    news,
+    occurrences,
+    publish,
+    start,
+)
 from acceptance.market_loop_fixtures import JOB as MARKET_JOB
 from acceptance.market_loop_fixtures import authored_release as authored_release
 from acceptance.market_loop_fixtures import loop as loop
@@ -23,6 +39,9 @@ BRUSH = "fixture_path_brush"
 
 class RunbookSQL(NamedTuple):
     inspect: str
+    restore_corruption: str
+    clear_corruption: str
+    clean_corruption: str
     reset: str
     clean_nodes: str
     clean_market: str
@@ -31,7 +50,7 @@ class RunbookSQL(NamedTuple):
 def runbook_sql() -> RunbookSQL:
     text = (ROOT / "docs/ops/world-tick.md").read_text()
     blocks = re.findall(r"^ *```sql\n(.*?)^ *```$", text, re.MULTILINE | re.DOTALL)
-    assert len(blocks) == 4, "Expected inspection, watermark reset and both cleanup statements"
+    assert len(blocks) == len(RunbookSQL._fields), "Expected one SQL block per operator action"
     return RunbookSQL(*blocks)
 
 
@@ -160,3 +179,68 @@ async def test_runbook_market_cleanup_preserves_current_occurrence(loop: Harness
     ]
     assert await occurrences(loop) == saved
     assert await news(loop) == [*history, ("bell_rings", future, quest_news)]
+
+
+async def test_runbook_corruption_restores_backup_and_resumes_from_it(loop: Harness, authored_release: Path) -> None:
+    sql = runbook_sql()
+    boundary = await current_boundary(loop.db)
+    future = boundary + 10 * STEP
+    earlier = "The Isle's wells begin to echo."
+    later = "The Isle's wells go still."
+    await release(
+        loop,
+        authored_release,
+        **{ISLE: drift(3, 1, (4, earlier, "The echo fades."), (8, later, "The wells murmur again."))},
+    )
+    await loop.seed(boundary - STEP, CORRUPTION_JOB, MARKET_JOB)
+    worker = await loop.start(boundary, production_jobs=True)
+    await completed(worker, CORRUPTION_JOB, boundary)
+    await completed(worker, MARKET_JOB, boundary)
+    backup = (await levels(loop))[ISLE]
+    assert backup == Decimal(4)
+    history = await news(loop)
+    assert history == [crossing(boundary, ISLE, earlier)]
+    await loop.db.execute("""
+        UPDATE public.region_state SET data = data || '{"tension": 2}' WHERE region_id = 'fixture_isle';
+        INSERT INTO public.region_state (region_id, data) VALUES
+            ('fixture_crags', '{"tension": 3}'), ('unaffected_moor', '{"corruption": 2}');
+    """)
+    await release(loop, authored_release, **{CRAGS: drift(1, 1)})
+    await worker.turn(future)
+    await completed(worker, CORRUPTION_JOB, future, ticks=10)
+    await completed(worker, MARKET_JOB, future, ticks=10)
+    await worker.close()
+    assert await levels(loop) == {ISLE: Decimal(10), CRAGS: Decimal(10), "unaffected_moor": Decimal(2)}
+    assert await news(loop) == [*history, crossing(boundary + 4 * STEP, ISLE, later)]
+
+    other_news = {"type": "quest", "description": "A bell rings in the hills."}
+    at_now = {"type": "corruption", "region": CRAGS, "description": "The Crags hum."}
+    async with loop.db.transaction():
+        corrected = await loop.db.fetchval("SELECT now()")
+        await log_world_event(EVENT, at_now, conn=loop.db, at=corrected)
+        await log_world_event("bell_rings", other_news, conn=loop.db, at=future)
+        assert [tuple(row) for row in await loop.db.fetch(sql.restore_corruption, ISLE, backup)] == [(ISLE, backup)]
+        assert [row["region_id"] for row in await loop.db.fetch(sql.clear_corruption, [CRAGS])] == [CRAGS]
+        assert [tuple(row) for row in await loop.db.fetch(sql.clean_corruption)] == [(EVENT, boundary + 4 * STEP, ISLE)]
+        assert [tuple(row) for row in await loop.db.fetch(sql.reset, CORRUPTION_JOB)] == [(CORRUPTION_JOB, future)]
+
+    assert await levels(loop) == {ISLE: backup, CRAGS: None, "unaffected_moor": Decimal(2)}
+    assert await news(loop) == [*history, (EVENT, corrected, at_now), ("bell_rings", future, other_news)]
+    watermark = "SELECT last_completed_at FROM public.world_tick_watermarks WHERE job_name = $1"
+    assert await loop.db.fetchval(watermark, MARKET_JOB) == future
+    worker = await loop.start(boundary, production_jobs=True)
+    await worker.wait(lambda row: row.get("message", "").startswith(f"Future watermark for {MARKET_JOB}:"))
+    # Corruption initializes after market in this pass, so use the committed watermark as the rendezvous.
+    async with asyncio.timeout(8):
+        while await loop.db.fetchval(watermark, CORRUPTION_JOB) != boundary:
+            await asyncio.sleep(0.05)
+    assert (await levels(loop))[ISLE] == backup
+    assert not worker.events("job_run")
+    await worker.turn(boundary + STEP)
+    await completed(worker, CORRUPTION_JOB, boundary + STEP)
+    assert await levels(loop) == {ISLE: Decimal(5), CRAGS: Decimal(2), "unaffected_moor": Decimal(2)}
+    assert await news(loop) == [*history, (EVENT, corrected, at_now), ("bell_rings", future, other_news)]
+    siblings = await loop.db.fetch(
+        "SELECT data->>'tension' FROM public.region_state WHERE region_id = ANY($1) ORDER BY region_id", [ISLE, CRAGS]
+    )
+    assert [row[0] for row in siblings] == ["3", "2"]

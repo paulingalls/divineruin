@@ -102,10 +102,10 @@ async def _check_social_impl(
     except ValueError as e:
         raise ToolError(str(e)) from e
 
-    npc_name, default_disposition, scheduled_npc = await resolve_disposition_target(
+    npc_name, npc = await resolve_disposition_target(
         npc_id, session.companion, content_mod=content, combat_state=session.combat_state
     )
-    if scheduled_npc:
+    if npc is not None:
         await require_npc_present(session.location_id, npc_id, queries=queries)
     base_dc = rules_engine.dc_for_tier(difficulty.lower())
     forecast = social_forecast()
@@ -140,7 +140,7 @@ async def _check_social_impl(
         effect=effect,
         relationship_queries=relationship_queries,
         npc_name=npc_name,
-        default_disposition=default_disposition,
+        npc=npc,
         mutations=mutations,
         conditions_mutations=conditions_mutations,
         db_mod=db_mod,
@@ -181,7 +181,7 @@ async def _finish_social(
     effect: SocialForecastEffect | None,
     relationship_queries,
     npc_name: str,
-    default_disposition: str,
+    npc: dict | None,
     mutations,
     conditions_mutations,
     db_mod,
@@ -194,7 +194,7 @@ async def _finish_social(
         conn=conn,
         for_update=conn is not None,
         relationship_queries_mod=relationship_queries,
-        default_disposition=default_disposition,
+        npc=npc,
     )
     try:
         outcome = social_resolution.resolve_social_check(

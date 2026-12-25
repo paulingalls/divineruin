@@ -121,8 +121,10 @@ an uncertain outcome.
 - check with kind="skill": Call when the player tries something risky or uncertain. \
 Pick the appropriate skill and difficulty tier (trivial/easy/moderate/hard/very_hard/extreme/legendary). \
 Trivial actions succeed without a check. Only call for meaningful uncertainty.
-- check with kind="dice": For narrative-only random moments — crowd reactions, weather shifts, \
-how many coins spill. Not for mechanical resolution.
+- check with kind="dice": For narrative-only random moments — crowd reactions or how many coins spill. \
+Not for mechanical resolution.
+- The regional weather reading sets the sky. Describe it when supplied and leave the sky unstated otherwise. \
+Weather spells affect the party's surroundings only.
 - activate: Out of combat, when the player casts a known spell or uses an ability by its id. \
 When query_info(kind="abilities") gives an ability an active_variant_id, activate THAT id — it is \
 how the form they trained fires instead of the plain technique. Pass \

@@ -117,6 +117,7 @@ async def gather_warm_layer(
             hallucinations=hallucinations,
             resolved_activities_by_player=dict(zip(craft_members, resolved, strict=True)),
             players=players,
+            instant=instant,
         )
     except TRANSIENT_IO_ERRORS:
         logger.error("Warm layer build failed", exc_info=True)

@@ -372,3 +372,7 @@
 ## Merchant Restock on Read (Decision 137)
 
 137. **The first trade with a merchant after dawn rolls its stock and purse for the current Aethos day.** Nobody can observe a merchant without trading, so a dawn sweep over every merchant would do work no player can hear. The merchant row lock makes concurrent visits roll once, and any number of missed dawns yields one roll. A traveling cart keeps the stock of its visit.
+
+## Weather and Fading Standings on Read (Decision 139)
+
+139. **Weather and the fading of an NPC's standing are computed when read.** Weather is a function of region, season, day and period, so every session in a region shares it with nothing stored. A standing is one of five steps, so the planned point a day becomes one step toward the NPC's default per 14 Aethos days (28 real days) for a major NPC and per 7 (14 real days) for a minor one, counted from the last deed. Grudges fade at the same rates. Neither can miss a tick or need catch-up. Corruption accumulates, so it stays a world job.

@@ -229,6 +229,7 @@ export interface LocationSchema {
   agent_context?: string;
   tier: 1 | 2;
   terrain: string;
+  open_sky?: true;
   tags: string[];
   key_features?: string[];
   exits: {

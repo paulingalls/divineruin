@@ -15,6 +15,7 @@ import db_relationship_queries
 import encounter_registry
 import scene_encounter_registry
 from db_errors import db_tool
+from disposition import resolve_dispositions
 from location_gates import Way, describe_gates
 from market_prices import market_field
 from npc_presence import describe_absences, project_refused_companion, reinvitation_facts
@@ -28,6 +29,7 @@ from tool_support import (
     _validate_id,
     location_for_period,
 )
+from weather import location_weather
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -113,12 +115,12 @@ async def _build_scene_context(
     npcs_raw = presence.present
     if player and speaker_id == session.primary_player_id and player.get("location_id") == location_id:
         npcs_raw = project_refused_companion(npcs_raw, player, location_id)
-    npc_ids = [npc["id"] for npc in npcs_raw]
-    dispositions = await relationship_queries.get_npc_dispositions(npc_ids, speaker_id) if npc_ids else {}
+    dispositions = await resolve_dispositions(
+        npcs_raw, speaker_id, instant, relationship_queries_mod=relationship_queries
+    )
     npcs = []
     for npc in npcs_raw:
-        disposition = dispositions.get(npc["id"]) or str(npc.get("default_disposition", "neutral"))
-        summary = _npc_summary(npc, disposition)
+        summary = _npc_summary(npc, dispositions[npc["id"]])
         if npc["id"] in offers:
             summary["quest_offers"] = offers[npc["id"]]
         npcs.append(summary)
@@ -133,7 +135,7 @@ async def _build_scene_context(
         "scene_encounters": await scene_encounter_registry.scene_facts(
             session, location_id, queries=queries, content=content
         ),
-        "location": _location_for_narration(presentation),
+        "location": {**_location_for_narration(presentation), **location_weather(location, instant)},
         **market_field(market),
         "npcs": npcs,
         "away_npcs": await describe_absences(presence, instant, content=content),

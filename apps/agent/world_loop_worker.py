@@ -11,12 +11,15 @@ import aethos_clock
 import error_line
 from production_preflight import production_preflight
 from world_loop import Job, run_world_loop
+from world_loop_corruption import CADENCE as CORRUPTION_CADENCE
+from world_loop_corruption import run_corruption
 from world_loop_gathering import run_gathering_respawn
 from world_loop_market import run_market_events
 
 JOBS = (
     Job("gathering_respawn", timedelta(minutes=10), run_gathering_respawn),
     Job("market_events", timedelta(minutes=10), run_market_events),
+    Job("corruption", CORRUPTION_CADENCE, run_corruption),
 )
 
 

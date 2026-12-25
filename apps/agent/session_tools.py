@@ -21,7 +21,7 @@ import db_relationship_queries
 import event_types as E
 from asset_utils import slug_asset_url
 from db_errors import db_tool
-from disposition import build_disposition_changed_payload
+from disposition import build_disposition_changed_payload, resolve_disposition
 from game_events import publish_game_event
 from role_archetypes import shift_disposition
 from session_data import SessionData
@@ -92,14 +92,16 @@ async def _update_npc_disposition_impl(
             if player is None:
                 raise ToolError(f"Player '{player_id}' not found")
             combat_wrongdoing.grievance(player, npc_id)
-        current = await relationship_queries.get_npc_disposition(npc_id, player_id, conn=conn, for_update=True)
-        if current is None:
-            current = npc.get("default_disposition", "neutral")
+        current = await resolve_disposition(
+            npc_id, player_id, conn=conn, for_update=True, npc=npc, relationship_queries_mod=relationship_queries
+        )
 
         new_disposition = shift_disposition(current, delta, off_ladder="neutral")
 
         session.validate_acting_player(player_id)
-        await mutations.set_npc_disposition(npc_id, player_id, new_disposition, reason, conn=conn)
+        # The write restarts the fade, so a mark that shifts nothing leaves the row alone.
+        if delta != 0:
+            await mutations.set_npc_disposition(npc_id, player_id, new_disposition, reason, conn=conn)
 
         if grievance != "none":
             session.validate_acting_player(player_id)

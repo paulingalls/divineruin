@@ -14,7 +14,90 @@
     "gathering_dc": {
       "type": "integer",
       "minimum": 1
+    },
+    "corruption": {
+      "type": "object",
+      "required": ["start", "base_drift", "thresholds"],
+      "additionalProperties": false,
+      "properties": {
+        "start": { "type": "number", "minimum": 0, "maximum": 10 },
+        "base_drift": { "type": "number" },
+        "thresholds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["level", "rise", "fall"],
+            "additionalProperties": false,
+            "properties": {
+              "level": { "type": "number", "minimum": 0, "maximum": 10 },
+              "rise": { "$ref": "#/$defs/corruptionLine" },
+              "fall": { "$ref": "#/$defs/corruptionLine" }
+            }
+          }
+        }
+      }
+    },
+    "weather": {
+      "type": "object",
+      "required": ["kinds", "seasons"],
+      "additionalProperties": false,
+      "properties": {
+        "kinds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "line"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "line": {
+                "type": "string",
+                "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*(?![\\s\\S])"
+              }
+            }
+          }
+        },
+        "seasons": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["hold", "weights"],
+            "additionalProperties": false,
+            "properties": {
+              "hold": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "weights": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]*$"
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "corruptionLine": {
+      "type": "string",
+      "allOf": [
+        { "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*(?![\\s\\S])" },
+        { "not": { "pattern": "[0-9]" } }
+      ]
+    }
+  }
 }

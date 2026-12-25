@@ -148,28 +148,37 @@ def runtime_inputs(inventory, runtime):
     node_respawn = ACCEPTANCE + "test_node_respawn.py"
     world_loop = ACCEPTANCE + "test_world_loop.py"
     world_runbook = ACCEPTANCE + "test_ops_world_tick_runbook.py"
+    corruption_creep = ACCEPTANCE + "test_corruption_creep.py"
+    world_time = ACCEPTANCE + "test_world_pass_time.py"
     seed_atomic = ACCEPTANCE + "test_seed_atomic.py"
     release_rollback = ACCEPTANCE + "test_release_rollback.py"
     market_days = ACCEPTANCE + "test_market_days.py"
     market_prices = ACCEPTANCE + "test_market_prices.py"
     market_talk = ACCEPTANCE + "test_market_talk.py"
     market_readers = {market_days, market_prices, world_runbook}
-    production_world = market_readers | {node_respawn}
+    fixture_world = market_readers | {world_loop, corruption_creep}
+    shipped_world = {node_respawn, world_time}
+    production_world = fixture_world | shipped_world
+    weather_scenes = ACCEPTANCE + "test_weather_scenes.py"
+    npc_hours = ACCEPTANCE + "test_npc_hours.py"
+    session_clock = ACCEPTANCE + "test_session_clock.py"
     readers = {
-        "games/fixture/content/events.json": {seed_atomic, release_rollback} | market_readers,
-        "games/fixture/content/regions.json": market_readers,
+        "games/fixture/content/events.json": {seed_atomic, release_rollback} | fixture_world,
+        "games/fixture/content/regions.json": fixture_world | {seed_atomic, weather_scenes, npc_hours},
         "games/fixture/content/items.json": {seed_atomic, release_rollback, market_prices},
         "games/fixture/content/inventory_pools.json": {seed_atomic, market_prices},
-        "games/fixture/content/locations.json": {market_prices},
+        "games/fixture/content/locations.json": {market_prices, weather_scenes, corruption_creep},
+        "schema/region.schema.json": {seed_atomic, release_rollback} | production_world,
         "schema/event.schema.json": {seed_atomic, release_rollback, market_talk} | production_world,
-        "games/divineruin/content/world_clock.json": {node_respawn, market_talk},
-        "games/divineruin/content/events.json": {node_respawn, market_talk},
-        "games/divineruin/content/regions.json": {node_respawn, market_talk},
-        "games/divineruin/content/locations.json": {market_talk},
-        "games/divineruin/content/gathering_nodes.json": {node_respawn},
-        "games/fixture/content/world_clock.json": {world_loop} | market_readers,
-        "games/fixture/content/gathering_nodes.json": {world_runbook},
-        "scripts/migrations/118_world_tick_watermarks.sql": {world_loop} | production_world,
+        "games/divineruin/content/world_clock.json": shipped_world | {market_talk, session_clock},
+        "games/divineruin/content/events.json": shipped_world | {market_talk},
+        "games/divineruin/content/regions.json": shipped_world | {market_talk, session_clock},
+        "games/divineruin/content/locations.json": shipped_world | {market_talk, session_clock},
+        "games/divineruin/content/gathering_nodes.json": shipped_world,
+        "games/fixture/content/world_clock.json": fixture_world | {weather_scenes},
+        "games/fixture/content/gathering_nodes.json": fixture_world,
+        "scripts/migrations/001_initial_schema.sql": production_world,
+        "scripts/migrations/118_world_tick_watermarks.sql": production_world,
         "scripts/migrations/122_market_events.sql": production_world | {market_talk},
         "schema/wire/game_event.schema.json": {"apps/agent/event_types.py"},
         "schema/wire/events/world.schema.json": {"apps/agent/aethos_clock.py"},
@@ -185,6 +194,8 @@ def runtime_inputs(inventory, runtime):
                 market_days,
                 market_prices,
                 world_runbook,
+                world_loop,
+                corruption_creep,
                 ACCEPTANCE + "test_quest_hints_seed.py",
                 ACCEPTANCE + "test_seed_atomic.py",
                 ACCEPTANCE + "test_seed_media.py",
@@ -210,7 +221,7 @@ def runtime_inputs(inventory, runtime):
             if module == "scripts/seed_catalogs.py":
                 modules = callers
             elif module == ACCEPTANCE + "release_snapshot_fixtures.py":
-                modules = {ACCEPTANCE + "test_release_snapshot.py"} | market_readers
+                modules = {ACCEPTANCE + "test_release_snapshot.py"} | fixture_world
             elif module == ACCEPTANCE + "quest_marker_walk.py":
                 modules = {meta["path"] for meta in inventory.values() if module in meta["closure"]}
             else:
