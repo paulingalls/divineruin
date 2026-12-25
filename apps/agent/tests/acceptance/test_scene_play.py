@@ -106,6 +106,53 @@ async def test_guest_discovers_fixture_scene_and_party_reports_its_latest_outcom
         await h.close()
 
 
+@pytest.mark.usefixtures("reset_db_pool")
+async def test_only_the_primarys_own_scene_fight_moves_the_scene(monkeypatch):
+    h = GnasherHarness()
+    await h.prepare((4, 4), companion=None, location=PATH, tools=(check, move_player))
+    host, guest = h.players
+    explorer = h.session.current_agent
+    monkeypatch.setattr("combat_end._build_handoff_agent", lambda *_: explorer)
+    lifecycle, participant = await connect_gate_party(h.sd, host, guest, monkeypatch)
+
+    async def outcomes():
+        rows = await h.pool.fetch(
+            "SELECT player_id, outcome FROM public.scene_state WHERE scene_id=$1 AND player_id=ANY($2)",
+            SCENE,
+            h.players,
+        )
+        return {row["player_id"]: row["outcome"] for row in rows}
+
+    try:
+        await h.command(
+            "check",
+            {
+                "roll": {
+                    "kind": "discover",
+                    "synergy_context": "none",
+                    "skill": "nature",
+                    "target": "loose stone",
+                    "hearing_only": False,
+                }
+            },
+        )
+        offer = (await h.command("move_player", {"destination_id": WATCH}))["scene_encounters"][SCENE]
+        await h.command("enter_mode", {"mode": "combat", "encounter_id": "bandit_ambush"})
+        await h.command("end_combat", {"outcome": "fled"})
+        assert await outcomes() == {}
+
+        lifecycle._on_disconnected(participant)
+        await h.command("enter_mode", offer["entry"])
+        await h.command("end_combat", {"outcome": "fled"})
+        lifecycle._on_connected(participant)
+        assert await lifecycle.authorize(guest) is not None
+        # The untouched guest leaves with a primary who already fought, so nobody backed away.
+        await h.command("move_player", {"destination_id": PATH})
+        assert await outcomes() == {host: "fled"}
+    finally:
+        await h.close()
+
+
 @pytest.mark.parametrize(
     "change, diagnostic",
     [
