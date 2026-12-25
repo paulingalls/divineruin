@@ -1,7 +1,6 @@
 """The Lost Scout through the registered search, scene, combat and report tools."""
 
 import json
-from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -15,15 +14,14 @@ from sample_fixtures import published_payloads
 import db
 import db_mutations
 import encounter_facts
+import event_rows
 import event_types as E
-import scene_encounter_registry
 from aethos_clock import world_clock
 from check_tools import check
 from choice_tools import select
 from combat_agent import CombatAgent
 from movement_tools import move_player
 from npcs import parse_npc_row
-from scene_encounter_registry_catalog import load_scene_encounters
 
 # Exercises the authored lost-scout token, Torin report, and residue.
 pytestmark = pytest.mark.pack_acceptance
@@ -67,7 +65,7 @@ async def test_token_and_optional_offer(scout, rolls):
     catalog = await scout.command("query_info", {"kind": "creature"})
     assert SCOUT not in {entry["id"] for entry in catalog["encounter_templates"]}
     await scout.enter(ENTRANCE)
-    assert "lost_scout" not in await scout.flags()
+    assert await scout.scene_record() is None
     with patch("check_resolution.dice_roll", side_effect=AssertionError("token must not roll")):
         token = await scout.search(skill="perception")
     assert token["element_id"] == TOKEN and "Ressa Corrow" in token["description"]
@@ -96,7 +94,7 @@ async def test_token_and_optional_offer(scout, rolls):
     distant_scene = await scout.command("enter_location", {"location_id": INNER})
     assert "lost_scout" not in distant_scene["scene_encounters"]
     assert (await scout.enter(INNER))["scene_encounters"]["lost_scout"]["entry"]["encounter_id"] == SCOUT
-    assert "lost_scout" not in await scout.flags()
+    assert await scout.scene_record() is None
     entrance_scene = await scout.command("enter_location", {"location_id": ENTRANCE})
     assert "lost_scout" not in entrance_scene["scene_encounters"]
     await scout.enter(ENTRANCE)
@@ -108,15 +106,14 @@ async def test_token_and_optional_offer(scout, rolls):
     assert not any(event["type"] == E.COMBAT_STARTED for event in published_payloads(scout.sd.room))
     await scout.fresh_session()
     assert (await scout.enter(INNER))["scene_encounters"]["lost_scout"]["entry"]["encounter_id"] == SCOUT
-    registrations = scene_encounter_registry.installed()
-    alternate = replace(registrations["lost_scout"], key="alternate_scene")
-    scene_encounter_registry.install({alternate.key: alternate})
+    source = json.loads(await scout.pool.fetchval("SELECT data FROM scenes WHERE id='scene_lost_scout'"))
+    event_rows.install([], [{**source, "id": "scene_alternate_scene"}])
     try:
         offers = (await scout.scene())["scene_encounters"]
         assert offers.keys() == {"alternate_scene"}
         assert offers["alternate_scene"]["entry"]["encounter_id"] == SCOUT
     finally:
-        await load_scene_encounters()
+        await event_rows.load_event_rows()
 
 
 async def test_any_search_reveals_token_even_when_the_journal_roll_fails(scout):
@@ -159,12 +156,12 @@ async def test_torin_reports_only_the_recorded_outcome(scout, outcome, set_aetho
         error = await scout.command("select", unrelated, error=True)
         assert "Unknown choice: unknown_choice" in error
         await scout.command("select", {**REPORT, "option": "fled"}, error=True)
-        before = await scout.flags()
+        before = await scout.scene_record()
         set_aethos_clock(22)
         assert "report_action" not in await scout.torin()
         error = await scout.command("select", offer["report_action"], error=True)
         assert "guildmaster_torin isn't here" in error
-        assert await scout.flags() == before
+        assert await scout.scene_record() == before
         assert (await scout.enter("torin_quarters"))["moved"]
         assert (
             await scout.pool.fetchval("SELECT data->>'location_id' FROM players WHERE player_id=$1", scout.players[0])
@@ -177,7 +174,9 @@ async def test_torin_reports_only_the_recorded_outcome(scout, outcome, set_aetho
     row = json.loads(await scout.pool.fetchval("SELECT data FROM npcs WHERE id='guildmaster_torin'"))
     assert (
         response["response"]
-        == parse_npc_row(row["id"], row, day_start_hour=world_clock().day_start_hour)["lost_scout_reports"][outcome]
+        == parse_npc_row(row["id"], row, day_start_hour=world_clock().day_start_hour)["scene_reports"][
+            "scene_lost_scout"
+        ][outcome]
     )
     assert (await scout.torin())["knowledge"] == [*baseline["knowledge"], response["response"]]
     if outcome == "withdrew":
@@ -194,7 +193,7 @@ async def test_torin_reports_only_the_recorded_outcome(scout, outcome, set_aetho
         await scout.stage_at(HALL)
         assert (await scout.torin())["knowledge"][-1] == response["response"]
         assert (await scout.command("select", REPORT))["outcome"] == "fled"
-        assert (await scout.torin())["knowledge"][-1] == row["lost_scout_reports"]["fled"]
+        assert (await scout.torin())["knowledge"][-1] == row["scene_reports"]["scene_lost_scout"]["fled"]
 
 
 async def test_residue_once_across_a_real_reaction_hold_and_reentry(scout):
@@ -272,12 +271,70 @@ async def test_killing_verdict_delivers_scout_residue(scout, rolls, monkeypatch)
     assert (result["verdict"], result["damage"], result["outcome"]) == ("unjust", 24, "victory")
     cue = result["scene_residue"]["lost_scout"]
     assert "Tam" in cue
-    assert json.loads((await scout.flags())["lost_scout"]) == {
+    assert dict(await scout.scene_record()) == {
         "outcome": "fought",
         "reported": None,
-        "residue_delivered": True,
-        "cleared": True,
+        "closed": True,
     }
+    assert await scout.residue_claims() == 1
     assert await db_mutations.load_combat_state(state.combat_id) is None
     summary = " ".join(message.text_content or "" for message in scout.session.current_agent.chat_ctx.messages())
     assert summary.count(cue) == 1
+
+
+async def test_standing_scout_survives_declared_victory_and_can_be_fought_again(scout):
+    await scout.start_scout()
+    await scout.command("end_combat", {"outcome": "victory"})
+    assert dict(await scout.scene_record()) == {"outcome": "fought", "reported": None, "closed": False}
+    offer = (await scout.scene())["scene_encounters"]["lost_scout"]
+    await scout.command("enter_mode", offer["entry"])
+    await scout.command("end_combat", {"outcome": "fled"})
+    assert (await scout.scene_record())["outcome"] == "fled"
+
+
+@pytest.mark.parametrize("prior", ["fought", "fled", "closed"])
+async def test_visiting_scout_record_keeps_its_own_history_on_withdrawal(scout, prior, monkeypatch, rolls):
+    from acceptance._gate_party import connect_gate_party
+
+    visitor = ScoutHarness()
+    await visitor.prepare((4,), companion=None, location=ENTRANCE, tools=(check, move_player, select))
+    guest = visitor.players[0]
+    monkeypatch.setattr(
+        "combat_end._build_handoff_agent",
+        lambda session, *_: (visitor if session.primary_player_id == guest else scout).explorer(),
+    )
+    try:
+        await visitor.start_scout()
+        if prior == "closed":
+            state = await visitor.position_by_scout()
+            enemy = state.get_participant("hollowed_scout_1")
+            assert enemy is not None
+            enemy.hp_current = 1
+            await visitor.persist()
+            await visitor.declare_scout(visitor.attack_action())
+            with rolls({20: 19, 8: 5}):
+                win = await visitor.command("resolve_phase", {})
+            assert win["outcome"] == "victory"
+        else:
+            await visitor.command("end_combat", {"outcome": "fled" if prior == "fled" else "defeat"})
+        guest_state = await visitor.scene_record()
+        assert guest_state is not None
+        assert guest_state["outcome"] == ("fled" if prior == "fled" else "fought")
+        assert guest_state["closed"] is (prior == "closed")
+
+        await visitor.stage_at(ENTRANCE)
+        lifecycle, participant = await connect_gate_party(scout.sd, scout.players[0], guest, monkeypatch)
+        await scout.search()
+        offer = (await scout.enter(INNER))["scene_encounters"]["lost_scout"]
+        await scout.enter(ENTRANCE)
+        assert (await scout.scene_record())["outcome"] == "withdrew"
+        assert await visitor.scene_record() == guest_state
+        await scout.enter(INNER)
+        await scout.command("enter_mode", offer["entry"])
+        lifecycle._on_disconnected(participant)
+        await scout.command("end_combat", {"outcome": "fled"})
+        assert (await scout.scene_record())["outcome"] == "fled"
+        assert (await visitor.scene_record())["outcome"] == "fought"
+        assert (await visitor.scene_record())["closed"] is (prior == "closed")
+    finally:
+        await visitor.close()

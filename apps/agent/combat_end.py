@@ -205,6 +205,8 @@ async def _end_combat_db(
     await encounter_registry.end(
         session, cs, outcome, "after_settlement", mutations=mutations, queries=queries, conn=conn
     )
+    enemies = [p for p in cs.participants if p.type == "enemy"]
+    combat_cleared = bool(enemies) and all(p.is_fallen for p in enemies)
     authored = event_triggers.PendingEvents()
     await event_triggers.settle(
         session,
@@ -213,6 +215,8 @@ async def _end_combat_db(
         authored,
         conn=conn,
         encounter_id=cs.encounter_id,
+        combat_outcome=outcome,
+        combat_cleared=combat_cleared,
         content=content,
         queries=queries,
     )
@@ -327,11 +331,6 @@ async def _end_combat_db(
             event_bus=session.event_bus,
         )
 
-    enemies = [p for p in cs.participants if p.type == "enemy"]
-    combat_cleared = bool(enemies) and all(p.is_fallen for p in enemies)
-    scene = scene_settlement.registration if scene_settlement is not None else None
-    if scene is not None and scene.end is not None:
-        await scene.end(session, cs, outcome, combat_cleared, mutations=mutations, queries=queries, conn=conn)
     deed = {"fled": "fled_combat", "deescalated": "offered_mercy"}.get(outcome)
     if outcome == "victory" and combat_cleared:
         deed = "won_combat"

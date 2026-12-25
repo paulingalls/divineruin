@@ -489,3 +489,33 @@ async def test_host_and_guest_hydrate_the_session_release_projection(
             assert await playback_bytes(server, session["init"]) == changed
             assert await playback_bytes(server, {**session["init"], "release_id": "9223372036854775807"}) is None
         assert "standard" not in await tiers()
+
+
+async def test_scene_offer_and_bound_event_follow_the_pinned_release(fresh_migrated_db, authored_release):
+    from catalog_fixtures import load_runtime_catalog_fixtures
+
+    import event_rows
+
+    scene_id = "fixture_lookout_scene"
+    encounter = "hollowed_scout"
+    watch = "fixture_watch"
+    first = await apply(fresh_migrated_db)
+    try:
+        assert (await capture()).content_release_id == first
+        await event_rows.load_event_rows()
+        (original,) = event_rows.candidates("phase_resolved", watch, encounter)
+        alternate = "Two boots drag slowly over the flagstones."
+        replace_row(authored_release, "scenes", scene_id, residue=alternate)
+        second = await apply(fresh_migrated_db)
+        assert second != first
+
+        await event_rows.load_event_rows()
+        assert event_rows.candidates("phase_resolved", watch, encounter) == [original]
+        await db.close_all()
+        assert (await capture()).content_release_id == second
+        await event_rows.load_event_rows()
+        (updated,) = event_rows.candidates("phase_resolved", watch, encounter)
+        assert updated["scene"]["residue"] == alternate
+        assert original["scene"]["residue"] != alternate
+    finally:
+        load_runtime_catalog_fixtures()

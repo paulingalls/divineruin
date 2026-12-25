@@ -77,7 +77,7 @@ def load_runtime_catalog_fixtures() -> None:
     install_prompt_world(read("prompt_world"))
     install_sound_catalogs(*parse_sound_catalogs(read("combat_sounds"), read("action_sounds")))
     install_world_clock(read("world_clock"))
-    install_event_rows(row for row in read("events") if active_event(row))
+    install_event_rows((row for row in read("events") if active_event(row)), read("scenes"))
     install_scene_encounters(admit_scene_encounters(read("scene_encounters")))
     install(admit_encounter_families(read("encounter_families"), index("creatures"), index("encounter_templates")))
     creation_subset.install_creation_offer(

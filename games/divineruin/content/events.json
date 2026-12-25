@@ -343,5 +343,82 @@
       "active_line": "Hear the drums? Every stall's set out its best for the feast.",
       "recovery_line": "The drums have gone quiet. The festival stalls are packing up."
     }
+  },
+  {
+    "id": "scene_lost_scout_withdrawal",
+    "name": "Withdrawal",
+    "type": "scripted",
+    "scope": "per_player",
+    "once": false,
+    "scene_id": "scene_lost_scout",
+    "trigger": {
+      "moments": [
+        "place_left"
+      ]
+    },
+    "transition": {
+      "outcome": "withdrew"
+    }
+  },
+  {
+    "id": "scene_lost_scout_engagement",
+    "name": "Engagement",
+    "type": "scripted",
+    "scope": "per_player",
+    "once": false,
+    "scene_id": "scene_lost_scout",
+    "trigger": {
+      "moments": [
+        "fight_started"
+      ]
+    },
+    "transition": {
+      "outcome": "fought"
+    }
+  },
+  {
+    "id": "scene_lost_scout_flight",
+    "name": "Flight",
+    "type": "scripted",
+    "scope": "per_player",
+    "once": false,
+    "scene_id": "scene_lost_scout",
+    "trigger": {
+      "moments": [
+        "fight_ended"
+      ]
+    },
+    "transition": {
+      "outcome": "fled"
+    }
+  },
+  {
+    "id": "scene_lost_scout_victory",
+    "name": "Victory",
+    "type": "scripted",
+    "scope": "per_player",
+    "once": false,
+    "scene_id": "scene_lost_scout",
+    "trigger": {
+      "moments": [
+        "fight_ended"
+      ]
+    },
+    "transition": {
+      "close": true
+    }
+  },
+  {
+    "id": "scene_lost_scout_residue",
+    "name": "Residue",
+    "type": "scripted",
+    "scope": "per_player",
+    "once": true,
+    "scene_id": "scene_lost_scout",
+    "trigger": {
+      "moments": [
+        "phase_resolved"
+      ]
+    }
   }
 ]

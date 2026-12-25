@@ -1,23 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": [
-    "id",
-    "name",
-    "type",
-    "trigger",
-    "description",
-    "dm_instructions",
-    "world_effects",
-    "once"
-  ],
+  "required": ["id", "name", "type", "trigger", "once"],
   "if": {
     "required": ["type"],
     "properties": { "type": { "const": "economic" } }
   },
   "then": {
-    "required": ["market"],
-    "properties": { "trigger": { "const": "world_tick" } }
+    "required": ["market", "description", "dm_instructions", "world_effects"],
+    "properties": { "trigger": { "const": "world_tick" }, "scene_id": false, "transition": false }
   },
   "else": {
     "required": ["scope"],
@@ -25,12 +16,21 @@
       "market": { "not": {} },
       "description": { "$ref": "requirement.schema.json#/$defs/nonblank" },
       "scope": { "enum": ["per_player", "per_world"] },
-      "held": { "$ref": "requirement.schema.json#/$defs/nonblank" },
-      "once": { "const": true },
-      "trigger": { "$ref": "#/$defs/scripted_trigger" }
+      "held": { "$ref": "requirement.schema.json#/$defs/nonblank" }
+    },
+    "if": { "required": ["scene_id"] },
+    "then": { "$ref": "#/$defs/scene_event" },
+    "else": {
+      "required": ["description", "dm_instructions", "world_effects"],
+      "properties": {
+        "once": { "const": true },
+        "trigger": { "$ref": "#/$defs/scripted_trigger" },
+        "transition": false
+      }
     }
   },
   "properties": {
+    "scene_id": { "$ref": "requirement.schema.json#/$defs/nonblank" },
     "retired": { "$ref": "retirement.schema.json#/$defs/mark" },
     "market": {
       "type": "object",
@@ -116,6 +116,55 @@
     }
   },
   "$defs": {
+    "scene_event": {
+      "additionalProperties": false,
+      "properties": {
+        "id": true,
+        "name": true,
+        "type": true,
+        "retired": true,
+        "once": true,
+        "scene_id": true,
+        "scope": { "const": "per_player" },
+        "transition": true,
+        "trigger": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["moments"],
+          "properties": { "moments": { "type": "array", "minItems": 1, "maxItems": 1 } }
+        }
+      },
+      "if": { "properties": { "once": { "const": true } } },
+      "then": {
+        "properties": {
+          "transition": false,
+          "trigger": { "properties": { "moments": { "const": ["phase_resolved"] } } }
+        }
+      },
+      "else": {
+        "required": ["transition"],
+        "oneOf": [
+          {
+            "properties": {
+              "trigger": { "properties": { "moments": { "const": ["place_left"] } } },
+              "transition": { "const": { "outcome": "withdrew" } }
+            }
+          },
+          {
+            "properties": {
+              "trigger": { "properties": { "moments": { "const": ["fight_started"] } } },
+              "transition": { "const": { "outcome": "fought" } }
+            }
+          },
+          {
+            "properties": {
+              "trigger": { "properties": { "moments": { "const": ["fight_ended"] } } },
+              "transition": { "enum": [{ "outcome": "fled" }, { "close": true }] }
+            }
+          }
+        ]
+      }
+    },
     "scripted_trigger": {
       "type": "object",
       "additionalProperties": false,

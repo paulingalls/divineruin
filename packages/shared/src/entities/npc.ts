@@ -47,7 +47,7 @@ export interface Npc {
   mannerisms?: string[];
   backstory_summary?: string;
   knowledge: NpcKnowledge;
-  lost_scout_reports?: Record<"fought" | "fled" | "withdrew", string>;
+  scene_reports?: Record<string, Record<string, string>>;
   schedule: NpcSchedule;
   itinerary?: {
     arrival_weekdays: [number, number];

@@ -3,6 +3,7 @@
 from types import ModuleType
 from typing import TYPE_CHECKING
 
+import event_triggers
 import scene_encounter_registry
 
 if TYPE_CHECKING:
@@ -15,4 +16,15 @@ if TYPE_CHECKING:
 async def resolve(
     session: SessionData, state: CombatState, *, mutations: ModuleType, queries: ModuleType, conn: Connection
 ) -> dict[str, str]:
-    return await scene_encounter_registry.residue(session, state, mutations=mutations, queries=queries, conn=conn)
+    pending = event_triggers.PendingEvents()
+    await event_triggers.settle(
+        session,
+        "phase_resolved",
+        state.location_id,
+        pending,
+        conn=conn,
+        encounter_id=state.encounter_id,
+        queries=queries,
+    )
+    registered = await scene_encounter_registry.residue(session, state, mutations=mutations, queries=queries, conn=conn)
+    return registered | pending.residue

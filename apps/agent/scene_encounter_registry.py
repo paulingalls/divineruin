@@ -32,95 +32,10 @@ class SceneResidue(Protocol):
     ) -> str | None: ...
 
 
-class SceneEnd(Protocol):
-    async def __call__(
-        self,
-        session: SessionData,
-        state: CombatState,
-        outcome: str,
-        combat_cleared: bool,
-        *,
-        mutations: ModuleType,
-        queries: ModuleType,
-        conn: Connection,
-    ) -> None: ...
-
-
 class SceneSettle(Protocol):
     async def __call__(
         self, session: SessionData, state: CombatState, *, conn: Connection, sink: EventSink
     ) -> object: ...
-
-
-@dataclass(frozen=True)
-class DiscoveryResult:
-    elements: list[dict]
-    receipt: dict | None = None
-    terminal: bool = False
-
-
-class SceneDiscovery(Protocol):
-    async def __call__(
-        self,
-        session: SessionData,
-        location: dict,
-        player: dict,
-        skill: str,
-        target: str,
-        result: DiscoveryResult,
-        *,
-        target_matches: Callable[[str, str], bool],
-        db_mod: ModuleType,
-        queries: ModuleType,
-        mutations: ModuleType,
-    ) -> DiscoveryResult: ...
-
-
-class SceneChoice(Protocol):
-    async def __call__(
-        self,
-        session: SessionData,
-        choice_id: str,
-        option: str,
-        *,
-        db_mod: ModuleType,
-        queries: ModuleType,
-        content: ModuleType,
-        mutations: ModuleType,
-    ) -> str | None: ...
-
-
-class SceneDeparture(Protocol):
-    async def __call__(
-        self,
-        session: SessionData,
-        previous_location_id: str,
-        destination_id: str,
-        member_ids: Sequence[str],
-        *,
-        queries: ModuleType,
-        mutations: ModuleType,
-        conn: Connection,
-    ) -> None: ...
-
-
-class SceneNpcFacts(Protocol):
-    async def __call__(
-        self,
-        session: SessionData,
-        npc_id: str,
-        npc: dict,
-        narration: dict,
-        *,
-        queries: ModuleType,
-        here: bool,
-    ) -> None: ...
-
-
-class SceneFacts(Protocol):
-    async def __call__(
-        self, session: SessionData, location_id: str, *, queries: ModuleType, content: ModuleType
-    ) -> dict | None: ...
 
 
 @dataclass(frozen=True)
@@ -142,12 +57,6 @@ class SceneEncounter:
     content_ids: Mapping[str, tuple[str, ...]]
     start: SceneStart | None = None
     residue: SceneResidue | None = None
-    end: SceneEnd | None = None
-    discovery: AtPlace[SceneDiscovery] | None = None
-    choice: SceneChoice | None = None
-    departure: AtPlace[SceneDeparture] | None = None
-    npc_facts: SceneNpcFacts | None = None
-    scene_facts: AtPlace[SceneFacts] | None = None
     settle: SceneSettle | None = None
     finish: Callable[[SessionData, object], SceneFinish | None] | None = None
     arrival: AtPlace[Callable[[SessionData], Awaitable[None]]] | None = None
@@ -181,7 +90,7 @@ def admit_scene_encounters(row: object) -> dict[str, SceneEncounter]:
             raise ContentSchemaError(f"{description} returned key {registration.key!r}")
         if not callable(registration.owns):
             raise ContentSchemaError(f"{description} requires a callable owns")
-        for role in ("arrival", "hint", "discovery", "departure", "scene_facts"):
+        for role in ("arrival", "hint"):
             validate_place(getattr(registration, role), f"{description}.{role}", allow_tags=False)
         admitted[key] = registration
     return admitted
@@ -276,100 +185,3 @@ async def residue(
         return {}
     cue = await registration.residue(session, state, mutations=mutations, queries=queries, conn=conn)
     return {} if cue is None else {registration.key: cue}
-
-
-async def discover(
-    session: SessionData,
-    location: dict,
-    player: dict,
-    skill: str,
-    target: str,
-    *,
-    target_matches: Callable[[str, str], bool],
-    db_mod: ModuleType,
-    queries: ModuleType,
-    mutations: ModuleType,
-) -> DiscoveryResult:
-    result = DiscoveryResult(location.get("hidden_elements", []))
-    for registration in installed().values():
-        if (role := registration.discovery) and role.matches(session.location_id):
-            result = await role.callback(
-                session,
-                location,
-                player,
-                skill,
-                target,
-                result,
-                target_matches=target_matches,
-                db_mod=db_mod,
-                queries=queries,
-                mutations=mutations,
-            )
-            if result.terminal:
-                break
-    return result
-
-
-async def choose(
-    session: SessionData,
-    choice_id: str,
-    option: str,
-    *,
-    db_mod: ModuleType,
-    queries: ModuleType,
-    content: ModuleType,
-    mutations: ModuleType,
-) -> str | None:
-    for registration in installed().values():
-        if role := registration.choice:
-            receipt = await role(
-                session, choice_id, option, db_mod=db_mod, queries=queries, content=content, mutations=mutations
-            )
-            if receipt is not None:
-                return receipt
-    return None
-
-
-async def depart(
-    session: SessionData,
-    previous_location_id: str,
-    destination_id: str,
-    member_ids: Sequence[str],
-    *,
-    queries: ModuleType,
-    mutations: ModuleType,
-    conn: Connection,
-) -> None:
-    if previous_location_id == destination_id:
-        return
-    for registration in installed().values():
-        if (role := registration.departure) and role.matches(previous_location_id):
-            await role.callback(
-                session,
-                previous_location_id,
-                destination_id,
-                member_ids,
-                queries=queries,
-                mutations=mutations,
-                conn=conn,
-            )
-
-
-async def npc_facts(
-    session: SessionData, npc_id: str, npc: dict, narration: dict, *, queries: ModuleType, here: bool
-) -> None:
-    for registration in installed().values():
-        if role := registration.npc_facts:
-            await role(session, npc_id, npc, narration, queries=queries, here=here)
-
-
-async def scene_facts(
-    session: SessionData, location_id: str, *, queries: ModuleType, content: ModuleType
-) -> dict[str, dict]:
-    facts = {}
-    for registration in installed().values():
-        if (role := registration.scene_facts) and role.matches(location_id):
-            scene = await role.callback(session, location_id, queries=queries, content=content)
-            if scene is not None:
-                facts[registration.key] = scene
-    return facts

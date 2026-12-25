@@ -7,15 +7,17 @@ import asyncpg
 import db_content_queries
 import db_queries
 import event_rows
+import scene_events
+import scene_state
 from db_exit_queries import load_exit_facts
 from exit_policy import exit_allowed
-from player_rows import lock_players
 from session_data import SessionData
 from world_effects import PendingOpenings, apply_world_effects
 
 
 @dataclass
 class PendingEvents:
+    residue: dict[str, str] = field(default_factory=dict)
     cues: list[dict] = field(default_factory=list)
     events: list[tuple[str, dict]] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
@@ -74,6 +76,8 @@ async def settle(
     *,
     conn: asyncpg.Connection,
     encounter_id: str | None = None,
+    combat_outcome: str | None = None,
+    combat_cleared: bool = False,
     content=db_content_queries,
     queries=db_queries,
 ) -> None:
@@ -89,8 +93,21 @@ async def settle(
     matching = [row for row in rows if exit_allowed(row["trigger"].get("condition"), facts, primary_id=primary)]
     if not matching:
         return
-    await lock_players(sorted(roster), queries=queries, conn=conn)
+    await scene_state.lock(roster, queries=queries, conn=conn)
     for row in matching:
+        scene = row.get("scene")
+        if not row["once"]:
+            await scene_events.transition(
+                row,
+                row["scene"],
+                moment,
+                session,
+                roster,
+                conn=conn,
+                combat_outcome=combat_outcome,
+                combat_cleared=combat_cleared,
+            )
+            continue
         shared = row["scope"] == "per_world"
         if not await _claim(conn, row["id"], None if shared else primary):
             continue
@@ -99,6 +116,9 @@ async def settle(
             for pid in guests:
                 if await _claim(conn, row["id"], pid):
                     recipients.append(pid)
+        if scene is not None:
+            pending.residue[event_rows.scene_key(scene["id"])] = scene["residue"]
+            continue
         await _apply(row, session, pending, tuple(recipients), primary, conn=conn, content=content, queries=queries)
 
 

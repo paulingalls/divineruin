@@ -365,6 +365,11 @@ def check_world_gates(
         for identity, row in (indexes["events"] or {}).items()
         if active(row) and isinstance(trigger := row["trigger"], dict) and "condition" in trigger
     )
+    gates.extend(
+        ("scenes", identity, "/offer/condition", row["offer"]["condition"])
+        for identity, row in (indexes["scenes"] or {}).items()
+        if "offer" in row and not is_retired(row)
+    )
     for source, identity, prefix, requirement in gates:
         for path, kind, value in requirement_leaves(requirement, prefix):
             match kind:

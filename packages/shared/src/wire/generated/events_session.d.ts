@@ -288,6 +288,7 @@ export interface HiddenElement {
   description: string;
   attaches_to?: string;
   dc: number;
+  guaranteed?: boolean;
   [k: string]: unknown;
 }
 export interface Condition {
