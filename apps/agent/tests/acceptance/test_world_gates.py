@@ -249,12 +249,19 @@ async def test_nested_leaves_need_present_holders_and_refusals_follow_each_playe
         pool, QUAY, {"all": [{"player_flag": FLAG}, {"any": [{"item": ITEM}, {"level_at_least": 3}]}]}, direction="road"
     )
     lifecycle, participant = await connect_gate_party(session, host, guest, monkeypatch)
+    cave = "fixture_cave"
+    cave_row = await gate(pool, cave, {"item": ITEM})
     try:
         await db_mutations.set_player_flag(host, FLAG, True)
 
         assert (await call("move_player", destination_id=ROAD))["message"] == CLOSED
         await db_mutations.add_inventory_item(guest, ITEM, 1, tainted=False)
         lifecycle._on_disconnected(participant)
+        assert await call("travel", destination_id=cave, mode="compressed") == {
+            "blocked": True,
+            "destination": cave,
+            "message": CLOSED,
+        }
         assert (await call("move_player", destination_id=ROAD))["message"] == CLOSED
         lifecycle._on_connected(participant)
         assert await lifecycle.authorize(guest) is not None
@@ -278,6 +285,7 @@ async def test_nested_leaves_need_present_holders_and_refusals_follow_each_playe
     finally:
         await lifecycle.aclose()
         await restore(pool, origin)
+        await restore(pool, cave_row)
         await pool.execute("DELETE FROM players WHERE player_id=$1", guest)
 
 

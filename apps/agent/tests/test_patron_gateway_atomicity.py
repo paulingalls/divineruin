@@ -161,6 +161,10 @@ async def test_gateway_obeys_the_destination_gate_before_spending(world, monkeyp
     gated = dict(row, requires={"player_flag": "companion_met"}, blocked_hint=blocked, open_hint=opened)
     await world.pool.execute("UPDATE locations SET data=$2::jsonb WHERE id=$1", MILL, json.dumps(gated))
     try:
+        host = world.ids[0]
+        await db_mutations.set_player_flag(host, "companion_met", True)
+        lifecycle = world.ctx.userdata.multiplayer_owner.lifecycle
+        lifecycle._on_disconnected(lifecycle.room.remote_participants[host])
         before = await snapshot(world, agent)
         assert await cross(world, agent) == {"blocked": True, "destination": MILL, "message": blocked}
         assert await snapshot(world, agent) == before

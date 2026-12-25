@@ -108,7 +108,19 @@ async def test_present_party_gates_start_and_missing_guest_catches_up_on_paid_ad
         offers = await call("query_info", kind="npc", target_id=GIVER)
         offer = next(offer for offer in offers["quest_offers"] if offer["id"] == quest_id)
 
+        offer_text = f"{offer['name']} ({quest_id})"
+        scene = await call("enter_location", location_id=QUAY)
+        [giver] = [npc for npc in scene["npcs"] if npc["id"] == GIVER]
+        assert offer in giver["quest_offers"]
+        warm = await gather_warm_layer(session, host, object(), HallucinationSelections())
+        assert warm is not None and offer_text in warm.text
+
         lifecycle._on_disconnected(participant)
+        scene = await call("enter_location", location_id=QUAY)
+        [giver] = [npc for npc in scene["npcs"] if npc["id"] == GIVER]
+        assert offer not in giver.get("quest_offers", [])
+        warm = await gather_warm_layer(session, host, object(), HallucinationSelections())
+        assert warm is not None and offer_text not in warm.text
         assert offer not in (await call("query_info", kind="npc", target_id=GIVER))["quest_offers"]
         with pytest.raises(ToolError, match=r"^The time for this quest has not come yet\.$"):
             await call("update_quest", quest_id=quest_id, new_stage_id=0)
