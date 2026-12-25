@@ -6,6 +6,7 @@ from livekit.agents import AgentSession, llm
 from livekit.agents.voice.events import CloseEvent, CloseReason
 from session_outcome_fixture import isolated_outcome_completion as isolated_outcome_completion
 from session_summary_fixture import recap
+from test_background_process import _mock_db_for_warm_layer
 
 import event_types as E
 import session_outcome
@@ -15,12 +16,13 @@ from caster_state import ConcentrationState, ResonanceTrack
 from combat_agent import CombatAgent
 from exit_policy import GateFacts
 from exploration_agent import ExplorationAgent
+from hollowed_hallucinations import HallucinationSelections
 from npc_presence import NPCPresence
 from party_state import PartyMember
 from session_data import SessionData
 from session_tools import end_session
 from speaker_context import build_speaker_context
-from warm_prompts import build_warm_layer
+from warm_layer import gather_warm_layer
 
 
 def party_session() -> SessionData:
@@ -99,7 +101,7 @@ async def test_hot_context_tracks_authenticated_speaker_on_each_turn():
             new_callable=AsyncMock,
             return_value=NPCPresence([], [{"name": "Barkeep"}], {}),
         ),
-        patch("warm_prompts.build_warm_layer", new_callable=AsyncMock, return_value="host warm"),
+        patch("warm_prompts.build_warm_layer", new_callable=MagicMock, return_value="host warm"),
         patch.object(background, "_apply_warm", new_callable=AsyncMock),
     ):
         await background._rebuild_warm_layer()
@@ -178,7 +180,7 @@ async def test_background_refresh_keeps_last_good_speaker_on_missing_row_and_io_
         ),
         patch("db_content_queries.get_location", new_callable=AsyncMock, return_value=None),
         patch("db_queries.get_npc_presence", new_callable=AsyncMock, return_value=NPCPresence([], [], {})),
-        patch("warm_prompts.build_warm_layer", new_callable=AsyncMock, return_value="host warm"),
+        patch("warm_prompts.build_warm_layer", new_callable=MagicMock, return_value="host warm"),
         patch.object(background, "_apply_warm", new_callable=AsyncMock),
     ):
         rows["guest"] = None
@@ -278,6 +280,8 @@ async def test_warm_facts_belong_to_host_during_guest_turn():
     )
     sd.companion.name = "Kael"
     location = {
+        "id": "hall",
+        "region": "fixture_isle",
         "name": "Hall",
         "region_type": "city",
         "exits": {
@@ -304,28 +308,26 @@ async def test_warm_facts_belong_to_host_during_guest_turn():
             ],
         }
     ]
-    npc = [{"id": "keeper", "name": "Keeper", "role": "guide"}]
+    npc = [{"id": "keeper", "name": "Keeper", "role": "guide", "default_disposition": "neutral"}]
     with (
+        _mock_db_for_warm_layer(location=location, npcs=npc),
         patch(
-            "db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={"keeper": "friendly"}
-        ) as dispositions,
-        patch("db_content_queries.get_all_locations", new_callable=AsyncMock, return_value={}),
-        patch("db_exit_queries.load_exit_facts", new_callable=AsyncMock, return_value=GateFacts()) as exit_check,
+            "db_quest_queries.get_active_player_quests",
+            side_effect=lambda pid: quests if pid == "host" else [],
+        ),
+        patch("db_queries.get_settlement_market", return_value=[]),
+        patch("db_relationship_queries.get_npc_dispositions", return_value={"keeper": "friendly"}) as dispositions,
+        patch("db_content_queries.get_all_locations", return_value={}),
+        patch("db_exit_queries.load_exit_facts", return_value=GateFacts()) as exit_check,
     ):
         with sd._bind_authenticated_actor("guest", 1, lambda *_: None):
-            warm = await build_warm_layer(
-                "hall",
-                sd.primary_player_id,
-                "dusk",
-                companion=sd.companion,
-                quests=quests,
-                location=location,
-                npcs_raw=npc,
-            )
+            result = await gather_warm_layer(sd, sd.primary_player_id, object(), HallucinationSelections())
+    assert result is not None
+    warm = result.text
     arguments = dispositions.await_args
     assert arguments is not None
     assert arguments.args[1] == "host"
-    exit_check.assert_awaited_once_with(("host",), [{"player_flag": "host_flag"}])
+    exit_check.assert_awaited_once_with(("host", "guest"), [{"player_flag": "host_flag"}])
     assert "AFFORDANCES — host player host" in warm
     assert "Find host map" in warm
     assert "friendly" in warm and "north (locked: The gate holds.)" in warm
@@ -358,7 +360,7 @@ async def test_background_rebuild_reads_host_under_guest_binding():
             new_callable=AsyncMock,
             return_value=NPCPresence([], [], {}),
         ),
-        patch("warm_prompts.build_warm_layer", new_callable=AsyncMock, return_value="host warm") as build,
+        patch("warm_prompts.build_warm_layer", new_callable=MagicMock, return_value="host warm") as build,
         patch.object(background, "_apply_warm", new_callable=AsyncMock),
     ):
         with sd._bind_authenticated_actor("guest", 1, lambda *_: None):
@@ -367,8 +369,8 @@ async def test_background_rebuild_reads_host_under_guest_binding():
     assert [call.args[0] for call in quests.await_args_list] == ["host", "guest"]
     assert [call.args[0] for call in training.await_args_list] == ["host", "guest"]
     assert set(sd.speaker_summaries) == {"host", "guest"}
-    assert build.await_args is not None
-    assert build.await_args.args[1] == "host"
+    assert build.call_args is not None
+    assert build.call_args.args[1] == "host"
 
 
 @pytest.mark.asyncio

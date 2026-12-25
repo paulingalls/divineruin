@@ -30,6 +30,7 @@ import db_relationship_queries
 import event_types as E
 from companion_profiles import get_companion_profile
 from dice import scripted_rolls
+from npc_presence import project_refused_companion
 
 # Exercises the authored guild-hall and refusal travel sites.
 pytestmark = [pytest.mark.asyncio, pytest.mark.pack_acceptance]
@@ -114,8 +115,10 @@ async def guest_isolation(run, companion_id, location, *, guest_refused):
                 for option in ("invite", "seek"):
                     await refused(run, selection(companion_id, option), "primary player", companion_id)
             assert await db_queries.get_player(guest_id) == guest_before
+            player = await db_queries.get_player(guest_id)
+            assert player is not None
             for place in SOFT_LOCATIONS | {HALL}:
-                npcs = await db_queries.get_npcs_at_location(place, player_id=guest_id)
+                npcs = project_refused_companion(await db_queries.get_npcs_at_location(place), player, place)
                 assert (companion_id in {npc["id"] for npc in npcs}) is (guest_refused and place in SOFT_LOCATIONS)
             yield events, arrival
         finally:
@@ -185,7 +188,9 @@ async def seek_at_hall(run, companion_id, set_aethos_clock):
     try:
         alternate = await run.command("query_info", {"kind": "npc", "target_id": holder})
         assert alternate["reinvitation_action"] == seek and LEAD in alternate["knowledge"]
-        scoped = await db_queries.get_npcs_at_location(HALL, player_id=run.player_id)
+        player = await db_queries.get_player(run.player_id)
+        assert player is not None
+        scoped = project_refused_companion(await db_queries.get_npcs_at_location(HALL), player, HALL)
         (alternate_scene,) = [npc for npc in scoped if npc["id"] == holder]
         assert alternate_scene["reinvitation"] == {"lead": LEAD, "action": seek}
         await pool.execute(
@@ -268,11 +273,14 @@ async def end_session(run):
 
 async def assert_presence(run, companion_id, expected):
     present = set()
+    player = await db_queries.get_player(run.player_id)
+    assert player is not None
     for location_id in await db_content_queries.get_all_locations():
-        scoped = await db_queries.get_npcs_at_location(location_id, player_id=run.player_id)
+        npcs = await db_queries.get_npcs_at_location(location_id)
+        scoped = project_refused_companion(npcs, player, location_id)
         if companion_id in {npc["id"] for npc in scoped}:
             present.add(location_id)
-        assert companion_id not in {npc["id"] for npc in await db_queries.get_npcs_at_location(location_id)}
+        assert companion_id not in {npc["id"] for npc in npcs}
     assert present == expected
 
 

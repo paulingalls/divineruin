@@ -1,11 +1,12 @@
 # proof-family: world
-"""AC1-AC4 need no database; NPC-presence refusal uses the seeded Postgres location."""
+"""Exercise the Stage register, unified exploration tools and NPC-presence refusal."""
 
 from __future__ import annotations
 
 import importlib
 import json
 from collections.abc import AsyncIterator
+from unittest.mock import AsyncMock
 
 import pytest
 from acceptance.seeds import seed_player, seed_player_with_pools
@@ -22,9 +23,6 @@ _WILD_ID = "test_m7_wilderness"
 _DUNGEON_ID = "test_m7_dungeon"
 _NPC_ID = "test_m7_clerk"
 
-# Three Stages, one per region. Minimal — exits are ungated (no `requires`) so the warm
-# layer needs no DB, keeping AC1 in the fast lane. The clerk NPC is scheduled at the city
-# only, so it is "present" there and absent in the wilderness/dungeon.
 _CITY = {
     "id": _CITY_ID,
     "name": "Test Market",
@@ -64,37 +62,58 @@ _NPC = {
 }
 
 
-async def _warm(location: dict) -> str:
-    """Assemble the warm layer for one pre-fetched Stage — no NPCs, no quests, so no DB."""
-    from warm_prompts import build_warm_layer
+async def test_ac1_region_register_sourced_from_stage(m7_world, monkeypatch) -> None:
+    from hollowed_hallucinations import HallucinationSelections
+    from npc_presence import NPCPresence
+    from warm_layer import gather_warm_layer
 
-    return await build_warm_layer(
-        location["id"], _PLAYER_ID, "dusk", location={**location, "exits": {}}, npcs_raw=[], quests=[]
-    )
+    sd = make_context(player_id=_PLAYER_ID, location_id=m7_world).userdata
+    disp = AsyncMock(return_value={})
+    monkeypatch.setattr("db_relationship_queries.get_npc_dispositions", disp)
 
+    async def render(location, npcs):
+        sd.location_id = location["id"]
+        sd.corruption_level = 2 if location["region_type"] == REGION_DUNGEON else 0
+        monkeypatch.setattr(
+            "db_content_queries.get_location",
+            AsyncMock(
+                return_value={
+                    **location,
+                    "region": "fixture_isle",
+                    "exits": {},
+                }
+            ),
+        )
+        monkeypatch.setattr("db_queries.get_npc_presence", AsyncMock(return_value=NPCPresence([], npcs, {})))
+        result = await gather_warm_layer(sd, _PLAYER_ID, object(), HallucinationSelections())
+        assert result is not None
+        return result.text
 
-# --- AC1: region register sourced from the Stage (pure) ---------------------------------
+    city = await render(_CITY, [_NPC])
+    disp.assert_awaited_once()
+    disp.reset_mock()
+    empty_city = await render(_CITY, [])
+    wild = await render(_WILD, [_NPC])
+    dungeon = await render(_DUNGEON, [_NPC])
+    flipped = await render({**_CITY, "region_type": REGION_DUNGEON}, [_NPC])
+    disp.assert_not_awaited()
 
-
-async def test_ac1_region_register_sourced_from_stage() -> None:
-    city = await _warm(_CITY)
-    wild = await _warm(_WILD)
-    dungeon = await _warm(_DUNGEON)
-
-    # The REGISTER label and its distinctive prose are keyed off each Stage's region_type.
     assert "REGISTER — Region: City" in city
     assert "training hall" in city
+    assert "address: Test Clerk" in city
+    assert "  go:" not in city and "EXITS" not in city
+    assert "ACTIVE SCENE" not in city and city.count("REGISTER —") == 1
+    assert "address:" not in empty_city
     assert "REGISTER — Region: Wilderness" in wild
-    assert "There are no shopkeepers out here." in wild
+    assert "There are no shopkeepers out here." in wild and "No NPC commerce" in wild
     assert "REGISTER — Region: Dungeon" in dungeon
-    assert "No commerce. No casual NPC conversation." in dungeon
-
-    # Same location dict, flipped region_type → the register flips. Proves it reads the
-    # Stage, not a caller param: region and register cannot disagree.
-    flipped = await _warm({**_CITY, "region_type": REGION_DUNGEON})
+    assert "No commerce. No casual NPC conversation." in dungeon and "Traps and puzzles" in dungeon
+    assert "HOLLOW CORRUPTION — Stage 2" in dungeon
+    # Same location, flipped region_type: the register reads the Stage, so region and register cannot disagree.
     assert "REGISTER — Region: Dungeon" in flipped
     assert "There are no shopkeepers out here." not in flipped
     assert "training hall" not in flipped
+    assert all("address:" not in prompt for prompt in (wild, dungeon, flipped))
 
 
 # --- AC2: the strict-tool ceiling no longer binds (pure) --------------------------------
