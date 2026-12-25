@@ -23,6 +23,7 @@ from combat_events import EventSink
 from companion_refusal import get_companion_refusal
 from content_retirement import is_retired
 from guidance_ladder import stage_target_location
+from quest_admission import require_quest_start
 from quest_path import project_quest, record_stage
 from quest_world_effects import COMPANION_SHARE, _apply_world_effects, decision_option, quests_for_player
 from session_data import SessionData
@@ -58,6 +59,7 @@ async def _advance_one(
     activities=db_activity_queries,
     divine_mutations=db_mutations_divine,
     scope: SkillScope | None = None,
+    engine_start: bool = False,
 ) -> tuple[PendingQuest, dict]:
     logger.info("update_quest called: quest_id=%s, new_stage_id=%d", quest_id, new_stage_id)
     _validate_id(quest_id, "quest_id")
@@ -92,9 +94,11 @@ async def _advance_one(
     if quest is None:
         raise ToolError(f"Quest '{quest_id}' not found.")
 
+    if player_quest is None and (new_stage_id == 0 or is_retired(quest)):
+        await require_quest_start(
+            session, quest_id, quest, conn=conn, queries=queries, content=content, engine_start=engine_start
+        )
     if is_retired(quest):
-        if player_quest is None:
-            raise ToolError(f"Quest '{quest_id}' is retired and cannot be started.")
         party_quests = {pid: row for pid, row in party_quests.items() if row is not None}
         party_ids = tuple(party_quests)
 
@@ -380,6 +384,7 @@ async def advance_quest_db(
     activities=db_activity_queries,
     divine_mutations=db_mutations_divine,
     scope: SkillScope | None = None,
+    engine_start: bool = False,
 ) -> PendingQuest:
     deps = dict(
         mutations=mutations,
@@ -391,7 +396,9 @@ async def advance_quest_db(
         activities=activities,
         divine_mutations=divine_mutations,
     )
-    pending, quest = await _advance_one(session, quest_id, new_stage_id, option_id, conn=conn, scope=scope, **deps)
+    pending, quest = await _advance_one(
+        session, quest_id, new_stage_id, option_id, conn=conn, scope=scope, engine_start=engine_start, **deps
+    )
     while not pending.response["completed"]:
         index = pending.response["new_stage"]
         condition = quest["stages"][index].get("completion_conditions", {})
@@ -399,7 +406,9 @@ async def advance_quest_db(
             break
         if not await item_condition_satisfied(condition, pending.party_ids, conn=conn, queries=queries):
             break
-        following, quest = await _advance_one(session, quest_id, index + 1, None, conn=conn, scope=scope, **deps)
+        following, quest = await _advance_one(
+            session, quest_id, index + 1, None, conn=conn, scope=scope, engine_start=False, **deps
+        )
         following.response["rewards_applied"] = (
             pending.response["rewards_applied"] + following.response["rewards_applied"]
         )

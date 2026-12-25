@@ -166,6 +166,8 @@ async def test_named_retired_content_is_refused(retired_release: str) -> None:
     session = make_context(STRANGER, location_id=LOCATION, room=room).userdata
     caller = tools(STRANGER, session=session)
     before = await rows(STRANGER)
+    scene = await caller("enter_location", location_id=LOCATION)
+    assert all(quest["id"] != QUEST for npc in scene["npcs"] for quest in npc.get("quest_offers", []))
     cases = [
         ("update_quest", {"quest_id": QUEST, "new_stage_id": 0}, f"Quest '{QUEST}' is retired"),
         ("learn", {"kind": "spell", "id": SPELL, "source": "discovery"}, f"Spell {SPELL} is retired"),

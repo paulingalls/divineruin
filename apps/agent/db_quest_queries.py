@@ -26,6 +26,23 @@ async def get_player_quest(
     return json.loads(row["data"])
 
 
+async def get_unstarted_quests_by_giver(player_id: str, giver_ids: list[str]) -> list[dict]:
+    conn = await db.get_pool()
+    rows = await conn.fetch(
+        """
+        SELECT q.data FROM quests q
+        WHERE q.data->>'giver' = ANY($2::text[])
+          AND NOT EXISTS (
+              SELECT 1 FROM public.player_quests pq WHERE pq.player_id = $1 AND pq.quest_id = q.id
+          )
+        ORDER BY q.id
+        """,
+        player_id,
+        giver_ids,
+    )
+    return [json.loads(row["data"]) for row in rows]
+
+
 async def get_active_player_quests(
     player_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
 ) -> list[dict]:

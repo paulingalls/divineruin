@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[4]
     [
         "duplicate_quest_stage",
         "unknown_quest_npc",
+        "wrong_prerequisite_stage",
         "creature",
         "world_clock",
         "zero_season",
@@ -69,6 +70,16 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         expected = f"quests.json: {quest['id']}: stages: duplicate stage id {stage['id']!r}"
         assert importlib.import_module("content_check").main() == 1
         assert expected in capsys.readouterr().out
+    elif kind == "wrong_prerequisite_stage":
+        path = pack / "quests.json"
+        quests = json.loads(path.read_text())
+        quest = next(row for row in quests if row["id"] == "fixture_beacon_watch")
+        quest["prerequisite"] = {"all": [{"quest_stage": {"quest": "fixture_bell", "stage": "fixture_take_watch"}}]}
+        path.write_text(json.dumps(quests))
+        expected = (
+            "quests.json: fixture_beacon_watch: /prerequisite/all/0/quest_stage/stage: "
+            "unknown stage 'fixture_take_watch' in quest 'fixture_bell'"
+        )
     elif kind == "unknown_quest_npc":
         path = pack / "quests.json"
         quests = json.loads(path.read_text())

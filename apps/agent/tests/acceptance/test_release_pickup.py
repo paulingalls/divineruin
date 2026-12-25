@@ -118,7 +118,7 @@ async def test_operator_apply_reaches_http_poll_and_registered_sessions(
         async with (
             authenticated_client(server, PLAYER) as client,
             worker(operator, tmp_path) as poll,
-            release_session(livekit_server, tmp_path, "copper", location="fixture_cave", preserve=True) as (
+            release_session(livekit_server, tmp_path, "copper", location="fixture_quay", preserve=True) as (
                 a,
                 session_a,
             ),
@@ -148,7 +148,7 @@ async def test_operator_apply_reaches_http_poll_and_registered_sessions(
             assert await crafting_cue(operator.dsn, activity_id) == "Silver Hollow crafting cue"
             assert poll.child.returncode is None
             os.kill(int(server["pid"]), 0)
-            async with release_session(livekit_server, tmp_path, "silver", location="fixture_cave") as (b, session_b):
+            async with release_session(livekit_server, tmp_path, "silver", location="fixture_quay") as (b, session_b):
                 assert session_b["release_id"] == second
                 started_b = await tool(b, "update_quest", quest_id="fixture_bell", new_stage_id=0)
                 assert started_b["objective"] == "Find the bell at Silver Hollow."

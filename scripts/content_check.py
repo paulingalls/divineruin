@@ -26,9 +26,9 @@ from loot_validation import loot_table_errors
 from world_content_references import (
     RequiredRow,
     admit_reference,
-    check_location_gates,
     check_loot_drops,
     check_retirement_references,
+    check_world_gates,
     itinerary_errors,
     record_requirement,
     voice_reference_errors,
@@ -156,7 +156,7 @@ class ReferenceCheck:
                     ):
                         record_requirement(self.requirements, (name, entity), (name, dest), return_exit=True)
                         error(f"{field}.destination", f"exit to {dest!r} has no return exit")
-        check_location_gates(self.indexes, self.error, self.requirements)
+        check_world_gates(self.indexes, self.error, self.requirements)
 
     def cultures(self) -> None:
         cultures = self.entities("cultures")

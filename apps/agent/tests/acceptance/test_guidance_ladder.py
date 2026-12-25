@@ -25,6 +25,7 @@ from acceptance.session_limits_harness import ManualClock
 from acceptance.test_leave_summary import send as send_leave
 from livekit import rtc
 from livekit.agents.voice import SpeechHandle
+from quest_fixtures import stored_quest_progress
 
 import background_process
 import combat_down
@@ -49,9 +50,7 @@ SIDE = "What Aldric Found: Learn about Aldric from Millhaven's residents."
 
 
 async def start_quest(player_id, quest=QUEST):
-    sd = SessionData(player_id=player_id, location_id="accord_market_square")
-    async with db.transaction() as conn:
-        await advance_quest_db(sd, quest, 0, conn=conn)
+    await db_mutations.set_player_quest(player_id, quest, await stored_quest_progress(quest, 0))
 
 
 async def prepare(player_id):
