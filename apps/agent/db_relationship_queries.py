@@ -103,8 +103,6 @@ async def get_npc_dispositions(
     conn: asyncpg.Connection | asyncpg.Pool | None = None,
 ) -> dict[str, str]:
     """Batch-fetch effective overrides for the loaded NPCs."""
-    if not npcs_by_id:
-        return {}
     _conn = conn or await db.get_pool()
     rows = await _conn.fetch(
         "SELECT npc_id, data, updated_at FROM npc_dispositions WHERE npc_id = ANY($1) AND player_id = $2",

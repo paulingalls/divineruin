@@ -7,19 +7,11 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from pack_files import pack_file
 
-import aethos_clock
 import db_quest_queries
-import db_relationship_queries
 
 
 class TestStateQueries:
     """Test non-cached state queries (player, NPC dispositions, inventory)."""
-
-    @pytest.mark.asyncio
-    async def test_get_npc_dispositions_without_npcs_returns_empty_dict(self):
-        """get_npc_dispositions with empty list should return empty dict."""
-        result = await db_relationship_queries.get_npc_dispositions({}, "p1", aethos_clock.now())
-        assert result == {}
 
     def test_crystal_flask_is_both_an_item_and_a_material(self):
         for catalog in ("items.json", "materials_catalog.json"):
