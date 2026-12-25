@@ -24,6 +24,7 @@ from acceptance.market_loop_fixtures import loop as loop
 from acceptance.release_session_peer import release_session, tool
 
 import world_news
+from world_loop_corruption import run_corruption
 from world_loop_worker import JOBS
 
 
@@ -110,6 +111,16 @@ async def test_clamp_and_fall_only_below_threshold(loop: Harness, authored_relea
     await turn(child, B + 6 * STEP)
     assert await levels(loop) == {ISLE: Decimal(10), CRAGS: Decimal(0)}
     assert await news(loop) == expected
+
+
+async def test_rejects_out_of_range_restored_level(loop: Harness, authored_release: Path) -> None:
+    await release(loop, authored_release, **{ISLE: drift(3, 0.5)})
+    await loop.db.execute(
+        """INSERT INTO public.region_state (region_id, data) VALUES ($1, '{"corruption": 12}')""", ISLE
+    )
+    with pytest.raises(ValueError, match=f"{ISLE}: stored corruption must be a number from 0 to 10"):
+        await run_corruption(loop.db, B, B + STEP)
+    assert await levels(loop) == {ISLE: Decimal(12)}
 
 
 async def test_failed_watermark_rolls_back_level_and_news(loop: Harness, authored_release: Path) -> None:
