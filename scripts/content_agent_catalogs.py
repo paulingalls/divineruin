@@ -132,6 +132,7 @@ def catalog_references(
 ) -> tuple[frozenset[str], dict[str, CreatureRules]]:
     media_references(indexes, report)
     check_weather_references(indexes, report)
+    check_corruption_thresholds(indexes, report)
     owners: dict[str, str] = {}
     rules: dict[str, CreatureRules] = {}
     if (families := indexes.get("encounter_families")) and (creatures := indexes.get("creatures")) is not None:
@@ -227,6 +228,23 @@ def check_weather_references(indexes: dict, report: Callable[[str, str, str, str
     for identity, row in (indexes["locations"] or {}).items():
         if row.get("open_sky") and row["terrain"] == "underground":
             report("locations", identity, "/open_sky", "underground terrain cannot be open to the sky")
+
+
+def check_corruption_thresholds(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
+    for identity, row in (indexes["regions"] or {}).items():
+        if "corruption" not in row:
+            continue
+        seen = set()
+        for index, threshold in enumerate(row["corruption"]["thresholds"]):
+            level = threshold["level"]
+            if level in seen:
+                report(
+                    "regions",
+                    identity,
+                    f"/corruption/thresholds/{index}/level",
+                    f"duplicate level {level}",
+                )
+            seen.add(level)
 
 
 def check_encounter_templates(

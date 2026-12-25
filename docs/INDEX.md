@@ -408,7 +408,7 @@ Worktree bootstrap design brief and measured implementation outcome.
 
 ---
 
-## world_data_simulation.md (1082 lines)
+## world_data_simulation.md (1077 lines)
 
 DB schemas, JSON entity formats, world sim rules, content style guide.
 
@@ -419,10 +419,10 @@ Additional topics: Authoring a Location: required fields, terrain/region_type ru
 | Purpose | 3-10 | Content authoring format, world simulation rules, and data model; sparse data, DM narrates |
 | Content Authoring Format | 11-540 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
 | Content Style Guide | 541-720 | Write for the ear, description limits, NPC content, Hollow wrongness |
-| World Simulation Rules | 721-944 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
-| Data Model | 945-1041 | PostgreSQL + Redis: 10 content tables, 12 state tables, 5 Redis patterns |
-| MVP Content Scope | 1042-1070 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
-| Cross-References | 1071-1082 | Where these schemas and rules connect to the other design docs |
+| World Simulation Rules | 721-941 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
+| Data Model | 942-1036 | PostgreSQL + Redis: 10 content tables, 13 state tables, 5 Redis patterns |
+| MVP Content Scope | 1037-1065 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
+| Cross-References | 1066-1077 | Where these schemas and rules connect to the other design docs |
 
 ---
 
@@ -874,7 +874,7 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 
 ---
 
-## ops/world-tick.md (129 lines)
+## ops/world-tick.md (170 lines)
 
 Operate the world scheduler using Compose logs, Postgres watermarks and targeted repair SQL.
 
@@ -883,8 +883,8 @@ Operate the world scheduler using Compose logs, Postgres watermarks and targeted
 | Read startup and tick logs | 7-29 | Preflight, lock and job receipts |
 | Inspect job watermarks | 30-44 | Watermark age and future instants |
 | Recover a lagging or failing job | 45-56 | Restart and verify catch-up |
-| Correct a future watermark | 57-122 | Clock correction, targeted reset and gathering timestamp cleanup |
-| Identify a second instance | 123-129 | Lock holder and standby |
+| Correct a future watermark | 57-163 | Clock correction, targeted reset and gathering timestamp cleanup |
+| Identify a second instance | 164-170 | Lock holder and standby |
 
 ---
 

@@ -735,7 +735,7 @@ The Python agent derives one shared calendar from the seeded epoch, day length, 
 
 Run `uv run --frozen --project apps/agent python apps/agent/world_loop_worker.py` from
 the repository root with the service environment exported. World preflight loads
-the world clock catalog. Gathering-node respawn and market events run every ten minutes.
+the world clock catalog. Gathering-node respawn, market events and regional corruption run every ten minutes.
 The worker's `DATABASE_URL` must connect directly to
 Postgres. A transaction-mode pooler cannot preserve the session advisory lock.
 
@@ -771,17 +771,14 @@ Ordinary content caching holds authored rows. Readers derive positions and scene
 
 Periodic computation that evolves slow-moving world variables. These involve database reads and writes.
 
-**Hollow corruption drift:**
+**Hollow corruption drift.** A region's optional `corruption` object sets its `start` level, `base_drift` per tick, and `thresholds` with a level and a short `rise` and `fall` line. Use JSON numbers and write each line so it can be heard on its own without a number. The first due pass drifts from `start`. Subsequent passes drift from `region_state.data.corruption`, using the rate from the currently released catalog. Removing the configuration or region stops drift and retains the saved level.
+
 ```
-For each region:
-  base_drift = region.corruption_baseline_rate  (e.g., +0.1/tick in border regions)
-  god_suppression = sum(god_influence[region] for protective gods)
-  god_amplification = hollow_pressure[region]
-  event_modifier = sum(recent_event_effects on corruption)
-  
-  new_corruption = current_corruption + base_drift - god_suppression + god_amplification + event_modifier
-  clamp(new_corruption, 0, 10)
+step = base_drift - god_suppression + hollow_pressure + event_modifier
+new_corruption = clamp(current_corruption + elapsed_ticks × step, 0, 10)
 ```
+
+The worker calculates the span in exact decimals. Suppression and Hollow pressure are zero until M11.6 supplies them. The event modifier is zero until M11.5 supplies it. Reaching a threshold from below or falling below it writes a `regional_corruption` report to `world_events_log` at the crossing tick. World news selects the latest report per region within its usual window and five-event limit. Gameplay continues to use each location's authored corruption.
 
 **Faction influence adjustments:**
 - Factions that recently gained or lost territory adjust their `world_state.current_strength`
@@ -982,7 +979,7 @@ These hold the current game state. Written by mutation tools (async), simulation
 | `npc_dispositions` | `npc_id, player_id` | Per-player disposition overrides |
 | `npc_state` | `npc_id` | Mutable NPC attack-target state |
 | `npc_moves` | `npc_id` | Shared NPC relocation: destination and the instant it began. It replaces the schedule until another move, or until a seed ends it. |
-| `region_state` | `region_id` | Corruption levels, god influence values, tension |
+| `region_state` | `region_id` | Regional `data.corruption` level. Later milestones add god influence and tension. |
 | `combat_instances` | `combat_id` | Active combats, turn order, participant HP/status |
 | `world_events_log` | `event_id, timestamp` | Fired events history (cascade tracking, debugging) |
 | `session_summaries` | `player_id, session_id` | Compressed recaps for cross-session continuity |
@@ -997,7 +994,6 @@ The following data lives in Redis for sub-millisecond reads by the DM agent and 
 |---|---|---|---|
 | `session:{player_id}` | Active session state (location, combat, userdata) | Session duration | Mutation tools |
 | `combat:{combat_id}` | Active combat state | Combat duration | Mechanics tools |
-| `region:{region_id}:state` | Current corruption and influence | 60 seconds | Simulation tick |
 | `player:{player_id}:reputation` | Faction reputation scores | 5 minutes | Mutation tools |
 | `events:recent:{region_id}` | Recently fired events | 1 hour | Event system |
 
@@ -1011,10 +1007,9 @@ Redis is not durable — if it crashes, all data is rebuilt from PostgreSQL on r
 2. Read the authored location and project its night scene at the current Aethos instant
 3. Query the location's NPC roster and evaluate schedules at the same instant
 4. Batch-read standing and timestamps for the present NPCs and resolve them at the same instant
-5. Read region state: region:{region_id}:state
-6. Read active quests: SELECT from player_quests WHERE player_id = X AND status = 'active'
-7. Read god agent states for relevant gods
-8. Assemble warm layer prompt string
+5. Read active quests: SELECT from player_quests WHERE player_id = X AND status = 'active'
+6. Read god agent states for relevant gods
+7. Assemble warm layer prompt string
 ```
 
 **DM tool `query_info(kind="npc", target_id=npc_id)`:**
@@ -1025,12 +1020,12 @@ Redis is not durable — if it crashes, all data is rebuilt from PostgreSQL on r
 4. Return structured NPC data to the LLM
 ```
 
-**Simulation tick:**
+**Future simulation tick with M11.5 and M11.6:**
 ```
-1. Read all region_state rows
+1. Read authored corruption configuration and region_state rows
 2. Read all rows from the god_agent_state runtime table once M11.6 creates it
 3. Compute new corruption/influence values per region
-4. Write updated region_state (PostgreSQL + Redis)
+4. Write updated region_state in PostgreSQL
 5. Evaluate event triggers against new state
 6. Fire eligible events → cascade engine
 7. Write world_events_log entries

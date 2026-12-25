@@ -48,6 +48,11 @@
           }
         }
       }
+    },
+    "corruption": {
+      "start": 3,
+      "base_drift": 0.0001,
+      "thresholds": []
     }
   },
   {
