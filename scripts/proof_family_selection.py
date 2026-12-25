@@ -19,6 +19,8 @@ from proof_source_cache import source_ast, source_text
 
 SHARED_CONTENT = {content_path(pack, "players.json") for pack in (FIXTURE, SHIPPED)}
 
+E2E_FAMILIES = {"mobile-e2e", "web-e2e"}
+
 CHARACTER_SEED = "e2e/fixtures/seed-character.py"
 E2E_PYTHON = {
     "e2e:chromium": (
@@ -110,6 +112,13 @@ def matches(patterns, path):
     return any(pattern.fullmatch(path) for pattern in patterns)
 
 
+def path_family(path, families):
+    owners = [name for name, family in families.items() if matches(family["tests"], str(path))]
+    if len(owners) != 1:
+        raise ValueError(f"{path}: expected one family; matching families={owners}")
+    return owners[0]
+
+
 def path_loaded(tree):
     return any(
         isinstance(n, ast.Call)
@@ -186,12 +195,7 @@ def task_inventory(acceptance, e2e, graph, families, packs):
 
     for task, paths in {**{t: [p] for t, p in acceptance.items()}, **e2e}.items():
         pack = packs.get(task, SHIPPED)
-        memberships = set()
-        for path in paths:
-            owners = [name for name, family in families.items() if matches(family["tests"], path)]
-            if len(owners) != 1:
-                raise ValueError(f"task {task}, path {path}: expected one family; matching families={owners}")
-            memberships.update(owners)
+        memberships = {path_family(path, families) for path in paths}
         if len(memberships) != 1:
             raise ValueError(f"task {task}: empty or conflicting families {sorted(memberships)}")
         entry = acceptance.get(task)
