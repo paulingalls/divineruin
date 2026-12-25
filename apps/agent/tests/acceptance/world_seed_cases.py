@@ -72,6 +72,22 @@ def author_weather_errors(pack: Path) -> list[tuple[str, str, str, str]]:
     control = example()
     control["seasons"]["summer"]["hold"] = 1
     next(row for row in regions if row["id"] == "fixture_isle")["weather"] = control
+    regions.append(
+        {
+            "id": "duplicate_corruption_level",
+            "name": "Hollow test",
+            "gathering_dc": 10,
+            "corruption": {
+                "start": 3,
+                "base_drift": 0.5,
+                "thresholds": [
+                    {"level": 4, "rise": "The bells fade.", "fall": "The bells return."},
+                    {"level": 4, "rise": "A hum begins.", "fall": "The hum fades."},
+                ],
+            },
+        }
+    )
+    errors.append(("regions", "duplicate_corruption_level", "/corruption/thresholds/1/level", "duplicate level"))
     path.write_text(json.dumps(regions))
 
     path = pack / "locations.json"

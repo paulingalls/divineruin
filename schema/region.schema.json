@@ -15,6 +15,28 @@
       "type": "integer",
       "minimum": 1
     },
+    "corruption": {
+      "type": "object",
+      "required": ["start", "base_drift", "thresholds"],
+      "additionalProperties": false,
+      "properties": {
+        "start": { "type": "number", "minimum": 0, "maximum": 10 },
+        "base_drift": { "type": "number" },
+        "thresholds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["level", "rise", "fall"],
+            "additionalProperties": false,
+            "properties": {
+              "level": { "type": "number", "minimum": 0, "maximum": 10 },
+              "rise": { "$ref": "#/$defs/corruptionLine" },
+              "fall": { "$ref": "#/$defs/corruptionLine" }
+            }
+          }
+        }
+      }
+    },
     "weather": {
       "type": "object",
       "required": ["kinds", "seasons"],
@@ -68,5 +90,14 @@
       }
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "corruptionLine": {
+      "type": "string",
+      "allOf": [
+        { "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*(?![\\s\\S])" },
+        { "not": { "pattern": "[0-9]" } }
+      ]
+    }
+  }
 }
