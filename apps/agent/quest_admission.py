@@ -1,5 +1,7 @@
 """Read scheduled presence and gate facts for quest starts and offers."""
 
+from __future__ import annotations
+
 from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING
 
