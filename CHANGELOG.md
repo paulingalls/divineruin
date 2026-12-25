@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.136.3
+
+The DM's scene, NPC presence, dispositions and weather share one world-clock reading on every prompt rebuild.
+
+Release steps: none.
+
 ## 0.136.2
 
 Python acceptance tests declare their Proof family in the test file. Adding or renaming one no longer requires editing a central pattern, and coverage measurement digests survive the migration.
