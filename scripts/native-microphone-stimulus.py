@@ -158,11 +158,22 @@ def main():
     parser.add_argument("--artifacts", type=Path, required=True)
     parser.add_argument("--sequence", action="store_true")
     parser.add_argument("--loopback-uid")
+    parser.add_argument("--emulator", type=json.loads)
     args = parser.parse_args()
     if args.loopback_uid and args.sequence:
         parser.error("loopback plays a single native transport marker")
+    if args.emulator and (args.loopback_uid or args.sequence):
+        parser.error("emulator injection is a single native transport marker")
     endpoint = status_endpoint(json.loads(args.control.read_text()), args.run_id)
     args.artifacts.mkdir(parents=True, exist_ok=True)
+    if args.emulator:
+        from android_emulator_microphone import inject_audio
+
+        sdk = Path(args.emulator.pop("sdk"))
+        waveform = generate_speech(args.artifacts, args.run_id, args.emulator["serial"], (1,))
+        wait_for_microphone(endpoint, args.run_id, timeout=180)
+        inject_audio(args.emulator, sdk, waveform, GAIN, args.run_id, args.artifacts)
+        return
     listed = subprocess.run(
         [
             "ffmpeg",

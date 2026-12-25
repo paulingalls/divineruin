@@ -5,6 +5,7 @@ import json
 import os
 import re
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -13,7 +14,15 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from android_emulator_process import birth, capture, emulators, listeners, manual_port
+from android_emulator_microphone import require_microphone_listener
+from android_emulator_process import (
+    birth,
+    capture,
+    emulators,
+    listeners,
+    manual_port,
+    require_identity,
+)
 
 REGISTRY = Path.home() / "Library/Application Support/divineruin-native/emulators"
 AVDS = Path.home() / ".android/avd"
@@ -116,10 +125,7 @@ def validate_avd(name: str) -> None:
 def verify(record: dict, *, require_listeners: bool) -> bool:
     active = record["active"]
     target = active["emulator"]
-    if not same_process(target):
-        raise RuntimeError(f"recorded emulator PID {target['pid']} exited")
-    if emulators(record["avd"]) != [(target["pid"], active["port"])]:
-        raise RuntimeError(f"emulator PID {target['pid']} does not match {record['avd']} and port {active['port']}")
+    require_identity(target["pid"], target["birth"], record["avd"], active["port"])
     return not require_listeners or {active["port"], active["port"] + 1} <= listeners(target["pid"])
 
 
@@ -178,7 +184,16 @@ def report(**result: object) -> None:
     print(json.dumps(result), flush=True)
 
 
-def launch(path: Path, record: dict, owner: dict, adb: str, emulator: str, log: str) -> subprocess.Popen:
+def launch(
+    path: Path,
+    record: dict,
+    owner: dict,
+    adb: str,
+    emulator: str,
+    log: str,
+    *,
+    microphone: bool,
+) -> subprocess.Popen:
     with (
         lock("ports", f"PID {owner['pid']} {owner['birth']} {record['root']}"),
         open(log, "ab") as output,
@@ -195,6 +210,12 @@ def launch(path: Path, record: dict, owner: dict, adb: str, emulator: str, log: 
             "host",
             "-no-snapshot",
         ]
+        grpc_port = None
+        if microphone:
+            with socket.socket() as binding:
+                binding.bind(("127.0.0.1", 0))
+                grpc_port = binding.getsockname()[1]
+            command.extend(["-grpc", str(grpc_port), "-grpc-use-token"])
         # The launcher cannot exec until the durable record contains its birth identity.
         launcher = subprocess.Popen(
             [
@@ -216,6 +237,7 @@ def launch(path: Path, record: dict, owner: dict, adb: str, emulator: str, log: 
                 "emulator": {"pid": launcher.pid, "birth": started},
                 "port": port,
                 "serial": f"emulator-{port}",
+                "grpc_port": grpc_port,
             }
             store(path, record)
             launcher.stdin.write(b"y")
@@ -230,7 +252,13 @@ def launch(path: Path, record: dict, owner: dict, adb: str, emulator: str, log: 
                 if launcher.poll() is not None:
                     raise RuntimeError(f"emulator exited with {launcher.returncode}; see {log}")
                 candidates = emulators(record["avd"])
-                if candidates and verify(record, require_listeners=True):
+                if (
+                    candidates
+                    and verify(record, require_listeners=True)
+                    and (grpc_port is None or grpc_port in listeners(launcher.pid))
+                ):
+                    if grpc_port is not None:
+                        require_microphone_listener(launcher.pid, grpc_port)
                     return launcher
                 if os.getppid() != owner["pid"]:
                     raise RuntimeError("owning run exited during emulator startup")
@@ -268,13 +296,31 @@ def session(clone: str, checkout: str, root: str, adb: str, emulator: str, log: 
         try:
             for line in sys.stdin:
                 match line.strip():
-                    case "boot" if launcher is None:
+                    case ("boot" | "boot-microphone") as request if launcher is None:
                         validate_avd(record["avd"])
                         refuse_occupants(record["avd"])
-                        launcher = launch(path, record, owner, adb, emulator, log)
+                        launcher = launch(
+                            path,
+                            record,
+                            owner,
+                            adb,
+                            emulator,
+                            log,
+                            microphone=request == "boot-microphone",
+                        )
+                        active = record["active"]
+                        binding = None
+                        if active["grpc_port"] is not None:
+                            binding = {
+                                **active["emulator"],
+                                "avd": record["avd"],
+                                "serial": active["serial"],
+                                "port": active["grpc_port"],
+                            }
                         report(
-                            port=record["active"]["port"],
-                            serial=record["active"]["serial"],
+                            port=active["port"],
+                            serial=active["serial"],
+                            microphone=binding,
                         )
                     case "verify" if launcher is not None:
                         if not verify(record, require_listeners=True):

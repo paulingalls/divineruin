@@ -1,4 +1,5 @@
 import { expoStartEnv } from "./expo-start-env";
+import { connectFixture, type NativeDevice } from "./native-device";
 import { maestroLaunch } from "./maestro-launch";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -8,6 +9,7 @@ import { createRealOwnedSimulatorDeps, resolveOwnedSimulator } from "./owned-sim
 
 import {
   assertTransportResult,
+  assertMicrophoneMarker,
   assertNoCredentials,
   isPositiveCount,
   isZeroCount,
@@ -27,6 +29,7 @@ export interface NativeTransportDeps {
   choir?: boolean;
   probeTurns?: boolean;
   acousticMarker?: boolean;
+  verifyPlayback?: (runId: string) => Promise<void>;
   choirFault?: string;
   choirFaults?: string[];
   prepareScenario?: (repoRoot: string, fault: string) => Promise<() => Promise<void>>;
@@ -225,6 +228,7 @@ export async function runScenario(
   deps: Omit<NativeTransportDeps, "resolveOwned" | "prepareNativeApp" | "requireTarget">,
   prepared?: {
     launchUrl: string;
+    device: NativeDevice;
     results: string;
     spawnMaestro: (
       flow: string,
@@ -287,6 +291,7 @@ export async function runScenario(
     );
     probe = probeChild;
     const control = await waitForJson(scope, controlPath, 60_000);
+    if (control.run_id !== runId) throw new Error("native probe supplied stale control");
     const fixtureUrl = typeof control.fixture_url === "string" ? control.fixture_url : "";
     if (!fixtureUrl.startsWith("http://127.0.0.1:"))
       throw new Error("probe supplied no loopback fixture URL");
@@ -295,7 +300,7 @@ export async function runScenario(
         ? "Transport complete"
         : `Guard failed: ${fault === "withhold-audio" ? "received-audio" : "session-init-hud"}`;
     const flow = deps.choir ? "choir-encounter.yaml" : "native-transport.yaml";
-    const prelaunch = Boolean(prepared && deps.acousticMarker);
+    const prelaunch = prepared?.device.platform === "ios" && deps.acousticMarker;
     if (prelaunch) {
       // A second development-client URL can invalidate the Fabric context during cold bundle load.
       await capture(
@@ -328,6 +333,7 @@ export async function runScenario(
       PUBLISHER_IDENTITY_TEXT: `Publisher: python-${runId}`,
       SCREENSHOT_PATH: "simulator",
     };
+    if (prepared) await connectFixture(prepared.device, variables.ROUTE_URL, "fixture");
     maestro = prepared
       ? await prepared.spawnMaestro(flow, maestroOutput, variables)
       : scope.spawn(
@@ -356,6 +362,8 @@ export async function runScenario(
     await Promise.all([maestroCompletion, probeCompletion, stimulusCompletion]);
     const rawResult = await waitForJson(scope, resultPath, 10_000);
     const result = await (deps.validateResult ?? validateScenarioResult)(rawResult, runId, fault);
+    if (deps.acousticMarker) assertMicrophoneMarker(result);
+    await deps.verifyPlayback?.(runId);
     const screenshotMatches = await Array.fromAsync(
       new Bun.Glob("**/takeScreenshot/simulator.png").scan({ cwd: maestroOutput }),
     );

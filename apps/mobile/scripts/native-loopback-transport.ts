@@ -1,22 +1,16 @@
 import { join } from "node:path";
-import { assertMicrophoneMarker } from "../src/audio/native-transport-observation";
 import { stimulateMicrophone } from "./native-microphone-stimulus";
-import { validateScenarioResult, type NativeTransportDeps } from "./verify-native-transport";
+import type { NativeTransportDeps } from "./verify-native-transport";
 
 export function loopbackTransport(deviceUID: string, results: string) {
   return {
     acousticMarker: true,
     stimulateMicrophone: (scope, root, run) =>
       stimulateMicrophone(scope, root, { ...run, loopbackUID: deviceUID }),
-    validateResult: async (raw, runId, fault) => {
-      const result = validateScenarioResult(raw, runId, fault);
-      assertMicrophoneMarker(result);
-      await requireLoopbackPlayback(results, runId, deviceUID);
-      return result;
-    },
+    verifyPlayback: (runId) => requireLoopbackPlayback(results, runId, deviceUID),
   } satisfies Pick<
     NativeTransportDeps,
-    "acousticMarker" | "stimulateMicrophone" | "validateResult"
+    "acousticMarker" | "stimulateMicrophone" | "verifyPlayback"
   >;
 }
 

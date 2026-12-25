@@ -29,6 +29,7 @@ import { runNativeBuild } from "../apps/mobile/scripts/verify-native-build";
 import { createProofNativeBuildDeps } from "../apps/mobile/scripts/verify-native-build-runtime";
 import { runScenario } from "../apps/mobile/scripts/verify-native-transport";
 import { withLoopbackInput } from "../apps/mobile/scripts/native-audio-route";
+import { emulatorMicrophoneTransport } from "../apps/mobile/scripts/native-emulator-microphone";
 import { loopbackTransport } from "../apps/mobile/scripts/native-loopback-transport";
 import { choirProbeScenario } from "../apps/mobile/scripts/verify-choir-encounter";
 import {
@@ -186,8 +187,24 @@ async function runJourneys(
   };
   // Expo relaunch can crash a mounted screen, and XCTest can retain a cleared app's old process.
   const stopAppBeforeDevClientLaunch = () => device.stopApp();
-  const prepared = { launchUrl, spawnMaestro, results };
+  const prepared = { launchUrl, spawnMaestro, results, device };
+  await connectLiveKit(device, environment);
   if (microphone) {
+    if (device.platform === "android") {
+      await device.prepareVoice(true);
+      await journey(microphoneFlow, () =>
+        runScenario(
+          scope,
+          root,
+          environment,
+          udid,
+          "none",
+          emulatorMicrophoneTransport(device.microphoneBinding(), environment.ANDROID_HOME!),
+          prepared,
+        ),
+      );
+      return;
+    }
     await journey(microphoneFlow, () =>
       withLoopbackInput(scope, root, udid, (deviceUID) =>
         runScenario(
@@ -225,10 +242,9 @@ async function runJourneys(
   await journey("choir-encounter.yaml", async () => {
     // Maestro's stopApp can miss the app's exit and take its XCTest driver down.
     await stopAppBeforeDevClientLaunch();
+    if (device.platform === "android") await device.prepareVoice(false);
     await runScenario(scope, root, environment, udid, "none", choirProbeScenario, prepared);
   });
-  if (flows.includes("patron-abilities.yaml") || flows.includes("media-download.yaml"))
-    await connectLiveKit(device, environment);
   await journey("patron-abilities.yaml", async () => {
     await withPatronProbe(
       scope,
@@ -365,7 +381,7 @@ async function runNativeMaestro() {
       if (JSON.stringify(files) !== JSON.stringify([...allFlows].sort()))
         throw new Error(`Native Maestro journey list differs from ${flowDir}: ${files.join(", ")}`);
 
-      if (platform === "android") flows = await androidFlows(flowDir);
+      if (platform === "android") flows = await androidFlows(flowDir, microphone);
       await withDatabaseClone(
         "PROOF_ACCEPTANCE_TEMPLATE",
         baseEnvironment,
@@ -389,6 +405,7 @@ async function runNativeMaestro() {
                   checkout,
                   results,
                   packageName,
+                  microphone,
                   env,
                   controller: scope.controller,
                   run: (argv, childEnv, input) =>

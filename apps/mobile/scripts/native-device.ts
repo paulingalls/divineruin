@@ -1,3 +1,5 @@
+import type { EmulatorMicrophone } from "./native-emulator-microphone";
+
 export type NativePlatform = "ios" | "android";
 
 export interface NativeMediaCache {
@@ -8,8 +10,7 @@ export interface NativeMediaCache {
   sha256(name: string): Promise<string>;
 }
 
-export interface NativeDevice {
-  readonly platform: NativePlatform;
+interface NativeDeviceOperations {
   readonly id: string;
   readonly mediaCache: NativeMediaCache;
   boot(): Promise<void>;
@@ -21,6 +22,16 @@ export interface NativeDevice {
   connect(ports: number[]): Promise<void>;
   maestroArguments(): Promise<string[]>;
 }
+
+export type NativeDevice = NativeDeviceOperations &
+  (
+    | { readonly platform: "ios" }
+    | {
+        readonly platform: "android";
+        prepareVoice(clearData: boolean): Promise<void>;
+        microphoneBinding(): EmulatorMicrophone;
+      }
+  );
 
 export function requireNativePlatform(
   platform: string | undefined,
