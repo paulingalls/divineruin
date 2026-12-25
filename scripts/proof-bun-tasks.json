@@ -1,7 +1,7 @@
 {
   "bun-scripts": {
     "run": "bun scripts/bun-pack-test.ts --db-clone bun --env-file=.env test ./scripts",
-    "sets": ["commit", "land", "bun"],
+    "sets": ["land", "bun"],
     "links": ["node_modules", ".env"],
     "inputs": [
       "$bun-config",
@@ -240,7 +240,7 @@
   },
   "server-db": {
     "run": "bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 bun --env-file=../../.env test --cwd apps/server src/db.test.ts",
-    "sets": ["commit", "land", "bun", "bun-server"],
+    "sets": ["land", "bun", "bun-server"],
     "links": ["node_modules", ".env"],
     "inputs": [
       "$bun-config",
@@ -258,7 +258,7 @@
   },
   "server-locations-load": {
     "run": "bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 bun --env-file=../../.env test --cwd apps/server src/locations-load.integration.test.ts",
-    "sets": ["commit", "land", "bun", "bun-server"],
+    "sets": ["land", "bun", "bun-server"],
     "links": ["node_modules", ".env"],
     "inputs": [
       "$bun-config",
@@ -276,7 +276,7 @@
   },
   "server-invite-store": {
     "run": "bun scripts/bun-pack-test.ts --db-clone REQUIRE_REDIS=1 bun --env-file=../../.env test --cwd apps/server src/invite-store.test.ts",
-    "sets": ["commit", "land", "bun", "bun-server"],
+    "sets": ["land", "bun", "bun-server"],
     "links": ["node_modules", ".env"],
     "inputs": [
       "$bun-config",
@@ -900,7 +900,7 @@
   },
   "server-signin-allowlist": {
     "run": "bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 bun --env-file=../../.env test --cwd apps/server src/signin-allowlist.integration.test.ts",
-    "sets": ["commit", "land", "bun", "bun-server"],
+    "sets": ["land", "bun", "bun-server"],
     "links": ["node_modules", ".env"],
     "inputs": [
       "$bun-config",
@@ -922,7 +922,7 @@
   },
   "server-session-rooms": {
     "run": "bun scripts/bun-pack-test.ts --db-clone REQUIRE_REDIS=1 bun --env-file=../../.env test --cwd apps/server src/session-rooms.integration.test.ts",
-    "sets": ["commit", "land", "bun", "bun-server"],
+    "sets": ["land", "bun", "bun-server"],
     "links": ["node_modules", ".env"],
     "inputs": [
       "$bun-config",
@@ -939,7 +939,7 @@
   },
   "server-session-recap": {
     "run": "bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun --env-file=../../.env test --cwd apps/server src/session-recap.integration.test.ts",
-    "sets": ["commit", "land", "bun", "bun-server"],
+    "sets": ["land", "bun", "bun-server"],
     "links": ["node_modules", ".env"],
     "inputs": [
       "$bun-config",
@@ -983,7 +983,7 @@
   },
   "server-rate-limit": {
     "run": "bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun --env-file=../../.env test --cwd apps/server src/rate-limit.integration.test.ts src/rate-limit-failure.test.ts src/rate-limit-atomicity.test.ts",
-    "sets": ["commit", "land", "bun", "bun-server"],
+    "sets": ["land", "bun", "bun-server"],
     "links": ["node_modules", ".env"],
     "inputs": [
       "$bun-config",
