@@ -9,7 +9,7 @@ import db_content_queries
 import db_exit_queries
 from content_retirement import is_retired
 from db_exit_queries import Connection
-from exit_policy import GateFacts, blocking_gate, exit_allowed
+from exit_policy import GateFacts, blocking_gate, exit_allowed, way_gates
 
 
 @dataclass(frozen=True)
@@ -20,9 +20,7 @@ class Way:
     destination: dict | None
 
     def gates(self) -> Iterator[dict]:
-        for row in (self.destination, self.edge):
-            if row is not None and "requires" in row:
-                yield row
+        return way_gates(self.edge, self.destination)
 
     def key(self, gate: dict) -> str:
         return json.dumps([self.origin, self.direction] if gate is self.edge else [gate["id"]])

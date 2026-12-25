@@ -3,7 +3,7 @@
 from collections.abc import Callable, Collection, Iterator, Mapping
 
 from content_retirement import is_retired
-from exit_policy import GateFacts, Requirement, blocking_gate
+from exit_policy import GateFacts, Requirement, blocking_gate, way_gates
 
 
 def _walk(current_id: str, locations: Mapping[str, dict], usable: Callable[[dict, dict], bool]) -> list[str]:
@@ -40,7 +40,7 @@ def media_candidates(current_id: str, locations: Mapping[str, dict]) -> Iterator
     candidates: list[Requirement] = []
 
     def collect_all(edge: dict, destination: dict) -> bool:
-        candidates.extend(row["requires"] for row in (edge, destination) if "requires" in row)
+        candidates.extend(row["requires"] for row in way_gates(edge, destination))
         return True
 
     _walk(current_id, locations, collect_all)

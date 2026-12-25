@@ -82,8 +82,14 @@ def exit_allowed(requirement: Requirement | None, facts: GateFacts) -> bool:
             return any(_personal_leaf(kind, value, member, facts) for member in facts.members.values())
 
 
+def way_gates(edge: dict | None, destination: dict | None) -> Iterator[dict]:
+    for row in (destination, edge):
+        if row is not None and "requires" in row:
+            yield row
+
+
 def blocking_gate(edge: dict | None, destination: dict | None, facts: GateFacts) -> dict | None:
-    for gate in (destination, edge):
-        if gate is not None and not exit_allowed(gate.get("requires"), facts):
+    for gate in way_gates(edge, destination):
+        if not exit_allowed(gate["requires"], facts):
             return gate
     return None
