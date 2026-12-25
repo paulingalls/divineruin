@@ -43,17 +43,14 @@ import os
 import socket
 import subprocess
 import tempfile
-import time
 from contextlib import contextmanager
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import urlparse
 
 # apps/agent/tests/_db_lifecycle.py -> repo root is three parents up.
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _OWNER_HELPER = _REPO_ROOT / "scripts" / "worktree-common.sh"
 
-_READY_TIMEOUT_SECONDS = 60
-_OWNERSHIP_REFUSAL_EXIT = 78
 _started_lifetimes: dict[tuple[str, int], list[dict[str, str]]] = {}
 
 
@@ -104,11 +101,6 @@ def parse_host_port(database_url: str) -> tuple[str, int]:
     """Extract (host, port) from a postgres URL, defaulting the port to 5432."""
     parsed = urlparse(database_url)
     return (parsed.hostname or "localhost", parsed.port or 5432)
-
-
-def _parse_user(database_url: str) -> str:
-    """Extract the DB user from a postgres URL, defaulting to 'divineruin'."""
-    return unquote(urlparse(database_url).username or "divineruin")
 
 
 def is_reachable(host: str, port: int, timeout: float = 1.0) -> bool:
@@ -285,48 +277,16 @@ def _locked(lock_path: Path):
             fcntl.flock(fh, fcntl.LOCK_UN)
 
 
-def is_accepting_queries(user: str) -> bool:
-    """True if Postgres accepts queries (not just listening on the port).
-
-    On a cold start the container opens the TCP port while still recovering and
-    rejects queries with 'the database system is starting up'. pg_isready inside
-    the container reports actual query-readiness, closing that race.
-    """
-    result = _compose("exec", "-T", "postgres", "pg_isready", "-U", user)
-    if result.returncode == _OWNERSHIP_REFUSAL_EXIT:
-        raise RuntimeError(result.stderr.strip() or "ownership check failed during Postgres readiness")
-    return result.returncode == 0
-
-
-def _start_compose(host: str, port: int, user: str) -> None:
-    """Run `docker compose up`, then block until Postgres accepts queries.
-
-    Must be called while holding the exclusive lock from `ensure_db_up`, so no
-    other run may be mid-startup concurrently.
-
-    Fail-loud on any `up` failure. There is no name-conflict self-heal: since the
-    dr- namespace fold dropped `container_name` (docker-compose.yml), compose
-    auto-names `<project>-postgres-1` per project and restarts a stopped
-    container of the same project, so the old "container name already in use"
-    class cannot arise. The real post-fold failure is a host-port BIND conflict
-    (two checkouts' offsets collide) — genuinely fatal; the ownership helper
-    refuses before compose runs and names the occupied port.
-    """
+def _start_compose(host: str, port: int) -> None:
+    """Start the owned stack and wait for its healthchecks under the startup lock."""
     print(f"\n[db-lifecycle] Postgres not reachable at {host}:{port} — starting docker compose...")
-    result = _compose("up", "-d", "--remove-orphans")
+    result = _compose("up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "60")
     if result.returncode != 0:
         raise RuntimeError(
-            f"`docker compose up -d` failed (exit {result.returncode}): "
+            f"`docker compose up --wait` failed (exit {result.returncode}): "
             f"{result.stderr.strip() or result.stdout.strip() or 'no error output'}"
         )
-
-    deadline = time.monotonic() + _READY_TIMEOUT_SECONDS
-    while time.monotonic() < deadline:
-        if is_accepting_queries(user):
-            print("[db-lifecycle] Postgres ready.")
-            return
-        time.sleep(1)
-    raise RuntimeError(f"Postgres at {host}:{port} did not accept queries within {_READY_TIMEOUT_SECONDS}s")
+    print("[db-lifecycle] Postgres ready.")
 
 
 def ensure_db_up(database_url: str | None = None) -> bool:
@@ -345,7 +305,6 @@ def ensure_db_up(database_url: str | None = None) -> bool:
     """
     database_url = database_url or resolve_database_url()
     host, port = parse_host_port(database_url)
-    user = _parse_user(database_url)
     _authorize_runtime(database_url, os.environ.get("REDIS_URL"))
     lock_path, state_path = _lockfile_paths(host, port)
 
@@ -364,7 +323,7 @@ def ensure_db_up(database_url: str | None = None) -> bool:
         # Unreachable: any refcount on disk is stale (e.g. a prior run was
         # SIGKILLed before it could tear down) since the DB is actually down
         # right now. Rebuild from zero rather than trust it.
-        _start_compose(host, port, user)
+        _start_compose(host, port)
         lifetime = _observe_lifetime()
         _started_lifetimes[(host, port)] = lifetime
         state = {"count": 0, "harness_started": True, "lifetime": lifetime}

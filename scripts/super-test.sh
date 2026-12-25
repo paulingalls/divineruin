@@ -195,6 +195,8 @@ if [ "$#" -eq 0 ]; then
   COVERAGE_STARTED=1
   export PROOF_AGENT_COVERAGE_DIR="$coverage_dir"
 fi
+NATIVE_BUILD_RUN_ID="$(uuidgen)"
+export NATIVE_BUILD_RUN_ID
 set +e
 bunx proof run --fresh --set super 2>&1 | tee -a "$LOG"
 statuses=("${PIPESTATUS[@]}")

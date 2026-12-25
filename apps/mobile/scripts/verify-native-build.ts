@@ -1,6 +1,13 @@
 import { join, resolve } from "node:path";
 
 import type { GateResult } from "../../../scripts/maestro-acceptance";
+import {
+  NATIVE_APP_NAME,
+  NATIVE_BUILD_API_URL,
+  NativeAppCache,
+  requireCacheKey,
+  validateNativeApp,
+} from "./native-app-cache";
 import { createNativeBuildDeps } from "./verify-native-build-runtime";
 
 export interface CommandResult {
@@ -76,6 +83,7 @@ async function runChecked(
 }
 
 export async function runNativeBuild(options: NativeBuildOptions): Promise<void> {
+  const startedAt = performance.now();
   const { deps, repoRoot } = options;
   const fileEnv = await deps.loadRootEnvironment(repoRoot);
   const env = { ...fileEnv, ...options.processEnv };
@@ -103,19 +111,32 @@ export async function runNativeBuild(options: NativeBuildOptions): Promise<void>
       workspace,
       { ...env, BUN_INSTALL_CACHE_DIR: join(workspace, ".bun-cache") },
     );
+    const nativeEnv = { ...env, EXPO_PUBLIC_API_URL: NATIVE_BUILD_API_URL };
+    const platform = "ios";
+    const keyFile = join(workspace, "native-app-key");
     await runChecked(
       deps,
-      "native prebuild",
-      ["bun", "expo", "prebuild", "--clean", "--platform", "all", "--no-install"],
+      "native build fingerprint",
+      ["bun", "--no-env-file", "scripts/native-app-cache.ts", platform, keyFile],
       mobileRoot,
-      env,
+      nativeEnv,
     );
-    await deps.requireGeneratedNativeProjects(mobileRoot);
-
+    const key = requireCacheKey(await Bun.file(keyFile).text());
+    const cache = new NativeAppCache(platform);
+    const cachedApp = await cache.lookup(key);
     const port = await deps.reservePort();
-    if (options.prepared) {
-      const output = join(workspace, "native-build");
-      // Expo's device launch uses System Events and opens its default dev server.
+    const output = join(workspace, "native-build");
+    const app = cachedApp ?? join(output, NATIVE_APP_NAME);
+    if (!cachedApp) {
+      await runChecked(
+        deps,
+        "native prebuild",
+        ["bun", "expo", "prebuild", "--clean", "--platform", "all", "--no-install"],
+        mobileRoot,
+        nativeEnv,
+      );
+      await deps.requireGeneratedNativeProjects(mobileRoot);
+      // Generic builds avoid Expo's device launcher and its default dev server.
       await runChecked(
         deps,
         "iOS development build",
@@ -131,27 +152,24 @@ export async function runNativeBuild(options: NativeBuildOptions): Promise<void>
           String(port),
         ],
         mobileRoot,
-        env,
+        nativeEnv,
       );
-      await runChecked(
-        deps,
-        "iOS development app install",
-        ["xcrun", "simctl", "install", udid, join(output, "divineruin.app")],
-        mobileRoot,
-        env,
-      );
-    } else {
-      await runChecked(
-        deps,
-        "iOS development build",
-        ["bun", "expo", "run:ios", "--device", udid, "--no-bundler"],
-        mobileRoot,
-        env,
-      );
+      await validateNativeApp(app);
     }
+    await runChecked(
+      deps,
+      "iOS development app install",
+      ["xcrun", "simctl", "install", udid, app],
+      mobileRoot,
+      env,
+    );
     if (!(await deps.isAppInstalled(udid, BUNDLE_ID))) {
       throw new Error(`${BUNDLE_ID} is not installed on requested simulator ${udid}`);
     }
+
+    const elapsed = ((performance.now() - startedAt) / 1000).toFixed(2);
+    console.log(`Native app cache ${cachedApp ? "hit" : "miss"} ${key} installed in ${elapsed}s`);
+    if (!cachedApp) await cache.publish(key, app);
 
     metro = await deps.startMetro(mobileRoot, port, env);
     await deps.waitForMetro(metro, port);

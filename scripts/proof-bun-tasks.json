@@ -1013,6 +1013,7 @@
     "sets": ["super"],
     "lane": "solo",
     "needs": ["native-stack"],
+    "env": ["NATIVE_BUILD_RUN_ID"],
     "links": ["node_modules"],
     "artifacts": ["test-results/native-maestro/**"],
     "inputs": [
@@ -1037,6 +1038,7 @@
     "sets": ["super"],
     "lane": "solo",
     "needs": ["native-stack"],
+    "env": ["NATIVE_BUILD_RUN_ID"],
     "links": ["node_modules"],
     "artifacts": ["test-results/native-maestro/**"],
     "inputs": [
