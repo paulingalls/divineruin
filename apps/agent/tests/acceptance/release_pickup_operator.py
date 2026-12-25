@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -53,15 +54,42 @@ class Operator:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
         )
+        started = time.monotonic()
+        output: list[str] = []
+        timed: list[str] = []
+
+        async def read() -> None:
+            assert child.stdout is not None
+            async for line in child.stdout:
+                output.append(line.decode())
+                timed.append(f"+{time.monotonic() - started:.1f}s {output[-1]}")
+            await child.wait()
+
         try:
-            output, _ = await asyncio.wait_for(child.communicate(), 90)
+            await asyncio.wait_for(read(), 90)
+        except TimeoutError:
+            pytest.fail(f"content-apply passed 90s.\n{''.join(timed)}database:\n{await self.activity()}")
         finally:
+            print(f"content-apply took {time.monotonic() - started:.1f}s\n{''.join(timed)}")
             if child.returncode is None:
                 child.kill()
                 await child.wait()
         assert not {"build", "up", "restart"}.intersection(run_log.read_text().splitlines())
         assert child.returncode is not None
-        return child.returncode, output.decode()
+        return child.returncode, "".join(output)
+
+    async def activity(self) -> str:
+        conn = await asyncpg.connect(self.dsn)
+        try:
+            rows = await conn.fetch(
+                """
+                SELECT pid, pg_blocking_pids(pid) AS blocked_by, state, wait_event, left(query, 160) AS query
+                FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()
+                """
+            )
+            return "\n".join(str(tuple(row)) for row in rows)
+        finally:
+            await conn.close()
 
     async def apply(self, content: Path, label: str) -> int:
         artifact = self.tmp / f"{label}.json"
