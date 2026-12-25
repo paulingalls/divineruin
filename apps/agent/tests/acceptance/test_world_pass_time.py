@@ -6,6 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from acceptance._seed_snapshot import seed_content
 from acceptance._world_loop_harness import STEP, completed
 from acceptance.test_node_respawn import worker
 
@@ -14,8 +15,9 @@ from world_loop_worker import JOBS
 pytestmark = pytest.mark.pack_acceptance
 
 
-async def test_world_passes_under_ten_seconds(migrated_db: str, tmp_path: Path) -> None:
-    async with worker(migrated_db, tmp_path) as world:
+async def test_world_passes_under_ten_seconds(fresh_migrated_db: str, tmp_path: Path) -> None:
+    async with worker(fresh_migrated_db, tmp_path) as world:
+        await seed_content.seed(world.db)
         names = [job.name for job in JOBS]
         assert "corruption" in names
         since = JOBS[0].boundary(datetime.now(UTC))

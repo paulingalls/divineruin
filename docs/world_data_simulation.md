@@ -1006,10 +1006,9 @@ Redis is not durable — if it crashes, all data is rebuilt from PostgreSQL on r
 2. Read the authored location and project its night scene at the current Aethos instant
 3. Query the location's NPC roster and evaluate schedules at the same instant
 4. Batch-read standing and timestamps for the present NPCs and resolve them at the same instant
-5. Read region state: region:{region_id}:state
-6. Read active quests: SELECT from player_quests WHERE player_id = X AND status = 'active'
-7. Read god agent states for relevant gods
-8. Assemble warm layer prompt string
+5. Read active quests: SELECT from player_quests WHERE player_id = X AND status = 'active'
+6. Read god agent states for relevant gods
+7. Assemble warm layer prompt string
 ```
 
 **DM tool `query_info(kind="npc", target_id=npc_id)`:**

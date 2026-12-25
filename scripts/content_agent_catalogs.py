@@ -145,15 +145,7 @@ def catalog_references(
 
     def reference(kind: str, identity: str, field: str, target: str, value: str) -> None:
         admit_reference(
-            indexes,
-            report,
-            kind,
-            identity,
-            field,
-            value,
-            target,
-            f"{target} reference",
-            requirements=requirements,
+            indexes, report, kind, identity, field, value, target, f"{target} reference", requirements=requirements
         )
 
     events = indexes["events"] or {}
@@ -219,12 +211,7 @@ def check_weather_references(indexes: dict, report: Callable[[str, str, str, str
         for index, kind in enumerate(weather["kinds"]):
             kind_id = kind["id"]
             if kind_id in seen:
-                report(
-                    "regions",
-                    identity,
-                    f"/weather/kinds/{index}/id",
-                    f"duplicate kind {kind_id!r}",
-                )
+                report("regions", identity, f"/weather/kinds/{index}/id", f"duplicate kind {kind_id!r}")
             seen.add(kind_id)
         seasons = weather["seasons"]
         for name in sorted(season_names - seasons.keys()):
@@ -240,12 +227,7 @@ def check_weather_references(indexes: dict, report: Callable[[str, str, str, str
                 report("regions", identity, path, "expected positive total weight")
     for identity, row in (indexes["locations"] or {}).items():
         if row.get("open_sky") and row["terrain"] == "underground":
-            report(
-                "locations",
-                identity,
-                "/open_sky",
-                "underground terrain cannot be open to the sky",
-            )
+            report("locations", identity, "/open_sky", "underground terrain cannot be open to the sky")
 
 
 def check_corruption_thresholds(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
