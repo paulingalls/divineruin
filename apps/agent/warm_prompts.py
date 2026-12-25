@@ -6,15 +6,12 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 import ability_participant_registry
-import db_quest_queries
+import aethos_clock
 from combat_resolution import hp_threshold_status
 from companion_relationship import effective_tier_rank, tier_name
 from content_retirement import is_retired
-from disposition import resolve_dispositions
 from exit_policy import blocking_gate
-from guidance_ladder import QuestObjective, current_stage, rank_objectives, stage_target_location
-from location_gates import evaluate_ways
-from market_phase import MarketEntry
+from guidance_ladder import QuestObjective, rank_objectives, stage_target_location
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 from sanitize import sanitize_for_prompt
 from scene_beat_hints import hint_scene
@@ -22,7 +19,10 @@ from session_data import CombatState
 from training_slot_refusal import training_cycle_name
 
 if TYPE_CHECKING:
+    from exit_policy import GateFacts
     from hollowed_hallucinations import PlayerHallucination
+    from location_gates import Way
+    from market_phase import MarketEntry
     from session_data import CompanionState
 
 
@@ -227,48 +227,44 @@ def format_crafting_decisions(player_id: str, resolved_activities: list[dict]) -
     )
 
 
-async def build_warm_layer(
+def build_warm_layer(
     location_id: str,
     player_id: str,
-    world_time: str,
-    companion: CompanionState | None = None,
-    quests: list[dict] | None = None,
-    corruption_level: int = 0,
-    location: dict | None = None,
-    npcs_raw: list[dict] | None = None,
-    scene_cache: dict[str, dict] | None = None,
-    training_by_player: dict[str, list[dict]] | None = None,
-    open_scene_ids: tuple[str, ...] = (),
-    party_member_ids: tuple[str, ...] | None = None,
-    quest_decisions: dict[str, dict[str, str]] | None = None,
-    hallucinations: list[PlayerHallucination] | None = None,
-    resolved_activities_by_player: dict[str, list[dict]] | None = None,
-    players: dict[str, dict] | None = None,
-    away_npcs: list[dict] | None = None,
-    npc_locations: dict[str, str | None] | None = None,
-    offered_quests: list[tuple[str | None, dict[str, str]]] | None = None,
-    market: list[MarketEntry] | None = None,
     *,
-    instant: datetime | None = None,
+    instant: datetime,
+    companion: CompanionState | None,
+    quests: list[dict],
+    corruption_level: int,
+    location: dict | None,
+    npcs_raw: list[dict],
+    scene_cache: dict[str, dict],
+    training_by_player: dict[str, list[dict]],
+    open_scene_ids: tuple[str, ...],
+    party_member_ids: tuple[str, ...],
+    decision_quests: list[tuple[str, dict[str, str], dict | None]],
+    hallucinations: list[PlayerHallucination],
+    resolved_activities_by_player: dict[str, list[dict]],
+    players: dict[str, dict],
+    away_npcs: list[dict],
+    npc_locations: dict[str, str | None],
+    offered_quests: list[tuple[str | None, dict[str, str]]],
+    market: list[MarketEntry],
+    ways: dict[str, Way],
+    gate_facts: GateFacts,
+    addressable_npcs: list[tuple[dict, str]],
 ) -> str:
-    import asyncio
-
-    import aethos_clock
-    import db_content_queries
-    import db_queries
     from errand_risk import numeric_to_danger
-    from npc_presence import quest_npc_locations, reinvitation_facts, whereabouts_text
+    from npc_presence import reinvitation_facts, whereabouts_text
     from quest_world_effects import quests_for_player
     from tool_support import _location_for_narration, _npc_summary, location_for_period
     from weather import weather_scene_segment
 
-    if instant is None:
-        instant = aethos_clock.now()
+    world_time = aethos_clock.period(instant)
     sections: list[str] = []
-    for quest_id, decisions in (quest_decisions or {}).items():
-        quest = await db_content_queries.get_quest(quest_id)
+    for quest_id, decisions, quest in decision_quests:
         if quest is None:
-            raise ValueError(f"Remembered decision references missing quest {quest_id!r}")
+            choices = ", ".join(f"{quest_id}.{decision}" for decision in decisions)
+            raise ValueError(f"Remembered decision references missing quest {quest_id!r} (decisions: {choices})")
         conditions = [stage.get("completion_conditions", {}) for stage in quest["stages"]]
         options = {
             condition["decision"]: condition["options"]
@@ -284,21 +280,6 @@ async def build_warm_layer(
             if knowledge := selected.get("companion_knowledge"):
                 fact += f". {knowledge}"
             sections.append(fact)
-
-    if location is None or npcs_raw is None:
-        if quests is None:
-            location, npcs_raw, quests = await asyncio.gather(
-                db_content_queries.get_location(location_id),
-                db_queries.get_npcs_at_location(location_id, player_id=player_id, instant=instant),
-                db_quest_queries.get_active_player_quests(player_id),
-            )
-        else:
-            location, npcs_raw = await asyncio.gather(
-                db_content_queries.get_location(location_id),
-                db_queries.get_npcs_at_location(location_id, player_id=player_id, instant=instant),
-            )
-    elif quests is None:
-        quests = await db_quest_queries.get_active_player_quests(player_id)
 
     # The Stage (§7): narration + register + affordances-grouped-by-verb + scene band.
     if location:
@@ -332,12 +313,10 @@ async def build_warm_layer(
 
             active_scene = hint_scene(scene_cache, location_id, open_scene_ids)
             if active_scene is None:
-                active_scene = get_active_scene_for_context(scene_cache, quests or [], location)
+                active_scene = get_active_scene_for_context(scene_cache, quests, location)
         if active_scene:
             sections.append(f"REGISTER — {active_scene['name']}\n{active_scene['instructions']}")
 
-        roster = party_member_ids if party_member_ids is not None else (player_id,)
-        ways, gate_facts = await evaluate_ways(location_id, location, roster)
         go_exits: list[str] = []
         locked_exits: list[str] = []
         for direction, way in ways.items():
@@ -349,7 +328,7 @@ async def build_warm_layer(
             else:
                 go_exits.append(f"{direction} → {way.edge['destination']}")
 
-        if facts := reinvitation_facts(npcs_raw or [], player_id):
+        if facts := reinvitation_facts(npcs_raw, player_id):
             action = facts["action"]
             lead = f" {facts['lead']}" if "lead" in facts else ""
             sections.append(
@@ -358,20 +337,16 @@ async def build_warm_layer(
             )
 
         address_lines: list[str] = []
-        if npcs_raw and region == REGION_CITY:
-            dispositions = await resolve_dispositions(npcs_raw, player_id, instant)
-            for npc in npcs_raw:
-                s = _npc_summary(npc, dispositions[npc["id"]])
-                address_lines.append(f"{s['name']} ({s['role']}) — {s['disposition']}")
+        for npc, disposition in addressable_npcs:
+            summary = _npc_summary(npc, disposition)
+            address_lines.append(f"{summary['name']} ({summary['role']}) — {summary['disposition']}")
 
         advance_lines = []
         deciding_players = party_member_ids or (player_id,)
-        if npc_locations is None:
-            npc_locations = await quest_npc_locations(map(current_stage, quests or []), instant)
-        for objective in rank_objectives(quests or [], location_id, npc_locations):
+        for objective in rank_objectives(quests, location_id, npc_locations):
             quest = objective.quest
             stage_index = quest.get("current_stage", 0)
-            by_player = {pid: quests_for_player((players or {}).get(pid), [quest])[0] for pid in deciding_players}
+            by_player = {pid: quests_for_player(players.get(pid), [quest])[0] for pid in deciding_players}
             if all(projected["stages"][stage_index] is objective.stage for projected in by_player.values()):
                 advance_lines.append(f"{objective.summary} — {quest_finish_line(quest, npc_locations)}")
             else:
@@ -422,12 +397,12 @@ async def build_warm_layer(
         scene_bits.append(f"danger: {numeric_to_danger(location.get('danger_level'))}")
         sections.append("SCENE — " + " | ".join(scene_bits))
 
-    for member_id in party_member_ids if party_member_ids is not None else (player_id,):
-        if training_section := format_training_section((training_by_player or {}).get(member_id, [])):
+    for member_id in party_member_ids:
+        if training_section := format_training_section(training_by_player.get(member_id, [])):
             sections.append(f"Player {member_id}\n{training_section}")
 
-    for member_id, activities in (resolved_activities_by_player or {}).items():
-        if party_member_ids is not None and member_id not in party_member_ids:
+    for member_id, activities in resolved_activities_by_player.items():
+        if member_id not in party_member_ids:
             continue
         if crafting := format_crafting_decisions(member_id, activities):
             sections.append(crafting)
@@ -446,7 +421,7 @@ async def build_warm_layer(
             companion_lines.append("Recent memories: " + "; ".join(recent_memories))
         sections.append("\n".join(companion_lines))
 
-    for entry in hallucinations or ():
+    for entry in hallucinations:
         name = sanitize_for_prompt(entry["name"])
         sections.append(
             f"HOLLOWED HALLUCINATION — {name}\n"

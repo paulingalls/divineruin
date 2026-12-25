@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from quest_fixtures import quest_progress
@@ -9,7 +9,6 @@ from sample_fixtures import mock_txn
 
 from quest_tools import _update_quest_impl
 from session_data import SessionData
-from warm_prompts import build_warm_layer
 
 SCENE_CACHE = {
     "scene_wild": {
@@ -152,70 +151,6 @@ class TestDetectSceneTransition:
 
         result = detect_scene_transition({}, QUEST_WITH_GRAPH, 0, 1)
         assert result is None
-
-
-SAMPLE_LOCATION = {
-    "id": "accord_guild_hall",
-    "name": "Guild Hall",
-    "description": "Heavy oak doors open onto a hall.",
-    "atmosphere": "busy, purposeful",
-    "key_features": ["the main counter"],
-    "hidden_elements": [],
-    "exits": {},
-    "tags": ["guild"],
-}
-
-
-class TestWarmLayerSceneInjection:
-    @pytest.mark.asyncio
-    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
-    @patch("db_content_queries.get_location", new_callable=AsyncMock)
-    async def test_no_scene_without_cache(self, mock_loc, mock_npcs, mock_quests):
-        mock_loc.return_value = SAMPLE_LOCATION
-        mock_npcs.return_value = []
-        mock_quests.return_value = []
-        result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
-        assert "ACTIVE SCENE" not in result
-
-    @pytest.mark.asyncio
-    @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
-    @patch("db_content_queries.get_location", new_callable=AsyncMock)
-    async def test_scene_from_scene_cache_via_graph(self, mock_loc, mock_npcs):
-        mock_loc.return_value = SAMPLE_LOCATION
-        mock_npcs.return_value = []
-        quest_with_graph = {
-            "quest_id": "greyvale",
-            "quest_name": "Greyvale",
-            "type": "main",
-            "updated_at": None,
-            "current_stage": 0,
-            "stages": [
-                {
-                    "id": "s0",
-                    "objective": "Travel.",
-                    "completion_conditions": {"type": "location_reached", "location": "millhaven"},
-                }
-            ],
-            "scene_graph": [{"scene_id": "scene_road", "stage_refs": [0]}],
-        }
-        scene_cache = {
-            "scene_road": {
-                "id": "scene_road",
-                "name": "Road to Millhaven",
-                "instructions": "Narrate the journey with growing unease.",
-            },
-        }
-        result = await build_warm_layer(
-            "accord_guild_hall",
-            "player_1",
-            "dusk",
-            quests=[quest_with_graph],
-            scene_cache=scene_cache,
-        )
-        assert "REGISTER" in result
-        assert "Road to Millhaven" in result
-        assert "Narrate the journey with growing unease." in result
 
 
 _mock_conn = MagicMock(name="mock_txn_conn")

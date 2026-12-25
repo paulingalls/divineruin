@@ -43,7 +43,7 @@ def _make_process(agent=None):
 def _background_data():
     builds = count(1)
 
-    async def build(*_args, **_kwargs):
+    def build(*_args, **_kwargs):
         return f"warm-{next(builds)}"
 
     mocks = SimpleNamespace()
@@ -61,7 +61,7 @@ def _background_data():
         mocks.npcs = add("db_queries.get_npc_presence", return_value=NPCPresence([], [], {}))
         add("db_queries.get_unstarted_quests_by_giver", return_value=[])
         mocks.training = add("db_training.get_player_active_training_activities", return_value=[])
-        mocks.build = add("warm_prompts.build_warm_layer", side_effect=build)
+        mocks.build = stack.enter_context(patch("warm_prompts.build_warm_layer", side_effect=build))
         yield mocks
 
 

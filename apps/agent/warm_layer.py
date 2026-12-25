@@ -16,7 +16,10 @@ import db_training
 import scene_state
 import warm_prompts
 from alignment_heartbeat import TRANSIENT_IO_ERRORS
+from disposition import resolve_dispositions
+from exit_policy import GateFacts
 from guidance_ladder import current_stage
+from location_gates import evaluate_ways
 from npc_presence import (
     NPCPresence,
     project_refused_companion,
@@ -24,6 +27,7 @@ from npc_presence import (
     warm_npc_presence,
 )
 from quest_admission import quest_offers
+from region_types import REGION_CITY
 from sanitize import sanitize_for_prompt
 from speaker_context import build_speaker_context
 
@@ -92,15 +96,28 @@ async def gather_warm_layer(
             if scheduled_facts[npc["id"]].current_room == sd.location_id
         }
         offers = await quest_offers(primary, present, scheduled, queries=db_queries)
-        base = await warm_prompts.build_warm_layer(
-            sd.location_id,
-            sd.primary_player_id,
-            aethos_clock.period(instant),
-            companion=sd.companion,
+        location_id, player_id = sd.location_id, sd.primary_player_id
+        companion, corruption_level = sd.companion, sd.corruption_level
+        market = await db_queries.get_settlement_market(location, instant)
+        decision_quests = [
+            (quest_id, choices, await db_content_queries.get_quest(quest_id)) for quest_id, choices in decisions.items()
+        ]
+        ways, gate_facts = await evaluate_ways(location_id, location, present) if location else ({}, GateFacts())
+        addressable_npcs = []
+        if location and npcs_raw and location.get("region_type", REGION_CITY) == REGION_CITY:
+            dispositions = await resolve_dispositions(npcs_raw, player_id, instant)
+            addressable_npcs = [(npc, dispositions[npc["id"]]) for npc in npcs_raw]
+        base = warm_prompts.build_warm_layer(
+            location_id,
+            player_id,
+            companion=companion,
             quests=quests,
-            corruption_level=sd.corruption_level,
+            corruption_level=corruption_level,
             location=location,
-            market=await db_queries.get_settlement_market(location, instant),
+            market=market,
+            ways=ways,
+            gate_facts=gate_facts,
+            addressable_npcs=addressable_npcs,
             npcs_raw=npcs_raw,
             offered_quests=[
                 (scheduled[giver] if giver is not None else None, quest)
@@ -109,11 +126,11 @@ async def gather_warm_layer(
             ],
             away_npcs=away,
             npc_locations=npc_locations,
-            scene_cache=scene_cache or None,
+            scene_cache=scene_cache,
             training_by_player=training_by_player,
             open_scene_ids=open_scene_ids,
             party_member_ids=present,
-            quest_decisions=decisions,
+            decision_quests=decision_quests,
             hallucinations=hallucinations,
             resolved_activities_by_player=dict(zip(craft_members, resolved, strict=True)),
             players=players,

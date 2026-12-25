@@ -19,7 +19,8 @@ from check_discovery import _check_discover_impl
 from dice import DiceResult
 from errand_risk import numeric_to_danger
 from exploration_agent import ExplorationAgent
-from warm_prompts import build_warm_layer
+from hollowed_hallucinations import HallucinationSelections
+from warm_layer import gather_warm_layer
 
 _PLAYER_ID = "player_m6_capstone"
 _LOCATION_ID = "test_m6_stage_location"
@@ -102,20 +103,17 @@ def _force_discovery_success(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 async def _warm(location_id: str) -> str:
-    """Assemble the warm layer for the seeded Stage (pre-fetched location, no NPCs)."""
-    return await build_warm_layer(
-        location_id,
-        _PLAYER_ID,
-        "dusk",
-        location=dict(_M6_LOCATION),
-        npcs_raw=[],
-        quests=[],
-    )
+    sd = make_context(player_id=_PLAYER_ID, location_id=location_id).userdata
+    result = await gather_warm_layer(sd, _PLAYER_ID, object(), HallucinationSelections())
+    assert result is not None
+    return result.text
 
 
-async def test_ac1_affordances_verb_grouped_and_banded(m6_world: str) -> None:
+async def test_ac1_affordances_verb_grouped_and_banded(m6_world: str, set_aethos_clock) -> None:
+    set_aethos_clock(17)
     warm = await _warm(m6_world)
 
+    assert "CURRENT SCENE — Sundered Antechamber (dusk)" in warm
     assert "AFFORDANCES" in warm
     # Ungated exit -> go; gated exit -> check (locked), never go (pre-discovery).
     assert "go: " in warm
@@ -127,6 +125,7 @@ async def test_ac1_affordances_verb_grouped_and_banded(m6_world: str) -> None:
     # Danger renders as a BAND word, not the raw integer.
     assert f"danger: {numeric_to_danger(2)}" in warm
     assert numeric_to_danger(2) == "dangerous"
+    assert "danger: 2" not in warm
 
     # §7: neither the hidden element's prose NOR its id reaches the DM-facing layer. The
     # locked exit no longer leaks the raw `requires` (which named the seal), so the id is

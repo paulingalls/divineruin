@@ -1,6 +1,7 @@
 # proof-family: world
 import json
 from copy import deepcopy
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from _prompt_render_fixtures import text_instructions
@@ -21,13 +22,15 @@ from acceptance.merchant_harness import (
     stock,
 )
 from acceptance.npc_schedule_harness import npc_schedule_override
-from acceptance.seeds import seed_mentor_training_gates, seed_warrior_owning_base
+from acceptance.seeds import seed_mentor_training_gates, seed_player, seed_warrior_owning_base
 from acceptance.test_durability_e2e import _seed_inventory_item, _set_gold_and_crafting
-from sample_fixtures import published_payloads
+from aethos_clock_fixture import dial_instant
+from sample_fixtures import make_context, published_payloads
 
 import abilities
 import ability_variants
 import aethos_clock
+import db
 import db_activity_queries
 import db_content_queries
 import db_mutations
@@ -40,12 +43,14 @@ from background_process import BackgroundProcess
 from check_tools import check
 from event_bus import EventBus
 from fate_tool_boundary import wrap_tool
+from hollowed_hallucinations import HallucinationSelections
 from merchant_agent import MerchantAgent
 from movement_tools import move_player
 from recipe_tools import learn
 from repair_item import repair_item
 from session_tools import update_npc_disposition
-from warm_prompts import build_warm_layer
+from warm_layer import gather_warm_layer
+from weather import location_weather
 
 pytestmark = pytest.mark.asyncio
 
@@ -327,13 +332,64 @@ async def test_schedule_gap_reports_next_slot_without_a_place(reset_db_pool, set
         ({"danger_level_add": 1, "danger_level": 0}, "safe"),
     ],
 )
-async def test_warm_scene_applies_night_danger(reset_db_pool: str, overlay: dict[str, int], band: str) -> None:
+async def test_warm_scene_applies_night_danger(
+    reset_db_pool: str, overlay: dict[str, int], band: str, set_aethos_clock, monkeypatch
+) -> None:
+    set_aethos_clock(22)
+    await db.get_pool()
     quay = await db_content_queries.get_location("fixture_quay")
     assert quay is not None
     night = {**quay["conditions"]["time_night"], **overlay}
     location = {**quay, "conditions": {**quay["conditions"], "time_night": night}}
     original = deepcopy(location)
-    prompt = await build_warm_layer("fixture_quay", "traveler", "night", quests=[], location=location, npcs_raw=[])
+    monkeypatch.setattr(db_content_queries, "get_location", AsyncMock(return_value=location))
+    sd = make_context("traveler", location_id=QUAY).userdata
+    result = await gather_warm_layer(sd, "traveler", object(), HallucinationSelections())
+    assert result is not None
+    prompt = result.text
     (scene,) = (line for line in prompt.splitlines() if line.startswith("SCENE — "))
     assert scene.endswith(f" | danger: {band}"), scene
     assert location == original
+
+
+async def test_warm_scene_uses_one_night_instant(reset_db_pool, monkeypatch):
+    pool = await db.get_pool()
+    player = await seed_player(pool, player_id="warm_night_walker", location_id=QUAY)
+    night = dial_instant(22)
+    quay = await db_content_queries.get_location(QUAY)
+    assert quay is not None
+    night_weather = location_weather(quay, night)["weather"]
+    daytime = next(
+        instant
+        for day in range(102, 116)
+        if location_weather(quay, instant := dial_instant(12, day=day))["weather"] != night_weather
+    )
+    now = MagicMock(side_effect=[night, daytime])
+    guide = "fixture_guide"
+    await pool.execute(
+        "INSERT INTO npc_dispositions (npc_id, player_id, data, updated_at) VALUES ($1,$2,$3,$4)",
+        guide,
+        player,
+        json.dumps({"disposition": "hostile"}),
+        night - 14 * aethos_clock.world_clock().real_day + (daytime - night) / 2,
+    )
+    try:
+        async with (
+            npc_schedule_override(guide, {"00:00-24:00": QUAY}),
+            npc_schedule_override(SMITH, {"00:00-18:00": QUAY, "18:00-24:00": SMITHY}),
+        ):
+            monkeypatch.setattr(aethos_clock, "now", now)
+            sd = make_context(player, location_id=QUAY).userdata
+            result = await gather_warm_layer(sd, player, object(), HallucinationSelections())
+        assert result is not None
+        assert "CURRENT SCENE — Spindle Quay (night)" in result.text
+        assert quay["conditions"]["time_night"]["description_override"] in result.text
+        assert f"SCENE — night | ambient: wind_ruins | weather: {night_weather}" in result.text
+        address = next(line for line in result.text.splitlines() if "  address:" in line)
+        away = next(line for line in result.text.splitlines() if "  Away:" in line)
+        assert "Neri" in address and "— hostile" in address
+        assert "Ollo" in away and "Ollo" not in address
+        now.assert_called_once()
+    finally:
+        await pool.execute("DELETE FROM npc_dispositions WHERE player_id=$1", player)
+        await pool.execute("DELETE FROM players WHERE player_id=$1", player)

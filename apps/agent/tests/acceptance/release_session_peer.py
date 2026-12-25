@@ -97,10 +97,11 @@ async def serve(
     from db_content_queries import get_gathering_nodes_at_location
     from dice import scripted_rolls
     from exploration_agent import ExplorationAgent
+    from hollowed_hallucinations import HallucinationSelections
     from merchant_agent import MerchantAgent
     from production_preflight import load_catalogs
     from speech_delivery import deliver_speech
-    from warm_prompts import build_warm_layer
+    from warm_layer import gather_warm_layer
 
     protocol = sys.stdout
     sys.stdout = sys.stderr
@@ -207,9 +208,11 @@ async def serve(
                 elif action == "trade":
                     reply(await trade(args["name"], **args["arguments"]))
                 elif action == "warm":
-                    reply(
-                        await build_warm_layer(sd.location_id, run.player_id, aethos_clock.period(aethos_clock.now()))
+                    warm = await gather_warm_layer(
+                        sd, sd.primary_player_id, run.session.current_agent, HallucinationSelections()
                     )
+                    assert warm is not None
+                    reply(warm.text)
                 elif action == "day":
                     day = args["day"]
                     reply(day)

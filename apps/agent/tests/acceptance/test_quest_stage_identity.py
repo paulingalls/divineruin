@@ -16,17 +16,17 @@ from acceptance.quest_marker_walk import marker_case, replay_quest_marker
 from authored_event_fixture import authored_event, install_events
 from pack_files import pack_file
 
-import aethos_clock
 import db
 import db_mutations
 import db_queries
 import db_quest_queries
 import event_types as E
 from attribute_increase_events import publish_snapshots
+from hollowed_hallucinations import HallucinationSelections
 from mentor_requirements import check_quest_completed
 from participant_lifecycle import _setup_party_join
 from session_startup import GameplayInputOwner
-from warm_prompts import build_warm_layer
+from warm_layer import gather_warm_layer
 
 MIGRATION = "108_quest_stage_identity.sql"
 
@@ -90,7 +90,9 @@ def test_reseed_retains_live_stage(harness, quest_walk, quest_pack, edit):
             {"scene_id": "fixture_lookout_scene", "stage_refs": [index]},
             {"scene_id": "fixture_bell_scene", "stage_refs": [index + 1]},
         ]
-        warm = await build_warm_layer(QUAY, arc.player, aethos_clock.period(aethos_clock.now()))
+        warm = await gather_warm_layer(arc.sd, arc.player, object(), HallucinationSelections())
+        assert warm is not None
+        warm = warm.text
         assert current["objective"] in warm
         assert f"new_stage_id={index + 1}" in warm
         result = await step(arc, index + 1)

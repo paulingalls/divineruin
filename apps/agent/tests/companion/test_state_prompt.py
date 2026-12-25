@@ -1,7 +1,6 @@
 """Tests for CompanionState/SessionData, prompt layers, and voice config."""
 
 from dataclasses import asdict
-from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -92,22 +91,8 @@ class TestCompanionPrompt:
         prompt = build_system_prompt("fixture_quay", companion=companion)
         assert "Companion — Rook" not in prompt
 
-    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
-    @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
-    @patch("db_content_queries.get_location", new_callable=AsyncMock)
-    async def test_warm_layer_includes_companion(self, mock_loc, mock_npcs, mock_disp, mock_quests):
-        from warm_prompts import build_warm_layer
-
-        mock_loc.return_value = {
-            "id": "test_loc",
-            "name": "Test Location",
-            "description": "A test.",
-            "atmosphere": "calm",
-            "exits": {},
-        }
-        mock_npcs.return_value = []
-        mock_quests.return_value = []
+    async def test_warm_layer_companion_state(self):
+        from test_background_process import _make_bg, _mock_db_for_warm_layer
 
         companion = CompanionState(
             id="fixture_rook",
@@ -115,55 +100,22 @@ class TestCompanionPrompt:
             emotional_state="alert",
             session_count=6,  # floor rank 3 -> "trusted"
             session_memories=["Traveled to the outer quay", "Fought goblins"],
+            is_conscious=False,
         )
+        bg, agent, _ = _make_bg()
+        bg._sd.companion = companion
+        with _mock_db_for_warm_layer():
+            assert await bg._rebuild_warm_layer()
+            instructions = agent.update_instructions.call_args.args[0]
+            assert "COMPANION — Rook" in instructions
+            assert "alert" in instructions
+            assert "Relationship tier: trusted" in instructions
+            assert "Traveled to the outer quay" in instructions
+            assert "Conscious: no" in instructions
 
-        result = await build_warm_layer("test_loc", "p1", "dusk", companion=companion)
-        assert "COMPANION — Rook" in result
-        assert "alert" in result
-        assert "Relationship tier: trusted" in result
-        assert "Traveled to the outer quay" in result
-
-    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
-    @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
-    @patch("db_content_queries.get_location", new_callable=AsyncMock)
-    async def test_warm_layer_shows_unconscious(self, mock_loc, mock_npcs, mock_disp, mock_quests):
-        from warm_prompts import build_warm_layer
-
-        mock_loc.return_value = {
-            "id": "test_loc",
-            "name": "Test",
-            "description": "A test.",
-            "atmosphere": "calm",
-            "exits": {},
-        }
-        mock_npcs.return_value = []
-        mock_quests.return_value = []
-
-        companion = CompanionState(id="fixture_rook", name="Rook", is_conscious=False)
-
-        result = await build_warm_layer("test_loc", "p1", "dusk", companion=companion)
-        assert "Conscious: no" in result
-
-    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
-    @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
-    @patch("db_content_queries.get_location", new_callable=AsyncMock)
-    async def test_warm_layer_no_companion_section_when_none(self, mock_loc, mock_npcs, mock_disp, mock_quests):
-        from warm_prompts import build_warm_layer
-
-        mock_loc.return_value = {
-            "id": "test_loc",
-            "name": "Test",
-            "description": "A test.",
-            "atmosphere": "calm",
-            "exits": {},
-        }
-        mock_npcs.return_value = []
-        mock_quests.return_value = []
-
-        result = await build_warm_layer("test_loc", "p1", "dusk", companion=None)
-        assert "COMPANION" not in result
+            bg._sd.companion = None
+            assert await bg._rebuild_warm_layer()
+            assert "COMPANION" not in agent.update_instructions.call_args.args[0]
 
 
 class TestRookVoiceRateOffset:

@@ -2,12 +2,14 @@ import time
 from contextlib import contextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from speech_handles import completed_handle
 
 import event_types as E
 from background_process import BackgroundProcess
 from bg_speech import PendingSpeech, SpeechPriority
 from event_bus import GameEvent
+from exit_policy import GateFacts
 from npc_presence import NPCPresence
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
@@ -293,7 +295,23 @@ class TestDeliverSpeech:
 
 
 class TestRebuildWarmLayer:
-    @patch("warm_prompts.build_warm_layer", new_callable=AsyncMock)
+    async def test_missing_location_is_used_without_refetching(self):
+        bg, agent, _ = _make_bg()
+        location = {"name": "Hall"}
+        companion = CompanionState(id="fixture_rook", name="Rook")
+        bg._sd.companion = companion
+        with (
+            _mock_db_for_warm_layer(),
+            patch("db_content_queries.get_location", side_effect=[None, location]) as lookup,
+        ):
+            assert await bg._rebuild_warm_layer()
+        lookup.assert_awaited_once()
+        instructions = agent.update_instructions.call_args.args[0]
+        assert "CURRENT SCENE" not in instructions
+        assert "  go:" not in instructions
+        assert "SESSION COMPANION — Rook" in instructions
+
+    @patch("warm_prompts.build_warm_layer", new_callable=MagicMock)
     async def test_updates_instructions(self, mock_build):
         mock_build.return_value = "WARM CONTENT"
         bg, agent, _ = _make_bg()
@@ -304,7 +322,7 @@ class TestRebuildWarmLayer:
         assert "WARM CONTENT" in call_arg
         assert bg._last_warm_layer == "WARM CONTENT"
 
-    @patch("warm_prompts.build_warm_layer", new_callable=AsyncMock)
+    @patch("warm_prompts.build_warm_layer", new_callable=MagicMock)
     async def test_skips_if_unchanged(self, mock_build):
         mock_build.return_value = "SAME"
         bg, agent, _ = _make_bg()
@@ -315,14 +333,58 @@ class TestRebuildWarmLayer:
             await bg._rebuild_warm_layer()
         agent.update_instructions.assert_not_awaited()
 
-    @patch("warm_prompts.build_warm_layer", new_callable=AsyncMock)
-    async def test_handles_build_failure(self, mock_build, caplog):
+    @pytest.mark.parametrize(
+        "reader",
+        [
+            "db_content_queries.get_quest",
+            "db_exit_queries.load_exit_facts",
+            "db_relationship_queries.get_npc_dispositions",
+        ],
+    )
+    async def test_handles_build_failure(self, reader, caplog):
         failure = OSError("DB down")
-        mock_build.side_effect = failure
         bg, agent, _ = _make_bg()
-        with _mock_db_for_warm_layer(), caplog.at_level("ERROR", logger="divineruin.background"):
-            await bg._rebuild_warm_layer()
-        agent.update_instructions.assert_not_awaited()
+        location = {
+            "name": "Hall",
+            "exits": {
+                "north": {
+                    "destination": "gate",
+                    "requires": {"player_flag": "gate_open"},
+                    "blocked_hint": "The gate holds.",
+                }
+            },
+        }
+        npc = {"id": "keeper", "name": "Keeper", "role": "guide"}
+        quest = {
+            "stages": [
+                {
+                    "completion_conditions": {
+                        "type": "decision_made",
+                        "decision": "choice",
+                        "options": {"open": {}},
+                    }
+                }
+            ]
+        }
+        with (
+            _mock_db_for_warm_layer(location=location, npcs=[npc]),
+            patch("db_quest_queries.get_player_quest_decisions", return_value={"quest": {"choice": "open"}}),
+            patch("db_content_queries.get_quest", return_value=quest),
+            patch("db_content_queries.get_all_locations", return_value={}),
+            patch("db_exit_queries.load_exit_facts", return_value=GateFacts()),
+            patch("db_relationship_queries.get_npc_dispositions", return_value={}),
+        ):
+            assert await bg._rebuild_warm_layer()
+            instructions = agent.update_instructions.call_args.args[0]
+            location["name"] = "Changed Hall"
+            with patch(reader, side_effect=failure), caplog.at_level("ERROR", logger="divineruin.background"):
+                assert not await bg._rebuild_warm_layer()
+            agent.update_instructions.assert_awaited_once_with(instructions)
+            peer = MagicMock(static_prompt=lambda _: "STATIC", update_instructions=AsyncMock())
+            await bg.apply_cached_warm(peer)
+            peer.update_instructions.assert_awaited_once_with(instructions)
+            assert await bg._rebuild_warm_layer()
+            assert "CURRENT SCENE — Changed Hall" in agent.update_instructions.call_args.args[0]
         [record] = [r for r in caplog.records if r.levelname == "ERROR"]
         assert record.message == "Warm layer build failed"
         assert record.exc_info is not None and record.exc_info[1] is failure
