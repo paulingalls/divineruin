@@ -1,13 +1,16 @@
 """Deliver captured mobile bytes through the agent's LiveKit callbacks."""
 
 import asyncio
+import faulthandler
 import json
 import logging
 import sys
 from typing import Any
 from unittest.mock import create_autospec, patch
 
-from _paid_tests import install_paid_call_guard
+faulthandler.dump_traceback_later(float(sys.argv[1]))
+
+from _paid_tests import install_paid_call_guard  # noqa: E402
 
 install_paid_call_guard()
 
@@ -111,10 +114,15 @@ async def main() -> None:
     install_test_catalogs()
     warnings = Warnings()
     logging.getLogger().addHandler(warnings)
+    faulthandler.dump_traceback_later(float(sys.argv[2]))
+    print("READY", flush=True)
     print(json.dumps([await deliver(case, warnings) for case in json.load(sys.stdin)]))
 
 
 if __name__ == "__main__":
-    install_session_catalogs()
-    with fixed_clock():
-        asyncio.run(main())
+    try:
+        install_session_catalogs()
+        with fixed_clock():
+            asyncio.run(main())
+    finally:
+        faulthandler.cancel_dump_traceback_later()
