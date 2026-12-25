@@ -1,6 +1,7 @@
 """Deterministic world effects declared by a quest stage."""
 
 import logging
+from dataclasses import dataclass, field
 
 import asyncpg
 from livekit.agents.llm import ToolError
@@ -24,6 +25,14 @@ logger = logging.getLogger("divineruin.tools")
 
 
 COMPANION_SHARE = "show_companion"
+
+
+@dataclass
+class PendingOpenings:
+    """One stage's raised flags and opening lines. Several places may share a flag."""
+
+    raised: set[str] = field(default_factory=set)
+    lines: dict[str, str] = field(default_factory=dict)
 
 
 def decision_options(condition: dict, *, companion_refused: bool) -> dict:
@@ -115,7 +124,7 @@ async def _apply_world_effects(
     party_ids: tuple[str, ...] | None = None,
     pending_notes: list[str] | None = None,
     actor_id: str | None = None,
-    pending_openings: list[str] | None = None,
+    pending_openings: PendingOpenings | None = None,
 ) -> None:
     """Apply authored effects on the caller's transaction and collect their output."""
     record_note = session.record_event if pending_notes is None else pending_notes.append
@@ -187,7 +196,7 @@ async def _apply_shared_effect(
     target: str,
     session: SessionData,
     party_ids: tuple[str, ...],
-    pending_openings: list[str] | None,
+    pending_openings: PendingOpenings | None,
     conn: asyncpg.Connection | asyncpg.Pool | None,
     content,
 ) -> None:
@@ -195,7 +204,8 @@ async def _apply_shared_effect(
         raise ValueError(f"{kind} requires a transaction")
     match kind:
         case "world_flag":
-            await set_world_flag(target, True, conn=conn)
+            if await set_world_flag(target, True, conn=conn) and pending_openings is not None:
+                pending_openings.raised.add(target)
         case "unlock_location":
             if pending_openings is None:
                 raise ValueError("unlock_location requires an opening cue sink")
@@ -203,12 +213,12 @@ async def _apply_shared_effect(
             if location is None:
                 raise ValueError(f"Unknown location in world effect: {target!r}")
             key = Way(target, None, None, location).key(location)
-            changed = await set_world_flag(unlock_flag(location), True, conn=conn)
-            receipt = await claim_openings(
-                session.present_member_ids, {key: location["open_hint"]}, opened=(key,) if changed else (), conn=conn
-            )
-            if receipt:
-                pending_openings.extend(receipt["gate_openings"]["lines"])
+            flag = unlock_flag(location)
+            if await set_world_flag(flag, True, conn=conn):
+                pending_openings.raised.add(flag)
+            opened = (key,) if flag in pending_openings.raised else ()
+            if await claim_openings(session.present_member_ids, {key: location["open_hint"]}, opened=opened, conn=conn):
+                pending_openings.lines[key] = location["open_hint"]
         case "offer_quest":
             await conn.execute(
                 """

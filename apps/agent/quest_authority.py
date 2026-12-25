@@ -26,7 +26,13 @@ from guidance_ladder import stage_target_location
 from location_gates import opening_cues
 from quest_admission import require_quest_start
 from quest_path import project_quest, record_stage
-from quest_world_effects import COMPANION_SHARE, _apply_world_effects, decision_option, quests_for_player
+from quest_world_effects import (
+    COMPANION_SHARE,
+    PendingOpenings,
+    _apply_world_effects,
+    decision_option,
+    quests_for_player,
+)
 from session_data import SessionData
 from skill_fate import SkillScope
 from tool_support import _validate_id
@@ -81,7 +87,7 @@ async def _advance_one(
     xp_paid_ids: set[str] = set()
     favor_paid_ids: set[str] = set()
     pending_notes: list[str] = []
-    pending_openings: list[str] = []
+    pending_openings = PendingOpenings()
 
     validate()
     # Freeze the roster before awaits and lock quest rows in the same order in every session.
@@ -306,7 +312,7 @@ async def _advance_one(
     pending_events.append((E.QUEST_UPDATED, quest_updated_payload))
     quest_name = quest.get("name", quest_id)
     response = {
-        **opening_cues(pending_openings),
+        **opening_cues(list(pending_openings.lines.values())),
         "quest_id": quest_id,
         "quest_name": quest_name,
         "new_stage": new_stage_id,

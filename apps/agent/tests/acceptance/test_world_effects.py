@@ -41,6 +41,7 @@ from warm_layer import gather_warm_layer
         ("event:god_whisper:other", "Unknown world effect"),
         ("set_world_flag:season", "Invalid world flag"),
         ("set_world_flag:", "Invalid world flag"),
+        ("set_world_flag:beat:demo", "Invalid world flag"),
         ("unlock_location:fixture_quay:extra", "Invalid"),
         ("unlock_location:absent", "unknown location"),
         ("unlock_location:fixture_quay", "world_flag"),
@@ -191,6 +192,29 @@ async def test_option_and_chained_stage_keep_ordered_cues_and_offer_after_handof
     assert "gate_openings" not in scene
     assert scene["quest_offers"] == [OFFER]
     assert (await advance(call, WATCH, 0))["new_stage"] == 0
+
+
+async def test_places_sharing_a_flag_the_stage_raised_each_speak_once(world):
+    pool, new_session = world
+    _, _, call = await new_session()
+    await advance(call, stage=0)
+    loft = await pool.fetchval("SELECT data FROM locations WHERE id=$1", LOFT)
+    quest = await pool.fetchval("SELECT data FROM quests WHERE id=$1", RAISE)
+    shared = json.loads(loft) | {"requires": {"world_flag": OPEN}}
+    raised = json.loads(quest)
+    raised["stages"][0]["on_complete"]["world_effects"] = [
+        f"set_world_flag:{OPEN}",
+        f"unlock_location:{PIER}",
+        f"unlock_location:{LOFT}",
+        f"unlock_location:{PIER}",
+    ]
+    try:
+        await pool.execute("UPDATE locations SET data=$2::jsonb WHERE id=$1", LOFT, json.dumps(shared))
+        await pool.execute("UPDATE quests SET data=$2::jsonb WHERE id=$1", RAISE, json.dumps(raised))
+        assert (await advance(call))["gate_openings"]["lines"] == [PIER_CUE, LOFT_CUE]
+    finally:
+        await pool.execute("UPDATE locations SET data=$2::jsonb WHERE id=$1", LOFT, loft)
+        await pool.execute("UPDATE quests SET data=$2::jsonb WHERE id=$1", RAISE, quest)
 
 
 async def test_existing_offer_respects_timing_and_retirement(world):
