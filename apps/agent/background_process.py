@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING, cast
 
 import encounter_state_registry as encounter_state
 import event_types as E
-import scene_encounter_registry as scenes
 from alignment_heartbeat import TRANSIENT_IO_ERRORS, AlignmentHeartbeat
 from bg_event_handlers import handle_events
 from bg_speech import GuidanceCue, PendingSpeech, SpeechPriority
@@ -59,7 +58,6 @@ class BackgroundProcess:
         self._open_scene_ids: tuple[str, ...] = ()
         self._scene_cache: dict[str, dict] = {}
         self._scene_hint_state: dict = {}
-        self._scene_contexts: dict[str, scenes.SceneWarmContext] = {}
         self._last_static_key: tuple[str, str, str | None] | None = None
         self._cached_static: str = ""
         self._last_target: BaseGameAgent | None = None
@@ -116,7 +114,6 @@ class BackgroundProcess:
         self._quest_cache.clear()
         self._open_scene_ids = ()
         self._scene_cache.clear()
-        self._scene_contexts.clear()
         self._scene_hint_state.clear()
         self._last_warm_layer = ""
         self._last_static_key = None
@@ -221,7 +218,6 @@ class BackgroundProcess:
                 self._sd,
                 self._scene_cache,
                 self._quest_cache,
-                self._scene_contexts,
                 self._scene_hint_state,
                 open_scene_ids=self._open_scene_ids,
             )
@@ -373,7 +369,6 @@ class BackgroundProcess:
                 return False
             self._quest_cache = layer.quests
             self._scene_cache = layer.scene_cache
-            self._scene_contexts = layer.scene_contexts
             self._open_scene_ids = layer.open_scene_ids
             primary_player = layer.primary_player
             guidance_quests = quests_for_player(primary_player, layer.quests)

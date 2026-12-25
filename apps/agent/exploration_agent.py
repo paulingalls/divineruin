@@ -23,7 +23,6 @@ import db_session_queries
 import event_rows
 import event_triggers
 import event_types as E
-import scene_encounter_registry
 from activate_tools import activate
 from background_process import BackgroundProcess
 from base_agent import BaseGameAgent
@@ -130,7 +129,6 @@ class ExplorationAgent(BaseGameAgent):
         created = background is None
         if background is None:
             background = sd.background = BackgroundProcess(session=self.session, session_data=sd)
-        await scene_encounter_registry.arrive(sd)
         if event_rows.candidates("place_entered", sd.location_id, None):
             authored = event_triggers.PendingEvents()
             async with db.transaction() as conn:

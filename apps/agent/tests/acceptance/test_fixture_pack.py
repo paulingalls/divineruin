@@ -28,7 +28,6 @@ import db_queries
 import db_relationship_queries
 import event_types as E
 import prompt_world
-import scene_encounter_registry
 from activate_tools import activate
 from archetypes import get_archetype_chassis
 from check_tools import check
@@ -36,7 +35,6 @@ from choice_tools import select
 from creation_tools import push_creation_cards
 from db_content_queries import get_all_locations, get_location
 from movement_tools import move_player
-from scene_encounter_registry_catalog import load_scene_encounters
 from session_data import CreationState
 from world_cultures import get_starting_location
 from world_regions import region_ids
@@ -226,8 +224,6 @@ async def test_selected_pack_seeds_location_reader(
 
 
 async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) -> None:
-    await load_scene_encounters()
-    assert scene_encounter_registry.installed() == {}
     fight = GnasherHarness()
     try:
         await fight.prepare((3,), companion=None, location="fixture_cave")
@@ -292,8 +288,6 @@ async def test_unregistered_inner_fire_leaves_fixture_combat_loadable(reset_db_p
 
 async def test_fixture_exploration_keeps_ordinary_discovery_and_choice(reset_db_pool: str, rolls) -> None:
     assert combat_agent.__name__ in sys.modules
-    await load_scene_encounters()
-    assert scene_encounter_registry.installed() == {}
 
     walk = GnasherHarness()
     try:

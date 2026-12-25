@@ -34,7 +34,6 @@ from background_process import BackgroundProcess
 from bg_speech import SpeechPriority
 from movement_tools import move_player
 from quest_tools import update_quest
-from scene_encounter_registry_catalog import load_scene_encounters
 from travel_tools import travel
 
 REPUTATION = "fixture_tidemenders_circle_reputation completed_faction_quest"
@@ -196,7 +195,6 @@ async def test_quest_event_starts_only_present_recipients_and_never_replays_for_
 
 
 async def test_fight_event_is_shared_and_resolved_once_for_two_parties(reset_db_pool, monkeypatch):
-    await load_scene_encounters()
     fights = [GnasherHarness(), GnasherHarness()]
     try:
         for fight in fights:

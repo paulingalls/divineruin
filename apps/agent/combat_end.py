@@ -29,7 +29,6 @@ import oath_timed
 import patron_deeds
 import pricing_queries
 import quest_progress
-import scene_encounter_registry
 from combat_conditions_persist import reconcile_member_conditions
 from combat_durability import _accrue_durability, _find_equipped
 from combat_end_lives import settle_lives
@@ -201,7 +200,6 @@ async def _end_combat_db(
         mutations=mutations,
         content=content,
     )
-    scene_settlement = await scene_encounter_registry.settle(session, cs, conn=conn, sink=sink)
     await encounter_registry.end(
         session, cs, outcome, "after_settlement", mutations=mutations, queries=queries, conn=conn
     )
@@ -389,7 +387,6 @@ async def _end_combat_db(
 
     return {
         "quest_updates": quest_updates,
-        "scene_settlement": scene_settlement,
         "authored": authored,
         **await encounter_registry.settlement_facts(cs, rewards.spoils.loot_pool, queries=queries, conn=conn),
         "xp_total": rewards.spoils.xp_total,

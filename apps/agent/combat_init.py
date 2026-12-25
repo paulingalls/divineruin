@@ -25,7 +25,6 @@ import encounter_registry
 import encounter_testimony
 import event_triggers
 import event_types as E
-import scene_encounter_registry
 from combat_entry import generated_encounter, load_party_players, validate_entry_form
 from combat_init_participants import assemble_participants, collect_initiative_awards, finalize_initiative
 from combat_init_participants import class_reaction_ids as class_reaction_ids
@@ -320,20 +319,11 @@ async def start_encounter(
     db_mod,
     content,
 ) -> encounter_registry.Receipt:
-    family = entry.start_hook(state, "before_scene")
-    try:
-        scene = scene_encounter_registry.owner(state)
-    except ValueError as error:
-        raise ToolError(str(error)) from error
-    scene_start = scene.start if family is None and scene is not None else None
-    if family is None and scene_start is None:
-        family = entry.start_hook(state, "after_scene")
+    family = entry.start_hook(state)
 
     started: encounter_registry.Receipt = {}
     async with db_mod.transaction() as conn:
-        if scene_start is not None:
-            await scene_start(session, state, mutations=mutations, queries=queries, conn=conn)
-        elif family is not None:
+        if family is not None:
             started[family.key] = await family.start(
                 session, state, entry.retained[family], mutations=mutations, queries=queries, conn=conn
             )

@@ -403,8 +403,7 @@ def validate_rows(
             check.errors.append(str(error))
     named_owner_ids, family_rules = catalog_references(check.indexes, check.error, requirements)
     check_economy_catalogs(check.indexes, check.error)
-    registry = check.entities("scene_encounters").get("scene_encounters")
-    check_retirement_references(check.indexes, check.error, scene_manifest=registry, requirements=requirements)
+    check_retirement_references(check.indexes, check.error, requirements=requirements)
     check.errors.extend(voice_reference_errors(check.indexes))
     unplayable: set[str] = set()
     if check_assets:

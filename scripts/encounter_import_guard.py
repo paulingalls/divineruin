@@ -27,11 +27,7 @@ def content_modules() -> set[str]:
         | {row["id"].split("_")[1] for row in read("encounter_templates.json") if row["id"].startswith("hollow_")}
         | {"wild", "lost", "first", "mentor"}
     )
-    providers = {
-        module
-        for manifest in ("scene_encounters.json", "encounter_families.json")
-        for module in json.loads(pack_file(manifest).read_text(encoding="utf-8")).values()
-    }
+    providers = set(json.loads(pack_file("encounter_families.json").read_text(encoding="utf-8")).values())
     return providers | {path.stem for path in AGENT.glob("*.py") if path.stem.split("_")[0] in prefixes}
 
 

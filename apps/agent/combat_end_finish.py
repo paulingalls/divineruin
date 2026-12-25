@@ -10,7 +10,6 @@ from livekit.agents.voice import Agent
 import concentration_lifetime
 import encounter_registry
 import quest_progress
-import scene_encounter_registry
 from combat_down import sync_companion_consciousness
 from region_types import REGION_CITY
 from session_data import CombatState, SessionData
@@ -63,8 +62,6 @@ def finish(
     if defeated_enemies:
         session.record_companion_memory(f"Fought {', '.join(defeated_enemies)} at {cs.location_id}: {outcome}")
 
-    scene_facts, scene_cues = scene_encounter_registry.finish(session, end_data.get("scene_settlement"))
-
     session.session_xp_earned += end_data["summary_xp_granted"]
     for pid, share in end_data["xp_by_player"].items():
         session.record_player_metric(pid, "xp_earned", share)
@@ -76,7 +73,7 @@ def finish(
     family_facts, family_cues = encounter_registry.settlement_response(end_data)
     death_contexts = end_data.get("death_contexts", [])
     response = {
-        "scene_encounters": scene_facts,
+        "scene_encounters": {},
         **family_facts,
         "outcome": outcome,
         "death_contexts": death_contexts,
@@ -120,7 +117,6 @@ def finish(
     if residue := end_data.get("scene_residue"):
         response["scene_residue"] = residue
         summary_parts.extend(residue.values())
-    summary_parts.extend(scene_cues)
     summary_parts.extend(family_cues)
     # The player's OWN share, not the encounter total — in a party the two differ, and narrating
     # the total would promise XP nobody received.

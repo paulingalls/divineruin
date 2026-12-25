@@ -13,7 +13,6 @@ import db_content_queries
 import db_queries
 import db_quest_queries
 import db_training
-import scene_encounter_registry as scenes
 import scene_state
 import warm_prompts
 from alignment_heartbeat import TRANSIENT_IO_ERRORS
@@ -40,7 +39,6 @@ class WarmLayer:
     text: str
     quests: list[dict]
     scene_cache: dict[str, dict]
-    scene_contexts: dict[str, scenes.SceneWarmContext]
     open_scene_ids: tuple[str, ...]
     primary_player: dict | None
     npc_locations: dict[str, str | None]
@@ -56,14 +54,14 @@ async def gather_warm_layer(
             location,
             (presence, away),
             training,
-            (scene_contexts, open_scene_ids),
+            open_scene_ids,
             (decisions, resolved),
         ) = await asyncio.gather(
             db_quest_queries.get_active_player_quests(primary),
             db_content_queries.get_location(sd.location_id),
             warm_npc_presence(sd, agent, instant, queries=db_queries),
             db_training.get_player_active_training_activities(sd.primary_player_id),
-            asyncio.gather(scenes.warm_contexts(primary, db_quest_queries), scene_state.open_scene_ids(primary)),
+            scene_state.open_scene_ids(primary),
             asyncio.gather(
                 db_quest_queries.get_player_quest_decisions(sd.primary_player_id),
                 asyncio.gather(
@@ -71,7 +69,7 @@ async def gather_warm_layer(
                 ),
             ),
         )
-        scene_cache = await _load_warm_scenes(quests, scene_contexts, open_scene_ids)
+        scene_cache = await _load_warm_scenes(quests, open_scene_ids)
     except TRANSIENT_IO_ERRORS:
         logger.error("Warm layer data fetch failed", exc_info=True)
         return None
@@ -113,7 +111,6 @@ async def gather_warm_layer(
             npc_locations=npc_locations,
             scene_cache=scene_cache or None,
             training_by_player=training_by_player,
-            scene_contexts=scene_contexts,
             open_scene_ids=open_scene_ids,
             party_member_ids=present,
             quest_decisions=decisions,
@@ -125,14 +122,11 @@ async def gather_warm_layer(
     except TRANSIENT_IO_ERRORS:
         logger.error("Warm layer build failed", exc_info=True)
         return None
-    return WarmLayer(base, quests, scene_cache, scene_contexts, open_scene_ids, primary_player, npc_locations)
+    return WarmLayer(base, quests, scene_cache, open_scene_ids, primary_player, npc_locations)
 
 
-async def _load_warm_scenes(
-    quests: list[dict], contexts: dict[str, scenes.SceneWarmContext], open_scene_ids: tuple[str, ...]
-) -> dict[str, dict]:
+async def _load_warm_scenes(quests: list[dict], open_scene_ids: tuple[str, ...]) -> dict[str, dict]:
     scene_ids = dict.fromkeys(open_scene_ids)
-    scene_ids.update(dict.fromkeys(sid for context in contexts.values() for sid in context.scene_ids))
     for quest in quests:
         for entry in quest.get("scene_graph", []):
             if scene_id := entry.get("scene_id"):

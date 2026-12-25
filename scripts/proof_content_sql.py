@@ -62,10 +62,6 @@ CONTENT_LOADERS = {
     "gods": ("_gods_content", "voices", "creation_subset"),
     "unbound": ("unbound_autonomy",),
     "ability_modules": ("ability_registry_catalog", "ability_registry"),
-    "scene_encounters": (
-        "scene_encounter_registry_catalog",
-        "scene_encounter_registry",
-    ),
     "encounter_families": ("encounter_registry_catalog", "encounter_registry"),
     "engine_implementations": ("_gods_content",),
     "mentor_variants": ("ability_variants",),

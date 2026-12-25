@@ -262,7 +262,7 @@ async def test_open_rider_scene_guides_only_its_authored_rooms(fragment_player):
         sd.location_id = location_id
         layer = await gather_warm_layer(sd, sd.primary_player_id, object(), HallucinationSelections())
         assert layer is not None
-        hinted = hint_scene(layer.scene_cache, layer.scene_contexts, location_id, layer.open_scene_ids) is not None
+        hinted = hint_scene(layer.scene_cache, location_id, layer.open_scene_ids) is not None
         assert ("Hooves stumble over the square cobbles." in layer.text) is hinted
         return hinted
 

@@ -26,13 +26,11 @@ class AtPlace(Generic[Role]):
         return location_id in self.ids or not set(self.tags).isdisjoint(tags)
 
 
-def validate_place(binding: object, label: str, *, allow_tags: bool) -> None:
+def validate_place(binding: object, label: str) -> None:
     if binding is None:
         return
     if not isinstance(binding, AtPlace) or not callable(binding.callback):
         raise ContentSchemaError(f"{label}: expected a place binding with a callable")
-    if binding.tags and not allow_tags:
-        raise ContentSchemaError(f"{label}: scene tags are not allowed")
     for selectors in (binding.ids, binding.tags):
         if not isinstance(selectors, tuple) or any(
             not isinstance(value, str) or not value.strip() for value in selectors
@@ -85,4 +83,4 @@ class FamilyPlaces:
 
     def validate(self, label: str) -> None:
         for role in fields(self):
-            validate_place(getattr(self, role.name), f"{label}.{role.name}", allow_tags=True)
+            validate_place(getattr(self, role.name), f"{label}.{role.name}")

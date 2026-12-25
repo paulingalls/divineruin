@@ -26,7 +26,6 @@ CATALOGS = (
     ("unbound_autonomy", "load_unbound_catalog"),
     ("ability_registry_catalog", "load_ability_modules"),
     ("event_rows", "load_event_rows"),
-    ("scene_encounter_registry_catalog", "load_scene_encounters"),
     ("spells", "load_spells"),
     ("racial_resonance", "load_racial_resonance"),
     ("creation_subset", "load_creation_offer"),
