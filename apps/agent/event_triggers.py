@@ -105,7 +105,7 @@ async def settle(
 async def _apply(row, session, pending, recipients, primary, *, conn, content, queries) -> None:
     from quest_stage_updates import start_event_quest
 
-    openings = PendingOpenings(opening_member_ids=recipients)
+    openings = PendingOpenings()
     started = []
 
     async def start(quest_id: str) -> None:

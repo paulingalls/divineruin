@@ -30,7 +30,6 @@ logger = logging.getLogger("divineruin.tools")
 class PendingOpenings:
     """One stage's raised flags and opening lines. Several places may share a flag."""
 
-    opening_member_ids: tuple[str, ...] | None = None
     raised: set[str] = field(default_factory=set)
     lines: dict[str, str] = field(default_factory=dict)
 
@@ -152,10 +151,7 @@ async def _apply_shared_effect(
             if await set_world_flag(flag, True, conn=conn):
                 pending_openings.raised.add(flag)
             opened = (key,) if flag in pending_openings.raised else ()
-            present = pending_openings.opening_member_ids
-            if present is None:
-                present = session.present_member_ids
-            if await claim_openings(present, {key: location["open_hint"]}, opened=opened, conn=conn):
+            if await claim_openings(session.present_member_ids, {key: location["open_hint"]}, opened=opened, conn=conn):
                 pending_openings.lines[key] = location["open_hint"]
         case "offer_quest":
             await conn.execute(
