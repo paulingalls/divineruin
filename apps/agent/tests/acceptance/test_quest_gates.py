@@ -45,6 +45,9 @@ async def walker(reset_db_pool, local_release, set_aethos_clock):
 
 async def test_absent_giver_refuses_without_starting(walker):
     _, player, session, call = walker
+    session.location_id = "fixture_smithy"
+    scene = await call("enter_location", location_id=session.location_id)
+    assert scene["npcs"] and all("quest_offers" not in npc for npc in scene["npcs"])
     with pytest.raises(ToolError, match="Neri") as refusal:
         await call("update_quest", quest_id=QUEST, new_stage_id=0)
     assert GIVER not in str(refusal.value)
@@ -131,8 +134,11 @@ async def test_present_party_gates_start_and_missing_guest_catches_up_on_paid_ad
         assert (await call("update_quest", quest_id=offer["id"], new_stage_id=0))["new_stage"] == 0
         with session._bind_authenticated_actor(guest, generation, lifecycle.require_authorized):
             npc = await call("query_info", kind="npc", target_id=GIVER)
-        assert quest_id not in {entry["id"] for entry in npc["quest_offers"]}
-        assert lamps in {entry["id"] for entry in npc["quest_offers"]}
+            scene = await call("enter_location", location_id=QUAY)
+        [scene_giver] = [row for row in scene["npcs"] if row["id"] == GIVER]
+        for reading in (npc, scene_giver):
+            offered = {entry["id"] for entry in reading["quest_offers"]}
+            assert quest_id not in offered and lamps in offered
         assert await db_quest_queries.get_player_quest(guest, quest_id) is None
         await db_mutations.remove_inventory_item(guest, "fixture_bell_token")
         assert (await call("move_player", destination_id="fixture_road"))["moved"]

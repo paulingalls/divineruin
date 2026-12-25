@@ -14,9 +14,11 @@ from sample_fixtures import make_context
 import db
 import db_mutations
 import db_quest_queries
+from hollowed_hallucinations import HallucinationSelections
 from movement_tools import move_player
 from query_tools import query_info
 from quest_tools import update_quest
+from warm_layer import gather_warm_layer
 
 pytestmark = pytest.mark.pack_acceptance
 
@@ -43,13 +45,13 @@ async def journey(reset_db_pool, local_release, set_aethos_clock, monkeypatch):
     await seed_player(pool, player_id=player, location_id=MARKET)
     session = make_context(player, location_id=MARKET).userdata
     call = game_tools(session, move_player, query_info, update_quest)
-    yield pool, player, call
+    yield pool, player, session, call
     await pool.execute("DELETE FROM public.players WHERE player_id=$1", player)
 
 
 @pytest.mark.parametrize("quest_id", STARTS)
 async def test_authored_meeting_offers_and_starts_quest(journey, set_aethos_clock, quest_id):
-    pool, player, call = journey
+    pool, player, session, call = journey
     assert {row["id"] for row in await pool.fetch("SELECT id FROM quests")} == STARTS.keys()
     giver, route, threshold = STARTS[quest_id]
     for place in route:
@@ -64,7 +66,11 @@ async def test_authored_meeting_offers_and_starts_quest(journey, set_aethos_cloc
             await call("update_quest", quest_id=quest_id, new_stage_id=0)
         assert await db_quest_queries.get_player_quest(player, quest_id) is None
         assert "quest_offers" not in await call("query_info", kind="npc", target_id=giver)
+        warm = await gather_warm_layer(session, player, object(), HallucinationSelections())
+        assert warm is not None and f"({quest_id})" not in warm.text
         set_aethos_clock(12)
+        warm = await gather_warm_layer(session, player, object(), HallucinationSelections())
+        assert warm is not None and f"({quest_id})" in warm.text
     await accept_offer(pool, player, call, giver, quest_id)
 
 
@@ -81,7 +87,7 @@ async def accept_offer(pool, player, call, giver, quest_id):
 @pytest.mark.parametrize("quest_id", [quest for quest in STARTS if quest != MAIN])
 @pytest.mark.parametrize("reordered", [False, True])
 async def test_prerequisite_boundary_uses_stable_stage_id(journey, quest_id, reordered):
-    pool, player, call = journey
+    pool, player, _, call = journey
     giver, route, threshold = STARTS[quest_id]
     for place in route:
         assert (await call("move_player", destination_id=place))["moved"]
