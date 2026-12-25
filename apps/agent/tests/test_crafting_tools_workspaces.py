@@ -25,8 +25,7 @@ def _pricing():
 
 
 def _content(settlement_tier: str = "city", *, location: dict | EllipsisType | None = ...):
-    """A content_mod seam: the location the bundle offer-gate reads, plus the get_npc the
-    disposition fallback would use (unused here — _queries records a disposition)."""
+    """Stub the workspace location and NPC content reads."""
     mod = MagicMock()
     if location is ...:
         location = {
@@ -211,6 +210,7 @@ class TestQueryAvailableWorkspaces:
                 relationship_queries_mod=queries,
                 mutations_mod=mutations,
                 inv_mutations_mod=inventory,
+                content_mod=_content(),
                 pricing_mod=pricing,
             )
         )
@@ -241,6 +241,7 @@ class TestRentWorkspace:
                 relationship_queries_mod=queries,
                 mutations_mod=mutations,
                 inv_mutations_mod=inventory,
+                content_mod=_content(),
                 pricing_mod=_pricing(),
             )
         )
@@ -266,6 +267,7 @@ class TestRentWorkspace:
                 relationship_queries_mod=queries,
                 mutations_mod=mutations,
                 inv_mutations_mod=inventory,
+                content_mod=_content(),
                 pricing_mod=_pricing(),
             )
         )
@@ -285,6 +287,7 @@ class TestRentWorkspace:
                 queries_mod=queries,
                 relationship_queries_mod=queries,
                 mutations_mod=MagicMock(),
+                content_mod=_content(),
                 pricing_mod=_pricing(),
             )
 
@@ -341,6 +344,7 @@ class TestRentWorkspace:
                 queries_mod=queries,
                 relationship_queries_mod=queries,
                 mutations_mod=MagicMock(),
+                content_mod=_content(),
                 pricing_mod=_pricing(),
             )
 

@@ -1,5 +1,5 @@
 import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 from livekit.agents import AgentSession, llm
@@ -300,7 +300,7 @@ async def test_warm_facts_belong_to_host_during_guest_turn():
                 location=location,
                 npcs_raw=npc,
             )
-    dispositions.assert_awaited_once_with(["keeper"], "host")
+    dispositions.assert_awaited_once_with({"keeper": npc[0]}, "host", ANY)
     exit_check.assert_awaited_once_with(("host",))
     assert "AFFORDANCES — host player host" in warm
     assert "Find host map" in warm
