@@ -82,6 +82,9 @@
       "type": "string",
       "minLength": 1
     },
+    "open_sky": {
+      "const": true
+    },
     "tags": {
       "type": "array",
       "items": {

@@ -111,7 +111,7 @@ class SaveCheck(BaseModel):
 
 
 class DiceRoll(BaseModel):
-    """A narrative-only random moment (weather, crowd size)."""
+    """A narrative-only random moment (crowd size, spilled coins)."""
 
     kind: Literal["dice"]
     notation: str = Field(description="Dice notation, e.g. 2d6+1.")

@@ -170,7 +170,7 @@ def schema_assignments(tasks, inventory, content, e2e_sources):
             roots.update(named("apps/agent/event_rows.py"))
         roots.update(
             catalogs[Path(path).name]
-            for path in content[task]
+            for path in content[task] | paths
             if Path(path).name in catalogs and path.startswith("games/")
         )
         selected[task] = reference_closure(graph, roots)

@@ -2,7 +2,58 @@
   {
     "id": "fixture_isle",
     "name": "Spindle Isle",
-    "gathering_dc": 11
+    "gathering_dc": 11,
+    "weather": {
+      "kinds": [
+        {
+          "id": "rain",
+          "line": "Rain taps on stone."
+        },
+        {
+          "id": "mist",
+          "line": "Damp air smells of kelp."
+        },
+        {
+          "id": "wind",
+          "line": "A cold wind whistles past."
+        }
+      ],
+      "seasons": {
+        "spring": {
+          "hold": 0,
+          "weights": {
+            "rain": 1,
+            "mist": 4
+          }
+        },
+        "summer": {
+          "hold": 0.5,
+          "weights": {
+            "rain": 2,
+            "mist": 1
+          }
+        },
+        "autumn": {
+          "hold": 0.35,
+          "weights": {
+            "rain": 7,
+            "wind": 3
+          }
+        },
+        "winter": {
+          "hold": 1,
+          "weights": {
+            "mist": 1,
+            "wind": 1
+          }
+        }
+      }
+    },
+    "corruption": {
+      "start": 3,
+      "base_drift": 0.0001,
+      "thresholds": []
+    }
   },
   {
     "id": "fixture_crags",

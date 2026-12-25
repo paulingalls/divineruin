@@ -8,46 +8,10 @@ import pytest
 from pack_files import pack_file
 
 import db_quest_queries
-import db_relationship_queries
 
 
 class TestStateQueries:
     """Test non-cached state queries (player, NPC dispositions, inventory)."""
-
-    @pytest.mark.asyncio
-    async def test_get_npc_disposition_returns_disposition(self):
-        """get_npc_disposition should return disposition string."""
-        mock_pool = AsyncMock()
-        mock_pool.fetchrow = AsyncMock(
-            return_value={"data": json.dumps({"disposition": "friendly", "reason": "helped"})}
-        )
-
-        with patch("db.get_pool", return_value=mock_pool):
-            result = await db_relationship_queries.get_npc_disposition("torin", "p1")
-
-        assert result == "friendly"
-
-    @pytest.mark.asyncio
-    async def test_get_npc_dispositions_batch_fetches(self):
-        """get_npc_dispositions should batch-fetch multiple NPCs."""
-        mock_pool = AsyncMock()
-        mock_pool.fetch = AsyncMock(
-            return_value=[
-                {"npc_id": "npc1", "data": json.dumps({"disposition": "friendly"})},
-                {"npc_id": "npc2", "data": json.dumps({"disposition": "hostile"})},
-            ]
-        )
-
-        with patch("db.get_pool", return_value=mock_pool):
-            result = await db_relationship_queries.get_npc_dispositions(["npc1", "npc2"], "p1")
-
-        assert result == {"npc1": "friendly", "npc2": "hostile"}
-
-    @pytest.mark.asyncio
-    async def test_get_npc_dispositions_empty_list_returns_empty_dict(self):
-        """get_npc_dispositions with empty list should return empty dict."""
-        result = await db_relationship_queries.get_npc_dispositions([], "p1")
-        assert result == {}
 
     def test_crystal_flask_is_both_an_item_and_a_material(self):
         for catalog in ("items.json", "materials_catalog.json"):

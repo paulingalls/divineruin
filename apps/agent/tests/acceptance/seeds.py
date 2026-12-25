@@ -8,6 +8,7 @@ training rows that the scenarios drive against.
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from decimal import Decimal
 
 import asyncpg
@@ -234,12 +235,26 @@ async def seed_warrior_owning_base(
     )
 
 
+async def insert_standing(
+    conn: asyncpg.Connection | asyncpg.Pool, npc_id: str, player_id: str, standing: str, at: datetime
+) -> None:
+    # An update would reset the timestamp because of the table's update trigger.
+    await conn.execute(
+        "INSERT INTO npc_dispositions (npc_id, player_id, data, updated_at) VALUES ($1, $2, $3, $4)",
+        npc_id,
+        player_id,
+        json.dumps({"disposition": standing}),
+        at,
+    )
+
+
 async def seed_mentor_training_gates(
     conn: asyncpg.Connection | asyncpg.Pool,
     player_id: str,
     mentor_id: str,
     *,
     disposition: str = "friendly",
+    standing_at: datetime | None = None,
     gold: int = 50,
     skill: tuple[str, str] | None = ("athletics", "trained"),
 ) -> None:
@@ -256,13 +271,16 @@ async def seed_mentor_training_gates(
         player_id,
         json.dumps(gold),
     )
-    await conn.execute(
-        "INSERT INTO npc_dispositions (npc_id, player_id, data) VALUES ($1, $2, $3::jsonb) "
-        "ON CONFLICT (npc_id, player_id) DO UPDATE SET data = $3::jsonb",
-        mentor_id,
-        player_id,
-        json.dumps({"disposition": disposition}),
-    )
+    if standing_at is not None:
+        await insert_standing(conn, mentor_id, player_id, disposition, standing_at)
+    else:
+        await conn.execute(
+            "INSERT INTO npc_dispositions (npc_id, player_id, data) VALUES ($1, $2, $3::jsonb) "
+            "ON CONFLICT (npc_id, player_id) DO UPDATE SET data = $3::jsonb",
+            mentor_id,
+            player_id,
+            json.dumps({"disposition": disposition}),
+        )
     if skill is not None:
         skill_id, tier = skill
         await conn.execute(

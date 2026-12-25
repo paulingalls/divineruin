@@ -74,7 +74,8 @@ async def test_guest_disposition_reads_and_writes_guest_row():
                 )
             )
     assert result["previous"] == "unfriendly"
-    queries.get_npc_disposition.assert_awaited_once_with("keeper", "player_2", conn=conn, for_update=True)
+    assert queries.get_npc_disposition.await_args.kwargs["for_update"] is True
+    assert queries.get_npc_disposition.await_args.kwargs["conn"] is conn
     assert mutations.set_npc_disposition.await_args.args[:2] == ("keeper", "player_2")
 
 

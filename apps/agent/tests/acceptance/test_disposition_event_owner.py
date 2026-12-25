@@ -5,24 +5,28 @@ from typing import cast
 from uuid import uuid4
 
 import pytest
+from _kismet_fate_fixtures import game_tools
 from acceptance.disposition_event_assertions import assert_named_disposition, listen
 from acceptance.greyvale_finish_line import start_warm
 from acceptance.quest_decision_walk import DecisionWalk, command, decision_walk
-from acceptance.seeds import seed_player
+from acceptance.seeds import insert_standing, seed_player
 from quest_fixtures import stored_quest_progress
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
+import aethos_clock
 import db
 import db_mutations
 import db_relationship_queries
 from background_process import BackgroundProcess
 from exploration_agent import EXPLORATION_TOOLS
 from party_state import PartyState
+from query_tools import query_info
 
 # Exercises the authored artifact choice and Sable's effects.
 pytestmark = pytest.mark.pack_acceptance
 
 TORIN = "guildmaster_torin"
+NELLA = "dockside_fence_nella"
 
 
 async def test_session_disposition_names_the_present_npc(reset_db_pool: str) -> None:
@@ -80,9 +84,12 @@ def test_artifact_choice_names_the_bound_companion(harness) -> None:
         pytest.param("companion_sable", True, id="bound"),
         pytest.param("companion_kael", True, id="unbound"),
         pytest.param("companion_sable", False, id="no-companion"),
+        pytest.param(NELLA, True, id="different-ages"),
     ],
 )
-def test_stage_effect_publishes_the_acting_guests_disposition(harness, target: str, companion_present: bool) -> None:
+def test_stage_effect_publishes_the_acting_guests_disposition(
+    harness, target: str, companion_present: bool, set_aethos_clock
+) -> None:
     async def run() -> None:
         arc = cast(DecisionWalk, await start_warm(harness))
         arc.quest = f"disposition_{uuid4().hex}"
@@ -120,8 +127,14 @@ def test_stage_effect_publishes_the_acting_guests_disposition(harness, target: s
         harness.stack.callback(lambda: harness.run_sync(cleanup()))
         await arc.quest_row(arc.quest)
         await db_mutations.set_player_quest(guest, arc.quest, await stored_quest_progress(arc.quest, 0))
-        await db_mutations.set_npc_disposition(target, arc.player, "neutral", "setup")
-        await db_mutations.set_npc_disposition(target, guest, "hostile", "setup")
+        if target == NELLA:
+            anchor = aethos_clock.now()
+            day = aethos_clock.world_clock().real_day
+            for member, age in ((arc.player, 14), (guest, 7)):
+                await insert_standing(arc.pool, target, member, "trusted", anchor - age * day)
+        else:
+            await db_mutations.set_npc_disposition(target, arc.player, "neutral", "setup")
+            await db_mutations.set_npc_disposition(target, guest, "hostile", "setup")
 
         receipt = await command(arc, 1, actor=guest)
 
@@ -133,15 +146,31 @@ def test_stage_effect_publishes_the_acting_guests_disposition(harness, target: s
 
         assert not receipt.is_error, receipt.output
         assert await db_relationship_queries.get_npc_disposition(target, arc.player) == "friendly"
-        assert await db_relationship_queries.get_npc_disposition(target, guest) == "unfriendly"
+        previous, new, name = "hostile", "unfriendly", "Sable"
+        if target == NELLA:
+            previous, new, name = "friendly", "trusted", "Nella"
+            rows = await arc.pool.fetch(
+                "SELECT player_id, data->>'disposition' AS standing, updated_at FROM npc_dispositions "
+                "WHERE npc_id=$1 AND player_id=ANY($2)",
+                target,
+                [arc.player, guest],
+            )
+            assert {row["player_id"]: row["standing"] for row in rows} == {arc.player: "friendly", guest: "trusted"}
+            set_aethos_clock(max(row["updated_at"] for row in rows))
+            ask = game_tools(arc.sd, query_info)
+            for member, expected in ((arc.player, "friendly"), (guest, "trusted")):
+                with arc.sd._bind_authenticated_actor(member, 1, lambda *_: None):
+                    answer = await ask("query_info", kind="npc", target_id=target)
+                assert answer["disposition"] == expected
+        assert await db_relationship_queries.get_npc_disposition(target, guest) == new
         assert_named_disposition(
             BackgroundProcess(arc.session, arc.sd),
             bus,
             published_payloads(room),
             npc_id=target,
-            npc_name="Sable",
-            previous="hostile",
-            new="unfriendly",
+            npc_name=name,
+            previous=previous,
+            new=new,
             reason=f"world_effect: {target}_disposition +1",
         )
 

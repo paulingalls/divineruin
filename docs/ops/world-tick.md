@@ -1,7 +1,7 @@
 # World tick operations
 
 The `world` service runs the persistent world scheduler using the agent image.
-Its `gathering_respawn` and `market_events` jobs run on a ten-minute UTC grid. The worker
+Its `gathering_respawn`, `market_events`, and `corruption` jobs run on a ten-minute UTC grid. The worker
 holds a session advisory lock and needs a direct Postgres connection.
 
 ## Read startup and tick logs
@@ -60,7 +60,48 @@ and advances the watermark.
    `docker compose -f deploy/compose.yml stop world` in each deployment.
    Correct the host clock and verify that the worker host and Postgres agree
    on the current UTC time. Run the inspection query again.
-2. If the stored instant itself is wrong, delete only the affected job's row.
+2. If `corruption` ran ahead, find the most recent known-good backup taken before
+   the clock ran ahead. Stop the repair if no such backup exists. A clamped level
+   can lose part of a span's drift, and a later release can change the rate.
+   Never subtract the current rate to estimate an earlier level.
+
+   Open a transaction. For each affected region with a backed-up level, bind its
+   region id to `$1` and its exact numeric level to `$2`. Review the returned id
+   and level against the backup.
+
+   ```sql
+   UPDATE public.region_state
+   SET data = data || jsonb_build_object('corruption', $2::numeric)
+   WHERE region_id = $1
+   RETURNING region_id, (data->>'corruption')::numeric AS corruption;
+   ```
+
+   Bind `$1` to the list of affected region ids that had no level in the backup.
+   Review the returned ids. The next due pass initializes their levels from
+   content.
+
+   ```sql
+   UPDATE public.region_state
+   SET data = data - 'corruption'
+   WHERE region_id = ANY($1::text[])
+   RETURNING region_id;
+   ```
+
+   Delete the corruption reports dated after the corrected database time.
+   Review the returned event ids, timestamps and regions.
+
+   ```sql
+   DELETE FROM public.world_events_log
+   WHERE event_id = 'regional_corruption' AND timestamp > now()
+   RETURNING event_id, timestamp, data->>'region' AS region;
+   ```
+
+   Reset the corruption watermark using step 3 in the same transaction.
+   Commit only after checking all returned rows. The reset skips drift between
+   the backup and the corrected boundary. A threshold crossed in that gap can
+   be reported again as the restored level drifts.
+
+3. If the stored instant itself is wrong, delete only the affected job's row.
    Bind `$1` to the affected job name in the query below. Verify the returned row.
 
    ```sql
@@ -73,7 +114,7 @@ and advances the watermark.
    boundary without running the job. The job runs at the next scheduled
    boundary. Never rewind a watermark. That applies committed effects twice.
 
-3. With `world` still stopped and the clock corrected, remove gathering
+4. With `world` still stopped and the clock corrected, remove gathering
    depletion timestamps that are still in the future. These stamps can make
    the job fail when it computes the elapsed wait. Review the returned node
    IDs. The next gathering pass stamps those nodes again and restarts their
@@ -86,7 +127,7 @@ and advances the watermark.
    RETURNING id;
    ```
 
-4. If `market_events` ran ahead of the corrected clock, remove future
+5. If `market_events` ran ahead of the corrected clock, remove future
    occurrences and future economic news. Get today's Aethos day from the
    deployed agent image on the corrected host while the scheduler is stopped.
 
@@ -114,7 +155,7 @@ and advances the watermark.
    SELECT 'news' AS removed, event_id FROM future_news;
    ```
 
-5. Start the intended instance with
+6. Start the intended instance with
    `docker compose -f deploy/compose.yml up -d --no-build --no-deps world`.
    Without `--no-deps`, Compose starts `migrate` first, and its production seed
    refuses to run outside `deploy-up.sh`. Check the startup receipts, then the

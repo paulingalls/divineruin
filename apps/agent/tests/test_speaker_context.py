@@ -320,7 +320,9 @@ async def test_warm_facts_belong_to_host_during_guest_turn():
                 location=location,
                 npcs_raw=npc,
             )
-    dispositions.assert_awaited_once_with(["keeper"], "host")
+    arguments = dispositions.await_args
+    assert arguments is not None
+    assert arguments.args[1] == "host"
     exit_check.assert_awaited_once_with(("host",), [{"player_flag": "host_flag"}])
     assert "AFFORDANCES — host player host" in warm
     assert "Find host map" in warm

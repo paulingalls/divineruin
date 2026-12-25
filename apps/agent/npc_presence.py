@@ -242,6 +242,7 @@ def project_refused_companion(npcs: list[dict], player: dict, location_id: str) 
                 "speech_style": profile.speech_style,
                 "mannerisms": profile.mannerisms,
                 "default_disposition": profile.default_disposition,
+                "fades": False,
                 "voice_id": profile.voice_id,
                 "non_verbal": profile.non_verbal,
                 "voice_notes": companion_voice_direction(profile),

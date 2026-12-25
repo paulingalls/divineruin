@@ -67,12 +67,10 @@ async def apply_world_effects(
                 if session.companion is None:
                     raise ToolError("This effect requires a bound companion.")
                 npc_id = session.companion.id
-                npc_name, default_disposition = session.companion.name, "neutral"
+                npc_name, npc = session.companion.name, None
             else:
                 npc_id = disposition_npc_id(shorthand)
-                npc_name, default_disposition, _ = await resolve_disposition_target(
-                    npc_id, session.companion, content_mod=content
-                )
+                npc_name, npc = await resolve_disposition_target(npc_id, session.companion, content_mod=content)
             reason = f"world_effect: {effect_str}"
             for pid in party_ids:
                 current = await resolve_disposition(
@@ -80,7 +78,7 @@ async def apply_world_effects(
                     pid,
                     conn=conn,
                     relationship_queries_mod=relationship_queries,
-                    default_disposition=default_disposition,
+                    npc=npc,
                 )
                 new_disp = shift_disposition(current, delta, off_ladder="neutral")
                 await mutations.set_npc_disposition(npc_id, pid, new_disp, reason, conn=conn)

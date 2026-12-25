@@ -2,36 +2,422 @@
   {
     "id": "greyvale",
     "name": "Greyvale",
-    "gathering_dc": 10
+    "gathering_dc": 10,
+    "weather": {
+      "kinds": [
+        {
+          "id": "rain",
+          "line": "Rain drums softly on the leaves."
+        },
+        {
+          "id": "breeze",
+          "line": "A breeze carries the smell of cut grass."
+        },
+        {
+          "id": "frost",
+          "line": "Frost crunches in the cold air."
+        }
+      ],
+      "seasons": {
+        "spring": {
+          "hold": 0.4,
+          "weights": {
+            "rain": 8,
+            "breeze": 6
+          }
+        },
+        "summer": {
+          "hold": 0.55,
+          "weights": {
+            "rain": 4,
+            "breeze": 12
+          }
+        },
+        "autumn": {
+          "hold": 0.45,
+          "weights": {
+            "rain": 10,
+            "breeze": 4,
+            "frost": 3
+          }
+        },
+        "winter": {
+          "hold": 0.6,
+          "weights": {
+            "rain": 5,
+            "frost": 12
+          }
+        }
+      }
+    },
+    "corruption": {
+      "start": 3,
+      "base_drift": 0.000116,
+      "thresholds": [
+        {
+          "level": 4,
+          "rise": "In Greyvale, the wells echo before the buckets hit water.",
+          "fall": "Greyvale's wells echo only after the splash again."
+        },
+        {
+          "level": 6,
+          "rise": "In Greyvale, the night wind carries voices from the wells.",
+          "fall": "The voices in Greyvale's wells have fallen quiet."
+        },
+        {
+          "level": 8,
+          "rise": "Greyvale's wells draw breath when the ropes go still.",
+          "fall": "In Greyvale, the wells have stopped breathing."
+        }
+      ]
+    }
   },
   {
     "id": "thornwall",
     "name": "Thornwall",
-    "gathering_dc": 12
+    "gathering_dc": 12,
+    "weather": {
+      "kinds": [
+        {
+          "id": "drizzle",
+          "line": "Drizzle ticks through the canopy."
+        },
+        {
+          "id": "still",
+          "line": "The still air smells of pine resin."
+        },
+        {
+          "id": "wind",
+          "line": "Wind hums high in the branches."
+        }
+      ],
+      "seasons": {
+        "spring": {
+          "hold": 0.6,
+          "weights": {
+            "drizzle": 13,
+            "still": 6
+          }
+        },
+        "summer": {
+          "hold": 0.55,
+          "weights": {
+            "drizzle": 5,
+            "still": 12
+          }
+        },
+        "autumn": {
+          "hold": 0.45,
+          "weights": {
+            "drizzle": 8,
+            "wind": 9
+          }
+        },
+        "winter": {
+          "hold": 0.55,
+          "weights": {
+            "drizzle": 4,
+            "still": 2,
+            "wind": 12
+          }
+        }
+      }
+    },
+    "corruption": {
+      "start": 2,
+      "base_drift": 5e-05,
+      "thresholds": [
+        {
+          "level": 4,
+          "rise": "In Thornwall, brambles scrape doors on windless nights.",
+          "fall": "Thornwall's brambles quiet when the wind drops."
+        },
+        {
+          "level": 6,
+          "rise": "Thornwall's hedges crackle like a fire with no heat.",
+          "fall": "The crackling in Thornwall's hedges has stopped."
+        },
+        {
+          "level": 8,
+          "rise": "In Thornwall, the hedges pant as people pass.",
+          "fall": "The hedges of Thornwall are quiet along the paths."
+        }
+      ]
+    }
   },
   {
     "id": "dravik_steppe",
     "name": "Dravik Steppe",
-    "gathering_dc": 12
+    "gathering_dc": 12,
+    "weather": {
+      "kinds": [
+        {
+          "id": "gusts",
+          "line": "Dry grass rattles in sharp gusts."
+        },
+        {
+          "id": "rain",
+          "line": "Rain hisses through the grass."
+        },
+        {
+          "id": "sleet",
+          "line": "Sleet rattles over the scrub."
+        }
+      ],
+      "seasons": {
+        "spring": {
+          "hold": 0.45,
+          "weights": {
+            "gusts": 10,
+            "rain": 6
+          }
+        },
+        "summer": {
+          "hold": 0.6,
+          "weights": {
+            "gusts": 14,
+            "rain": 3
+          }
+        },
+        "autumn": {
+          "hold": 0.4,
+          "weights": {
+            "gusts": 10,
+            "rain": 5,
+            "sleet": 3
+          }
+        },
+        "winter": {
+          "hold": 0.6,
+          "weights": {
+            "gusts": 6,
+            "sleet": 11
+          }
+        }
+      }
+    },
+    "corruption": {
+      "start": 0,
+      "base_drift": 0,
+      "thresholds": []
+    }
   },
   {
     "id": "sunward_coast",
     "name": "Sunward Coast",
-    "gathering_dc": 12
+    "gathering_dc": 12,
+    "weather": {
+      "kinds": [
+        {
+          "id": "breeze",
+          "line": "A salt breeze whistles past."
+        },
+        {
+          "id": "rain",
+          "line": "Rain patters, sharp with salt."
+        },
+        {
+          "id": "fog",
+          "line": "Damp air smells of seaweed."
+        }
+      ],
+      "seasons": {
+        "spring": {
+          "hold": 0.25,
+          "weights": {
+            "breeze": 8,
+            "fog": 12
+          }
+        },
+        "summer": {
+          "hold": 0.45,
+          "weights": {
+            "breeze": 12,
+            "rain": 4
+          }
+        },
+        "autumn": {
+          "hold": 0.35,
+          "weights": {
+            "breeze": 11,
+            "rain": 9
+          }
+        },
+        "winter": {
+          "hold": 0.55,
+          "weights": {
+            "rain": 14,
+            "fog": 6
+          }
+        }
+      }
+    },
+    "corruption": {
+      "start": 0,
+      "base_drift": 0,
+      "thresholds": []
+    }
   },
   {
     "id": "brannock_mountains",
     "name": "Brannock Mountains",
-    "gathering_dc": 14
+    "gathering_dc": 14,
+    "weather": {
+      "kinds": [
+        {
+          "id": "wind",
+          "line": "Wind sings along the ridges."
+        },
+        {
+          "id": "rain",
+          "line": "Cold rain ticks against stone."
+        },
+        {
+          "id": "snow",
+          "line": "Dry snow whispers over the stone."
+        }
+      ],
+      "seasons": {
+        "spring": {
+          "hold": 0.5,
+          "weights": {
+            "wind": 8,
+            "rain": 3,
+            "snow": 7
+          }
+        },
+        "summer": {
+          "hold": 0.55,
+          "weights": {
+            "wind": 10,
+            "rain": 7
+          }
+        },
+        "autumn": {
+          "hold": 0.4,
+          "weights": {
+            "wind": 9,
+            "snow": 6
+          }
+        },
+        "winter": {
+          "hold": 0.65,
+          "weights": {
+            "wind": 4,
+            "snow": 14
+          }
+        }
+      }
+    },
+    "corruption": {
+      "start": 1,
+      "base_drift": 4e-05,
+      "thresholds": [
+        {
+          "level": 4,
+          "rise": "In the Brannock Mountains, cairns ring like struck iron.",
+          "fall": "The cairns in the Brannock Mountains have stopped ringing."
+        },
+        {
+          "level": 6,
+          "rise": "In the Brannock passes, echoes answer in unfamiliar voices.",
+          "fall": "The Brannock passes give back familiar echoes again."
+        },
+        {
+          "level": 8,
+          "rise": "In the Brannock Mountains, the scree sobs underfoot.",
+          "fall": "Loose stones in the Brannock Mountains clatter as they fall."
+        }
+      ]
+    }
   },
   {
     "id": "ashmark",
     "name": "Ashmark",
-    "gathering_dc": 16
+    "gathering_dc": 16,
+    "weather": {
+      "kinds": [
+        {
+          "id": "ash",
+          "line": "Grit rasps on the wind."
+        },
+        {
+          "id": "rain",
+          "line": "Warm rain hisses on the ash."
+        },
+        {
+          "id": "still",
+          "line": "The still air smells of burnt clay."
+        }
+      ],
+      "seasons": {
+        "spring": {
+          "hold": 0.55,
+          "weights": {
+            "ash": 8,
+            "rain": 5
+          }
+        },
+        "summer": {
+          "hold": 0.6,
+          "weights": {
+            "ash": 7,
+            "still": 10
+          }
+        },
+        "autumn": {
+          "hold": 0.45,
+          "weights": {
+            "ash": 10,
+            "rain": 4,
+            "still": 2
+          }
+        },
+        "winter": {
+          "hold": 0.55,
+          "weights": {
+            "ash": 12,
+            "still": 5
+          }
+        }
+      }
+    },
+    "corruption": {
+      "start": 7,
+      "base_drift": 7.7e-05,
+      "thresholds": [
+        {
+          "level": 8,
+          "rise": "In Ashmark, cold hearths hiss and smell of burnt hair.",
+          "fall": "The cold hearths of Ashmark smell of soot again."
+        }
+      ]
+    }
   },
   {
     "id": "underground",
     "name": "Underground",
-    "gathering_dc": 16
+    "gathering_dc": 16,
+    "corruption": {
+      "start": 3,
+      "base_drift": 3e-05,
+      "thresholds": [
+        {
+          "level": 4,
+          "rise": "Underground, dripping water starts to fall in step with footsteps.",
+          "fall": "Underground, the drips keep their own rhythm again."
+        },
+        {
+          "level": 6,
+          "rise": "Underground, the walls whisper as torches pass.",
+          "fall": "The walls underground have gone quiet."
+        },
+        {
+          "level": 8,
+          "rise": "Underground, the stone hums loud enough to rattle teeth.",
+          "fall": "The stone underground has stopped humming."
+        }
+      ]
+    }
   }
 ]

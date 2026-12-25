@@ -19,7 +19,7 @@ def world_receipt(output):
     events = [row["event"] for row in records if row.get("service") == "world" and "event" in row]
     assert events.index("lock_acquired") < events.index("loop_running"), output
     running = next(row for row in records if row.get("service") == "world" and row.get("event") == "loop_running")
-    assert {"gathering_respawn", "market_events"} <= set(running["jobs"]), running
+    assert {"gathering_respawn", "market_events", "corruption"} <= set(running["jobs"]), running
 
 
 def check_world_stop(h, container):

@@ -1,6 +1,7 @@
 [
   {
     "id": "fixture_quay",
+    "open_sky": true,
     "name": "Spindle Quay",
     "tier": 1,
     "danger_level": 1,
@@ -73,6 +74,7 @@
   },
   {
     "id": "fixture_path",
+    "open_sky": true,
     "name": "Windlass Path",
     "tier": 1,
     "danger_level": 1,
@@ -194,6 +196,7 @@
   },
   {
     "id": "fixture_outer_quay",
+    "open_sky": true,
     "name": "Far Quay",
     "tier": 1,
     "danger_level": 0,
@@ -258,6 +261,7 @@
   },
   {
     "id": "fixture_training_yard",
+    "open_sky": true,
     "name": "The Capstan Yard",
     "tier": 1,
     "danger_level": 1,
@@ -290,6 +294,7 @@
   },
   {
     "id": "fixture_road",
+    "open_sky": true,
     "name": "Lime Road",
     "tier": 1,
     "danger_level": 0,
@@ -330,6 +335,7 @@
   },
   {
     "id": "fixture_wood",
+    "open_sky": true,
     "name": "The Closewood",
     "tier": 1,
     "danger_level": 1,
@@ -376,6 +382,7 @@
   },
   {
     "id": "fixture_watch",
+    "open_sky": true,
     "name": "Kite Watch",
     "tier": 1,
     "danger_level": 1,
@@ -537,6 +544,7 @@
   },
   {
     "id": "fixture_supply_lane",
+    "open_sky": true,
     "name": "Supply Lane",
     "tier": 1,
     "danger_level": 1,
@@ -636,6 +644,7 @@
   },
   {
     "id": "fixture_fallow",
+    "open_sky": true,
     "name": "East Fallow",
     "tier": 1,
     "danger_level": 1,
@@ -668,6 +677,7 @@
   },
   {
     "id": "fixture_crag_pass",
+    "open_sky": true,
     "name": "Crag Pass",
     "tier": 2,
     "danger_level": 3,

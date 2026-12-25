@@ -11,6 +11,7 @@ from sample_fixtures import make_context
 
 import abilities
 import ability_variants
+import aethos_clock
 import db
 import db_training
 import mentor_variant_progress
@@ -80,4 +81,18 @@ async def test_requirements_unmet_blocks(reset_db_pool: str) -> None:
         await mentor_variant_tools._learn_variant_impl(ctx, _WIDE)
     message = str(exc.value)
     assert "disposition" in message and "gold" in message and "skill" in message
+    assert await _training_activities(pool, pid) == []
+
+
+async def test_faded_standing_blocks_training(reset_db_pool: str) -> None:
+    pool = await db.get_pool()
+    pid = "cap_gate_faded"
+    await seed_warrior_owning_base(pool, pid, _BASE, location_id=_AT_MENTOR)
+    anchor = aethos_clock.now() - 14 * aethos_clock.world_clock().real_day
+    await seed_mentor_training_gates(pool, pid, _MENTOR, standing_at=anchor)
+    await _load_catalogs()
+
+    ctx = make_context(player_id=pid, location_id=_AT_MENTOR)
+    with pytest.raises(ToolError, match="disposition: need friendly, have neutral"):
+        await mentor_variant_tools._learn_variant_impl(ctx, _WIDE)
     assert await _training_activities(pool, pid) == []
