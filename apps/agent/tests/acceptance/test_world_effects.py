@@ -92,6 +92,21 @@ PIER_CUE = "The pier gate swings wide."
 LOFT_CUE = "The loft latch clicks open."
 
 
+def test_content_check_refuses_conflicting_moves_from_a_retired_quest():
+    rows, errors = load_tree(pack_file(""))
+    assert not errors
+    retired = next(row for row in rows["quests.json"] if row["id"] == RAISE)
+    retired["retired"] = {}
+    bell = next(row for row in rows["quests.json"] if row["id"] == "fixture_bell")
+    bell["stages"][0].setdefault("on_complete", {})["world_effects"] = [f"move_npc:{GUIDE}:{QUAY}"]
+
+    errors, _ = validate_rows(rows, check_assets=False)
+    for quest_id, effect_index in ((RAISE, 4), ("fixture_bell", 0)):
+        path = f"quests.json: {quest_id}: stages[0].on_complete.world_effects[{effect_index}]"
+        diagnostic = f"NPC {GUIDE!r} has more than one move destination"
+        assert any(path in error and diagnostic in error for error in errors), errors
+
+
 def tools(session):
     return game_tools(session, update_quest, enter_location, query_info, move_player)
 

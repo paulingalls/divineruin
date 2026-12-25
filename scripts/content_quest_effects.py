@@ -74,8 +74,7 @@ def check_quest_effects(
                                 ):
                                     raise ValueError(f"cannot move NPC {npc_id!r}: {reason}")
                                 reference(location_id, "locations", "location")
-                                if not is_retired(quest):
-                                    moves.setdefault(npc_id, []).append((location_id, identity, path))
+                                moves.setdefault(npc_id, []).append((location_id, identity, path))
                             case ("reputation", _, _, _):
                                 reference(target, "factions", "faction")
                             case ("offer_quest", _):
