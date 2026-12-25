@@ -54,8 +54,8 @@ directory in the error and rerun.
 
 ## Journeys
 
-Android runs nine tagged journeys, including launch and auth-form. Choir and
-native transport run on iOS. The inventory refresh and resume flows share one
+Android runs every journey except native transport, which needs speech in the
+microphone and runs on iOS only. The inventory refresh and resume flows share one
 proxy and check the app runtime ID across Home. The media journey verifies
 the app's cache bytes across a restart through the simulator data container
 on iOS and `run-as` on the owned emulator on Android.

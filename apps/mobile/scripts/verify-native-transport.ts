@@ -1,4 +1,5 @@
 import { expoStartEnv } from "./expo-start-env";
+import { connectFixture, type NativeDevice } from "./native-device";
 import { maestroLaunch } from "./maestro-launch";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -225,12 +226,13 @@ export async function runScenario(
   deps: Omit<NativeTransportDeps, "resolveOwned" | "prepareNativeApp" | "requireTarget">,
   prepared?: {
     launchUrl: string;
+    device: NativeDevice;
     results: string;
     spawnMaestro: (
       flow: string,
       output: string,
       variables: Record<string, string>,
-    ) => ReturnType<OwnedProcesses["spawn"]>;
+    ) => Promise<ReturnType<OwnedProcesses["spawn"]>>;
   },
 ): Promise<void> {
   const runId = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
@@ -287,6 +289,7 @@ export async function runScenario(
     );
     probe = probeChild;
     const control = await waitForJson(scope, controlPath, 60_000);
+    if (control.run_id !== runId) throw new Error("native probe supplied stale control");
     const fixtureUrl = typeof control.fixture_url === "string" ? control.fixture_url : "";
     if (!fixtureUrl.startsWith("http://127.0.0.1:"))
       throw new Error("probe supplied no loopback fixture URL");
@@ -328,8 +331,9 @@ export async function runScenario(
       PUBLISHER_IDENTITY_TEXT: `Publisher: python-${runId}`,
       SCREENSHOT_PATH: "simulator",
     };
+    if (prepared) await connectFixture(prepared.device, variables.ROUTE_URL, "fixture");
     maestro = prepared
-      ? prepared.spawnMaestro(flow, maestroOutput, variables)
+      ? await prepared.spawnMaestro(flow, maestroOutput, variables)
       : scope.spawn(
           [
             ...maestroLaunch(),

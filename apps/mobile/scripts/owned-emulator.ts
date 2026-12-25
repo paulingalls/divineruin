@@ -227,6 +227,9 @@ export async function resolveOwnedEmulator(opts: EmulatorOptions): Promise<Nativ
     async stopApp() {
       await adb(["shell", "am", "force-stop", opts.packageName]);
     },
+    async grantMicrophone() {
+      await adb(["shell", "pm", "grant", opts.packageName, "android.permission.RECORD_AUDIO"]);
+    },
     async connect(ports) {
       for (const binding of new Set(ports)) {
         if (!Number.isInteger(binding) || binding <= 0 || binding > 65535)
