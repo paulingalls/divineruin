@@ -1,4 +1,5 @@
 import { androidMaestroArguments, findManualEmulator } from "./android-maestro-device";
+import { maestroLaunch } from "../apps/mobile/scripts/maestro-launch";
 import { AVD_NAME } from "./android-emulator";
 import { runPatronAbilitiesFlow } from "../apps/mobile/scripts/verify-patron-abilities";
 import {
@@ -124,14 +125,14 @@ async function spawnInherit(
 }
 
 export function maestroCommand(
-  device: string,
+  deviceArguments: string[],
   flows: string[],
   maestroDir: string,
   appLaunchUrl = "divineruin://",
 ): string[] {
   return [
-    "maestro",
-    `--device=${device}`,
+    ...maestroLaunch(),
+    ...deviceArguments,
     "test",
     "-e",
     `APP_LAUNCH_URL=${appLaunchUrl}`,
@@ -154,9 +155,13 @@ export function createRealGateDeps(
     runAndroid: async (flows) => {
       const target = await findManualEmulator(repoRoot, env);
       if (!target) return undefined;
-      const command = maestroCommand("", flows, maestroDir, env.MAESTRO_APP_LAUNCH_URL);
       return spawnInherit(
-        [command[0]!, ...androidMaestroArguments(target.port), ...command.slice(2)],
+        maestroCommand(
+          androidMaestroArguments(target.port),
+          flows,
+          maestroDir,
+          env.MAESTRO_APP_LAUNCH_URL,
+        ),
         mobileDir,
         target.env,
       );
@@ -168,7 +173,7 @@ export function createRealGateDeps(
             scope.wait(
               scope.spawn(
                 maestroCommand(
-                  udid,
+                  [`--device=${udid}`],
                   flows.filter((f) => f !== "patron-abilities.yaml"),
                   maestroDir,
                   launch,
@@ -178,7 +183,7 @@ export function createRealGateDeps(
             ),
           )
         : spawnInherit(
-            maestroCommand(udid, flows, maestroDir, env.MAESTRO_APP_LAUNCH_URL),
+            maestroCommand([`--device=${udid}`], flows, maestroDir, env.MAESTRO_APP_LAUNCH_URL),
             mobileDir,
           ),
   };

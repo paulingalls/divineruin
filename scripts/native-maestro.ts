@@ -7,6 +7,7 @@ import {
   withOwnedProcesses,
   type OwnedProcesses,
 } from "../apps/mobile/scripts/native-transport-processes";
+import { maestroLaunch } from "../apps/mobile/scripts/maestro-launch";
 import { requireNativePlatform, type NativeDevice } from "../apps/mobile/scripts/native-device";
 import { androidEnvironment } from "./android-emulator";
 import { resolveOwnedEmulator } from "../apps/mobile/scripts/owned-emulator";
@@ -173,7 +174,7 @@ async function runJourneys(
   ) =>
     scope.spawn(
       [
-        executable,
+        ...maestroLaunch(executable),
         ...args,
         "test",
         "--format",
