@@ -14,10 +14,11 @@ PrologueAgent → CreationAgent → GuidedSceneAgent → ExplorationAgent
 ```
 
 `PrologueAgent` plays opening audio and hands off to `CreationAgent` when it ends or
-the player skips it. `CreationAgent` handles character choices; `finalize_character`
-returns `GuidedSceneAgent` with a character summary in chat context. The guided scene orients
-the first meeting and then hands off to `ExplorationAgent`. Returning players enter
-exploration with a recap. `SessionData` remains on the LiveKit session across handoffs.
+the player skips it. `CreationAgent` handles character choices. When a pack
+specifies an opening, `finalize_character` enters `GuidedSceneAgent` with a
+character summary. The guided scene plays its authored beats before handing off
+to `ExplorationAgent`. Returning players resume a saved guided beat or enter
+exploration with a recap. `SessionData` stays on the LiveKit session across handoffs.
 
 ### ExplorationAgent
 

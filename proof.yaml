@@ -305,6 +305,7 @@
       "apps/agent/encounter_references.py",
       "apps/agent/encounter_testimony.py",
       "apps/agent/leveling.py",
+      "apps/agent/guided_scene_reseed.py",
       "apps/agent/merchant_stock_reseed.py",
       "apps/agent/quest_path.py",
       "apps/agent/quest_stage_reseed.py",

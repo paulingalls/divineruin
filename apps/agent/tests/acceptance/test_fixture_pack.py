@@ -414,6 +414,10 @@ async def test_fixture_opening_meets_companion_before_final_objective(livekit_se
         assert resumed.guided_agent.beat_id == "listen"
         company = resumed.session.userdata.companion
         assert (company is not None) == (choice == "accept")
+        instructions = resumed.guided_agent.instructions
+        assert isinstance(instructions, str)
+        expected_company = "They are traveling together." if company else "is continuing alone."
+        assert expected_company in instructions
         before = company.session_count if company else 0
         result = await resumed.command("advance_guided_beat", {})
         assert result["guided_scene_complete"] is True

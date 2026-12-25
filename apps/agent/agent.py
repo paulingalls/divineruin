@@ -23,6 +23,7 @@ from gameplay_llm import gameplay_llm_api_key
 from leave_request_handler import LeaveRequestHandler
 from media_dir import validate_media_dir
 from participant_lifecycle import _setup_reconnection
+from player_flag_effect import COMPANION_MET
 from production_preflight import CATALOGS, is_production, load_catalog, production_preflight, validate_production_env
 from region_types import REGION_CITY
 from session_data import CreationState, SessionData
@@ -250,7 +251,8 @@ async def _start_dm_session(
         if player is None:
             raise ValueError(f"Missing player after session hydration: {player_id}")
 
-        if player.get("flags", {}).get("companion_met"):
+        companion_met = bool(player.get("flags", {}).get(COMPANION_MET))
+        if companion_met:
             from companion_relationship_queries import hydrate_assigned_companion_state
 
             companion = await hydrate_assigned_companion_state(player_id, player)
@@ -268,7 +270,11 @@ async def _start_dm_session(
             scene, beat_id = opening
             session = _session_with_listeners("claude-haiku-4-5-20251001", userdata)
             guided_agent = GuidedSceneAgent(
-                scene, beat_id, companion_id=stored_companion_id(player), publish_session_init=True
+                scene,
+                beat_id,
+                companion_id=stored_companion_id(player),
+                returning=True,
+                companion_joined=(userdata.companion is not None) if companion_met else None,
             )
             await start_session(ctx.room, session, guided_agent, userdata)
             _setup_reconnection(ctx.room, session, userdata, guided_agent)
