@@ -192,6 +192,7 @@ async def test_unretired_npc_and_location_omissions_block_other_removals(
         voice_id="PLAN_HERALD",
         quest_giver=False,
     )
+    npc.pop("scene_reports", None)
     voice = dict(
         voices[0], character_id="PLAN_HERALD", voice_id="PLAN_HERALD", inworld_voice="PlanHerald", prompt_order=900
     )
