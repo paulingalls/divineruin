@@ -70,12 +70,10 @@ _te_redis_cid="$(docker run -d --name "${_te_id}-redis" --label "com.divineruin.
 _te_pg_port="$(docker port "${_te_pg_cid}" 5432/tcp | head -1)"; _te_pg_port="${_te_pg_port##*:}"
 _te_redis_port="$(docker port "${_te_redis_cid}" 6379/tcp | head -1)"; _te_redis_port="${_te_redis_port##*:}"
 
-# Wait for Postgres to be QUERY-ready (not merely TCP-listening): a cold
-# container maps the port before initdb finishes. pg_isready inside the
-# container is the same gate the compose healthcheck used.
+# The temporary initdb server listens on a Unix socket only.
 echo "  test-env: waiting for postgres readiness..."
 for _ in $(seq 1 60); do
-  if docker exec "${_te_pg_cid}" pg_isready -U divineruin -d divineruin >/dev/null 2>&1; then
+  if docker exec "${_te_pg_cid}" pg_isready -h 127.0.0.1 -U divineruin -d divineruin >/dev/null 2>&1; then
     break
   fi
   sleep 1
