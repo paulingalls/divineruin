@@ -110,6 +110,7 @@ Candidate is the version selected in the committed graph. Registry columns show 
 | apps/mobile | dependencies | react-native-web | `~0.21.4` | 0.21.4 / 0.21.4 | 0.21.4 | 0.21.4 | Current |
 | apps/mobile | dependencies | react-native-worklets | `0.13.0` | 0.13.0 / 0.13.0 | 0.13.0 | 0.14.0 | Held by expo@58.1.0: Expo recommends `0.13.0` and the mobile manifest pins `0.13.0`. |
 | apps/mobile | dependencies | zustand | `^5.1.0` | 5.1.0 / 5.1.0 | 5.1.0 | 5.1.0 | Current |
+| apps/mobile | devDependencies | @expo/fingerprint | `0.22.0` | 0.22.0 / 0.22.0 | 0.22.0 | 0.22.0 | Current |
 | apps/mobile | devDependencies | @types/react | `~19.3.0` | 19.3.0 / 19.3.0 | 19.3.0 | 19.3.3 | Held by bunfig.toml: The seven-day Bun policy applies to 19.3.3, published 2026-11-25T14:37:51.670Z. The manifest tracks the SDK 58 React 19.3 types with `~19.3.0`. |
 | apps/mobile | devDependencies | @types/react-dom | `~19.3.0` | 19.3.0 / 19.3.0 | 19.3.0 | 19.3.0 | Current |
 | apps/mobile | devDependencies | @types/react-test-renderer | `19.3.1` | 19.3.1 / 19.3.1 | 19.3.1 | 19.3.1 | Current |

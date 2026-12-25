@@ -10,8 +10,8 @@ bunx proof run --fresh --tasks native-maestro
 bunx proof run --fresh --tasks native-microphone
 ```
 
-Proof provisions checkout-owned Postgres, Valkey and LiveKit. Each task builds
-and installs one dev client on a fresh boot of the clone's
+Proof provisions checkout-owned Postgres, Valkey and LiveKit. Each task installs
+one dev client on a fresh boot of the clone's
 `divineruin-native-<clone id>` simulator. All journeys use the same Metro and API processes. The task stops
 them and removes its temporary sign-in enrollment on exit. Each journey's
 result appears in the super log, and JUnit reports and simulator artifacts are
@@ -29,6 +29,20 @@ default input and output stay unchanged. The scheduled Choir journey submits
 player turns through the probe and checks public tool receipts and native
 gameplay delivery. An unavailable prerequisite, an omitted journey, or a
 failing flow fails the task.
+
+## Simulator build cache
+
+Native verification keeps the five most recently used iOS builds in
+`~/Library/Caches/divineruin-native/ios`, shared across checkouts. Each run
+prints the cache hit or miss, key, and seconds to install. The key includes
+the iOS Expo fingerprint and Xcode version. The cached app loads JavaScript
+and the current API URL from that run's Metro server. Each scheduled super
+run gets a new build key, shared by its two native tasks.
+
+If verification reports an invalid entry, delete the exact key directory in
+the error and rerun. Expo's fingerprint can miss a Git dependency or Bun
+patch that changes without changing the package version. Delete the affected
+key directory after such a change.
 
 ## Journeys
 
@@ -63,6 +77,6 @@ a running backend and enroll the address with
 `bun run allow acceptance@divineruin.test`. Use a development-client launch
 URL such as `exp+divineruin://expo-development-client/?url=...`.
 
-`verify:native-build` builds and installs the dev client, starts Metro, and
+`verify:native-build` installs the dev client through the same cache, starts Metro, and
 runs the manual strict gate using `EXPO_PUBLIC_API_URL` from the caller or the
 root `.env`.

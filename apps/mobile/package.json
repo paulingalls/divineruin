@@ -67,6 +67,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@expo/fingerprint": "0.22.0",
     "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",
     "@types/react-test-renderer": "19.3.1",
