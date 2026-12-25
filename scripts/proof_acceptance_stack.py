@@ -198,12 +198,6 @@ def main(action):
                             await _apply_migrations_and_seed(dsn)
             finally:
                 await conn.close()
-            if action == "native-start":
-                conn = await asyncpg.connect(admin)
-                try:
-                    await conn.execute("CREATE DATABASE proof_native TEMPLATE proof_template")
-                finally:
-                    await conn.close()
 
         loaded = set(sys.modules)
         asyncio.run(prepare())
@@ -270,7 +264,7 @@ def main(action):
                 "PROOF_NATIVE_ARTIFACTS": str(
                     ROOT / "flake-artifacts" / f"native-maestro-{os.environ['PROOF_RUN_PID']}"
                 ),
-                "DATABASE_URL": admin.rsplit("/", 1)[0] + "/proof_native",
+                "PROOF_LIVEKIT_MEDIA_PORT": settings["LIVEKIT_ACCEPTANCE_UDP_PORT"],
                 "REDIS_URL": redis_url,
             }
         exports(

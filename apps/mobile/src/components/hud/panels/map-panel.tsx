@@ -160,7 +160,7 @@ export function MapPanel({ onNodeLayout }: { onNodeLayout?: MapNodeLayoutObserve
     return Array.from(regions.entries()).map(([region, { x, y, count }]) => ({
       region,
       x: scaleCoord(x / count),
-      y: scaleCoord(y / count) - 20,
+      y: scaleCoord(y / count) - 34,
     }));
   }, [mapProgress, mapLocations]);
 

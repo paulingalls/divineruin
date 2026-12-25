@@ -1,9 +1,15 @@
 appId: com.divineruin.app
+tags:
+  - android
 onFlowComplete:
   - openLink: "divineruin://settings"
-  - tapOn:
-      text: "Open"
-      optional: true
+  - runFlow:
+      when:
+        platform: iOS
+      commands:
+        - tapOn:
+            text: "Open"
+            optional: true
   - runFlow:
       when:
         visible: "SIGN OUT"
@@ -20,9 +26,13 @@ onFlowComplete:
     visible: "AWAKEN"
     timeout: 15000
 - openLink: "divineruin://session-test?fixture=gestures"
-- tapOn:
-    text: "Open"
-    optional: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Open"
+          optional: true
 - extendedWaitUntil:
     visible:
       id: "session-hud-swipe-zone"
@@ -37,6 +47,7 @@ onFlowComplete:
 - tapOn: "MAP"
 - assertVisible: "Market Square"
 - assertVisible: "Map node 170, 80"
+- takeScreenshot: gesture-map
 - swipe:
     from:
       id: "hud-map-canvas"

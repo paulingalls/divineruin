@@ -1,12 +1,18 @@
 appId: com.divineruin.app
+tags:
+  - android
 ---
 - openLink: ${PATRON_ROUTE}
-- tapOn:
-    text: "Open"
-    optional: true
-- tapOn:
-    text: "Open"
-    optional: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Open"
+          optional: true
+      - tapOn:
+          text: "Open"
+          optional: true
 - extendedWaitUntil:
     visible: "Transport received"
     timeout: 30000

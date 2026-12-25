@@ -1,3 +1,4 @@
+import { createSimulatorMediaCache } from "./native-device-media-cache";
 import type { NativeDevice } from "./native-device";
 
 export interface OwnedSimulatorDeps {
@@ -225,6 +226,7 @@ export function createSimulatorDevice(
   return {
     platform: "ios",
     id: udid,
+    mediaCache: createSimulatorMediaCache(() => run(command("get_app_container", bundle, "data"))),
     async boot() {
       const action = requiredSimulatorAction(await devices(run), udid);
       if (cleanBoot && action === "ready") await run(command("shutdown"));
