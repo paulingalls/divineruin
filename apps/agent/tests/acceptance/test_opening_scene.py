@@ -3,6 +3,7 @@
 import pytest
 from acceptance._livekit_client import aclose_room, connect_room, mint_access_token, wait_for_peer
 from acceptance.first_episode_harness import episode, prepare_persisted_player, until
+from livekit.agents.llm import FunctionTool
 
 import db
 import db_queries
@@ -101,6 +102,15 @@ async def _progress(player_id: str) -> tuple[str, bool]:
 async def test_opening_resumes_all_three_objectives(livekit_server, reset_db_pool, tmp_path):
     async with episode(livekit_server, tmp_path, preserve=True) as created:
         await _create(created)
+        tools = created.guided_agent.tools
+        assert len(tools) == 5
+        assert {tool.info.name for tool in tools if isinstance(tool, FunctionTool)} == {
+            "enter_location",
+            "query_info",
+            "check",
+            "record_story_moment",
+            "advance_guided_beat",
+        }
         player_id = created.player_id
     for beat_id, next_id in (("arrival", "market"), ("market", "companion_meeting"), ("companion_meeting", None)):
         async with episode(
@@ -112,7 +122,9 @@ async def test_opening_resumes_all_three_objectives(livekit_server, reset_db_poo
         ) as run:
             assert await _progress(player_id) == (beat_id, False)
             assert run.guided_agent.beat_id == beat_id
+            speech_at = run.session.userdata.last_player_speech_time
             result = await run.command("advance_guided_beat", {} if next_id else {"companion_choice": "accept"})
+            assert run.session.userdata.last_player_speech_time > speech_at
             assert run.instructed(f"You started at {beat_id}.")
             if next_id:
                 assert result["objective"]["id"] == next_id
