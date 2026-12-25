@@ -440,19 +440,20 @@ async def test_pack_without_an_opening_enters_exploration(
     del world["opening_scene_id"]
     path.write_text(json.dumps(world))
     await apply(fresh_migrated_db)
-    async with episode(livekit_server, tmp_path) as run:
-        await run.command("set_creation_choice", {"category": "class", "value": "warrior"})
-        await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
-        result = await run.command("finalize_character", {})
-        await until(lambda: type(run.session.current_agent).__name__ != "CreationAgent")
-        assert type(run.session.current_agent).__name__ == "ExplorationAgent"
-        player = await db_queries.get_player(run.player_id)
-        assert player is not None and player["flags"]["companion_met"] is True
-        companion = run.session.userdata.companion
-        assert companion is not None and companion.id == player["companion"]["assigned_id"]
-        pool = await db.get_pool()
-        assert not await pool.fetchval(
-            "SELECT EXISTS (SELECT FROM public.scene_state WHERE player_id=$1)", run.player_id
-        )
-        assert "begin exploration" in result["instruction"]
-        assert all(packet["sound_name"] != "action_advance_guided_beat" for packet in run.packets(E.PLAY_SOUND))
+    with prompt_world.cleared_prompt_world():
+        async with episode(livekit_server, tmp_path) as run:
+            await run.command("set_creation_choice", {"category": "class", "value": "warrior"})
+            await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
+            result = await run.command("finalize_character", {})
+            await until(lambda: type(run.session.current_agent).__name__ != "CreationAgent")
+            assert type(run.session.current_agent).__name__ == "ExplorationAgent"
+            player = await db_queries.get_player(run.player_id)
+            assert player is not None and player["flags"]["companion_met"] is True
+            companion = run.session.userdata.companion
+            assert companion is not None and companion.id == player["companion"]["assigned_id"]
+            pool = await db.get_pool()
+            assert not await pool.fetchval(
+                "SELECT EXISTS (SELECT FROM public.scene_state WHERE player_id=$1)", run.player_id
+            )
+            assert "begin exploration" in result["instruction"]
+            assert all(packet["sound_name"] != "action_advance_guided_beat" for packet in run.packets(E.PLAY_SOUND))
