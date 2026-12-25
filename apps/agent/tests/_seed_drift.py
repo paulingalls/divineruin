@@ -87,5 +87,8 @@ async def refresh_seeded_catalog(database_url: str) -> None:
             remaining = await _drifted_tables(conn, catalogs)
             if remaining:
                 raise RuntimeError(f"Seed catalog still differs after refresh: {', '.join(remaining)}")
+        from seed_catalogs import invalidate_content_cache  # type: ignore[import-not-found]
+
+        await invalidate_content_cache()
     finally:
         await conn.close()

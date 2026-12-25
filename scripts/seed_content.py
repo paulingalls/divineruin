@@ -357,7 +357,7 @@ async def main(*, selection: tuple[ContentRelease, str] | None = None) -> None:
                     release.media.items(),
                 )
             await release_snapshot.record(conn, release, operator)
-        if production:
+        if mode != "0":
             from seed_catalogs import invalidate_content_cache
 
             await invalidate_content_cache()

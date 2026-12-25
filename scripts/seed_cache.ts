@@ -27,7 +27,7 @@ const patterns = [
 const prefix = process.env.CONTENT_CACHE_PREFIX ?? "";
 if (!/^[a-zA-Z0-9:_-]*$/.test(prefix)) throw new Error("Invalid CONTENT_CACHE_PREFIX");
 const url = process.env.REDIS_URL;
-if (!url) throw new Error("REDIS_URL is required for production content-cache invalidation");
+if (!url) throw new Error("REDIS_URL is required for content-cache invalidation");
 const redis = new Bun.RedisClient(url, { connectionTimeout: 1000, autoReconnect: false });
 try {
   for (const pattern of patterns) {
