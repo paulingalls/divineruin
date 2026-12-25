@@ -164,8 +164,14 @@ if (import.meta.main) {
   const [, , platform, output] = process.argv;
   requirePlatform(platform);
   if (!output) throw new Error("A native cache key output path is required");
-  const { createFingerprintAsync } = await import("@expo/fingerprint");
-  const fingerprint = await createFingerprintAsync(process.cwd(), { platforms: [platform] });
+  const { createFingerprintAsync, SourceSkips } = await import("@expo/fingerprint");
+  // Expo's default preset ignores app versions and hashes a package by name and version only.
+  const fingerprint = await createFingerprintAsync(process.cwd(), {
+    platforms: [platform],
+    sourceSkips: SourceSkips.AutolinkingConfigPaths,
+    nativeModuleSourceType: "files",
+    configPluginSourceType: "files",
+  });
   const xcode = await capture(["xcodebuild", "-version"]);
   if (!fingerprint.hash || !xcode)
     throw new Error("Missing native build fingerprint or Xcode version");

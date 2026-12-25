@@ -35,14 +35,13 @@ failing flow fails the task.
 Native verification keeps the five most recently used iOS builds in
 `~/Library/Caches/divineruin-native/ios`, shared across checkouts. Each run
 prints the cache hit or miss, key, and seconds to install. The key includes
-the iOS Expo fingerprint and Xcode version. The cached app loads JavaScript
+the iOS Expo fingerprint, which covers app versions and native package files,
+and the Xcode version. The cached app loads JavaScript
 and the current API URL from that run's Metro server. Each scheduled super
 run gets a new build key, shared by its two native tasks.
 
 If verification reports an invalid entry, delete the exact key directory in
-the error and rerun. Expo's fingerprint can miss a Git dependency or Bun
-patch that changes without changing the package version. Delete the affected
-key directory after such a change.
+the error and rerun.
 
 ## Journeys
 
