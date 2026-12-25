@@ -47,7 +47,7 @@ class MarketPhase:
         phase = self.phase
         if phase == "over":
             return Fraction(1)
-        full = Fraction(str(multipliers.get(tag, 1)))
+        full = Fraction(str(multipliers[tag]))
         if phase == "active":
             return full
         return full + (1 - full) * Fraction(self.today - self.active_end, self.recovery_days)
