@@ -118,6 +118,9 @@ def exercise(h, bucket, override, configure, deploy, snapshot, serving, record_j
     override["services"].pop("migrate")
     configure()
     new = candidate("portable")
+    # Building over the tag drops the image the serving container still runs.
+    rebuild = f"FROM {h.project}-migrate\nLABEL com.divineruin.smoke-superseded={h.run_id}\n"
+    h.command(["docker", "build", "-q", "-t", h.project + "-server", "-"], input=rebuild)
     preview = invoke(artifact, preview=True)
     assert "changed [sha256, size_bytes]" in preview, preview
     unchanged()
