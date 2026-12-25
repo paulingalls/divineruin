@@ -50,6 +50,8 @@ def check_quest_effects(
                             case ("player_flag", name, True):
                                 if not is_retired(quest):
                                     player_flags.add(name)
+                            case ("player_flag", _, _) | ("event", _):
+                                pass
                             case ("disposition", _, _):
                                 npc_id = aliases.get(target, target)
                                 npcs, companions = (
@@ -83,6 +85,8 @@ def check_quest_effects(
                             case ("unlock_location", _):
                                 if reference(target, "locations", "location"):
                                     flag = unlock_flag(indexes["locations"][target])
+                            case _:
+                                raise ValueError(f"Unhandled world effect kind: {effect[0]!r}")
                         if flag is not None and not is_retired(quest):
                             world_flags.add(flag)
                     except ValueError as error:

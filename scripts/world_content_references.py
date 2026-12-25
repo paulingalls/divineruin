@@ -409,3 +409,7 @@ def check_world_gates(
                         path,
                         f"no producer for {kind} {value!r}",
                     )
+                case "level_at_least" | "player_flag" | "world_flag":
+                    pass
+                case _:
+                    raise ValueError(f"{source}: {identity}: {path}: unhandled requirement kind {kind!r}")

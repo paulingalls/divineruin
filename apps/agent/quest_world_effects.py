@@ -235,3 +235,5 @@ async def _apply_shared_effect(
                 party_ids,
                 target,
             )
+        case _:
+            raise ValueError(f"Unhandled world effect kind: {kind!r}")
