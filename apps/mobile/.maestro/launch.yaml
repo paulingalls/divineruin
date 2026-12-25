@@ -1,4 +1,6 @@
 appId: com.divineruin.app
+tags:
+  - android
 ---
 # Clear state without launching, then let the link cold-start the app.
 # On Android the Expo dev launcher drops a link that arrives while it is

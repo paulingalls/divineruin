@@ -128,13 +128,13 @@ defaults. Scheduled Choir uses authenticated probe turns and verifies real
 native gameplay delivery and checkpoints.
 
 A story's ACs must be executed by the surface-driving test named in its Verify.
-The `native-maestro` and `native-microphone` tasks belong to `super`. Each
-requires a logged-in macOS GUI session and the owned iOS simulator. The first native
+The `native-maestro`, `native-microphone` and `native-android` tasks belong to `super`. The iOS tasks require a logged-in macOS GUI session and the clone's simulator. The first native
 task in each scheduled super run builds the dev client. The other task installs the
 same cached build. Each drives its flows against its own API, Metro and provider
 services. The super log
 reports each flow, and the provider checkout retains JUnit and simulator
-artifacts under `flake-artifacts/native-maestro-*`.
+artifacts under `flake-artifacts/native-maestro-*/<task>/`. Android uses the checkout's
+headless AVD and runs the flows tagged `android`.
 
 The real-LLM acceptance lane is deliberately excluded from `test:all` (ADR 0003,
 API cost). Paid `real_llm`, `openai_real_llm` and `live_voice` lanes require

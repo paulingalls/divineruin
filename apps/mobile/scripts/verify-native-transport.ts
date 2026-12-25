@@ -1,4 +1,5 @@
 import { expoStartEnv } from "./expo-start-env";
+import { maestroLaunch } from "./maestro-launch";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
@@ -331,7 +332,7 @@ export async function runScenario(
       ? prepared.spawnMaestro(flow, maestroOutput, variables)
       : scope.spawn(
           [
-            "maestro",
+            ...maestroLaunch(),
             `--device=${udid}`,
             "test",
             `--test-output-dir=${maestroOutput}`,

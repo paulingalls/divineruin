@@ -1,4 +1,5 @@
 import { expoStartEnv } from "./expo-start-env";
+import { maestroLaunch } from "./maestro-launch";
 import { resolve } from "node:path";
 import { OwnedProcesses, withOwnedProcesses } from "./native-transport-processes";
 import { createRealOwnedSimulatorDeps, resolveOwnedSimulator } from "./owned-simulator";
@@ -133,7 +134,7 @@ export async function runLiveMaterialInventory(
       scope,
       deps,
       [
-        "maestro",
+        ...maestroLaunch(),
         `--device=${udid}`,
         "test",
         "--test-output-dir=test-results/live-material-panel",

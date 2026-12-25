@@ -1,3 +1,5 @@
+import type { NativeDevice } from "./native-device";
+
 export interface OwnedSimulatorDeps {
   cloneId: () => Promise<string>;
   run: (command: string[]) => Promise<string>;
@@ -169,5 +171,88 @@ export function createRealOwnedSimulatorDeps(
             "source scripts/worktree-common.sh && wt_identity && printf '%s' \"$WT_CLONE_ID\"",
           ]),
     run,
+  };
+}
+
+export interface SimulatorDevice {
+  udid?: string;
+  name?: string;
+  state?: string;
+  isAvailable?: boolean;
+}
+
+export function parseSimulatorDevices(raw: string): SimulatorDevice[] {
+  const payload = JSON.parse(raw) as { devices?: Record<string, SimulatorDevice[]> };
+  const devices = Object.values(payload.devices ?? {}).flat();
+  if (devices.length === 0) throw new Error("simctl returned no simulator devices");
+  return devices;
+}
+
+export function requestedDeviceIsBooted(devices: SimulatorDevice[], udid: string): boolean {
+  return devices.some(
+    (device) => device.udid === udid && device.state === "Booted" && device.isAvailable !== false,
+  );
+}
+
+export function requiredSimulatorAction(
+  devices: SimulatorDevice[],
+  udid: string,
+): "ready" | "boot" {
+  const device = devices.find((candidate) => candidate.udid === udid);
+  if (!device) throw new Error(`requested simulator is unknown: ${udid}`);
+  if (device.isAvailable === false) throw new Error(`requested simulator is unavailable: ${udid}`);
+  if (device.state === "Booted") return "ready";
+  if (device.state === "Shutdown") return "boot";
+  throw new Error(`requested simulator has unsupported state ${device.state}: ${udid}`);
+}
+
+export async function listSimulatorDevices(): Promise<SimulatorDevice[]> {
+  return parseSimulatorDevices(
+    await capture(["xcrun", "simctl", "list", "devices", "--json"], process.cwd()),
+  );
+}
+
+export function createSimulatorDevice(
+  udid: string,
+  bundle: string,
+  run: (command: string[]) => Promise<string>,
+  cleanup: (command: string[]) => Promise<string>,
+  cleanBoot: boolean,
+): NativeDevice {
+  const command = (action: string, ...args: string[]) => ["xcrun", "simctl", action, udid, ...args];
+  const devices = (execute: typeof run) =>
+    execute(["xcrun", "simctl", "list", "devices", "--json"]).then(parseSimulatorDevices);
+  return {
+    platform: "ios",
+    id: udid,
+    async boot() {
+      const action = requiredSimulatorAction(await devices(run), udid);
+      if (cleanBoot && action === "ready") await run(command("shutdown"));
+      if (cleanBoot || action === "boot") {
+        await run(command("boot"));
+        await run(command("bootstatus", "-b"));
+      }
+      if (!requestedDeviceIsBooted(await devices(run), udid))
+        throw new Error(`Owned simulator did not boot: ${udid}`);
+    },
+    async install(app) {
+      await run(command("install", app));
+    },
+    async isInstalled() {
+      await run(command("get_app_container", bundle, "app"));
+      return true;
+    },
+    async openLink(url) {
+      await run(command("openurl", url));
+    },
+    async stopApp() {
+      await run(command("terminate", bundle));
+    },
+    async shutdown() {
+      if (requiredSimulatorAction(await devices(cleanup), udid) === "ready")
+        await cleanup(command("shutdown"));
+    },
+    connect: () => Promise.resolve(),
+    maestroArguments: () => Promise.resolve([`--device=${udid}`]),
   };
 }

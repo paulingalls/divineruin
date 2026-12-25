@@ -1,4 +1,5 @@
 import { expoStartEnv } from "./expo-start-env";
+import { maestroLaunch } from "./maestro-launch";
 import { SQL } from "bun";
 import { resolve } from "node:path";
 import { withOwnedProcesses, type OwnedProcesses } from "./native-transport-processes";
@@ -257,7 +258,7 @@ if (import.meta.main)
           await command(
             scope,
             [
-              "maestro",
+              ...maestroLaunch(),
               `--device=${udid}`,
               "test",
               `--test-output-dir=${results}`,

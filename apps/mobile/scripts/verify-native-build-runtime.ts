@@ -16,18 +16,13 @@ import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 
-import {
-  createRealGateDeps,
-  listSimulatorDevices,
-  parseSimulatorDevices,
-  requestedDeviceIsBooted,
-  runGate,
-  type SimulatorDevice,
-} from "../../../scripts/maestro-acceptance";
+import { createRealGateDeps, runGate } from "../../../scripts/maestro-acceptance";
+import type { NativePlatform } from "./native-device";
 import type { OwnedProcesses } from "./native-transport-processes";
 import type { CommandResult, NativeBuildDeps } from "./verify-native-build";
 import {
   createRealOwnedSimulatorDeps,
+  createSimulatorDevice,
   lookupOwnedSimulator,
   resolveOwnedSimulator,
 } from "./owned-simulator";
@@ -97,37 +92,6 @@ function parseEnv(text: string): Record<string, string> {
   return env;
 }
 
-export function requiredSimulatorAction(
-  devices: SimulatorDevice[],
-  udid: string,
-): "ready" | "boot" {
-  const device = devices.find((candidate) => candidate.udid === udid);
-  if (!device) throw new Error(`requested simulator is unknown: ${udid}`);
-  if (device.isAvailable === false) throw new Error(`requested simulator is unavailable: ${udid}`);
-  if (device.state === "Booted") return "ready";
-  if (device.state === "Shutdown") return "boot";
-  throw new Error(`requested simulator has unsupported state ${device.state}: ${udid}`);
-}
-
-async function ensureSimulator(udid: string): Promise<void> {
-  if (requiredSimulatorAction(await listSimulatorDevices(), udid) === "boot") {
-    await capture(["xcrun", "simctl", "boot", udid]);
-    await capture(["xcrun", "simctl", "bootstatus", udid, "-b"]);
-  }
-  if (!requestedDeviceIsBooted(await listSimulatorDevices(), udid)) {
-    throw new Error(`requested simulator did not become booted and available: ${udid}`);
-  }
-}
-
-async function shutdownSimulator(udid: string, run: typeof capture): Promise<void> {
-  const devices = parseSimulatorDevices(
-    await run(["xcrun", "simctl", "list", "devices", "--json"]),
-  );
-  if (requiredSimulatorAction(devices, udid) === "ready") {
-    await run(["xcrun", "simctl", "shutdown", udid]);
-  }
-}
-
 export function shouldCopyPath(path: string): boolean {
   return !(
     path === ".env" ||
@@ -178,9 +142,13 @@ async function requireNonemptyFile(path: string): Promise<void> {
     throw new Error(`required file is missing or empty: ${path}`);
 }
 
-async function requireGeneratedNativeProjects(mobileRoot: string): Promise<void> {
-  await requireNonemptyFile(join(mobileRoot, "ios/Podfile"));
-  await requireNonemptyFile(join(mobileRoot, "android/settings.gradle"));
+async function requireGeneratedNativeProject(
+  mobileRoot: string,
+  platform: NativePlatform,
+): Promise<void> {
+  await requireNonemptyFile(
+    join(mobileRoot, platform === "ios" ? "ios/Podfile" : "android/settings.gradle"),
+  );
 }
 
 async function reservePort(): Promise<number> {
@@ -256,8 +224,9 @@ async function stopMetro(process: OwnedProcess): Promise<void> {
   }
 }
 
-async function removeWorkspace(root: string): Promise<void> {
+async function removeWorkspace(root: string, platform: NativePlatform): Promise<void> {
   await rm(root, { recursive: true, force: true });
+  if (platform !== "ios") return;
 
   const derivedData = join(homedir(), "Library/Developer/Xcode/DerivedData");
   const entries = await readdir(derivedData, { withFileTypes: true }).catch(
@@ -304,23 +273,20 @@ export function createNativeBuildDeps(repoRoot: string): NativeBuildDeps {
   return {
     loadRootEnvironment: async (root) => parseEnv(await readFile(join(root, ".env"), "utf8")),
     requireNonemptyFile,
-    resolveOwnedSimulator: (requested) => resolveOwnedSimulator(ownedDeps, requested),
-    ensureSimulator,
-    shutdownSimulator: (udid) => shutdownSimulator(udid, capture),
+    resolveDevice: async (env, bundle) =>
+      createSimulatorDevice(
+        await resolveOwnedSimulator(ownedDeps, env.IOS_SIMULATOR_UDID),
+        bundle,
+        capture,
+        capture,
+        false,
+      ),
     probeBackend: async (url) => {
       await fetch(url, { signal: AbortSignal.timeout(5_000) });
     },
     createWorkspace,
     runCommand,
-    requireGeneratedNativeProjects,
-    isAppInstalled: async (udid, bundleId) => {
-      try {
-        await capture(["xcrun", "simctl", "get_app_container", udid, bundleId, "app"]);
-        return true;
-      } catch {
-        return false;
-      }
-    },
+    requireGeneratedNativeProject,
     reservePort,
     startMetro,
     waitForMetro: (process, port) => waitForMetro(process as OwnedProcess, port),
@@ -356,25 +322,15 @@ export function createProofNativeBuildDeps(
     // Simulator cleanup uses the uncancelled capture even when this scope is aborted.
     ...createNativeBuildDeps(root),
     loadRootEnvironment: () => Promise.resolve({}),
-    resolveOwnedSimulator: async (requested) => {
+    resolveDevice: async (env, bundle) => {
+      const requested = env.IOS_SIMULATOR_UDID;
       const { name, device } = await lookupOwnedSimulator(owned);
       if (!device?.udid) throw new Error(`Owned iOS simulator ${name} is unavailable`);
       const udid = device.udid;
       if (requested !== undefined && requested.trim() !== udid)
         throw new Error(`IOS_SIMULATOR_UDID must name the owned simulator ${name}`);
       console.log(`Owned iOS simulator: ${name} ${udid}`);
-      return udid;
-    },
-    ensureSimulator: async (udid) => {
-      const devices = () =>
-        captureOwned(["xcrun", "simctl", "list", "devices", "--json"]).then(parseSimulatorDevices);
-      // A simulator booted before BlackHole was available can report the route but capture silence.
-      if (requiredSimulatorAction(await devices(), udid) === "ready")
-        await captureOwned(["xcrun", "simctl", "shutdown", udid]);
-      await captureOwned(["xcrun", "simctl", "boot", udid]);
-      await captureOwned(["xcrun", "simctl", "bootstatus", udid, "-b"]);
-      if (!requestedDeviceIsBooted(await devices(), udid))
-        throw new Error(`Owned simulator did not boot: ${udid}`);
+      return createSimulatorDevice(udid, bundle, captureOwned, capture, true);
     },
     probeBackend: async (url) => {
       const response = await fetch(`${url}/api/inventory`, {
@@ -429,10 +385,6 @@ export function createProofNativeBuildDeps(
       } finally {
         await scope.stop(child);
       }
-    },
-    isAppInstalled: async (udid, bundleId) => {
-      await captureOwned(["xcrun", "simctl", "get_app_container", udid, bundleId, "app"]);
-      return true;
     },
     startMetro: (cwd, port, env) => {
       console.log(`Owned Metro: http://127.0.0.1:${port}`);

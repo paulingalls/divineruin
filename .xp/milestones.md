@@ -319,7 +319,7 @@ Goal: every journey we run on the iOS simulator also runs on Android. The nightl
 Measure: python3 -c 'from pathlib import Path; import re; f=sorted(Path("apps/mobile/.maestro").glob("*.yaml")); assert f, "no journeys found"; m=[p.name for p in f if not re.search(r"(?m)^\s+- android\s*$", p.read_text().split("\n---",1)[0])]; print("distance=%d journeys=%d" % (len(m),len(f)))'
 `distance` counts journeys whose Maestro header has no `android` tag. The harness must choose Android journeys by that tag, so a tagged journey is one the nightly runs. Reading at creation (develop 4eccfead4, 2026-12-25): distance=11 journeys=11. Target: 0, or only exceptions the human accepted, each with a written reason.
 The Measure cannot see the nightly rotation. Three checks close the milestone beside it:
-- [ ] One run builds, installs and passes launch and auth-form on an emulator this checkout owns.
+- [x] One run builds, installs and passes launch and auth-form on an emulator this checkout owns.
 - [ ] The nightly runs every journey once, about half on each platform, and swaps the next night. Launch and auth-form run on both.
 - [ ] The nightly report names each journey's last pass per platform and flags any older than 48 hours.
 Candidates: a nightly that passes on iOS first (issue #978); then the Android build, launch and auth-form; then the other journeys; then the split. Open risk: `native-transport.yaml` needs speech fed into the emulator's microphone, and no recipe is known. `session-test.tsx` enables the gesture fixture on iOS only.

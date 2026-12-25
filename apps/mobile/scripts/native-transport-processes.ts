@@ -1,7 +1,9 @@
 interface SpawnOptions {
   cwd: string;
-  env?: Record<string, string>;
+  env?: Record<string, string | undefined>;
+  input?: string;
   capture?: boolean;
+  timeout?: number;
 }
 
 function groupExists(pid: number): boolean {
@@ -41,7 +43,8 @@ export class OwnedProcesses {
       cwd: options.cwd,
       env: options.env,
       detached: true,
-      stdin: "ignore",
+      timeout: options.timeout,
+      stdin: options.input === undefined ? "ignore" : new Blob([options.input]),
       stdout: options.capture ? "pipe" : "inherit",
       stderr: options.capture ? "pipe" : "inherit",
     });

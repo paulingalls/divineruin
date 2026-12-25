@@ -1,5 +1,6 @@
 import { authorizeIronResolveBackend } from "./iron-resolve-backend-ownership";
 import { withCharacterFixture } from "./iron-resolve-fixture";
+import { maestroLaunch } from "./maestro-launch";
 import { withOwnedProcesses } from "./native-transport-processes";
 import { runNativeBuild } from "./verify-native-build";
 import { createNativeBuildDeps } from "./verify-native-build-runtime";
@@ -54,7 +55,7 @@ await withOwnedProcesses(async (scope) => {
       prepared: async (nativeEnv) => {
         const maestro = scope.spawn(
           [
-            "maestro",
+            ...maestroLaunch(),
             `--device=${nativeEnv.IOS_SIMULATOR_UDID}`,
             "test",
             "--test-output-dir=test-results/iron-resolve-native",
