@@ -5,6 +5,8 @@ from unittest.mock import patch
 
 from acceptance.greyvale_arc_walk_harness import QUEST
 from acceptance.greyvale_finish_line import assert_finish
+from acceptance.greyvale_held_events import assert_quiet
+from acceptance.greyvale_held_events import snapshot as held_snapshot
 from acceptance.quest_decision_walk import command, decision_walk
 from pack_files import pack_file
 
@@ -15,6 +17,7 @@ import db_queries
 import db_quest_queries
 import db_relationship_queries
 import db_session_queries
+import event_rows
 import event_types as E
 from bg_speech import SpeechPriority
 from event_bus import EventBus, GameEvent
@@ -64,8 +67,11 @@ async def durable(arc):
 
 
 async def completed(arc):
+    await event_rows.load_event_rows()
     patron = arc.sd.party.primary.patron_id
+    row = json.loads(await arc.pool.fetchval("SELECT data FROM events WHERE id='god_whisper_patron'"))
     before = await durable(arc)
+    before_held = await held_snapshot(arc)
     arc.bg._speech_queue.clear()
     arc.sd.event_bus.drain()
     receipt = await command(arc, 8)
@@ -81,16 +87,14 @@ async def completed(arc):
     assert response["completed"] and response["objective"] == ""
     assert await db_queries.get_inventory_item(arc.player, "veythar_sealed_artifact") is not None
     events = arc.sd.event_bus.drain()
-    assert (
-        len(
-            [
-                e
-                for e in events
-                if e.event_type == E.WORLD_EVENT and e.payload["event_id"] == "god_whisper:player_patron"
-            ]
-        )
-        == 1
+    assert all(cue["description"] != row["description"] for cue in response.get("authored_events", {}).get("cues", []))
+    occurrence = await arc.pool.fetchval(
+        "SELECT event_id FROM event_occurrences WHERE event_id=$1 AND player_id=$2", row["id"], arc.player
     )
+    assert occurrence == (None if patron == "none" else row["id"])
+    assert len(
+        [e for e in events if e.event_type == E.WORLD_EVENT and e.payload["event_id"] == "god_whisper:player_patron"]
+    ) == (0 if patron == "none" else 1)
     with patch("bg_event_handlers.get_god_profile", wraps=bg_event_handlers.get_god_profile) as lookup:
         await arc.bg._process_events(events, timed_out=False)
         whispers = [s for s in arc.bg._speech_queue if s.priority == SpeechPriority.CRITICAL]
@@ -102,7 +106,10 @@ async def completed(arc):
             (whisper,) = whispers
             profile = get_god_profile(patron)
             assert f"[{profile.voice_character}, {profile.voice_emotion}]" in whisper.instructions
+            assert row["dm_instructions"]["mood"] in whisper.instructions
+            assert row["description"] in whisper.instructions
             assert whisper.stinger_sound == profile.stinger_sound and whisper.recipient_id == arc.player
+    await assert_quiet(arc, response, before_held, "faction_interest_triggered", "millhaven_under_threat")
     authored = next(
         s for s in json.loads((pack_file("scenes.json")).read_text()) if s["id"] == "scene_return_to_accord"
     )
@@ -176,9 +183,7 @@ async def close_walk(arc, harness):
     ):
         await arc.arrive(location)
     await completed(arc)
-    ledger.update(
-        {"emris_disposition +4", "accord_guild_reputation completed_faction_quest", "event:god_whisper:player_patron"}
-    )
+    ledger.update({"emris_disposition +4", "accord_guild_reputation completed_faction_quest"})
     player = await db_queries.get_player(arc.player)
     assert player is not None
     assert player["xp"] == 775 + arc.patrol_xp + 2 * arc.combat_xp

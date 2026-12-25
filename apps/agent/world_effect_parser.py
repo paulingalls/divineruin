@@ -7,14 +7,12 @@ from player_flag_effect import parse_flag_effect
 from reputation import reputation_shift
 from world_flags import flag_key
 
-PATRON_WHISPER = "god_whisper:player_patron"
-
 WorldEffect = (
     tuple[Literal["player_flag"], str, bool | int | str]
     | tuple[Literal["disposition"], str, int]
     | tuple[Literal["reputation"], str, str, int]
     | tuple[Literal["move_npc"], str, str]
-    | tuple[Literal["event", "world_flag", "unlock_location", "offer_quest", "start_quest", "grant_item"], str]
+    | tuple[Literal["world_flag", "unlock_location", "offer_quest", "start_quest", "grant_item"], str]
 )
 
 
@@ -30,8 +28,6 @@ def parse_world_effect(effect: str) -> WorldEffect:
         except ValueError as exc:
             raise ValueError(f"Unknown reputation world effect: {effect}") from exc
         return "reputation", match[1], match[2], delta
-    if effect == f"event:{PATRON_WHISPER}":
-        return "event", PATRON_WHISPER
 
     verb, _, target = effect.partition(":")
     if verb == "move_npc":

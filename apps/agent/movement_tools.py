@@ -23,6 +23,7 @@ import quest_progress
 import ward_resolution
 from action_sound_content import publish_action_sound
 from db_errors import db_tool
+from event_bus import SpeechPayload
 from game_events import publish_game_event
 from location_gates import Way, refuse_entry
 from player_rows import lock_players
@@ -181,9 +182,11 @@ async def write_arrival(
             await mutations.upsert_map_progress(member_id, destination_id, exit_connections, conn=conn)
         await travel_mutations.update_player_travel_state(member_id, None, conn=conn)
 
+    cue_count = len(authored.cues)
     await event_triggers.settle(
         session, "place_entered", destination_id, authored, conn=conn, content=content, queries=queries
     )
+    replaces_default = len(authored.cues) > cue_count
     pending_events.extend(authored.events)
 
     # The Veil Ward is scope-owned (M24), so moving can change it: a party that walks out of a
@@ -201,19 +204,22 @@ async def write_arrival(
     pending_events.append(
         (
             E.LOCATION_CHANGED,
-            {
-                "previous_location": previous_location_id,
-                "new_location": destination_id,
-                "location_name": destination_location.get("name", destination_id),
-                "atmosphere": presentation.get("atmosphere", ""),
-                "region": destination_location.get("region", ""),
-                "connections": exit_connections,
-                "ambient_sounds": presentation["ambient_sounds"],
-                "tags": destination_location.get("tags", []),
-                "map_locations": list(positions.values()),
-                "time_of_day": period,
-                "media_prefetch": media,
-            },
+            SpeechPayload(
+                {
+                    "previous_location": previous_location_id,
+                    "new_location": destination_id,
+                    "location_name": destination_location.get("name", destination_id),
+                    "atmosphere": presentation.get("atmosphere", ""),
+                    "region": destination_location.get("region", ""),
+                    "connections": exit_connections,
+                    "ambient_sounds": presentation["ambient_sounds"],
+                    "tags": destination_location.get("tags", []),
+                    "map_locations": list(positions.values()),
+                    "time_of_day": period,
+                    "media_prefetch": media,
+                },
+                replaces_default=replaces_default,
+            ),
         )
     )
 
@@ -230,12 +236,15 @@ async def write_arrival(
                 pending_events.append(
                     (
                         E.HOLLOW_CORRUPTION_CHANGED,
-                        {
-                            "player_id": member_id,
-                            "level": new_corruption,
-                            "previous": previous_corruption,
-                            "location_id": destination_id,
-                        },
+                        SpeechPayload(
+                            {
+                                "player_id": member_id,
+                                "level": new_corruption,
+                                "previous": previous_corruption,
+                                "location_id": destination_id,
+                            },
+                            replaces_default=replaces_default,
+                        ),
                     )
                 )
 

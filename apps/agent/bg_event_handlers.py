@@ -10,6 +10,7 @@ import fennick_echo_warning
 from bg_speech import PendingSpeech, SpeechPriority
 from companion_profiles import get_companion_profile
 from companion_prompts import build_companion_cue
+from event_bus import SpeechPayload
 from god_whisper_data import get_god_profile, should_trigger_whisper
 from patron_favor import get_patron_tier
 from sanitize import sanitize_for_prompt
@@ -95,7 +96,10 @@ def handle_events(
             )
             continue
 
+        replaces_default = isinstance(ev.payload, SpeechPayload) and ev.payload.replaces_default
         if ev.event_type == E.LOCATION_CHANGED:
+            if replaces_default:
+                continue
             new_loc = ev.payload.get("new_location", "")
 
             if can_act and companion:
@@ -201,6 +205,8 @@ def handle_events(
                 )
 
         elif ev.event_type == E.HOLLOW_CORRUPTION_CHANGED:
+            if replaces_default:
+                continue
             if ev.payload.get("player_id", sd.primary_player_id) != sd.primary_player_id:
                 continue
             level = ev.payload.get("level", 0)
@@ -237,7 +243,7 @@ def handle_events(
                 and not any(speech.is_displeasure and speech.recipient_id == recipient for speech in speech_queue)
             ):
                 queue_god_whisper(ev.payload, sd, speech_queue, recipient_id=recipient, displeasure=True)
-            elif amount > 0 and should_trigger_whisper(new_level, last_whisper):
+            elif amount > 0 and not replaces_default and should_trigger_whisper(new_level, last_whisper):
                 queue_god_whisper(ev.payload, sd, speech_queue, recipient_id=recipient)
 
         elif ev.event_type == E.HIDDEN_REVEALED:
@@ -259,15 +265,19 @@ def queue_god_whisper(
     recipient_id: str | None = None,
 ) -> None:
     """Build god-specific whisper instructions and queue as CRITICAL."""
-    patron_id = (
-        payload["patron_id"] if recipient_id is not None else payload.get("patron_id") or sd.party.primary.patron_id
-    )
+    authored = payload.whisper if isinstance(payload, SpeechPayload) else None
+    if authored is not None:
+        patron_id, mood, context = authored
+    else:
+        patron_id = (
+            payload["patron_id"] if recipient_id is not None else payload.get("patron_id") or sd.party.primary.patron_id
+        )
+        mood, context = "", payload.get("reason", "")
     if patron_id == "none":
         return
     profile = get_god_profile(patron_id)
     if displeasure and not profile.displeasure_prompt:
         raise ValueError(f"No displeasure_prompt for patron {patron_id}")
-    context = payload.get("reason", "")
     # The authored line names one sin but a god has several contrary acts, so it models the
     # voice rather than being read verbatim over the wrong act.
     god_instruction = (
@@ -276,6 +286,7 @@ def queue_god_whisper(
         if displeasure
         else ""
     )
+    context = context.removesuffix(".")
     instructions = (
         "Something shifts. The air thickens. Sound stops — not fades, stops, as if the world "
         "has held its breath. For a heartbeat, everything is impossibly still.\n\n"
@@ -285,6 +296,7 @@ def queue_god_whisper(
         f"Speaking style: {profile.speaking_style}. "
         f"{profile.personality_prompt}\n\n"
         f"{god_instruction}"
+        f"{f'Mood: {mood}. ' if mood else ''}"
         "Two sentences from the god. Short. Weighted. Ancient perspective. "
         f"{f'Context: {context}. ' if context else ''}"
         "Then silence returns like a wave breaking, and the world resumes."

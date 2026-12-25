@@ -9,6 +9,8 @@ from unittest.mock import AsyncMock, patch
 import asyncpg
 from acceptance.first_blood_walk import FirstBloodWalk
 from acceptance.greyvale_arc_walk_harness import QUEST, ROAD, ArcWalk
+from acceptance.greyvale_held_events import assert_quiet
+from acceptance.greyvale_held_events import snapshot as held_snapshot
 from acceptance.journal_walk import PLACE
 from pack_files import pack_file
 
@@ -17,6 +19,7 @@ import db_content_queries
 import db_mutations
 import db_queries
 import db_quest_queries
+import event_rows
 import event_types as E
 from background_process import BackgroundProcess
 from combat_agent import CombatAgent
@@ -33,6 +36,7 @@ class RuinsFightWalk(FirstBloodWalk):
         harness.stack.enter_context(patch.object(ExplorationAgent, "_enter", new=AsyncMock()))
         harness.stack.enter_context(patch.object(CombatAgent, "_enter", new=AsyncMock()))
         await ArcWalk.start(self, harness, "move_player", agent=ExplorationAgent())
+        await event_rows.load_event_rows()
         for identifier in (PLACE, "greyvale_ruins_inner"):
             await (await db.get_redis()).delete(os.environ.get("CONTENT_CACHE_PREFIX", "") + "location:" + identifier)
             authored = next(r for r in json.loads((pack_file("locations.json")).read_text()) if r["id"] == identifier)
@@ -81,10 +85,11 @@ class RuinsFightWalk(FirstBloodWalk):
                     assert player["xp"] >= event["new_xp"]
         self.events.append(event)
 
-    async def surfaced(self, encounter):
-        from event_bus import GameEvent
+    async def surfaced(self, encounter, *, refresh=True):
+        if refresh:
+            from event_bus import GameEvent
 
-        await self.bg._process_events([GameEvent(E.QUEST_UPDATED, {})], timed_out=False)
+            await self.bg._process_events([GameEvent(E.QUEST_UPDATED, {})], timed_out=False)
         instructions = self.session.current_agent.instructions
         assert isinstance(instructions, str)
         line = next(s for s in instructions.splitlines() if "  advance_quest:" in s)
@@ -117,6 +122,7 @@ class RuinsFightWalk(FirstBloodWalk):
         await self.command("end_combat", {"outcome": "victory"})
         for location in ("greyvale_ruins_exterior", PLACE):
             await self.arrive(location)
+        before_held = await held_snapshot(self)
         result = await self.command(
             "check",
             {
@@ -129,7 +135,9 @@ class RuinsFightWalk(FirstBloodWalk):
                 }
             },
         )
-        assert result["quest_updates"][0]["new_stage"] == 4
+        (update,) = result["quest_updates"]
+        assert update["new_stage"] == 4
+        await assert_quiet(self, update, before_held, "ruins_discovery_ripple")
         assert await db_queries.get_inventory_item(self.player, "veythar_sealed_artifact") is None
         player = await db_queries.get_player(self.player)
         assert player is not None

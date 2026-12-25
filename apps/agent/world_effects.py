@@ -111,10 +111,6 @@ async def apply_world_effects(
             await move_npc(effect[1], effect[2], aethos_clock.now(), conn)
             continue
 
-        if effect[0] == "event":
-            pending_events.append((E.WORLD_EVENT, {"event_id": effect[1]}))
-            continue
-
         if effect[0] == "start_quest":
             if start_quest is None:
                 raise ValueError("start_quest requires an authored event")
