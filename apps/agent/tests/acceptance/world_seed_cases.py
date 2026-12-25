@@ -33,7 +33,7 @@ def assert_terrain_errors(output: str, invalid_rows: list[dict]) -> None:
         assert diagnostic
 
 
-def author_weather_errors(pack: Path) -> list[tuple[str, str, str, str]]:
+def author_region_errors(pack: Path) -> list[tuple[str, str, str, str]]:
     path = pack / "regions.json"
     regions = json.loads(path.read_text())
     seasons = ("spring", "summer", "autumn", "winter")
@@ -100,7 +100,7 @@ def author_weather_errors(pack: Path) -> list[tuple[str, str, str, str]]:
     return errors
 
 
-def assert_weather_errors(output: str, errors: list[tuple[str, str, str, str]]) -> None:
+def assert_region_errors(output: str, errors: list[tuple[str, str, str, str]]) -> None:
     for table, identity, path, message in errors:
         assert f"{table}.json: {identity}: {path}: {message}" in output, output
     assert "regions.json: fixture_isle:" not in output, output
