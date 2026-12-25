@@ -1,7 +1,7 @@
 """Tests for the move_player and update_quest mutation tools."""
 
 import json
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from inventory_snapshot_fixture import snapshot_query
@@ -120,27 +120,6 @@ class TestMovePlayer:
                 relationship_queries=mock_queries,
                 content=mock_content,
             )
-
-    @pytest.mark.asyncio
-    @patch("db_exit_queries.load_exit_facts", new_callable=AsyncMock, return_value={})
-    async def test_blocked_exit(self, mock_check):
-        mock_db, mock_content, mock_queries, mock_mutations, _ = self._mocks(locations=[SAMPLE_LOCATION])
-        ctx = _make_context()
-        raw = await _move_player_impl(
-            ctx,
-            "accord_temple",
-            db_mod=mock_db,
-            mutations=mock_mutations,
-            queries=mock_queries,
-            quest_queries=mock_queries,
-            relationship_queries=mock_queries,
-            content=mock_content,
-        )
-        assert isinstance(raw, str)
-        result = json.loads(raw)
-        assert result["blocked"] is True
-        assert "message" in result
-        assert "requires" not in result  # raw requirement strings must not be exposed
 
     @pytest.mark.asyncio
     async def test_publishes_event(self):

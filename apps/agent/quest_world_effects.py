@@ -14,6 +14,7 @@ import event_types as E
 from companion_refusal import get_companion_refusal
 from disposition import build_disposition_changed_payload, resolve_disposition, resolve_disposition_target
 from npcs import disposition_npc_id
+from player_flag_effect import parse_flag_effect
 from reputation import reputation_shift
 from role_archetypes import shift_disposition
 from session_data import SessionData
@@ -125,15 +126,9 @@ async def _apply_world_effects(
     party_ids = party_ids if party_ids is not None else tuple(session.party.member_ids)
     for effect_str in effects:
         if effect_str.startswith("set_flag:"):
-            parts = effect_str.split(":")
-            if len(parts) != 3 or not re.fullmatch(r"\w+", parts[1]) or not parts[2].strip():
-                raise ValueError(f"Malformed flag effect: {effect_str}")
-            raw = parts[2]
-            value = {"true": True, "false": False}.get(raw)
-            if value is None:
-                value = int(raw) if re.fullmatch(r"-?\d+", raw) else raw
+            flag, value = parse_flag_effect(effect_str)
             for pid in party_ids:
-                await mutations.set_player_flag(pid, parts[1], value, conn=conn)
+                await mutations.set_player_flag(pid, flag, value, conn=conn)
             continue
         m = _EFFECT_DISPOSITION_RE.match(effect_str)
         if m:

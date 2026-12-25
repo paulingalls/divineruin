@@ -112,7 +112,7 @@ Locations are the fundamental spatial unit. Players are always *at* a location. 
   "exits": {
     "north": {"destination": "temple_quarter"},
     "south": {"destination": "harbor_gate"},
-    "east": {"destination": "merchant_row", "requires": "!city_lockdown"}
+    "east": {"destination": "merchant_row", "requires": {"world_flag": "city_gates_open"}, "blocked_hint": "The watch bars the road.", "open_hint": "The watch lifts the bar."}
   },
   "conditions": {
     "time_night": {

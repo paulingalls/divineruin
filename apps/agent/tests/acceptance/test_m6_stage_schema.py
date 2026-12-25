@@ -52,7 +52,12 @@ _M6_LOCATION = {
     ],
     "exits": {
         "out": {"destination": "fixture_quay"},
-        "deeper": {"destination": "fixture_cave", "requires": f"{_SEAL_ID}.discovered"},
+        "deeper": {
+            "destination": "fixture_cave",
+            "requires": {"player_flag": f"{_SEAL_ID}.discovered"},
+            "blocked_hint": "The seal hums against the stone.",
+            "open_hint": "The stone slides aside.",
+        },
     },
     "tags": ["test"],
 }
@@ -115,7 +120,7 @@ async def test_ac1_affordances_verb_grouped_and_banded(m6_world: str) -> None:
     assert "go: " in warm
     assert "out → fixture_quay" in warm
     assert "check: " in warm
-    assert "deeper (locked)" in warm  # gated exit is a check target, sanitized
+    assert "deeper (locked: The seal hums against the stone.)" in warm  # gated exit is a check target, sanitized
     assert "a cracked stone arch to the north" in warm  # key_feature is a check target
 
     # Danger renders as a BAND word, not the raw integer.
@@ -163,7 +168,7 @@ async def test_ac2_discovery_reveals_and_surfaces_in_hot_layer_same_turn(
 async def test_ac3_met_requirement_promotes_exit_check_to_go(m6_world: str) -> None:
     # Pre-condition: the gate is locked (sanitized label, no raw requires leak).
     before = await _warm(m6_world)
-    assert "deeper (locked)" in before
+    assert "deeper (locked: The seal hums against the stone.)" in before
     assert _SEAL_ID not in before
 
     # Meet the requirement directly (independent of the discovery path).
@@ -181,7 +186,7 @@ async def test_ac4_full_stage_pipeline_e2e(m6_world: str, monkeypatch: pytest.Mo
 
     # 1. Stage assembled: gated exit locked (sanitized — no raw requires/hidden id leak).
     locked = await _warm(m6_world)
-    assert "deeper (locked)" in locked
+    assert "deeper (locked: The seal hums against the stone.)" in locked
     assert _SEAL_ID not in locked
 
     # 2. Discover the seal via the advertised prose: reveal fires + hot-layer same-turn.

@@ -403,3 +403,27 @@ test.each([
     );
   },
 );
+
+test.each(["location", "exit"] as const)(
+  "refuses an authored gate on a session-init %s",
+  (site) => {
+    resetStores();
+    const packet = capture("caster");
+    const location = packet.location;
+    if (!location) throw new Error("Expected the fixture's current location");
+    authStore.setState({ playerId: packet.character.player_id });
+    replay(captures.caster);
+    const [direction, exit] = Object.entries(location.exits)[0];
+    Object.assign(site === "location" ? location : exit, {
+      requires: { level_at_least: 3 },
+      blocked_hint: "The watch bars the road.",
+      open_hint: "The watch lifts the bar.",
+    });
+    const suffix = site === "location" ? "" : `/exits/${direction}`;
+    expectReceiptRefusal(
+      "session_init",
+      JSON.stringify(packet),
+      `${sessionSchema}: /location${suffix}/requires: boolean schema is false`,
+    );
+  },
+);

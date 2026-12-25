@@ -13,6 +13,7 @@ from background_process import BackgroundProcess
 from bg_speech import PendingSpeech, SpeechPriority
 from caster_state import ConcentrationState, ResonanceTrack
 from combat_agent import CombatAgent
+from exit_policy import GateFacts
 from exploration_agent import ExplorationAgent
 from npc_presence import NPCPresence
 from party_state import PartyMember
@@ -275,7 +276,14 @@ async def test_warm_facts_belong_to_host_during_guest_turn():
     location = {
         "name": "Hall",
         "region_type": "city",
-        "exits": {"north": {"destination": "gate", "requires": "host_flag"}},
+        "exits": {
+            "north": {
+                "destination": "gate",
+                "requires": {"player_flag": "host_flag"},
+                "blocked_hint": "The gate holds.",
+                "open_hint": "The gate opens.",
+            }
+        },
     }
     quests = [
         {
@@ -297,7 +305,8 @@ async def test_warm_facts_belong_to_host_during_guest_turn():
         patch(
             "db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={"keeper": "friendly"}
         ) as dispositions,
-        patch("db_exit_queries.load_exit_facts", new_callable=AsyncMock, return_value={}) as exit_check,
+        patch("db_content_queries.get_all_locations", new_callable=AsyncMock, return_value={}),
+        patch("db_exit_queries.load_exit_facts", new_callable=AsyncMock, return_value=GateFacts()) as exit_check,
     ):
         with sd._bind_authenticated_actor("guest", 1, lambda *_: None):
             warm = await build_warm_layer(
@@ -310,10 +319,10 @@ async def test_warm_facts_belong_to_host_during_guest_turn():
                 npcs_raw=npc,
             )
     dispositions.assert_awaited_once_with(["keeper"], "host")
-    exit_check.assert_awaited_once_with(("host",))
+    exit_check.assert_awaited_once_with(("host",), [{"player_flag": "host_flag"}])
     assert "AFFORDANCES — host player host" in warm
     assert "Find host map" in warm
-    assert "friendly" in warm and "north (locked)" in warm
+    assert "friendly" in warm and "north (locked: The gate holds.)" in warm
     assert "SESSION COMPANION — Kael (host player host)" in warm
     assert "guest" not in warm
 

@@ -28,9 +28,12 @@ def resolve_encounter_stance(stance_gate: dict, reputation_value: int, reputatio
     if "allied_at_or_above" not in stance_gate:
         raise ValueError("stance_gate missing 'allied_at_or_above'")
     tier = stance_gate["allied_at_or_above"]
+    return "allied" if reputation_value >= reputation_threshold(reputation_tiers, tier) else "hostile"
+
+
+def reputation_threshold(reputation_tiers: dict, tier: str) -> int:
     if tier not in reputation_tiers:
         raise ValueError(f"stance_gate allied_at_or_above {tier!r} not in reputation_tiers")
     if "threshold" not in reputation_tiers[tier]:
         raise ValueError(f"reputation_tiers[{tier!r}] missing 'threshold'")
-    threshold = reputation_tiers[tier]["threshold"]
-    return "allied" if reputation_value >= threshold else "hostile"
+    return reputation_tiers[tier]["threshold"]

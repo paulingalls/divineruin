@@ -50,6 +50,7 @@ class TestQueryLocation:
     async def test_returns_location(self):
         mock_content = MagicMock()
         mock_content.get_location = AsyncMock(return_value=SAMPLE_LOCATION)
+        mock_content.get_all_locations = AsyncMock(return_value={})
         ctx = _make_context()
         activities = MagicMock(get_divine_favor=AsyncMock(return_value={"patron": "none", "level": 0, "max": 100}))
         result = json.loads(

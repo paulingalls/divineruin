@@ -49,6 +49,7 @@ def _make_scene_mocks(location=SAMPLE_LOCATION, npcs=None, dispositions=None, ta
     """Create mock content and queries modules for scene/enter_location tests."""
     mock_content = MagicMock()
     mock_content.get_location = AsyncMock(return_value=location)
+    mock_content.get_all_locations = AsyncMock(return_value={})
     mock_queries = MagicMock()
     mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], npcs or [], {}))
     mock_queries.get_npc_dispositions = AsyncMock(return_value=dispositions if dispositions is not None else {})

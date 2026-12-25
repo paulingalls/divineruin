@@ -146,7 +146,7 @@ The first-share offers, default race and calling patrons come from the seeded cr
 - [ ] A generic trigger evaluator runs `events` content. The opening hour and the lost-scout scene are scene and event data; their Python modules are deleted.
 - [x] `enter_location` calls no module named for a boss or scene. Kits register for the locations they own. Evidence comes from the registered room receipts, Still move and travel, and first-episode exploration in `test_family_location_facts.py`, `test_scene_encounter_catalog.py`, `test_still_paradise_trap.py`, and `test_first_episode.py`.
 - [ ] Gating grammar covers what a season needs: exits and locations can require a world flag, a campaign beat, a level band, a quest stage or a reputation tier. Quest `prerequisite` and `giver` are honored.
-- [ ] A locked region is audible, not a menu: the DM has authored telegraph lines for "not yet" and for "now open".
+- [x] A locked region is audible, not a menu: the DM has authored telegraph lines for "not yet" and for "now open". Registered movement and travel receipts, a later scene, and concurrent scene descriptions exercise both lines in `test_world_gates.py`.
 - [ ] World-effect grammar can unlock a location, offer a quest, move an NPC and set a world flag.
 
 **Measure:** code files changed to land the fixture region. Target 0.
