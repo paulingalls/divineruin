@@ -3,14 +3,13 @@
 import asyncio
 import json
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any, cast
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import asyncpg
 import pytest
 from _kismet_fate_fixtures import game_tools
+from acceptance._gate_party import connect_gate_party
 from acceptance._seed_snapshot import local_release as local_release
 from acceptance.release_rollback_cli import rollback
 from acceptance.release_snapshot_fixtures import apply, replace_row
@@ -29,7 +28,6 @@ import db_queries
 import event_types as E
 from db_mutations_reputation import adjust_player_faction_reputation
 from movement_tools import move_player
-from participant_lifecycle import _setup_party_join
 from query_tools import query_info
 from scene_tools import enter_location
 from session_hydration import admit_player_places
@@ -250,15 +248,8 @@ async def test_nested_leaves_need_present_holders_and_refusals_follow_each_playe
     origin = await gate(
         pool, QUAY, {"all": [{"player_flag": FLAG}, {"any": [{"item": ITEM}, {"level_at_least": 3}]}]}, direction="road"
     )
-    participant = cast(Any, SimpleNamespace(identity=guest))
-    lifecycle = _setup_party_join(make_mock_room(), session)
-    session.multiplayer_owner = cast(Any, SimpleNamespace(lifecycle=lifecycle))
-    monkeypatch.setattr(lifecycle, "_publish_member_snapshot", AsyncMock())
+    lifecycle, participant = await connect_gate_party(session, host, guest, monkeypatch)
     try:
-        lifecycle._on_connected(cast(Any, SimpleNamespace(identity=host)))
-        lifecycle._on_connected(participant)
-        assert await lifecycle.authorize(host) is not None
-        assert await lifecycle.authorize(guest) is not None
         await db_mutations.set_player_flag(host, FLAG, True)
 
         assert (await call("move_player", destination_id=ROAD))["message"] == CLOSED

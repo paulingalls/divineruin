@@ -2,13 +2,11 @@
 
 import asyncio
 import json
-from types import SimpleNamespace
-from typing import Any, cast
-from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
 from _kismet_fate_fixtures import game_tools
+from acceptance._gate_party import connect_gate_party
 from acceptance._seed_snapshot import local_release as local_release
 from acceptance.seeds import seed_player
 from content_check import load_tree, validate_rows  # type: ignore[import-not-found]
@@ -24,7 +22,6 @@ import db_quest_queries
 import world_effects
 from hollowed_hallucinations import HallucinationSelections
 from movement_tools import move_player
-from participant_lifecycle import _setup_party_join
 from query_tools import query_info
 from quest_tools import update_quest
 from scene_tools import enter_location
@@ -183,12 +180,7 @@ async def test_option_and_chained_stage_keep_ordered_cues_and_offer_after_handof
     pool, new_session = world
     host, session, call = await new_session()
     guest, _, _ = await new_session()
-    lifecycle = _setup_party_join(make_mock_room(), session)
-    session.multiplayer_owner = cast(Any, SimpleNamespace(lifecycle=lifecycle))
-    monkeypatch.setattr(lifecycle, "_publish_member_snapshot", AsyncMock())
-    lifecycle._on_connected(cast(Any, SimpleNamespace(identity=host)))
-    lifecycle._on_connected(cast(Any, SimpleNamespace(identity=guest)))
-    assert await lifecycle.authorize(host) is not None
+    lifecycle, _ = await connect_gate_party(session, host, guest, monkeypatch)
     generation = await lifecycle.authorize(guest)
     assert generation is not None
 
@@ -385,14 +377,7 @@ async def test_an_absent_member_keeps_their_opening_cue_until_they_return(world,
     host, session, call = await new_session()
     guest, guest_session, guest_call = await new_session(PATH)
     assert (await guest_call("move_player", destination_id=PIER))["blocked"]
-    lifecycle = _setup_party_join(make_mock_room(), session)
-    session.multiplayer_owner = cast(Any, SimpleNamespace(lifecycle=lifecycle))
-    monkeypatch.setattr(lifecycle, "_publish_member_snapshot", AsyncMock())
-    participant = cast(Any, SimpleNamespace(identity=guest))
-    lifecycle._on_connected(cast(Any, SimpleNamespace(identity=host)))
-    lifecycle._on_connected(participant)
-    assert await lifecycle.authorize(host) is not None
-    assert await lifecycle.authorize(guest) is not None
+    lifecycle, participant = await connect_gate_party(session, host, guest, monkeypatch)
     lifecycle._on_disconnected(participant)
     await advance(call, stage=0)
     assert (await advance(call))["gate_openings"]["lines"] == [PIER_CUE, LOFT_CUE]

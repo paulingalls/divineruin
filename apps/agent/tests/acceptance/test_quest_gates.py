@@ -1,12 +1,10 @@
 """Player quest starts through registered tools in the fixture pack."""
 
 import json
-from types import SimpleNamespace
-from typing import Any, cast
-from unittest.mock import AsyncMock
 
 import pytest
 from _kismet_fate_fixtures import game_tools
+from acceptance._gate_party import connect_gate_party
 from acceptance._seed_snapshot import local_release as local_release
 from acceptance.seeds import seed_player
 from livekit.agents.llm import ToolError
@@ -19,7 +17,6 @@ import db_quest_queries
 import event_types as E
 from hollowed_hallucinations import HallucinationSelections
 from movement_tools import move_player
-from participant_lifecycle import _setup_party_join
 from query_tools import query_info
 from quest_tools import update_quest
 from scene_tools import enter_location
@@ -103,15 +100,8 @@ async def test_present_party_gates_start_and_missing_guest_catches_up_on_paid_ad
         ]
     }
     await pool.execute("UPDATE quests SET data=$2::jsonb WHERE id=$1", quest_id, json.dumps(authored))
-    lifecycle = _setup_party_join(make_mock_room(), session)
-    session.multiplayer_owner = cast(Any, SimpleNamespace(lifecycle=lifecycle))
-    monkeypatch.setattr(lifecycle, "_publish_member_snapshot", AsyncMock())
-    participant = cast(Any, SimpleNamespace(identity=guest))
+    lifecycle, participant = await connect_gate_party(session, host, guest, monkeypatch)
     try:
-        lifecycle._on_connected(cast(Any, SimpleNamespace(identity=host)))
-        lifecycle._on_connected(participant)
-        assert await lifecycle.authorize(host) is not None
-        assert await lifecycle.authorize(guest) is not None
         await db_mutations.set_player_flag(host, "companion_met", True)
         await db_mutations.add_inventory_item(guest, "fixture_bell_token", 1, tainted=False)
         before = await db_queries.get_player_inventory(host)
