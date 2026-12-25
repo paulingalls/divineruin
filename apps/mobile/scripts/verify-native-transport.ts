@@ -230,7 +230,7 @@ export async function runScenario(
       flow: string,
       output: string,
       variables: Record<string, string>,
-    ) => ReturnType<OwnedProcesses["spawn"]>;
+    ) => Promise<ReturnType<OwnedProcesses["spawn"]>>;
   },
 ): Promise<void> {
   const runId = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
@@ -329,7 +329,7 @@ export async function runScenario(
       SCREENSHOT_PATH: "simulator",
     };
     maestro = prepared
-      ? prepared.spawnMaestro(flow, maestroOutput, variables)
+      ? await prepared.spawnMaestro(flow, maestroOutput, variables)
       : scope.spawn(
           [
             ...maestroLaunch(),

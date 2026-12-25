@@ -11,9 +11,17 @@ import { maestroLaunch } from "../apps/mobile/scripts/maestro-launch";
 import {
   connectFixture,
   connectLiveKit,
-  requireNativePlatform,
   type NativeDevice,
 } from "../apps/mobile/scripts/native-device";
+import {
+  allFlows,
+  androidFlows,
+  microphoneFlow,
+  nativeOptions,
+  nativeTask,
+  simulatorFlows,
+  type Flow,
+} from "./native-maestro-flows";
 import { withDatabaseClone } from "./proof-db-clone";
 import { androidEnvironment } from "./android-emulator";
 import { resolveOwnedEmulator } from "../apps/mobile/scripts/owned-emulator";
@@ -32,51 +40,6 @@ import { createInventoryProxy } from "../apps/mobile/scripts/verify-http-invento
 import { runPreparedLiveMaterial } from "../apps/mobile/scripts/verify-live-material-inventory";
 import { runMediaDownloadJourney } from "../apps/mobile/scripts/verify-media-download";
 import { exportAndVerifyMedia } from "../apps/mobile/scripts/verify-exported-media";
-
-// Only this journey needs a BlackHole 2ch device, so it is its own Proof task.
-const microphoneFlow = "native-transport.yaml";
-const simulatorFlows = [
-  "launch.yaml",
-  "auth-form.yaml",
-  "session-gestures.yaml",
-  "choir-encounter.yaml",
-  "patron-abilities.yaml",
-  "iron-resolve-hud.yaml",
-  "http-inventory-refresh.yaml",
-  "http-inventory-resume.yaml",
-  "live-material-inventory.yaml",
-  "media-download.yaml",
-] as const;
-
-const allFlows = [...simulatorFlows, microphoneFlow] as const;
-type Flow = (typeof allFlows)[number];
-
-function nativeOptions(args: string[]) {
-  let platform: string | undefined = "ios";
-  let microphone = false;
-  for (let index = 0; index < args.length; index++) {
-    const arg = args[index];
-    if (arg === "--platform") platform = args[++index];
-    else if (arg === "--microphone") microphone = true;
-    else throw new Error(`Unknown native Maestro argument: ${arg}`);
-  }
-  requireNativePlatform(platform);
-  if (platform === "android" && microphone)
-    throw new Error("Android does not support --microphone");
-  return { platform, microphone };
-}
-
-async function androidFlows(flowDir: string): Promise<Flow[]> {
-  const selected: Flow[] = [];
-  for (const flow of allFlows) {
-    const text = await Bun.file(join(flowDir, flow)).text();
-    const header = text.split(/^---\s*$/m, 1)[0]!;
-    const config = Bun.YAML.parse(header) as { tags?: string[] };
-    if (Array.isArray(config.tags) && config.tags.includes("android")) selected.push(flow);
-  }
-  if (!selected.length) throw new Error("No Maestro flows tagged android");
-  return selected;
-}
 
 async function resolveMaestro() {
   const fallback = join(homedir(), ".maestro/bin/maestro");
@@ -172,17 +135,17 @@ async function runJourneys(
     throw new Error("Prepared native session did not supply launch, simulator and database");
   const commandLog =
     device.platform === "android" ? join(results, "android-commands.log") : undefined;
-  const runArgs = (
-    args: string[],
+  const report = (flow: string) => join(results, `${flow}.xml`);
+  const spawnMaestro = async (
     flow: string,
     output: string,
     variables: Record<string, string>,
-    artifact: string,
+    artifact = flow,
   ) =>
     scope.spawn(
       [
         ...maestroLaunch(executable),
-        ...args,
+        ...(await device.maestroArguments()),
         "test",
         "--format",
         "junit",
@@ -197,22 +160,12 @@ async function runJourneys(
       ],
       { cwd: root, env: environment },
     );
-  const report = (flow: string) => join(results, `${flow}.xml`);
-  const iosArguments = device.platform === "ios" ? await device.maestroArguments() : [];
-  const spawnMaestro = (
-    flow: string,
-    output: string,
-    variables: Record<string, string>,
-    artifact = flow,
-  ) => runArgs(iosArguments, flow, output, variables, artifact);
   const maestro = async (
     flow: Flow,
     variables: Record<string, string> = {},
     artifact: string = flow,
   ) => {
-    const child = commandLog
-      ? runArgs(await device.maestroArguments(), flow, join(results, artifact), variables, artifact)
-      : spawnMaestro(flow, join(results, artifact), variables, artifact);
+    const child = await spawnMaestro(flow, join(results, artifact), variables, artifact);
     let result: number | null = null;
     try {
       result = await scope.wait(child.exited);
@@ -381,8 +334,7 @@ function presentEnvironment(env: Record<string, string | undefined>): Record<str
 
 async function runNativeMaestro() {
   const { platform, microphone } = nativeOptions(Bun.argv.slice(2));
-  const task =
-    platform === "android" ? "native-android" : microphone ? "native-microphone" : "native-maestro";
+  const task = nativeTask(platform, microphone);
   const prefix = platform === "android" ? "native-maestro[android]" : "native-maestro";
   const status = new Map<Flow, "PASS" | "FAIL">();
   const iosFlows: readonly Flow[] = microphone ? [microphoneFlow] : simulatorFlows;
