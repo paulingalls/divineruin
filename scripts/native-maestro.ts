@@ -231,7 +231,7 @@ async function runJourneys(
     await requirePassingReport(scope, root, report(flow), flow);
     status.set(flow, "PASS");
   };
-  // Reopening the Expo dev-client URL can crash React Native while the previous screen is mounted.
+  // Expo relaunch can crash a mounted screen, and XCTest can retain a cleared app's old process.
   const stopAppBeforeDevClientLaunch = () => device.stopApp();
   const prepared = { launchUrl, spawnMaestro, results };
   if (microphone) {
@@ -251,7 +251,10 @@ async function runJourneys(
     return;
   }
   await journey("launch.yaml");
-  await journey("auth-form.yaml");
+  await journey("auth-form.yaml", async () => {
+    if (device.platform === "ios") await stopAppBeforeDevClientLaunch();
+    await maestro("auth-form.yaml");
+  });
   await journey("session-gestures.yaml", async () => {
     const sql = new SQL(databaseUrl);
     try {

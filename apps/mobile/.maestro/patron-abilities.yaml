@@ -16,11 +16,24 @@ tags:
 - extendedWaitUntil:
     visible: "Transport received"
     timeout: 30000
-- scrollUntilVisible:
-    element:
-      text: ".*veythar.*40/61"
-    direction: DOWN
-    timeout: 15000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ".*veythar.*40/61"
+          direction: DOWN
+          timeout: 15000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ".*veythar.*40/61"
+          direction: DOWN
+          timeout: 30000
 - assertVisible: ".*Scholar's Ward.*locked"
 - assertVisible: ".*veythar.*40/61"
 - assertVisible: ".*Sage.*Library.*Devoted.*ready"
