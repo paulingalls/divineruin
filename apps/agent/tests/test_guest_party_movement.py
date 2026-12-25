@@ -66,6 +66,7 @@ def _mocks(*, navigation="established_road", players=None):
         get_active_player_quests=AsyncMock(return_value=[]),
         get_player=AsyncMock(side_effect=lambda pid, **_: rows[pid]),
         get_players_for_update=AsyncMock(side_effect=lambda ids, **_: {pid: rows[pid] for pid in ids if pid in rows}),
+        get_unstarted_quests_by_giver=AsyncMock(return_value=[]),
         get_npc_presence=AsyncMock(return_value=NPCPresence([], [], {})),
         get_targets_at_location=AsyncMock(return_value=[]),
         get_npc_dispositions=AsyncMock(return_value={}),

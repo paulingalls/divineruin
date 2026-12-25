@@ -157,6 +157,7 @@ class TestWarmLayerRebuild:
                         corruption_level=mock_sd.corruption_level,
                         location=mock_location,
                         npcs_raw=mock_npcs,
+                        offered_quests=[],
                         away_npcs=[],
                         npc_locations={},
                         scene_cache=None,

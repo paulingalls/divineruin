@@ -246,6 +246,7 @@ async def build_warm_layer(
     players: dict[str, dict] | None = None,
     away_npcs: list[dict] | None = None,
     npc_locations: dict[str, str | None] | None = None,
+    offered_quests: list[tuple[str, dict[str, str]]] | None = None,
 ) -> str:
     import asyncio
 
@@ -380,6 +381,9 @@ async def build_warm_layer(
             affordances.append("  go: " + ", ".join(go_exits))
         if address_lines:
             affordances.append("  address: " + "; ".join(address_lines))
+        if offered_quests:
+            offers = ", ".join(f"{giver} offers {quest['name']} ({quest['id']})" for giver, quest in offered_quests)
+            affordances.append(f"  offer_quest: {offers}. Ask aloud before starting at stage 0.")
         if away_npcs:
             affordances.append(
                 "  Away: "

@@ -31,7 +31,8 @@ async def update_quest(
     new_stage_id: int,
     option_id: str | None = None,
 ) -> str:
-    """Advance a quest to a new stage. For starting a quest, use stage 0.
+    """Advance a quest to a new stage. For a quest currently on offer,
+    ask the player aloud and use stage 0 after they agree.
     Stages must advance forward — no skipping or going backward.
     Rewards from the completing stage are automatically applied.
     For a decision stage, ask the player aloud, present its options and pass the chosen

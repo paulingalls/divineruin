@@ -36,6 +36,7 @@ from companion_refusal import HARD_REFUSAL_LEAD
 from db_errors import db_tool
 from npc_presence import Whereabouts, describe_whereabouts, npc_presence_facts, project_refused_companion, session_hold
 from patron_synergy import has_engine_synergy
+from quest_admission import quest_offers
 from session_data import SessionData
 from settlement_generation import generate_settlement_npcs, generate_settlement_roster
 from tool_support import (
@@ -364,6 +365,12 @@ async def _query_npc_impl(
         hold = await session_hold(session, context.session.current_agent)
         scheduled, whereabouts = npc_presence_facts(npc_id, npc, session.location_id, instant, hold)
         here = scheduled.current_room == session.location_id
+        if here and (
+            offers := await quest_offers(
+                session.primary_player_id, session.present_member_ids, [npc_id], queries=queries
+            )
+        ):
+            narration["quest_offers"] = offers[npc_id]
     else:
         whereabouts = Whereabouts(session.location_id, None)
     [place] = await describe_whereabouts([(npc_id, npc, whereabouts)], instant, content=content)

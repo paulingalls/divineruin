@@ -17,7 +17,14 @@ import scene_encounter_registry as scenes
 import warm_prompts
 from alignment_heartbeat import TRANSIENT_IO_ERRORS
 from guidance_ladder import current_stage
-from npc_presence import NPCPresence, project_refused_companion, quest_npc_locations, warm_npc_presence
+from npc_presence import (
+    NPCPresence,
+    npc_presence_facts,
+    project_refused_companion,
+    quest_npc_locations,
+    warm_npc_presence,
+)
+from quest_admission import quest_offers
 from sanitize import sanitize_for_prompt
 from speaker_context import build_speaker_context
 
@@ -79,6 +86,12 @@ async def gather_warm_layer(
         npc_locations = await quest_npc_locations(map(current_stage, quests), instant, known_npcs)
         present = sd.present_member_ids
         hallucinations = await hallucination_selections.for_present_players(players, present, sd.location_id)
+        scheduled = {
+            npc["id"]: npc["name"]
+            for npc in presence.candidates
+            if npc_presence_facts(npc["id"], npc, sd.location_id, instant, None)[0].current_room == sd.location_id
+        }
+        offers = await quest_offers(primary, present, scheduled, queries=db_queries)
         base = await warm_prompts.build_warm_layer(
             sd.location_id,
             sd.primary_player_id,
@@ -88,6 +101,9 @@ async def gather_warm_layer(
             corruption_level=sd.corruption_level,
             location=location,
             npcs_raw=npcs_raw,
+            offered_quests=[
+                (scheduled[giver], quest) for giver, giver_offers in offers.items() for quest in giver_offers
+            ],
             away_npcs=away,
             npc_locations=npc_locations,
             scene_cache=scene_cache or None,

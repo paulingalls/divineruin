@@ -94,7 +94,7 @@ async def settle(session: SessionData, cs: CombatState, *, conn, sink: EventSink
     aftermath = scene["aftermath"]
     pending = None
     if await db_quest_queries.get_player_quest(pid, QUEST, conn=conn) is None:
-        pending = await advance_quest_db(session, QUEST, 0, conn=conn)
+        pending = await advance_quest_db(session, QUEST, 0, conn=conn, engine_start=True)
         for event_type, payload in pending.events:
             await sink.emit(session.room, event_type, payload, event_bus=session.event_bus)
     item = await db_content_queries.get_item(FRAGMENT)

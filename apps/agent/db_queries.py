@@ -10,6 +10,7 @@ import db
 from db_inventory_snapshot import get_inventory_item as get_inventory_item
 from db_inventory_snapshot import get_inventory_snapshot as get_inventory_snapshot
 from db_inventory_snapshot import get_player_inventory as get_player_inventory
+from db_quest_queries import get_unstarted_quests_by_giver as get_unstarted_quests_by_giver
 from inventory_allocation import consumable_stacks as consumable_stacks
 from inventory_allocation import first_consumable_stack as first_consumable_stack
 from npc_presence import NPCPresence, PresenceHold, npcs_at_location, project_refused_companion, read_npc_presence

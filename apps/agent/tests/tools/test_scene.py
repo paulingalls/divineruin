@@ -51,6 +51,7 @@ def _make_scene_mocks(location=SAMPLE_LOCATION, npcs=None, dispositions=None, ta
     mock_content.get_location = AsyncMock(return_value=location)
     mock_content.get_all_locations = AsyncMock(return_value={})
     mock_queries = MagicMock()
+    mock_queries.get_unstarted_quests_by_giver = AsyncMock(return_value=[])
     mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], npcs or [], {}))
     mock_queries.get_npc_dispositions = AsyncMock(return_value=dispositions if dispositions is not None else {})
     mock_queries.get_targets_at_location = AsyncMock(return_value=targets if targets is not None else [])

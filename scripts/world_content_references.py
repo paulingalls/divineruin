@@ -337,18 +337,18 @@ def _true_player_flags(indexes: dict) -> set[str]:
     return flags
 
 
-def check_location_gates(
+def check_world_gates(
     indexes: dict,
     report: Callable[[str, str, str, str], None],
     requirements: list[RequiredRow] | None,
 ) -> None:
     player_flags = _true_player_flags(indexes)
 
-    def reference(identity: str, path: str, value: str, catalog: str, label: str) -> bool:
+    def reference(source: str, identity: str, path: str, value: str, catalog: str, label: str) -> bool:
         return admit_reference(
             indexes,
             report,
-            "locations",
+            source,
             identity,
             path,
             value,
@@ -357,53 +357,65 @@ def check_location_gates(
             requirements=requirements,
         )
 
+    gates = []
     for identity, row in (indexes["locations"] or {}).items():
-        gates = [
-            ("/requires", row),
-            *((f"/exits/{direction}/requires", exit_row) for direction, exit_row in row["exits"].items()),
-        ]
-        for prefix, gate in gates:
-            if "requires" not in gate:
-                continue
-            for path, kind, value in requirement_leaves(gate["requires"], prefix):
-                match kind:
-                    case "item":
-                        reference(identity, path, value, "items", "item")
-                    case "quest_completed":
-                        reference(identity, path, value, "quests", "quest")
-                    case "quest_stage":
-                        quest, stage = value["quest"], value["stage"]
-                        if reference(identity, f"{path}/quest", quest, "quests", "quest") and not any(
-                            row["id"] == stage for row in indexes["quests"][quest]["stages"]
-                        ):
-                            report(
-                                "locations",
-                                identity,
-                                f"{path}/stage",
-                                f"unknown stage {stage!r} in quest {quest!r}",
-                            )
-                    case "faction_tier":
-                        faction, tier = value["faction"], value["tier"]
-                        if reference(identity, f"{path}/faction", faction, "factions", "faction") and (
-                            tier not in indexes["factions"][faction]["reputation_tiers"]
-                        ):
-                            report(
-                                "locations",
-                                identity,
-                                f"{path}/tier",
-                                f"unknown tier {tier!r} in faction {faction!r}",
-                            )
-                    case "player_flag" if value not in player_flags:
+        if "requires" in row:
+            gates.append(("locations", identity, "/requires", row["requires"]))
+        gates.extend(
+            ("locations", identity, f"/exits/{direction}/requires", edge["requires"])
+            for direction, edge in row["exits"].items()
+            if "requires" in edge
+        )
+    gates.extend(
+        ("quests", identity, "/prerequisite", row["prerequisite"])
+        for identity, row in (indexes["quests"] or {}).items()
+        if "prerequisite" in row
+    )
+    for source, identity, prefix, requirement in gates:
+        for path, kind, value in requirement_leaves(requirement, prefix):
+            match kind:
+                case "item":
+                    reference(source, identity, path, value, "items", "item")
+                case "quest_completed":
+                    reference(source, identity, path, value, "quests", "quest")
+                case "quest_stage":
+                    quest, stage = value["quest"], value["stage"]
+                    if reference(source, identity, f"{path}/quest", quest, "quests", "quest") and not any(
+                        row["id"] == stage for row in indexes["quests"][quest]["stages"]
+                    ):
                         report(
-                            "locations",
+                            source,
                             identity,
-                            path,
-                            f"no producer for player flag {value!r}",
+                            f"{path}/stage",
+                            f"unknown stage {stage!r} in quest {quest!r}",
                         )
-                    case "world_flag" | "beat":
+                case "faction_tier":
+                    faction, tier = value["faction"], value["tier"]
+                    if reference(
+                        source,
+                        identity,
+                        f"{path}/faction",
+                        faction,
+                        "factions",
+                        "faction",
+                    ) and (tier not in indexes["factions"][faction]["reputation_tiers"]):
                         report(
-                            "locations",
+                            source,
                             identity,
-                            path,
-                            f"no producer for {kind} {value!r}",
+                            f"{path}/tier",
+                            f"unknown tier {tier!r} in faction {faction!r}",
                         )
+                case "player_flag" if value not in player_flags:
+                    report(
+                        source,
+                        identity,
+                        path,
+                        f"no producer for player flag {value!r}",
+                    )
+                case "world_flag" | "beat":
+                    report(
+                        source,
+                        identity,
+                        path,
+                        f"no producer for {kind} {value!r}",
+                    )

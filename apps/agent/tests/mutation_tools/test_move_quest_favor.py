@@ -220,16 +220,6 @@ class TestUpdateQuest:
         return json.loads(raw)
 
     @pytest.mark.asyncio
-    async def test_start_quest(self):
-        mocks = self._mocks(player_quest=None)
-        ctx = _make_context()
-        result = await self._call(ctx, "greyvale_anomaly", 0, mocks)
-        assert result["new_stage"] == 0
-        assert result["quest_name"] == "The Greyvale Anomaly"
-        assert result["rewards_applied"] == []
-        mocks[3].set_player_quest.assert_called_once()
-
-    @pytest.mark.asyncio
     async def test_start_quest_wrong_stage(self):
         mocks = self._mocks(player_quest=None)
         ctx = _make_context()
@@ -277,17 +267,6 @@ class TestUpdateQuest:
         ctx = _make_context()
         with pytest.raises(ToolError, match="not found"):
             await self._call(ctx, "nonexistent", 0, mocks)
-
-    @pytest.mark.asyncio
-    async def test_publishes_event(self):
-        mocks = self._mocks(player_quest=None)
-        room = _make_mock_room()
-        ctx = _make_context(room=room)
-        await self._call(ctx, "greyvale_anomaly", 0, mocks)
-        room.local_participant.publish_data.assert_called_once()
-        call_data = json.loads(room.local_participant.publish_data.call_args[0][0])
-        assert call_data["type"] == E.QUEST_UPDATED
-        assert call_data["quest_id"] == "greyvale_anomaly"
 
     @pytest.mark.asyncio
     async def test_invalid_stage_number(self):

@@ -68,9 +68,8 @@ async def advance(case, stage, **extra):
 
 @pytest.mark.asyncio
 async def test_guest_advances_after_host_rewardless_stage():
-    case = quest_case([{"on_complete": {}}, {"on_complete": {}}])
+    case = quest_case([{"on_complete": {}}, {"on_complete": {}}], {"player_1": 0})
     with case[0].userdata._bind_authenticated_actor("player_1", 1, lambda *_: None):
-        await advance(case, 0)
         await advance(case, 1)
     with case[0].userdata._bind_authenticated_actor("player_2", 1, lambda *_: None):
         result = await advance(case, 2)

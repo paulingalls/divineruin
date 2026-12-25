@@ -141,6 +141,7 @@ async def test_location_dependency_keeps_place_and_return_exit(
     quest = catalog_row(authored_release, "quests", "fixture_beacon_watch")
     stage = quest["stages"][0]
     stage["completion_conditions"]["location"] = ANNEX
+    replace_row(authored_release, "npcs", quest["giver"], schedule={"00:00-24:00": ANNEX})
     append_row(authored_release, "quests", {**quest, "id": BEACON})
     await apply(fresh_migrated_db)
     async with release_session(livekit_server, tmp_path, "annex-before", location=ANNEX, preserve=True) as (
@@ -241,7 +242,7 @@ async def test_rollback_keeps_a_choice_that_can_still_be_used(
     await apply(fresh_migrated_db)
 
     path = tmp_path / "rollback.json"
-    async with release_session(livekit_server, tmp_path, held_by, location="fixture_cave", preserve=True) as (peer, _):
+    async with release_session(livekit_server, tmp_path, held_by, location=QUAY, preserve=True) as (peer, _):
         if held_by == "completed-choice":
             for index in range(3):
                 await tool(peer, "update_quest", quest_id="fixture_bell", new_stage_id=index)
@@ -365,18 +366,20 @@ async def test_rollback_preserves_the_world_and_replays_the_original_release(
     author_rollback_world(authored_release, lamps)
     original = release(authored_release, tmp_path / "edition-b.json")
     second = await admit_rollback(original, fresh_migrated_db, monkeypatch)
-    async with release_session(livekit_server, tmp_path, "old-shop", location=STORE, preserve=True) as (holder, buyer):
-        await buy_draught(holder)
+    async with release_session(livekit_server, tmp_path, "old-shop", location=QUAY, preserve=True) as (holder, buyer):
         await tool(holder, "update_quest", quest_id=LAMPS, new_stage_id=0)
+        assert (await tool(holder, "move_player", destination_id=STORE))["moved"]
+        await buy_draught(holder)
         assert (await tool(holder, "update_quest", quest_id=LAMPS, new_stage_id=1))[
             "objective"
         ] == "Trim the spare wick."
         await holder.request("end")
-    async with release_session(livekit_server, tmp_path, "old-annex", location=ANNEX, preserve=True) as (
+    async with release_session(livekit_server, tmp_path, "old-annex", location=QUAY, preserve=True) as (
         owner,
         visitor,
     ):
         await tool(owner, "update_quest", quest_id=BEACON, new_stage_id=0)
+        assert (await tool(owner, "move_player", destination_id=ANNEX))["moved"]
         await owner.request("end")
 
     path = tmp_path / "rollback.json"
@@ -435,6 +438,7 @@ async def test_rollback_preserves_the_world_and_replays_the_original_release(
         finished = await tool(holder, "update_quest", quest_id=LAMPS, new_stage_id=3)
         assert finished["completed"]
         assert {"type": "item", "item_id": "rope_hemp", "quantity": 2} in finished["rewards_applied"]
+        assert (await tool(holder, "move_player", destination_id=QUAY))["moved"]
         safe = await tool(holder, "update_quest", quest_id="fixture_beacon_watch", new_stage_id=0)
         assert safe["objective"] == "Report to the quay."
         await holder.request("end")
@@ -488,4 +492,5 @@ async def test_rollback_preserves_the_world_and_replays_the_original_release(
     async with release_session(livekit_server, tmp_path, "replayed-store", location=STORE) as (new_b, admission):
         assert admission["release_id"] == replayed
         await buy_draught(new_b)
+        assert (await tool(new_b, "move_player", destination_id=QUAY))["moved"]
         assert (await tool(new_b, "update_quest", quest_id=BEACON, new_stage_id=0))["new_stage"] == 0

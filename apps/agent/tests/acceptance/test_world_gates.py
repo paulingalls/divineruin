@@ -96,7 +96,7 @@ async def test_entry_leaves_refuse_until_the_stored_fact_matches(world, requirem
     try:
         if facts in {"earlier", "later", "completed_stage", "completed"}:
             await db_mutations.set_player_quest(
-                player, QUEST, {"status": "active", "stage_id": "fixture_find_bell", "completed_stages": []}
+                player, QUEST, {"stage_id": "fixture_find_bell", "completed_stages": []}
             )
         if facts == "flag":
             await db_mutations.set_player_flag(player, FLAG, False)
@@ -123,7 +123,7 @@ async def test_entry_leaves_refuse_until_the_stored_fact_matches(world, requirem
             case "earlier" | "later":
                 stage = STAGE if facts == "earlier" else "fixture_choose_bell"
                 await db_mutations.set_player_quest(
-                    player, QUEST, {"status": "active", "stage_id": stage, "completed_stages": ["fixture_find_bell"]}
+                    player, QUEST, {"stage_id": stage, "completed_stages": ["fixture_find_bell"]}
                 )
             case "completed" | "completed_stage":
                 await db_mutations.set_player_quest(player, QUEST, {"status": "completed", "completed_stages": []})

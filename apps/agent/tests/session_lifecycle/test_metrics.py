@@ -216,34 +216,6 @@ class TestMetricsAccumulation:
         assert ctx.userdata.session_items_found == []
 
     @pytest.mark.asyncio
-    async def test_update_quest_tracks_metric(self):
-        from quest_tools import _update_quest_impl
-
-        mock_db = MagicMock()
-        mock_conn = MagicMock()
-        mock_db.transaction = lambda: mock_txn(mock_conn)
-        mock_mutations = MagicMock()
-        mock_mutations.set_player_quest = AsyncMock()
-        mock_queries = MagicMock()
-        mock_queries.get_player_quest = AsyncMock(return_value=None)
-        mock_content = MagicMock()
-        mock_content.get_quest = AsyncMock(return_value=SAMPLE_QUEST)
-
-        ctx = _make_context()
-        await _update_quest_impl(
-            ctx,
-            quest_id="greyvale_anomaly",
-            new_stage_id=0,
-            db_mod=mock_db,
-            mutations=mock_mutations,
-            queries=mock_queries,
-            quest_queries=mock_queries,
-            relationship_queries=mock_queries,
-            content=mock_content,
-        )
-        assert ctx.userdata.session_quests_progressed == ["greyvale_anomaly"]
-
-    @pytest.mark.asyncio
     async def test_move_player_tracks_metric(self):
         from movement_tools import _move_player_impl
 

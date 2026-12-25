@@ -237,7 +237,9 @@
     "type": "side",
     "description": "Aldric went to the ruins a month ago and came back wrong. He won't speak, barely eats, and traces strange shapes with his fingers. Elder Yanna has his stone but is afraid to show anyone. Something happened to him in those ruins, and finding out what might explain the Hollow's behavior in the Greyvale.",
     "giver": "elder_yanna",
-    "prerequisite": "quest:greyvale_anomaly:stage >= 2",
+    "prerequisite": {
+      "quest_stage": { "quest": "greyvale_anomaly", "stage": "stage_2_gather_intel" }
+    },
     "global_hints": {
       "stage_1_learn_about_aldric": [
         "Aldric's name makes the villagers lower their voices.",
@@ -320,7 +322,9 @@
     "type": "side",
     "description": "The Hollow creatures are pressing closer to Millhaven. The town needs to prepare — barricades, watchtowers, evacuation routes. How the player allocates resources determines what happens when the attack comes.",
     "giver": "elder_yanna",
-    "prerequisite": "quest:greyvale_anomaly:stage >= 3",
+    "prerequisite": {
+      "quest_stage": { "quest": "greyvale_anomaly", "stage": "stage_3_first_contact" }
+    },
     "global_hints": {
       "stage_1_assess_defenses": [
         "Out past the last houses, the wind comes straight across the fields.",
@@ -404,7 +408,7 @@
     "type": "side",
     "description": "Emris has been studying artifacts from Alindra for thirty years. The Greyvale discovery changes everything — the notation matches their missing mentor's work. Helping Emris may unlock deeper understanding of what happened at the ruins, and what Veythar was doing.",
     "giver": "scholar_emris",
-    "prerequisite": "quest:greyvale_anomaly:stage >= 8",
+    "prerequisite": { "quest_stage": { "quest": "greyvale_anomaly", "stage": "stage_5_return" } },
     "global_hints": {
       "stage_1_assist_research": [
         "The smell of salt and old paper clings to Emris's notes.",
