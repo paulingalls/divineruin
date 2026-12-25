@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 import time
 from collections import defaultdict
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
 
@@ -70,18 +70,26 @@ def function_regions(source):
     return [(region.name, region.lines - {region.start}) for region in code_regions(text) if region.kind == "function"]
 
 
-def reduce(directory, tasks, sources):
+def reduce(directory, tasks, sources, *, partial=False):
     from coverage import CoverageData
 
     receipts = {file.stem for file in directory.glob("*.json")}
-    if receipts != tasks.keys():
+    missing = tasks.keys() - receipts
+    extra = receipts - tasks.keys()
+    minimum = (4 * len(tasks) + 4) // 5 if partial else len(tasks)
+    if not receipts or len(receipts) < minimum or extra:
         raise ValueError(
-            f"incomplete coverage receipts: missing={sorted(tasks.keys() - receipts)}, "
-            f"extra={sorted(receipts - tasks.keys())}"
+            f"incomplete coverage receipts: got {len(receipts)}, need at least {minimum} of {len(tasks)}, "
+            f"missing={sorted(missing)}, extra={sorted(extra)}"
+        )
+    if missing:
+        print(
+            f"Coverage receipts: {len(receipts)}/{len(tasks)}; {len(missing)} missing: {sorted(missing)}",
+            flush=True,
         )
     functions = defaultdict(lambda: defaultdict(set))
     regions = {}
-    for task in sorted(tasks):
+    for task in sorted(receipts):
         receipt = json.loads((directory / (task + ".json")).read_text())
         root = Path(receipt["root"])
         if receipt["task"] != task or not root.is_absolute():
@@ -110,7 +118,12 @@ def reduce(directory, tasks, sources):
     for source, names in defined.items():
         if defined_functions(source) != names:
             raise ValueError(f"{source}: declaration function names disagree with coverage regions")
-    return CoverageMap(datetime.now(UTC), tasks, dict(functions), defined)
+    return CoverageMap(
+        datetime.now(UTC),
+        {task: tasks[task] for task in receipts},
+        dict(functions),
+        defined,
+    )
 
 
 def generate():
@@ -127,17 +140,27 @@ def blank_map():
     CoverageMap(old.generated_at, {}, {}, {}).write(MAP)
 
 
-def write_reduced_map(directory, tasks, sources):
+def restore_map(original):
+    temporary = MAP.with_suffix(".tmp")
+    temporary.write_bytes(original)
+    temporary.replace(MAP)
+
+
+def write_reduced_map(directory, tasks, sources, *, partial=False):
     started = time.monotonic()
     candidate = directory / MAP.name
-    coverage = reduce(directory, tasks, sources)
+    coverage = reduce(directory, tasks, sources, partial=partial)
+    original = MAP.read_bytes()
+    try:
+        coverage.write(MAP)
+        generate()
+    finally:
+        restore_map(original)
     coverage.write(candidate)
     print(
-        f"Reduced {len(tasks)} acceptance tasks in {time.monotonic() - started:.2f}s. Candidate map: {candidate}",
+        f"Reduced {len(coverage.tasks)} acceptance tasks in {time.monotonic() - started:.2f}s. Candidate map: {candidate}",
         flush=True,
     )
-    coverage.write(MAP)
-    generate()
     return coverage
 
 
@@ -159,7 +182,7 @@ def refresh(directory, tasks, sources):
         )
         coverage = write_reduced_map(directory, tasks, sources)
     finally:
-        MAP.write_bytes(original)
+        restore_map(original)
     coverage.write(MAP)
 
 
@@ -169,14 +192,9 @@ def interrupted(signum, _frame):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["refresh", "prune", "due", "blank", "reduce-super"])
+    parser.add_argument("action", choices=["refresh", "prune", "blank", "reduce-super"])
     parser.add_argument("--directory", type=Path)
-    parser.add_argument("--map", type=Path, default=MAP)
     args = parser.parse_args()
-    if args.action == "due":
-        age = datetime.now(UTC) - load_map(args.map).generated_at
-        print("due" if age >= timedelta(days=7) else "current")
-        return
     if args.action == "reduce-super" and (args.directory is None or not args.directory.is_dir()):
         parser.error("reduce-super requires --directory pointing to an existing coverage directory")
     signal.signal(signal.SIGTERM, interrupted)
@@ -191,7 +209,7 @@ def main():
             current = load_map()
             current.prune(tasks.keys(), sources).write(MAP)
         elif args.action == "reduce-super":
-            write_reduced_map(args.directory.resolve(), tasks, sources)
+            write_reduced_map(args.directory.resolve(), tasks, sources, partial=True)
         else:
             directory = args.directory.resolve() if args.directory else Path(tempfile.mkdtemp(prefix="proof-coverage-"))
             if args.directory:

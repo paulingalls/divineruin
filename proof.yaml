@@ -249,7 +249,6 @@
       "apps/mobile/assets/sounds/**",
       "apps/mobile/assets/images/locations/**",
       "games/divineruin/content/*.json",
-      "schema/**/*.json",
       "scripts/migrations/**",
       "scripts/pyproject.toml",
       "scripts/uv.lock",
@@ -382,7 +381,6 @@
       "apps/agent/.python-version",
       "games/divineruin/content/*.json",
       "games/fixture/content/*.json",
-      "schema/**/*.json",
       "scripts/migrations/**",
       "scripts/pyproject.toml",
       "scripts/uv.lock",
@@ -400,6 +398,7 @@
     "unit-stack": [
       "$stack",
       "$seeded-data",
+      "schema/**/*.json",
       "scripts/**/*.py"
     ]
   },
@@ -423,6 +422,9 @@
       "package.json",
       "bun.lock",
       "e2e/specs/*.e2e.ts",
+      "apps/server/src/**/*.{ts,tsx}",
+      "apps/mobile/src/**/*.{ts,tsx}",
+      "apps/web/src/**/*.{ts,tsx}",
       "scripts/proof-families.json",
       "games/fixture/**",
       "games/divineruin/content/*.json",
