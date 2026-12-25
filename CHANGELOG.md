@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.136.1
+
+Local reseeds now clear cached game content after saving the new rows, so the next read sees the update immediately. Local reseeds require a reachable Valkey and report a failure if they cannot clear the cache.
+
+Release steps: none.
+
 ## 0.136.0
 
 The story's scripted moments are now content, and a whole region can go live while people are playing.
