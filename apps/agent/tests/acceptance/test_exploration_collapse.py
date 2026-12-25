@@ -63,7 +63,6 @@ _NPC = {
 
 
 async def test_ac1_region_register_sourced_from_stage(m7_world, monkeypatch) -> None:
-
     from hollowed_hallucinations import HallucinationSelections
     from npc_presence import NPCPresence
     from warm_layer import gather_warm_layer
@@ -109,7 +108,8 @@ async def test_ac1_region_register_sourced_from_stage(m7_world, monkeypatch) -> 
     assert "There are no shopkeepers out here." in wild and "No NPC commerce" in wild
     assert "REGISTER — Region: Dungeon" in dungeon
     assert "No commerce. No casual NPC conversation." in dungeon and "Traps and puzzles" in dungeon
-    assert "HOLLOW CORRUPTION" in dungeon
+    assert "HOLLOW CORRUPTION — Stage 2" in dungeon
+    # Same location, flipped region_type: the register reads the Stage, so region and register cannot disagree.
     assert "REGISTER — Region: Dungeon" in flipped
     assert "There are no shopkeepers out here." not in flipped
     assert "training hall" not in flipped

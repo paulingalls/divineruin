@@ -98,7 +98,7 @@ class TestCompanionPrompt:
             id="fixture_rook",
             name="Rook",
             emotional_state="alert",
-            session_count=6,
+            session_count=6,  # floor rank 3 -> "trusted"
             session_memories=["Traveled to the outer quay", "Fought goblins"],
             is_conscious=False,
         )

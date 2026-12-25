@@ -141,7 +141,7 @@ class TestWarmLayerRebuild:
         assert "CURRENT SCENE — Tavern (morning)" in instructions
         assert "address: Barkeep (host) — neutral" in instructions
         assert "SESSION COMPANION — Rook" in instructions
-        assert "HOLLOW CORRUPTION" in instructions
+        assert "HOLLOW CORRUPTION — Stage 3" in instructions
         assert sd.cached_location_name == "Tavern"
         assert sd.cached_npc_names == ["Barkeep"]
 
