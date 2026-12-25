@@ -155,9 +155,7 @@ async def sell_item(
         if stack.get("equipped", False):
             raise ToolError(f"{item['name']} is equipped. Unequip it before selling.")
 
-        disposition = await resolve_disposition(
-            npc_id, player_id, conn=conn, default_disposition=visit.npc.get("default_disposition", "neutral")
-        )
+        disposition = await resolve_disposition(npc_id, player_id, conn=conn, npc=visit.npc)
         market = visit.market_for(item.get("economic_tags", ()))
         quote = sale_pricing.quote_sale(
             item,

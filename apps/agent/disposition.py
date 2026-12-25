@@ -1,5 +1,6 @@
 """Disposition resolution and event payloads."""
 
+from enum import Enum
 from types import ModuleType
 from typing import TYPE_CHECKING
 
@@ -11,6 +12,14 @@ import db_relationship_queries
 if TYPE_CHECKING:
     from combat_state import CombatState
     from session_data import CompanionState
+
+
+class NpcLookup(Enum):
+    UNLOADED = "unloaded"
+
+
+def _default_disposition(npc: dict | None) -> str:
+    return npc.get("default_disposition", "neutral") if npc is not None else "neutral"
 
 
 def build_disposition_changed_payload(
@@ -25,16 +34,16 @@ async def resolve_disposition_target(
     *,
     content_mod: ModuleType,
     combat_state: "CombatState | None" = None,
-) -> tuple[str, str, bool]:
+) -> tuple[str, dict | None]:
     npc = await content_mod.get_npc(npc_id)
     if npc is not None:
-        return npc["name"], npc.get("default_disposition", "neutral"), True
+        return npc["name"], npc
     if companion is not None and companion.id == npc_id:
-        return companion.name, "neutral", False
+        return companion.name, None
     # A creature combatant is an instance with no npcs row.
     participant = combat_state.get_participant(npc_id) if combat_state is not None else None
     if participant is not None:
-        return participant.name, "neutral", False
+        return participant.name, None
     raise ToolError(f"Unknown NPC '{npc_id}'.")
 
 
@@ -44,21 +53,24 @@ async def resolve_disposition(
     *,
     conn=None,
     for_update: bool = False,
-    default_disposition: str | None = None,
+    npc: dict | NpcLookup | None = NpcLookup.UNLOADED,
     relationship_queries_mod=db_relationship_queries,
     content_mod=db_content_queries,
 ) -> str:
-    """The player's standing toward an NPC: the stored per-player disposition if
-    one is recorded, else the NPC's content `default_disposition`, else `neutral`.
-
-    A caller that has already read the NPC can supply its content default.
-    """
+    """Read a player's standing. Pass the loaded NPC row when available."""
     disposition = await relationship_queries_mod.get_npc_disposition(
         npc_id, player_id, conn=conn, for_update=for_update
     )
     if disposition is not None:
         return disposition
-    if default_disposition is not None:
-        return default_disposition
-    npc = await content_mod.get_npc(npc_id)
-    return npc.get("default_disposition", "neutral") if npc else "neutral"
+    loaded_npc: dict | None = await content_mod.get_npc(npc_id) if isinstance(npc, NpcLookup) else npc
+    return _default_disposition(loaded_npc)
+
+
+async def resolve_dispositions(
+    npcs: list[dict], player_id: str, *, relationship_queries_mod=db_relationship_queries
+) -> dict[str, str]:
+    if not npcs:
+        return {}
+    overrides = await relationship_queries_mod.get_npc_dispositions([npc["id"] for npc in npcs], player_id)
+    return {npc["id"]: overrides.get(npc["id"]) or _default_disposition(npc) for npc in npcs}

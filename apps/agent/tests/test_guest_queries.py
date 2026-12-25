@@ -63,7 +63,9 @@ async def test_guest_patron_describes_guest_standing():
 async def test_guest_npc_disposition_filters_knowledge_for_guest():
     ctx = guest_context()
     queries = MagicMock(
-        get_npc_disposition=AsyncMock(side_effect=lambda npc, pid: "unfriendly" if pid == "player_2" else "trusted")
+        get_npc_disposition=AsyncMock(
+            side_effect=lambda npc, pid, **_kwargs: "unfriendly" if pid == "player_2" else "trusted"
+        )
     )
     content = MagicMock(
         get_npc=AsyncMock(
@@ -84,7 +86,7 @@ async def test_guest_npc_disposition_filters_knowledge_for_guest():
         )
     assert result["disposition"] == "unfriendly"
     assert result["knowledge"] == ["hello"]
-    queries.get_npc_disposition.assert_awaited_once_with("keeper", "player_2")
+    queries.get_npc_disposition.assert_awaited_once_with("keeper", "player_2", conn=None, for_update=False)
 
 
 @pytest.fixture(autouse=True)
