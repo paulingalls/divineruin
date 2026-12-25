@@ -7,7 +7,7 @@ from content_retirement import is_retired
 from exit_policy import requirement_leaves
 from inventory_pools import parse_inventory_pools
 from npc_schedule import parse_schedule
-from player_flag_effect import ENGINE_TRUE_FLAGS, parse_flag_effect
+from player_flag_effect import ENGINE_TRUE_FLAGS
 from sale_pricing import economy_size
 from scene_encounter_registry import admit_scene_encounters
 from starter_zone import STARTER_ZONE_TAG
@@ -307,8 +307,8 @@ def voice_reference_errors(indexes: dict[str, dict[str, dict] | None]) -> list[s
     return []
 
 
-def _true_player_flags(indexes: dict) -> set[str]:
-    flags = set(ENGINE_TRUE_FLAGS)
+def _true_player_flags(indexes: dict, quest_flags: set[str]) -> set[str]:
+    flags = set(ENGINE_TRUE_FLAGS) | quest_flags
     flags.update(
         f"{element['id']}.discovered"
         for location in (indexes["locations"] or {}).values()
@@ -320,20 +320,6 @@ def _true_player_flags(indexes: dict) -> set[str]:
         for row in (indexes["archetype_milestones"] or {}).values()
         if row.get("grant") and row["grant"].get("flag")
     )
-    for quest in (indexes["quests"] or {}).values():
-        if is_retired(quest):
-            continue
-        for stage in quest["stages"]:
-            effects = stage.get("on_complete", {}).get("world_effects", [])
-            options = stage["completion_conditions"].get("options", {})
-            for effect in (
-                *effects,
-                *(effect for option in options.values() for effect in option.get("effects", [])),
-            ):
-                if effect.startswith("set_flag:"):
-                    flag, value = parse_flag_effect(effect)
-                    if value is True:
-                        flags.add(flag)
     return flags
 
 
@@ -341,8 +327,10 @@ def check_world_gates(
     indexes: dict,
     report: Callable[[str, str, str, str], None],
     requirements: list[RequiredRow] | None,
+    quest_flags: set[str],
+    world_flags: set[str],
 ) -> None:
-    player_flags = _true_player_flags(indexes)
+    player_flags = _true_player_flags(indexes, quest_flags)
 
     def reference(source: str, identity: str, path: str, value: str, catalog: str, label: str) -> bool:
         return admit_reference(
@@ -412,7 +400,9 @@ def check_world_gates(
                         path,
                         f"no producer for player flag {value!r}",
                     )
-                case "world_flag" | "beat":
+                case "world_flag" if value not in world_flags:
+                    report(source, identity, path, f"no producer for world_flag {value!r}")
+                case "beat":
                     report(
                         source,
                         identity,

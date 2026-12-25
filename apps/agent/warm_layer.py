@@ -102,7 +102,9 @@ async def gather_warm_layer(
             location=location,
             npcs_raw=npcs_raw,
             offered_quests=[
-                (scheduled[giver], quest) for giver, giver_offers in offers.items() for quest in giver_offers
+                (scheduled[giver] if giver is not None else None, quest)
+                for giver, giver_offers in offers.items()
+                for quest in giver_offers
             ],
             away_npcs=away,
             npc_locations=npc_locations,

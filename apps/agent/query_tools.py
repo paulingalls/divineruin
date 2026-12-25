@@ -365,12 +365,12 @@ async def _query_npc_impl(
         hold = await session_hold(session, context.session.current_agent)
         scheduled, whereabouts = npc_presence_facts(npc_id, npc, session.location_id, instant, hold)
         here = scheduled.current_room == session.location_id
-        if here and (
-            offers := await quest_offers(
+        if here:
+            offers = await quest_offers(
                 session.primary_player_id, session.present_member_ids, [npc_id], queries=queries
             )
-        ):
-            narration["quest_offers"] = offers[npc_id]
+            if npc_offers := offers.get(npc_id):
+                narration["quest_offers"] = npc_offers
     else:
         whereabouts = Whereabouts(session.location_id, None)
     [place] = await describe_whereabouts([(npc_id, npc, whereabouts)], instant, content=content)

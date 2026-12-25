@@ -38,6 +38,7 @@ DB_SEAMS = (
     "db_content_queries.get_location",
     "db_queries.get_npc_presence",
     "db_training.get_player_active_training_activities",
+    "db_queries.get_unstarted_quests_by_giver",
 )
 
 
@@ -53,9 +54,10 @@ def _mock_db():
         patch(DB_SEAMS[1], new_callable=AsyncMock, return_value=SAMPLE_LOCATION) as location,
         patch(DB_SEAMS[2], new_callable=AsyncMock, return_value=NPCPresence([], [], {})) as npcs,
         patch(DB_SEAMS[3], new_callable=AsyncMock, return_value=[]) as training,
+        patch(DB_SEAMS[4], new_callable=AsyncMock, return_value=[]) as offers,
         patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={}),
     ):
-        yield (quests, location, npcs, training)
+        yield (quests, location, npcs, training, offers)
 
 
 def _participant(combat_state: CombatState, pid: str) -> CombatParticipant:
@@ -131,7 +133,7 @@ class TestProcessSurvivesTheHandoff:
         session = MagicMock()
         session.userdata = sd
 
-        with _mock_db() as (quests, _location, npcs, _training):
+        with _mock_db() as (quests, _location, npcs, _training, _offers):
             npcs.return_value = NPCPresence([], [SAMPLE_NPC_RAW], {})
             exploration = await _enter_exploration(session, sd)
             bg = sd.background

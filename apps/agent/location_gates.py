@@ -106,7 +106,9 @@ async def describe_gates(
     return await claim_openings(roster, eligible)
 
 
-async def claim_openings(roster: Sequence[str], eligible: dict[str, str], *, conn: Connection | None = None) -> dict:
+async def claim_openings(
+    roster: Sequence[str], eligible: dict[str, str], *, opened: Sequence[str] = (), conn: Connection | None = None
+) -> dict:
     if not eligible or not roster:
         return {}
     connection = conn or await db.get_pool()
@@ -119,12 +121,16 @@ async def claim_openings(roster: Sequence[str], eligible: dict[str, str], *, con
         roster,
         list(eligible),
     )
-    announced = {row["gate_key"] for row in removed}
-    if not announced:
+    announced = set(opened) | {row["gate_key"] for row in removed}
+    return opening_cues([line for key, line in eligible.items() if key in announced])
+
+
+def opening_cues(lines: list[str]) -> dict:
+    if not lines:
         return {}
     return {
         "gate_openings": {
             "instruction": "Tell the party these opening cues aloud now.",
-            "lines": [line for key, line in eligible.items() if key in announced],
+            "lines": lines,
         }
     }

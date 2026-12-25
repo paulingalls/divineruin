@@ -234,6 +234,7 @@ class TestMetricsAccumulation:
         )
         mock_queries.get_active_player_quests = AsyncMock(return_value=[])
         mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))
+        mock_queries.get_unstarted_quests_by_giver = AsyncMock(return_value=[])
         mock_queries.get_npc_dispositions = AsyncMock(return_value={})
         mock_queries.get_targets_at_location = AsyncMock(return_value=[])
         mock_content = fake_location_content(SAMPLE_LOCATION, SAMPLE_DESTINATION)
