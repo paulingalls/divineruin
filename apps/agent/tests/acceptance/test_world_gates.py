@@ -310,6 +310,29 @@ def test_content_check_names_the_bad_nested_leaf(leaf, field, diagnostic):
 
 
 @pytest.mark.parametrize(
+    "updates, diagnostic",
+    [
+        (
+            {"requires": {"any": [{"item": ITEM}, {"item": "absent_item"}]}, "blocked_hint": CLOSED, "open_hint": OPEN},
+            "/exits/road/requires/any/1/item: unknown item 'absent_item'",
+        ),
+        (
+            {"requires": {"level_at_least": 3}, "open_hint": OPEN},
+            "/exits/road: 'blocked_hint' is a dependency of 'requires'",
+        ),
+    ],
+    ids=["unknown-item", "missing-blocked-hint"],
+)
+def test_content_check_admits_exit_gates_only_with_known_leaves_and_a_blocked_hint(updates, diagnostic):
+    rows, errors = load_tree(pack_file(""))
+    assert not errors
+    quay = next(row for row in rows["locations.json"] if row["id"] == QUAY)
+    quay["exits"]["road"].update(updates)
+    errors, _ = validate_rows(rows, check_assets=False)
+    assert any(f"locations.json: {QUAY}:" in error and diagnostic in error for error in errors), errors
+
+
+@pytest.mark.parametrize(
     "value, retired, produced", [("true", False, True), ("false", False, False), ("true", True, False)]
 )
 def test_only_a_live_true_writer_produces_a_player_flag(value, retired, produced):
