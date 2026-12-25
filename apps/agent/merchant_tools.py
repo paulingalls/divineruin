@@ -1,5 +1,5 @@
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime
@@ -30,7 +30,7 @@ from game_events import publish_game_event
 from inventory_pools import InventoryPool
 from inventory_refresh import inventory_payload
 from market_phase import Occurrence
-from market_prices import MarketPrice, match_market
+from market_prices import MarketPrice, market_field, match_market
 from merchant_purse import require_visit_feature
 from sale_pricing import economy_size, economy_traits, merchant_gold_allocation
 from session_data import SessionData
@@ -54,8 +54,8 @@ class MerchantVisit:
     rumors: tuple[traveling_merchant.Rumor, ...] = ()
     currency: tuple[str, dict] | None = None
 
-    def market_for(self, item: dict) -> MarketPrice:
-        return match_market(item.get("economic_tags", ()), self.market_events, self.merchant.today)
+    def market_for(self, tags: Iterable[str]) -> MarketPrice:
+        return match_market(tags, self.market_events, self.merchant.today)
 
     async def eligible_rumors(
         self, rumors: tuple[traveling_merchant.Rumor, ...]
@@ -139,15 +139,7 @@ async def merchant_visit(
                 cart=cart,
             )
             region = parse_str(location_data.get("region"), f"{location_ctx}.region")
-            market_rows = await conn.fetch(
-                """
-                SELECT event_id, region_id, start_day, active_days, recovery_days, data
-                FROM public.market_events WHERE region_id = $1
-                ORDER BY event_id, start_day
-                """,
-                region,
-            )
-            market_events = tuple(Occurrence.from_row(row) for row in market_rows)
+            market_events = await db_queries.get_market_occurrences(region, conn=conn)
             stock_pool = pool
             visit_feature = None
             if cart is not None:
@@ -296,8 +288,13 @@ async def query_merchant_inventory(context: RunContext[SessionData], npc_id: str
         tiers = {**finite_tiers, **dict.fromkeys(tier_1, 1)}
         rumors = await visit.eligible_rumors(visit.rumors)
         rumor_ids = [rumor["item_id"] for rumor in rumors]
-        rows = await visit.conn.fetch("SELECT id, data->>'name' FROM items WHERE id = ANY($1)", [*tiers, *rumor_ids])
-        names = dict(rows)
+        rows = await visit.conn.fetch(
+            """SELECT id, data->>'name' AS name, COALESCE(data->'economic_tags', '[]'::jsonb) AS economic_tags
+            FROM items WHERE id = ANY($1)""",
+            [*tiers, *rumor_ids],
+        )
+        names = {row["id"]: row["name"] for row in rows}
+        tags = {row["id"]: json.loads(row["economic_tags"]) for row in rows}
         rumor_items = {rumor["item_id"]: {**rumor, "name": names[rumor["item_id"]]} for rumor in rumors}
         inventory = visit.merchant.state["current_inventory"]
         items = {
@@ -311,16 +308,30 @@ async def query_merchant_inventory(context: RunContext[SessionData], npc_id: str
         }
         if item_name:
             item_id = _match_merchant_item(item_name, names, visit.npc["name"])
+            market = market_field(visit.market_for(tags[item_id]).narration())
             if item_id in rumor_items:
                 rumor = rumor_items[item_id]
                 return receipt(
                     visit,
-                    {"npc_id": npc_id, "item_id": item_id, "name": names[item_id], "in_stock": True, "rumors": [rumor]},
+                    {
+                        "npc_id": npc_id,
+                        "item_id": item_id,
+                        "name": names[item_id],
+                        "in_stock": True,
+                        "rumors": [rumor],
+                        **market,
+                    },
                 )
-            return receipt(visit, {"npc_id": npc_id, **items[item_id]})
+            return receipt(visit, {"npc_id": npc_id, **items[item_id], **market})
 
         highlights = [items[item_id] for item_id in finite_tiers if items[item_id]["in_stock"]][:4]
-        overview = {"npc_id": npc_id, "highlights": highlights, "tier_1_summary": _everyday_supplies(tier_1, names)}
+        market = visit.market_for(tag for item_tags in tags.values() for tag in item_tags)
+        overview = {
+            "npc_id": npc_id,
+            "highlights": highlights,
+            "tier_1_summary": _everyday_supplies(tier_1, names),
+            **market_field(market.narration()),
+        }
         if visit.slot is not None:
             overview["rumors"] = list(rumor_items.values())
         return receipt(visit, overview)

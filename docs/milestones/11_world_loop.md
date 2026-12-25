@@ -152,7 +152,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - [ ] Disposition decay reaches (never overshoots) `default_disposition`; major-NPC rate slower than minor
 - [x] Exactly one restock per in-game day per merchant, at the first trade after dawn; several missed dawns still yield exactly one (`test_merchant_restock.py`)
 - [x] A depleted ore node refills on the first pass at or after its configured 1–3 Aethos days. Salvage sites stay depleted. The job invokes the M16 resolver.
-- [ ] A supply/demand event walks onset → peak → resolution across ticks with correct price-modifier values at each phase
+- [x] A supply/demand event walks onset → peak → resolution across ticks with correct price-modifier values at each phase (active, recovering, over in `test_market_days.py` and `test_market_prices.py`)
 - [ ] Event evaluation respects probability, cooldown, and max_occurrences; fired events land in `world_events_log`
 - [ ] [P12] A `per_world` max_occurrences=1 event fires once per world; the `per_player` equivalent fires once per player; cooldowns isolate per scope
 - [ ] [P12] Max ambient drift over 30 in-game days never crosses a band boundary (property test); a rejected band-crossing attempt is review-logged

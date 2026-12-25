@@ -152,6 +152,7 @@ def runtime_inputs(inventory, runtime):
     release_rollback = ACCEPTANCE + "test_release_rollback.py"
     market_days = ACCEPTANCE + "test_market_days.py"
     market_prices = ACCEPTANCE + "test_market_prices.py"
+    market_talk = ACCEPTANCE + "test_market_talk.py"
     market_readers = {market_days, market_prices, world_runbook}
     production_world = market_readers | {node_respawn}
     readers = {
@@ -160,15 +161,16 @@ def runtime_inputs(inventory, runtime):
         "games/fixture/content/items.json": {seed_atomic, release_rollback, market_prices},
         "games/fixture/content/inventory_pools.json": {seed_atomic, market_prices},
         "games/fixture/content/locations.json": {market_prices},
-        "schema/event.schema.json": {seed_atomic, release_rollback} | production_world,
-        "games/divineruin/content/world_clock.json": {node_respawn},
-        "games/divineruin/content/events.json": {node_respawn},
-        "games/divineruin/content/regions.json": {node_respawn},
+        "schema/event.schema.json": {seed_atomic, release_rollback, market_talk} | production_world,
+        "games/divineruin/content/world_clock.json": {node_respawn, market_talk},
+        "games/divineruin/content/events.json": {node_respawn, market_talk},
+        "games/divineruin/content/regions.json": {node_respawn, market_talk},
+        "games/divineruin/content/locations.json": {market_talk},
         "games/divineruin/content/gathering_nodes.json": {node_respawn},
         "games/fixture/content/world_clock.json": {world_loop} | market_readers,
         "games/fixture/content/gathering_nodes.json": {world_runbook},
         "scripts/migrations/118_world_tick_watermarks.sql": {world_loop} | production_world,
-        "scripts/migrations/122_market_events.sql": production_world,
+        "scripts/migrations/122_market_events.sql": production_world | {market_talk},
         "schema/wire/game_event.schema.json": {"apps/agent/event_types.py"},
         "schema/wire/events/world.schema.json": {"apps/agent/aethos_clock.py"},
         "schema/wire/player_hints.schema.json": {"apps/agent/event_types.py"},

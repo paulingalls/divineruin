@@ -24,6 +24,7 @@ from disposition import resolve_disposition
 from durability import max_hits
 from game_events import publish_game_event
 from inventory_selection import parse_stack_selector
+from market_prices import market_field
 from merchant_purse import bind_sale_option, sale_terms
 from merchant_tools import MerchantVisit, merchant_visit, receipt
 from session_data import SessionData
@@ -157,7 +158,7 @@ async def sell_item(
         disposition = await resolve_disposition(
             npc_id, player_id, conn=conn, default_disposition=visit.npc.get("default_disposition", "neutral")
         )
-        market = visit.market_for(item)
+        market = visit.market_for(item.get("economic_tags", ()))
         quote = sale_pricing.quote_sale(
             item,
             visit.pricing,
@@ -228,6 +229,7 @@ async def sell_item(
                     "quoted_total_price_sp": unit_sp * quantity,
                     "options": options,
                     **bonus_receipt,
+                    **market_field(market.narration(surplus_only=True)),
                 }
                 if offer_id:
                     response["reason"] = "That offer has changed. Ask about the current offer."
@@ -285,6 +287,7 @@ async def sell_item(
                 "unit_price_sp": total_sp // quantity if total_sp % quantity == 0 else None,
                 "total_price_sp": total_sp,
                 **bonus_receipt,
+                **market_field(market.narration(surplus_only=True)),
                 **({"detection": detection} if detection is not None else {}),
             },
         )

@@ -4,9 +4,16 @@ import json
 from collections.abc import Mapping
 from dataclasses import dataclass
 from fractions import Fraction
-from typing import Any, Literal, Self
+from typing import Any, Literal, Self, TypedDict
 
-Phase = Literal["active", "recovering", "over"]
+LivePhase = Literal["active", "recovering"]
+Phase = Literal[LivePhase, "over"]
+
+
+class MarketEntry(TypedDict):
+    name: str
+    phase: LivePhase
+    line: str
 
 
 @dataclass(frozen=True)
@@ -57,6 +64,13 @@ class Occurrence:
 
     def on(self, day: int) -> MarketPhase:
         return MarketPhase(self.start_day, self.active_days, self.recovery_days, day)
+
+    def narration(self, phase: LivePhase) -> MarketEntry:
+        return {
+            "name": self.data["name"],
+            "phase": phase,
+            "line": self.data["active_line" if phase == "active" else "recovery_line"],
+        }
 
     @classmethod
     def from_row(cls, row: Mapping[str, Any]) -> Self:

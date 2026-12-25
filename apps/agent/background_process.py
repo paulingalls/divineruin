@@ -407,6 +407,7 @@ class BackgroundProcess:
                 quests=quests,
                 corruption_level=self._sd.corruption_level,
                 location=location,
+                market=await db_queries.get_settlement_market(location, instant),
                 npcs_raw=npcs_raw,
                 away_npcs=away,
                 npc_locations=npc_locations,

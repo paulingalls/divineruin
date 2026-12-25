@@ -93,7 +93,7 @@ async def _log(conn: asyncpg.Connection, occurrence: Occurrence, phase: Phase, a
     if phase == "over":
         description = f"{data['name']} has ended in {region}."
     else:
-        line = data["active_line" if phase == "active" else "recovery_line"]
+        line = occurrence.narration(phase)["line"]
         description = f"{region}. {line}"
     await log_world_event(
         occurrence.event_id,
