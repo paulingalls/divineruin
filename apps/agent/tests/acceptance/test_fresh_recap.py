@@ -1,3 +1,4 @@
+# proof-family: sessions
 """Re-entry follows the producer's committed outcome over real PG/Valkey/LiveKit."""
 
 import asyncio

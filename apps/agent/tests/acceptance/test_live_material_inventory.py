@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Committed material snapshots received through the live data channel."""
 
 import asyncio

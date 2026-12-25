@@ -1,3 +1,4 @@
+# proof-family: sessions
 """Rest snapshots reach only their owning LiveKit participants."""
 
 import asyncio

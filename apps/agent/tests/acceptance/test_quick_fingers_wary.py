@@ -1,3 +1,4 @@
+# proof-family: combat
 """Wary blocks new riders, then benefits one qualifying hostile attack."""
 
 from unittest.mock import patch

@@ -1,3 +1,4 @@
+# proof-family: combat
 """Smoke Bomb through authenticated combat tools and persisted encounters."""
 
 import json

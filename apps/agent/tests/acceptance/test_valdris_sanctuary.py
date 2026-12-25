@@ -1,3 +1,4 @@
+# proof-family: combat
 """Lawful Command through the registered combat and patron tools."""
 
 import json

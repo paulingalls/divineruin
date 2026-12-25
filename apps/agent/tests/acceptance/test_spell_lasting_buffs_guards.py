@@ -1,3 +1,4 @@
+# proof-family: combat
 """Resource-preserving refusals at the spell declaration and activation boundaries."""
 
 import pytest

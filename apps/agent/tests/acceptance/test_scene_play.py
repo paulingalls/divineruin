@@ -1,3 +1,4 @@
+# proof-family: world
 """Drive an authored scene through registered tools with a guest as its finder."""
 
 from types import SimpleNamespace

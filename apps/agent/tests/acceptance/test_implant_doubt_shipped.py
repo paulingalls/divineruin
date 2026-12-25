@@ -1,3 +1,4 @@
+# proof-family: combat
 """Authored rules exercised by the disruption reactions guards harness."""
 
 import pytest

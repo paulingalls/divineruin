@@ -1,3 +1,4 @@
+# proof-family: combat
 """Damage casts commit Hollow destruction and roll back HP with Focus atomically."""
 
 import json

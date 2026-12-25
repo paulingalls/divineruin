@@ -1,3 +1,4 @@
+# proof-family: combat
 """Warrior multi-target abilities through the registered combat commands."""
 
 from collections.abc import AsyncIterator

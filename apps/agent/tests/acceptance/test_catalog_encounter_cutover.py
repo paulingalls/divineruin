@@ -1,3 +1,4 @@
+# proof-family: combat
 """Catalog entry and strength inputs on Postgres; constant-d20 outcomes are reference diagnostics, not win rates."""
 
 import json

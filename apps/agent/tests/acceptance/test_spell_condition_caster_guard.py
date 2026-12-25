@@ -1,3 +1,4 @@
+# proof-family: combat
 """Silent condition outcomes checked at the phase receipt and persisted-state boundary."""
 
 import json

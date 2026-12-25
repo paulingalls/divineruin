@@ -1,3 +1,4 @@
+# proof-family: combat
 """The combat scenario the real LLM never ran (M29, story-022).
 
 Two things no schema walk can give, and story-019 (note be977959) is why: the walk certified a

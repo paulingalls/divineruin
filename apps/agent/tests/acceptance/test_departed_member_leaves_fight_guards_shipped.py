@@ -1,3 +1,4 @@
+# proof-family: combat
 """Shipped content coverage for departed member leaves fight guards."""
 
 import json

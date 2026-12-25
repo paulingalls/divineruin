@@ -1,3 +1,4 @@
+# proof-family: world
 """AC1-AC4 need no database; NPC-presence refusal uses the seeded Postgres location."""
 
 from __future__ import annotations

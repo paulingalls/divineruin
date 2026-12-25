@@ -1,3 +1,4 @@
+# proof-family: multiplayer
 """Enter via combat init and resolve the real phase loop. Defend to preserve the enemy; use lethal blows to reach instant-dead collection."""
 
 from __future__ import annotations

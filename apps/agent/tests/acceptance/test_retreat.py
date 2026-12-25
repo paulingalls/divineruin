@@ -1,3 +1,4 @@
+# proof-family: combat
 """Retreat through the registered combat tools and persisted phase state."""
 
 from unittest.mock import patch

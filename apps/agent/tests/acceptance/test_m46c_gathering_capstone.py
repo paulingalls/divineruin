@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Gathering nodes are global world state. Provision unique nodes at an otherwise empty location and delete them in finally."""
 
 from __future__ import annotations

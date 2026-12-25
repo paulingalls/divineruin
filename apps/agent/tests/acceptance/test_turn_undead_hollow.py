@@ -1,3 +1,4 @@
+# proof-family: combat
 """Turn Undead/Hollow through exploration, combat and settlement tools."""
 
 from itertools import chain, repeat

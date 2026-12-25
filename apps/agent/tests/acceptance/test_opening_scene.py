@@ -1,3 +1,4 @@
+# proof-family: sessions
 """Guided progress across rooms and concurrent primary sessions."""
 
 import pytest

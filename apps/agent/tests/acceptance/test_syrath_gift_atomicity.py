@@ -1,3 +1,4 @@
+# proof-family: magic
 """Shadow Veil transaction integrity through registered commands."""
 
 import asyncio

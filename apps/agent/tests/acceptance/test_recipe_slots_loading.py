@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Load caps from the actual migration seed rather than a hand-transcribed table."""
 
 from __future__ import annotations

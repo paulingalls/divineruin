@@ -1,3 +1,4 @@
+# proof-family: combat
 """Whether a participant can give or receive the Marshal's War Cry."""
 
 from unittest.mock import patch

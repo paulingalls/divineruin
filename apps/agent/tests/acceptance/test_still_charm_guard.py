@@ -1,3 +1,4 @@
+# proof-family: combat
 import pytest
 from acceptance.test_still_paradise_trap import command, row_snapshot
 from acceptance.test_still_paradise_trap import paradise as paradise

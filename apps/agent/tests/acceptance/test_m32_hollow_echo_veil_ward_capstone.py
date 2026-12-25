@@ -1,3 +1,4 @@
+# proof-family: magic
 """Use distinct player ids because the seeded database is shared."""
 
 from __future__ import annotations

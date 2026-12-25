@@ -1,3 +1,4 @@
+# proof-family: combat
 """Participant marks survive shipped SQL, reconnect, and registered commands."""
 
 import json

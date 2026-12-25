@@ -1,3 +1,4 @@
+# proof-family: combat
 """Smoke Bomb target and persisted zone validation."""
 
 import pytest

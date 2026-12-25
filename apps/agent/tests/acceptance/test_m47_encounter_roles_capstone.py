@@ -1,3 +1,4 @@
+# proof-family: combat
 """Oversized weapon dice guarantee one-shot kills without mocking damage; large HP preserves the player through crossfire.
 This observes the legendary budget, not a DM-driven legendary spend."""
 

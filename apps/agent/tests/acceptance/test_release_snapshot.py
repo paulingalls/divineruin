@@ -1,3 +1,4 @@
+# proof-family: sessions
 """Release publication and session admission against real PostgreSQL and Valkey."""
 
 import asyncio

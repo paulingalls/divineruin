@@ -1,3 +1,4 @@
+# proof-family: multiplayer
 """A real room keeps the host after the guest's spoken goodbye."""
 
 import asyncio

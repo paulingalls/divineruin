@@ -1,3 +1,4 @@
+# proof-family: combat
 """Absorption and casting share the phase commit and recovery boundary."""
 
 from copy import deepcopy

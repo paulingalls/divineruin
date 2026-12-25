@@ -1,3 +1,4 @@
+# proof-family: magic
 """A resonance update must merge rather than replace its object or it would erase flickering_bonus."""
 
 from __future__ import annotations

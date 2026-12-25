@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Exercise the Postgres slot claim through authenticated HTTP and registered tools."""
 
 from __future__ import annotations

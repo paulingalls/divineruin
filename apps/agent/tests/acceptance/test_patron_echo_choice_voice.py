@@ -1,3 +1,4 @@
+# proof-family: magic
 """Authenticated microphone turns reach the actual combat select registration."""
 
 import asyncio

@@ -1,3 +1,4 @@
+# proof-family: combat
 """Shipped content coverage for spell lasting buffs."""
 
 from unittest.mock import patch

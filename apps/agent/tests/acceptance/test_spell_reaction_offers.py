@@ -1,3 +1,4 @@
+# proof-family: combat
 """Registered combat tools offer and settle spells from the persisted library."""
 
 import json

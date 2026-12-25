@@ -1,3 +1,4 @@
+# proof-family: npc-workspaces
 """Exercise the PostgreSQL inventory projection through the three game surfaces."""
 
 import asyncio

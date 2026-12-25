@@ -1,3 +1,4 @@
+# proof-family: combat
 """Generated catalog combat through exported LiveKit commands and persisted state."""
 
 import json

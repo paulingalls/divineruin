@@ -1,3 +1,4 @@
+# proof-family: magic
 """Use unique scope ids: a ward left at a shared location would silently halve other tests' casts."""
 
 from __future__ import annotations

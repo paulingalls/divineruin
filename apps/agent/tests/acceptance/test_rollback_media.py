@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Compose and apply runnable rollback artifacts across media delivery changes."""
 
 import hashlib

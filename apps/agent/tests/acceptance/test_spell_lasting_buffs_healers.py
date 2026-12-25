@@ -1,3 +1,4 @@
+# proof-family: combat
 """Beacon of Hope on healing producers outside the spell heal path."""
 
 import pytest

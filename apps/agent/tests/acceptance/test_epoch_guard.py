@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Production reseeds preserve the live calendar through the seed CLI."""
 
 import asyncio

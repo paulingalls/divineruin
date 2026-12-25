@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Agent startup names an archetype's invalid ward in the seeded catalog."""
 
 import logging

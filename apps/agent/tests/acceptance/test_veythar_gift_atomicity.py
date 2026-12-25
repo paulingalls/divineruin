@@ -1,3 +1,4 @@
+# proof-family: magic
 """Independent sessions contend on PostgreSQL; failed rerolls release no effects."""
 
 import asyncio

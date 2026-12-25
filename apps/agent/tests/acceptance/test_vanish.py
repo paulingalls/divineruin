@@ -1,3 +1,4 @@
+# proof-family: combat
 """Persisted concealment through registered combat tools."""
 
 import json

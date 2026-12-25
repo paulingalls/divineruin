@@ -1,3 +1,4 @@
+# proof-family: dice-rules
 """Pin d20 checks but leave attack damage real; direct HP setup controls kill timing."""
 
 from __future__ import annotations

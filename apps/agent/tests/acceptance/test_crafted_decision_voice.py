@@ -1,3 +1,4 @@
+# proof-family: inventory-crafting
 """Craft collection through the registered DM tool and the authenticated app route."""
 
 import asyncio

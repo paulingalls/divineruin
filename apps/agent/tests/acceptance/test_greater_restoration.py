@@ -1,3 +1,4 @@
+# proof-family: magic
 """Greater Restoration through registered exploration and combat commands."""
 
 from copy import deepcopy

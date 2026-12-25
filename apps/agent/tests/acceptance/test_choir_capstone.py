@@ -1,3 +1,4 @@
+# proof-family: combat
 """Mandatory real PostgreSQL/LiveKit Choir public-entry and search contract."""
 
 import json

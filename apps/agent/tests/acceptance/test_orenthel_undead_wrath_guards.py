@@ -1,3 +1,4 @@
+# proof-family: combat
 """Ineligible attacks at the Dawnward Strike combat boundary."""
 
 from types import SimpleNamespace

@@ -1,3 +1,4 @@
+# proof-family: world
 """Greyvale arc through the registered CLI agent tools and real reward authority."""
 
 import json

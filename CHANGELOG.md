@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.136.2
+
+Python acceptance tests declare their Proof family in the test file. Adding or renaming one no longer requires editing a central pattern, and coverage measurement digests survive the migration.
+
+Release steps: none.
+
+## 0.136.1
+
+Local reseeds now clear cached game content after saving the new rows, so the next read sees the update immediately. Local reseeds require a reachable Valkey and report a failure if they cannot clear the cache.
+
+Release steps: none.
+
 ## 0.136.0
 
 The story's scripted moments are now content, and a whole region can go live while people are playing.

@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Play a row-only region edition through the running release readers."""
 
 import os

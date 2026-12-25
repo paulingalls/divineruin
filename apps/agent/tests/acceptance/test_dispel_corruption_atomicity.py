@@ -1,3 +1,4 @@
+# proof-family: magic
 """Fault injection after executed item and resource writes, before commit."""
 
 from acceptance.test_dispel_corruption import dispel as dispel

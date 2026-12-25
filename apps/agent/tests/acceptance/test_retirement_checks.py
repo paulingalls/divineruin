@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Exercise retirement admission through release checks and atomic seed."""
 
 import json

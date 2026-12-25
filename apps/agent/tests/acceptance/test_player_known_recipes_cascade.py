@@ -1,3 +1,4 @@
+# proof-family: operations
 """Execute the known-recipe cascade against the real schema."""
 
 from __future__ import annotations

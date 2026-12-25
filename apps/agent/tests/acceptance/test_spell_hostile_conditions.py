@@ -1,3 +1,4 @@
+# proof-family: combat
 """Hostile spell conditions through registered phase tools and committed combat state."""
 
 import pytest

@@ -1,3 +1,4 @@
+# proof-family: combat
 """Counterspell resumes a Fate-held enemy action."""
 
 import pytest

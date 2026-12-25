@@ -1,3 +1,4 @@
+# proof-family: magic
 """Seed after migrations to exercise key creation; this does not certify the backfill UPDATE."""
 
 from __future__ import annotations

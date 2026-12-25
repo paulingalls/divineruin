@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Atomic seed policy for deployment over live player data."""
 
 import asyncio

@@ -1,3 +1,4 @@
+# proof-family: combat
 """Sourced saves through registered combat."""
 
 from unittest.mock import patch

@@ -1,3 +1,4 @@
+# proof-family: world
 """The served TS role catalog must resolve every role the Python settlement generator uses."""
 
 from __future__ import annotations

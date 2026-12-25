@@ -1,3 +1,4 @@
+# proof-family: catalog-seeding
 """Reseeding a merchant's pool preserves the stock still listed there."""
 
 import asyncio

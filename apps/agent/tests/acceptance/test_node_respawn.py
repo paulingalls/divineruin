@@ -1,3 +1,4 @@
+# proof-family: world
 """Shared gathering-node lifecycle through registered gather and world-worker entry points."""
 
 import asyncio
