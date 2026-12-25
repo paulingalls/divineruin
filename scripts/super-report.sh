@@ -25,13 +25,18 @@ traceback_final = re.compile(r"^[\w.]+(?::.*)?$")
 red_task = re.compile(r"^red ([^\s;]+)")
 super_summary = re.compile(r"^(summary: super status=\d+ commit=\S+) log=")
 records = []
+overdue = []
 first_error = None
 in_traceback = False
 
 with open(log, encoding="utf-8", errors="replace") as saved:
     for raw_line in saved:
         line = raw_line.rstrip("\n")
-        if line.startswith("summary:"):
+        if line.startswith("Native last pass: ") and (
+            line.endswith(" OVERDUE") or " OVERDUE | " in line
+        ):
+            overdue.append(line)
+        elif line.startswith("summary:"):
             summary = super_summary.match(line)
             records.append(("summary", summary[1] if summary else line))
         elif match := red_task.match(line):
@@ -49,6 +54,7 @@ lines = [f"Tested commit: {commit}", f"Saved log: {log_path}"]
 if first_error is not None:
     lines.append(first_error)
 
+lines.extend(overdue[: 39 - len(lines)])
 available = 40 - len(lines)
 if len(records) > available:
     available -= 1

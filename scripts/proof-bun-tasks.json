@@ -1013,7 +1013,7 @@
     "sets": ["super"],
     "lane": "solo",
     "needs": ["native-stack"],
-    "env": ["NATIVE_BUILD_RUN_ID"],
+    "env": ["NATIVE_BUILD_RUN_ID", "NATIVE_NIGHT"],
     "links": ["node_modules"],
     "artifacts": ["test-results/native-maestro/**"],
     "inputs": [
@@ -1038,7 +1038,7 @@
     "sets": ["super"],
     "lane": "solo",
     "needs": ["native-stack"],
-    "env": ["NATIVE_BUILD_RUN_ID"],
+    "env": ["NATIVE_BUILD_RUN_ID", "NATIVE_NIGHT", "ANDROID_HOME", "JAVA_HOME"],
     "links": ["node_modules"],
     "artifacts": ["test-results/native-maestro/**"],
     "inputs": [

@@ -1,10 +1,14 @@
 # Maestro acceptance flows
 
 The scheduled Proof `super` set runs the native journeys after the other tasks
-and their providers finish. `native-microphone` runs `native-transport.yaml`,
-the only journey that needs a BlackHole 2ch device. `native-maestro` runs the
-ten remaining iOS journeys. `native-android` runs flows tagged `android`. Run
-the tasks from the repository root.
+and their providers finish. Launch and auth-form run on both platforms every
+night. The other eight tagged flows split four per platform and swap the next
+local calendar night. Inventory refresh and resume stay together. The
+`native-microphone` task runs `native-transport.yaml` on iOS every night using
+BlackHole 2ch.
+
+Without `NATIVE_NIGHT`, each task runs its full supported roster. Run the tasks
+from the repository root.
 
 ```sh
 bunx proof run --fresh --tasks native-maestro
@@ -23,7 +27,9 @@ checkout's AVD for reuse.
 
 Each task clones the seeded database so its media release changes stay local to
 the run. It stops its dev server and removes its temporary sign-in enrollment on
-exit. The super log lists journey results. JUnit, device artifacts and Android
+exit. The super log lists journey results and the latest pass for each
+platform. A pass older than 48 hours fails the nightly and appears in its
+issue. JUnit, device artifacts and Android
 command logs are kept under `flake-artifacts/native-maestro-*/<task>/`.
 
 The Mac needs Xcode with an available general iOS runtime, Docker, Maestro on

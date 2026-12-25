@@ -1,5 +1,5 @@
 import { SQL } from "bun";
-import { access, appendFile, cp, mkdir, mkdtemp, readdir } from "node:fs/promises";
+import { access, appendFile, cp, mkdir, mkdtemp } from "node:fs/promises";
 import { constants } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
@@ -14,12 +14,11 @@ import {
   type NativeDevice,
 } from "../apps/mobile/scripts/native-device";
 import {
-  allFlows,
-  androidFlows,
   microphoneFlow,
   nativeOptions,
   nativeTask,
-  journeyGroup,
+  nativeRoster,
+  nativeSelection,
   type Flow,
 } from "./native-maestro-flows";
 import { withDatabaseClone } from "./proof-db-clone";
@@ -124,7 +123,7 @@ async function runJourneys(
   environment: Record<string, string>,
   proxy: ReturnType<typeof createInventoryProxy>,
   device: NativeDevice,
-  status: Map<Flow, "PASS" | "FAIL">,
+  status: Map<Flow, string>,
   flows: readonly Flow[],
   microphone: boolean,
 ) {
@@ -182,7 +181,7 @@ async function runJourneys(
     status.set(flow, "FAIL");
     await run();
     await requirePassingReport(scope, root, report(flow), flow);
-    status.set(flow, "PASS");
+    status.set(flow, `PASS ${new Date().toISOString()}`);
   };
   // Expo relaunch can crash a mounted screen, and XCTest can retain a cleared app's old process.
   const stopAppBeforeDevClientLaunch = () => device.stopApp();
@@ -242,16 +241,13 @@ async function runJourneys(
     );
   });
   await journey("iron-resolve-hud.yaml", async () => {
-    if (device.platform === "android") await stopAppBeforeDevClientLaunch();
+    await stopAppBeforeDevClientLaunch();
     await withCharacterFixture(proxy.origin, databaseUrl, async (route) => {
       await connectFixture(device, route, "fixture");
       await maestro("iron-resolve-hud.yaml", { ROUTE_URL: route });
     });
   });
-  if (
-    flows.includes("http-inventory-refresh.yaml") ||
-    flows.includes("http-inventory-resume.yaml")
-  ) {
+  if (flows.includes("http-inventory-refresh.yaml")) {
     await stopAppBeforeDevClientLaunch();
     await proxy.run(scope, databaseUrl, (file, route, after) => {
       if (file !== "http-inventory-refresh.yaml" && file !== "http-inventory-resume.yaml")
@@ -335,9 +331,14 @@ function presentEnvironment(env: Record<string, string | undefined>): Record<str
 async function runNativeMaestro() {
   const { platform, microphone } = nativeOptions(Bun.argv.slice(2));
   const task = nativeTask(platform, microphone);
-  const status = new Map<Flow, "PASS" | "FAIL">();
-  const candidates = journeyGroup(platform, microphone);
-  let flows = candidates;
+  const status = new Map<Flow, string>();
+  const night = microphone ? undefined : process.env.NATIVE_NIGHT;
+  const {
+    candidates,
+    supported,
+    selected: flows,
+  } = nativeSelection(await nativeRoster(), platform, microphone, night);
+  console.log(`Native selection ${task} ${night ?? "all"}: ${flows.join(", ")}`);
   try {
     const provider = providerEnvironment();
     const executable = await resolveMaestro();
@@ -358,12 +359,6 @@ async function runNativeMaestro() {
     };
     const artifacts = join(provider.PROOF_NATIVE_ARTIFACTS, task);
     try {
-      const flowDir = join(root, "apps/mobile/.maestro");
-      const files = (await readdir(flowDir)).filter((name) => name.endsWith(".yaml")).sort();
-      if (JSON.stringify(files) !== JSON.stringify([...allFlows].sort()))
-        throw new Error(`Native Maestro journey list differs from ${flowDir}: ${files.join(", ")}`);
-
-      if (platform === "android") flows = await androidFlows(flowDir);
       await withDatabaseClone(
         "PROOF_ACCEPTANCE_TEMPLATE",
         baseEnvironment,
@@ -431,7 +426,10 @@ async function runNativeMaestro() {
           });
         },
       );
-      if (status.size !== flows.length || flows.some((flow) => status.get(flow) !== "PASS"))
+      if (
+        status.size !== flows.length ||
+        flows.some((flow) => !status.get(flow)?.startsWith("PASS "))
+      )
         throw new Error("Native Maestro finished without a passing report for every selected flow");
     } finally {
       await mkdir(artifacts, { recursive: true });
@@ -440,7 +438,11 @@ async function runNativeMaestro() {
     }
   } finally {
     for (const flow of candidates) {
-      const result = flows.includes(flow) ? (status.get(flow) ?? "NOT RUN") : "NOT ON ANDROID";
+      const result = !supported.includes(flow)
+        ? "NOT ON ANDROID"
+        : flows.includes(flow)
+          ? (status.get(flow) ?? "NOT RUN")
+          : "SCHEDULED SKIP";
       console.log(`${task}: ${flow} ${result}`);
     }
   }

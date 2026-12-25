@@ -1,0 +1,74 @@
+"""Summarize the last native journey passes from retained super logs."""
+
+import json
+import re
+import sys
+from datetime import datetime
+from pathlib import Path
+
+LOG_NAME = re.compile(r"super-(\d{8}-\d{6})-\d+\.log")
+PASS = re.compile(
+    r"(?:(native-maestro(?:\[android\])?|native-microphone|native-android): )?"
+    r"([\w-]+\.yaml) PASS(?: (\S+))?"
+)
+OVERDUE_AFTER = 48 * 60 * 60
+
+
+def last_passes(directory: Path, platforms: dict[str, set[str]]) -> dict[tuple[str, str], float]:
+    passes: dict[tuple[str, str], float] = {}
+    for path in directory.iterdir():
+        name = LOG_NAME.fullmatch(path.name)
+        if not name:
+            continue
+        legacy_time = datetime.strptime(name[1], "%Y%m%d-%H%M%S").timestamp()
+        with path.open(encoding="utf-8", errors="replace") as log:
+            for line in log:
+                match = PASS.fullmatch(line.rstrip("\n"))
+                if not match:
+                    continue
+                task, flow, stamp = match.groups()
+                platform = "Android" if task in {"native-android", "native-maestro[android]"} else "iOS"
+                if platform not in platforms.get(flow, ()):
+                    continue
+                completed = legacy_time
+                if stamp:
+                    try:
+                        instant = datetime.fromisoformat(
+                            stamp.removesuffix("Z") + "+00:00" if stamp.endswith("Z") else stamp
+                        )
+                    except ValueError:
+                        continue
+                    if instant.utcoffset() is None:
+                        continue
+                    completed = instant.timestamp()
+                cell = (flow, platform)
+                passes[cell] = max(completed, passes.get(cell, completed))
+    return passes
+
+
+def report(directory: Path, end: int) -> int:
+    roster = json.load(sys.stdin)
+    if not roster:
+        raise ValueError("Native journey roster is empty")
+    platforms = {row["file"]: {"iOS", "Android"} if row["android"] else {"iOS"} for row in roster}
+    passes = last_passes(directory, platforms)
+    overdue = False
+    for flow, supported in platforms.items():
+        cells = []
+        for platform in ("iOS", "Android"):
+            completed = passes.get((flow, platform))
+            if platform not in supported:
+                cells.append(f"{platform}: iOS only")
+            elif completed is None:
+                cells.append(f"{platform}: no pass yet")
+            else:
+                stale = end - completed > OVERDUE_AFTER
+                overdue |= stale
+                stamp = datetime.fromtimestamp(completed).astimezone().isoformat(timespec="seconds")
+                cells.append(f"{platform}: {stamp}" + (" OVERDUE" if stale else ""))
+        print(f"Native last pass: {flow}: " + " | ".join(cells))
+    return int(overdue)
+
+
+if __name__ == "__main__":
+    raise SystemExit(report(Path(sys.argv[1]), int(sys.argv[2])))

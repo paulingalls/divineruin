@@ -7,7 +7,9 @@ mkdir -p "$(dirname "$TARGET")"
 TARGET="$(cd "$(dirname "$TARGET")" && pwd -P)/$(basename "$TARGET")"
 ART="$(dirname "$TARGET")/flake-artifacts"
 mkdir -p "$ART"
-LOG="$ART/super-$(date +%Y%m%d-%H%M%S)-$$.log"
+STARTED="$(date +%Y-%m-%d-%H%M%S)"
+NATIVE_NIGHT="${STARTED:0:10}"
+LOG="$ART/super-${NATIVE_NIGHT//-/}-${STARTED:11}-$$.log"
 TESTED=unresolved
 MAP=scripts/proof-coverage-map.json
 REFRESH_BRANCH=automation/agent-coverage-map
@@ -196,7 +198,7 @@ if [ "$#" -eq 0 ]; then
   export PROOF_AGENT_COVERAGE_DIR="$coverage_dir"
 fi
 NATIVE_BUILD_RUN_ID="$(uuidgen)"
-export NATIVE_BUILD_RUN_ID
+export NATIVE_BUILD_RUN_ID NATIVE_NIGHT
 set +e
 bunx proof run --fresh --set super 2>&1 | tee -a "$LOG"
 statuses=("${PIPESTATUS[@]}")
@@ -215,5 +217,16 @@ if [ "$COVERAGE_STARTED" -eq 1 ]; then
   refresh_status=$?
   set -e
 fi
+ended="$(date +%s)"
+set +e
+(
+  set -o pipefail
+  bun --no-env-file scripts/native-maestro-flows.ts |
+    python3 scripts/native_journey_report.py "$ART" "$ended"
+) 2>&1 | tee -a "$LOG"
+statuses=("${PIPESTATUS[@]}")
+set -e
+[ "${statuses[1]}" -eq 0 ] || exit "${statuses[1]}"
 [ "$proof_status" -eq 0 ] || exit "$proof_status"
-exit "$refresh_status"
+[ "$refresh_status" -eq 0 ] || exit "$refresh_status"
+exit "${statuses[0]}"
