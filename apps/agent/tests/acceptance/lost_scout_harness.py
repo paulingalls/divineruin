@@ -21,6 +21,20 @@ SCENE = "scene_lost_scout"
 REPORT = {"choice_id": "lost_scout_report", "option": "report"}
 
 
+async def find_scout_token(call):
+    result = await call(
+        "check",
+        roll={
+            "kind": "discover",
+            "synergy_context": "none",
+            "skill": "investigation",
+            "target": "scattered rubble",
+            "hearing_only": False,
+        },
+    )
+    assert result["element_id"] == TOKEN
+
+
 class ScoutHarness(GnasherHarness):
     async def fresh_session(self):
         await self.session.aclose()

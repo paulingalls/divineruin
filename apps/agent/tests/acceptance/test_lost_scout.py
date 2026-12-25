@@ -293,7 +293,10 @@ async def test_standing_scout_survives_declared_victory_and_can_be_fought_again(
 
 
 @pytest.mark.parametrize("prior", ["fought", "fled", "closed"])
-async def test_visiting_scout_record_keeps_its_own_history_on_withdrawal(scout, prior, monkeypatch, rolls):
+async def test_visiting_scout_record_keeps_its_own_history_on_withdrawal(
+    scout, prior, monkeypatch, rolls, set_aethos_clock
+):
+    set_aethos_clock(10)
     from acceptance._gate_party import connect_gate_party
 
     visitor = ScoutHarness()
@@ -304,6 +307,9 @@ async def test_visiting_scout_record_keeps_its_own_history_on_withdrawal(scout, 
         lambda session, *_: (visitor if session.primary_player_id == guest else scout).explorer(),
     )
     try:
+        with rolls({20: 20}):
+            seal = await visitor.search("archway", skill="arcana")
+        assert seal["element_id"] == "veythar_seal_mark"
         await visitor.start_scout()
         if prior == "closed":
             state = await visitor.position_by_scout()
@@ -313,7 +319,8 @@ async def test_visiting_scout_record_keeps_its_own_history_on_withdrawal(scout, 
             await visitor.persist()
             await visitor.declare_scout(visitor.attack_action())
             with rolls({20: 19, 8: 5}):
-                win = await visitor.command("resolve_phase", {})
+                await visitor.drain()
+            win = visitor.last_result
             assert win["outcome"] == "victory"
         else:
             await visitor.command("end_combat", {"outcome": "fled" if prior == "fled" else "defeat"})
@@ -329,6 +336,10 @@ async def test_visiting_scout_record_keeps_its_own_history_on_withdrawal(scout, 
         await scout.enter(ENTRANCE)
         assert (await scout.scene_record())["outcome"] == "withdrew"
         assert await visitor.scene_record() == guest_state
+        await visitor.stage_at(HALL)
+        report = await visitor.torin()
+        assert (await visitor.command("select", report["report_action"]))["outcome"] == guest_state["outcome"]
+        await visitor.stage_at(ENTRANCE)
         await scout.enter(INNER)
         await scout.command("enter_mode", offer["entry"])
         lifecycle._on_disconnected(participant)

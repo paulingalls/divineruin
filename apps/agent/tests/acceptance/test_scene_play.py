@@ -7,14 +7,16 @@ from acceptance._gate_party import connect_gate_party
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.content_plan_state import read_catalog, write_catalog
 from acceptance.gnasher_harness import GnasherHarness
-from acceptance.release_snapshot_fixtures import apply
+from acceptance.release_snapshot_fixtures import apply, replace_row
 from acceptance.release_snapshot_fixtures import authored_release as authored_release
 from acceptance.test_content_removal import assert_refusal, omit
 
+import db
 import db_queries
 from check_tools import check
 from choice_tools import select
 from movement_tools import move_player
+from session_versions import capture
 
 PATH = "fixture_path"
 WATCH = "fixture_watch"
@@ -56,6 +58,9 @@ async def test_guest_discovers_fixture_scene_and_party_reports_its_latest_outcom
         lifecycle._on_disconnected(participant)
         assert (await h.command("move_player", {"destination_id": WATCH}))["scene_encounters"] == {}
         await h.command("move_player", {"destination_id": PATH})
+        assert not await h.pool.fetchval(
+            "SELECT EXISTS(SELECT FROM public.scene_state WHERE scene_id=$1 AND player_id=ANY($2))", SCENE, h.players
+        )
         lifecycle._on_connected(participant)
         assert await lifecycle.authorize(guest) is not None
 
@@ -108,6 +113,7 @@ async def test_guest_discovers_fixture_scene_and_party_reports_its_latest_outcom
         ({"scope": "per_world"}, "/scope"),
         ({"description": "The watch sounds a warning."}, "/description"),
         ({"transition": None}, "/transition"),
+        ({"trigger": {"moments": ["place_left"], "location_id": WATCH}}, "/trigger/location_id"),
     ],
 )
 def test_repeat_rows_admit_only_player_scene_transitions(change, diagnostic):
@@ -200,7 +206,8 @@ async def test_scene_removal_waits_for_the_primary_to_close_it(
         await h.persist()
         await h.command("declare_phase", {"declarations": [attack(h.players[0], enemy.id, "Longsword")]})
         with rolls({20: 19, 8: 5}):
-            result = await h.command("resolve_phase", {})
+            await h.drain()
+        result = h.last_result
         assert result["outcome"] == "victory"
         await apply(fresh_migrated_db)
         assert not await h.pool.fetchval("SELECT EXISTS(SELECT FROM public.scenes WHERE id=$1)", scene_id)
@@ -213,4 +220,34 @@ async def test_scene_removal_waits_for_the_primary_to_close_it(
         await h.close()
         from catalog_fixtures import load_runtime_catalog_fixtures
 
+        load_runtime_catalog_fixtures()
+
+
+async def test_scene_offer_and_bound_event_follow_the_pinned_release(fresh_migrated_db, authored_release):
+    from catalog_fixtures import load_runtime_catalog_fixtures
+
+    import event_rows
+
+    scene_id = "fixture_lookout_scene"
+    encounter = "hollowed_scout"
+    watch = "fixture_watch"
+    first = await apply(fresh_migrated_db)
+    try:
+        assert (await capture()).content_release_id == first
+        await event_rows.load_event_rows()
+        (original,) = event_rows.candidates("phase_resolved", watch, encounter)
+        alternate = "Two boots drag slowly over the flagstones."
+        replace_row(authored_release, "scenes", scene_id, residue=alternate)
+        second = await apply(fresh_migrated_db)
+        assert second != first
+
+        await event_rows.load_event_rows()
+        assert event_rows.candidates("phase_resolved", watch, encounter) == [original]
+        await db.close_all()
+        assert (await capture()).content_release_id == second
+        await event_rows.load_event_rows()
+        (updated,) = event_rows.candidates("phase_resolved", watch, encounter)
+        assert updated["scene"]["residue"] == alternate
+        assert original["scene"]["residue"] != alternate
+    finally:
         load_runtime_catalog_fixtures()
