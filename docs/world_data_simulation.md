@@ -761,7 +761,7 @@ lock timeout so a blocked row acquisition can fail and roll back promptly.
 
 ### Simulation Layer 1: Time-Driven (computed on read)
 
-NPC presence resolves authored schedules at the requested Aethos instant. Service tools use the same presence rule to decide whether someone is available. The warm prompt uses one instant for the roster and scene, applying night description, atmosphere, ambience and danger to a copy of the authored location.
+NPC presence resolves authored schedules at the requested Aethos instant. A quest's `move_npc` effect replaces the schedule with one place from the instant it was made. Service tools use the same presence rule to decide whether someone is available. The warm prompt uses one instant for the roster and scene, applying night description, atmosphere, ambience and danger to a copy of the authored location.
 
 Session snapshots and arrivals carry the current scene period. Active sessions publish `time_of_day_changed` when the period changes, and repair clients that receive an older scene. Shop services follow their NPC's presence.
 
@@ -972,6 +972,7 @@ These hold the current game state. Written by mutation tools (async), simulation
 | `player_reputation` | `player_id, faction_id` | Per-faction reputation scores |
 | `npc_dispositions` | `npc_id, player_id` | Per-player disposition overrides |
 | `npc_state` | `npc_id` | Mutable NPC attack-target state |
+| `npc_moves` | `npc_id` | Shared NPC relocation: destination and the instant it began. It replaces the schedule until another move, or until a seed ends it. |
 | `region_state` | `region_id` | Corruption levels, god influence values, weather, tension |
 | `combat_instances` | `combat_id` | Active combats, turn order, participant HP/status |
 | `world_events_log` | `event_id, timestamp` | Fired events history (cascade tracking, debugging) |

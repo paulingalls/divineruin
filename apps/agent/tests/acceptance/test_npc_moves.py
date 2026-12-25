@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 from _kismet_fate_fixtures import game_tools
-from acceptance._seed_snapshot import seed_local_release
-from acceptance.content_plan_state import plan_command, read_catalog, release, write_catalog
+from acceptance._seed_snapshot import seed_content, seed_local_release
+from acceptance.content_plan_state import plan_command, read_catalog, release, removable_rows, write_catalog
 from acceptance.quest_marker_walk import marker_case, replay_quest_marker
 from acceptance.release_rollback_cli import rollback
 from acceptance.release_snapshot_fixtures import apply, replace_row
@@ -41,6 +41,9 @@ BELL = "fixture_bell"
 LAMP_ROUNDS = "fixture_lamp_rounds"
 LOFT_NAME = "Bell Watch"
 MOVE = f"move_npc:{GUIDE}:{LOFT}"
+NPC_MOVES_LOCK_WAIT = """
+    SELECT EXISTS (SELECT 1 FROM pg_locks WHERE relation = 'public.npc_moves'::regclass AND NOT granted)
+"""
 
 
 @asynccontextmanager
@@ -266,6 +269,29 @@ async def test_old_release_cannot_restore_move_to_retired_place(
         await old.close()
 
 
+async def test_older_release_reads_a_move_to_an_unknown_room_as_away(
+    authored_release: Path, fresh_migrated_db: str
+) -> None:
+    dsn = fresh_migrated_db
+    old = await db.open_content_handle(await apply(dsn))
+    try:
+        removable_rows(authored_release)
+        quest = replace_row(authored_release, "quests", RAISE)
+        effects = quest["stages"][0]["on_complete"]["world_effects"]
+        effects[effects.index(MOVE)] = f"move_npc:{GUIDE}:fixture_plan_location"
+        replace_row(authored_release, "quests", RAISE, stages=quest["stages"])
+        await apply(dsn)
+        await finish_signal(await quest_session("new_session"))
+        db.use_content_handle(old)
+        observer = await quest_session("old_observer")
+        quay = await observer("enter_location", location_id=QUAY)
+        assert all(row["id"] != GUIDE for key in ("npcs", "targets", "away_npcs") for row in quay[key])
+        assert (await observer("query_info", kind="npc", target_id=GUIDE))["current_location"] is None
+    finally:
+        db.use_content_handle(None)
+        await old.close()
+
+
 async def test_seed_waits_for_uncommitted_move_before_retiring_its_location(
     authored_release: Path, fresh_migrated_db: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -278,14 +304,26 @@ async def test_seed_waits_for_uncommitted_move_before_retiring_its_location(
         async with write_transaction(pool) as writer:
             await move_npc(GUIDE, LOFT, aethos_clock.now(), writer)
             applying = tasks.create_task(apply(dsn))
-            while not applying.done() and not await pool.fetchval(
-                """
-                SELECT EXISTS (
-                    SELECT 1 FROM pg_locks
-                    WHERE relation = 'public.npc_moves'::regclass AND NOT granted
-                )
-                """
-            ):
+            while not applying.done() and not await pool.fetchval(NPC_MOVES_LOCK_WAIT):
                 await asyncio.sleep(0.02)
     assert await move_destination(pool) is None
     assert f"NPC move {GUIDE} to {LOFT} ended: location was retired" in capsys.readouterr().out
+
+
+async def test_move_waits_for_a_seed_that_retires_its_location(authored_release: Path, fresh_migrated_db: str) -> None:
+    await apply(fresh_migrated_db)
+    remove_authored_move(authored_release)
+    retire_loft(authored_release)
+    pool = await db.get_pool()
+
+    async def move() -> None:
+        async with write_transaction(pool) as writer:
+            await move_npc(GUIDE, LOFT, aethos_clock.now(), writer)
+
+    async with asyncio.timeout(15), asyncio.TaskGroup() as tasks:
+        async with write_transaction(pool) as seeding:
+            await seed_content.seed(seeding, production=True)
+            moving = tasks.create_task(move())
+            while not moving.done() and not await pool.fetchval(NPC_MOVES_LOCK_WAIT):
+                await asyncio.sleep(0.02)
+    assert await move_destination(pool) is None
