@@ -1,5 +1,9 @@
+import json
+
 import pytest
 from acceptance._encounter_registry_helpers import replace_family, replace_place_callback
+from acceptance.choir_harness import HOME, ChoirFight
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.gnasher_harness import GnasherHarness
 from livekit.agents.llm import ToolError
 
@@ -7,7 +11,10 @@ import aethos_clock
 import architect_scene
 import choir_scene
 import db_content_queries
+import db_mutations
 import db_queries
+import event_rows
+import scene_state
 import still_scene
 from encounter_places import AtPlace, FamilyPlaces
 from movement_tools import move_player
@@ -98,3 +105,43 @@ async def test_moves_dispatch_entry_to_destination_and_guard_to_source(reset_db_
         assert player is not None and player["flags"][flag] == hall
     finally:
         await walk.close()
+
+
+async def test_choir_starts_before_authored_scene_engagement(reset_db_pool, monkeypatch):
+    fight = ChoirFight()
+    seen = []
+    transition = scene_state.transition
+
+    async def capture_start(player_id, scene_id, state, *, outcome, close, conn):
+        player = await db_queries.get_player(player_id, conn=conn)
+        assert player is not None
+        flag = player["flags"].get(choir_scene.key(HOME))
+        seen.append(json.loads(flag)["combat_id"] if flag else None)
+        await transition(player_id, scene_id, state, outcome=outcome, close=close, conn=conn)
+
+    try:
+        await fight.setup()
+        offered = await fight.command("enter_location", {"location_id": HOME})
+        encounter_id = offered["choir"]["encounter_id"]
+        scene = json.loads(await fight.pool.fetchval("SELECT data FROM scenes WHERE id='scene_lost_scout'"))
+        engagement = json.loads(
+            await fight.pool.fetchval("SELECT data FROM events WHERE id='scene_lost_scout_engagement'")
+        )
+        scene["offer"].update(location_id=HOME, encounter_id=encounter_id)
+        await db_mutations.set_player_flag(fight.players[0], scene["offer"]["condition"]["player_flag"], True)
+        event_rows.install([engagement], [scene])
+        monkeypatch.setattr(scene_state, "transition", capture_start)
+        location = await fight.command("enter_location", {"location_id": HOME})
+        assert location["scene_encounters"]["lost_scout"]["entry"]["encounter_id"] == encounter_id
+        entry = await fight.command("enter_mode", {"mode": "combat", "encounter_id": encounter_id})
+        state = await fight.reload()
+        assert seen == [state.combat_id]
+        assert entry["choir"]
+        assert state.round_checkpoints[-1]["combat"]["family_records"] == state.family_records
+        outcome = await fight.pool.fetchval(
+            "SELECT outcome FROM public.scene_state WHERE player_id=$1 AND scene_id=$2", fight.players[0], scene["id"]
+        )
+        assert outcome == "fought"
+    finally:
+        await event_rows.load_event_rows()
+        await fight.close()

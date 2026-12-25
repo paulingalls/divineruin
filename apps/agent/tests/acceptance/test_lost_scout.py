@@ -46,6 +46,26 @@ async def scout(reset_db_pool, monkeypatch):
         await harness.close()
 
 
+async def test_scout_routes_by_requested_room_and_movement_source(scout, rolls):
+    assert (await scout.search())["element_id"] == TOKEN
+    assert (await scout.enter(INNER))["scene_encounters"]["lost_scout"]["entry"]
+    original = await scout.pool.fetchval("SELECT data FROM locations WHERE id = $1", INNER)
+    try:
+        await scout.pool.execute(
+            "UPDATE locations SET data = jsonb_set(data, '{exits,loop}', $2::jsonb) WHERE id = $1",
+            INNER,
+            json.dumps({"destination": INNER}),
+        )
+        assert (await scout.enter(INNER))["moved"]
+        assert await scout.scene_record() is None
+        with rolls({20: 20}):
+            assert TOKEN not in json.dumps(await scout.search("something else"))
+        assert "lost_scout" not in (await scout.enter(ENTRANCE))["scene_encounters"]
+        assert (await scout.scene_record())["outcome"] == "withdrew"
+    finally:
+        await scout.pool.execute("UPDATE locations SET data=$2::jsonb WHERE id=$1", INNER, original)
+
+
 async def test_token_and_optional_offer(scout, rolls):
     sources = {
         "locations.json": ("locations", ENTRANCE),
@@ -225,6 +245,30 @@ async def test_residue_once_across_a_real_reaction_hold_and_reentry(scout):
     await scout.start_scout()
     await scout.declare_scout(scout.defend_action())
     assert "Tam" not in json.dumps(await scout.command("resolve_phase", {}))
+
+
+async def test_phase_settlement_surfaces_scene_cue_when_held_actions_drain(scout, rolls) -> None:
+    try:
+        await scout.start_scout()
+        event_rows.install([])
+        state = await scout.position_by_scout()
+        foe = state.get_participant("hollowed_scout_1")
+        assert foe is not None
+        foe.hp_current = 2
+        await scout.persist()
+        await scout.declare_scout(scout.attack_action(), scout.attack_action(scout_attacks=True))
+        with rolls({20: 19, 8: 5, 10: 5}):
+            continuing = await scout.command("resolve_phase", {})
+        assert "scene_residue" not in continuing
+        assert await scout.residue_claims() == 0
+        assert (await scout.reload()).held_actions
+        await event_rows.load_event_rows()
+        terminal = await scout.command("resolve_phase", {})
+        assert terminal["outcome"] == "victory"
+        assert "Tam" in terminal["scene_residue"]["lost_scout"]
+        assert await scout.residue_claims() == 1
+    finally:
+        await event_rows.load_event_rows()
 
 
 async def test_first_round_kill_delivers_residue_and_clears_offer(scout):
