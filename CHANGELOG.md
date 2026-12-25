@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.133.1
+
+Eight test tasks that need a database now run when a story lands, not on every commit. A server database problem shows up at land instead of at commit.
+
+Release steps: none.
+
 ## 0.133.0
 
 Trade in each region now reacts to what happens there. Bandits, sickness, a good harvest, a rich seam in the mines, a pilgrimage, a festival or a cut trade route can start at dawn, last for days and then ease off.
