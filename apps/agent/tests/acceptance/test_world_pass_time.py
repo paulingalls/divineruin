@@ -22,6 +22,7 @@ async def test_world_passes_under_ten_seconds(fresh_migrated_db: str, tmp_path: 
         since = JOBS[0].boundary(datetime.now(UTC))
         ordinary = since + STEP
         catch_up = ordinary + 4320 * STEP
+        await world.db.execute("UPDATE public.gathering_nodes SET data = jsonb_set(data, '{quantity}', '0')")
         await world.seed(since, *names)
         child = await world.start(ordinary, production_jobs=True)
         for name in names:
@@ -48,3 +49,10 @@ async def test_world_passes_under_ten_seconds(fresh_migrated_db: str, tmp_path: 
         actual = await world.db.fetch("SELECT region_id FROM public.region_state WHERE data ? 'corruption'")
         assert authored
         assert {row["region_id"] for row in actual} == {row["id"] for row in authored}
+
+        nodes = await world.db.fetch("""
+            SELECT id, (data->>'quantity')::integer AS quantity, (data->>'capacity')::integer AS capacity
+            FROM public.gathering_nodes WHERE (data->>'respawn_days')::integer > 0
+        """)
+        assert nodes
+        assert all(node["quantity"] == node["capacity"] for node in nodes), [dict(node) for node in nodes]
