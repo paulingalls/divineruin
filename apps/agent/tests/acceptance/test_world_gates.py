@@ -210,12 +210,19 @@ async def test_both_gates_must_open_before_either_opening_is_described(world, mo
     door = "A beam still braces the door."
     unbarred = "The beam lifts with a scrape."
     origin = await gate(pool, QUAY, {"item": ITEM}, direction="road", blocked_hint=door, open_hint=unbarred)
-    yard = "fixture_training_yard"
-    yard_open = "The training bell rings. The yard opens."
-    original_yard = await gate(pool, yard, {"player_flag": "first_episode_whisper_sent"}, open_hint=yard_open)
+    smithy = "fixture_smithy"
+    smithy_open = "The forge bell rings. The smithy opens."
+    inn = "fixture_inn"
+    await gate(pool, QUAY, {"player_flag": "first_episode_whisper_sent"}, direction="west", open_hint=smithy_open)
+    inn_row = await gate(pool, inn, {"level_at_least": 1}, direction="west", open_hint="The inn door swings wide.")
     try:
-        assert (await call("move_player", destination_id=yard))["message"] == CLOSED
+        assert (await call("move_player", destination_id=smithy))["message"] == CLOSED
         assert (await call("move_player", destination_id=ROAD))["message"] == CLOSED
+        arrived = await call("move_player", destination_id=inn)
+        assert arrived["location"]["id"] == inn and "gate_openings" not in arrived
+        assert "gate_openings" not in await call("enter_location", location_id=inn)
+        assert (await call("move_player", destination_id=QUAY))["location"]["id"] == QUAY
+
         await db_mutations.set_player_flag(player, FLAG, True)
         assert (await call("move_player", destination_id=ROAD))["message"] == door
         assert "gate_openings" not in await call("enter_location", location_id=QUAY)
@@ -234,10 +241,10 @@ async def test_both_gates_must_open_before_either_opening_is_described(world, mo
         assert scene["location"]["exits"]["road"] == {"destination": ROAD}
         assert "gate_openings" not in await call("enter_location", location_id=QUAY)
         await db_mutations.set_player_flag(player, "first_episode_whisper_sent", True)
-        assert (await call("enter_location", location_id=QUAY))["gate_openings"]["lines"] == [yard_open]
+        assert (await call("enter_location", location_id=QUAY))["gate_openings"]["lines"] == [smithy_open]
         assert session.location_id == QUAY
     finally:
-        await restore(pool, original_yard)
+        await restore(pool, inn_row)
         await restore(pool, origin)
         await restore(pool, location)
 
