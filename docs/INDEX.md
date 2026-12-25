@@ -623,7 +623,7 @@ Recipe learning, crafting resolution, durability, item catalog.
 
 ---
 
-## game_mechanics/game_mechanics_decisions.md (374 lines)
+## game_mechanics/game_mechanics_decisions.md (378 lines)
 
 Master reference for numbered game mechanics decisions and their reasoning.
 
@@ -653,7 +653,8 @@ Additional topics: Async Activities: Decisions 58-61: errand models, concurrency
 | Carrying Capacity (Decision 134) | 357-361 | Unbounded carrying until the M14.2 carry rule ships; no purchase capacity refusal |
 | Aethos Day Length (Decision 135) | 362-366 | 48 real hours per day, five periods, and seven-day seasons |
 | Time-Driven Scene and Presence (Decision 136) | 367-371 | NPC presence and scene overlays computed on read; dispatch and resurrection use authored danger |
-| Merchant Restock on Read (Decision 137) | 372-374 |  |
+| Merchant Restock on Read (Decision 137) | 372-375 |  |
+| Weather and Fading Standings on Read (Decision 139) | 376-378 | Weather by region, season and period; standings step toward default every 14 or 7 Aethos days |
 
 ---
 
@@ -975,7 +976,7 @@ Operate the world scheduler using Compose logs, Postgres watermarks and targeted
 
 ---
 
-## milestones/11_world_loop.md (247 lines)
+## milestones/11_world_loop.md (248 lines)
 
 ---
 

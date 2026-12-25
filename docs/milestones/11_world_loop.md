@@ -37,7 +37,7 @@ These are surfaced here rather than buried in milestones because each one change
 | M11.1 — World Clock (SSOT) | Wall-clock → game-time pure module, epoch, calendar, dawn/dusk periods | D-A resolved | world_data_simulation §World Clock |
 | M11.2 — Tick Harness & Ops | Single-instance scheduler, watermarks, idempotency, catch-up, metrics | M11.1, D-C, D-D | (new — implied, never specified) |
 | M11.3 — Layer 1: Time-Driven State | NPC presence, scene overlays and live period delivery | M11.1 | world_data_simulation §Layer 1 |
-| M11.4 — Layer 2: Simulation & Economy Tick | Corruption drift, faction influence, disposition decay, weather, restock, node respawn (M16 first caller), supply/demand lifecycle, event evaluation (depth-0, scoped); [P12] drift clamp, campaign gates, delve respawn, contract boards | M11.2, M9.6/M9.7 specs, M16, D-B; P12 M12.1 | world_data_simulation §Layer 2 |
+| M11.4 — Layer 2: Simulation & Economy Tick | Corruption drift, disposition decay, weather, restock, node respawn (M16 first caller), supply/demand lifecycle, event evaluation (depth-0, scoped); [P12] drift clamp, campaign gates, delve respawn, contract boards | M11.2, M9.6/M9.7 specs, M16, D-B; P12 M12.1 | world_data_simulation §Layer 2 |
 | M11.5 — Layer 4: Cascade Engine & Event Routing | ≤3-level cascade, atomic per tick, alphabetical order, world_events_log, cross-session event-bus routing; [P12] scope metadata, reband authorization | M11.4 | world_data_simulation §Layer 4 |
 | M11.6 — Layer 3: God-Agent Heartbeat | Per-god evaluation, rule/LLM split, Hollow-as-actor, contested regions (deterministic arbitration), world_effects emission; [P12] agenda-versioned context, tier validation | M11.4, M11.5, Phase 8, D-E; P12 M12.5 agendas | world_data_simulation §Layer 3, tech_arch §Agent Layer |
 
@@ -133,9 +133,8 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 
 **Deliverables:**
 - **Corruption drift:** the spec formula verbatim (`base_drift − god_suppression + hollow_pressure + event_modifier`, clamped 0-10) per region; god influence terms default to zero and read from `god_agent_state` once M11.6 creates and populates that runtime table
-- **Faction influence adjustments:** `world_state.current_strength` shifts from territory changes + recent `world_events_log` entries
-- **NPC disposition decay:** per-player dispositions drift toward `default_disposition` at ~1 pt per in-game day (minor NPCs; slower for major — tier-scaled rate table), scaled correctly in catch-up ticks
-- **Weather progression:** per-region probabilistic advance along season-appropriate patterns; feeds location `conditions`
+- **NPC disposition decay:** a standing moves one step toward `default_disposition` per 14 Aethos days for a major NPC and per 7 for a minor one, computed on read ([Decision 139](../game_mechanics/game_mechanics_decisions.md#weather-and-fading-standings-on-read-decision-139))
+- **Weather progression:** per-region probabilistic steps by season, one per Aethos period, computed on read for open-sky locations (Decision 139)
 - **Economy tick:**
   - Merchant restock, computed on the first trade after dawn (per D-B): the full M9.6 `daily_restock_at_dawn` flow — tier-2 pool refresh, tier-3 probability/rotation checks, settlement modifiers, gold-pool reset, event-modified quantities
   - Gathering-node respawn: **first live caller of M16's pure resolver** — per-node cadence (ore 1-3d, herb 1-2d, crystal 3-7d, timber 7+d, salvage never) with Aethos-day waits measured from the first pass that sees the node below capacity
@@ -153,6 +152,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - [x] Exactly one restock per in-game day per merchant, at the first trade after dawn; several missed dawns still yield exactly one (`test_merchant_restock.py`)
 - [x] A depleted ore node refills on the first pass at or after its configured 1–3 Aethos days. Salvage sites stay depleted. The job invokes the M16 resolver.
 - [x] A supply/demand event walks onset → peak → resolution across ticks with correct price-modifier values at each phase (active, recovering, over in `test_market_days.py` and `test_market_prices.py`)
+- [ ] Outdoor scenes carry their region's weather, which steps by season and Aethos period. Entering, asking and the DM's instructions agree at any instant.
 - [ ] Event evaluation respects probability, cooldown, and max_occurrences; fired events land in `world_events_log`
 - [ ] [P12] A `per_world` max_occurrences=1 event fires once per world; the `per_player` equivalent fires once per player; cooldowns isolate per scope
 - [ ] [P12] Max ambient drift over 30 in-game days never crosses a band boundary (property test); a rejected band-crossing attempt is review-logged
@@ -175,6 +175,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - Determinism rules per spec: each level resolves completely before the next; same-level effects apply in alphabetical effect-id order; contradictory same-level effects last-write-wins with a review log entry
 - Atomicity: the full cascade applies within a single transaction (or a claim-marked unit consistent with worker patterns); no player-facing notification until the cascade settles — players see final state only
 - `world_events_log` entries for every fired effect with cascade lineage (triggering event id, level) for debugging and content review
+- **Faction influence adjustments** (from M11.4): `world_state.current_strength` shifts from territory changes and recent `world_events_log` entries, together with a first reader of it. Nothing reads it today
 - Event-bus routing: settled effects published with region/location/player scoping so each active session's background process can filter relevance (the consumption side — warm-layer rebuild + proactive-speech classification — is BUILT; this delivers the emit contract it consumes)
 - Cross-player routing shape (Phase 2-ready, Phase 1-exercised): effects carry affected-scope metadata; in Phase 1 the "other player" case simply has one subscriber
 - **[P12]** Routing metadata carries the event `scope`/`world_id` (D-F); effects support a `reband` authorization flag honored only when the originating effect is a campaign-director beat — reband from any other source is rejected at the M11.4 clamp
