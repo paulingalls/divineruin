@@ -126,7 +126,7 @@ export async function withChoirServices<T>(
       error instanceof Error ? error : new Error("Choir service run failed", { cause: error });
   } finally {
     const cleanup = await Promise.allSettled(
-      names.reverse().map((name) => command(["docker", "rm", "-f", name], env, true)),
+      names.reverse().map((name) => command(["docker", "rm", "-f", "-v", name], env, true)),
     );
     process.off("SIGINT", cancel);
     process.off("SIGTERM", cancel);

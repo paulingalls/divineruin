@@ -29,7 +29,7 @@ while read -r id name; do
     if ps -p "$pid" >/dev/null 2>&1; then
       continue
     fi
-    if docker rm -f "$id" >/dev/null 2>&1; then
+    if docker rm -f -v "$id" >/dev/null 2>&1; then
       echo "  sweep: removed orphan ${name} (owner pid ${pid} dead)"
       _swept=$((_swept + 1))
     fi

@@ -38,7 +38,7 @@ _te_remove_container() {
     id="$(docker ps -aq --no-trunc --filter "name=^/${name}$" \
       --filter "label=com.divineruin.clone=$_te_clone")" || return 1
   fi
-  [ -z "$id" ] || docker rm -f "$id" >/dev/null
+  [ -z "$id" ] || docker rm -f -v "$id" >/dev/null
 }
 
 # Register before provisioning so the caller can clean up a partial start.
