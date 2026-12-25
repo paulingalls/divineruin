@@ -19,7 +19,7 @@ from inventory_allocation import first_consumable_stack as first_consumable_stac
 from market_phase import MarketEntry, Occurrence
 from market_prices import regional_market
 from npc_moves import MOVES_AT_INSTANT
-from npc_presence import NPCPresence, PresenceHold, npcs_at_location, project_refused_companion, read_npc_presence
+from npc_presence import NPCPresence, PresenceHold, npcs_at_location, read_npc_presence
 from region_types import REGION_CITY
 
 logger = logging.getLogger("divineruin.db")
@@ -138,18 +138,11 @@ async def get_npc_presence(location_id: str, *, instant: datetime, hold: Presenc
 async def get_npcs_at_location(
     location_id: str,
     *,
-    player_id: str | None = None,
     conn: asyncpg.Connection | asyncpg.Pool | None = None,
     instant: datetime | None = None,
 ) -> list[dict]:
     connection = conn or await db.get_pool()
-    present = await npcs_at_location(location_id, connection, instant=instant)
-    if player_id is None:
-        return present
-    player = await get_player(player_id, conn=connection)
-    if player is None:
-        raise RuntimeError(f"Scoped NPC presence requested for missing player {player_id!r}")
-    return project_refused_companion(present, player, location_id)
+    return await npcs_at_location(location_id, connection, instant=instant)
 
 
 async def get_targets_at_location(

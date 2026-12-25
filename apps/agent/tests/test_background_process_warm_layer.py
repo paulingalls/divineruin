@@ -61,12 +61,12 @@ class TestWarmLayerRebuild:
                 new_callable=AsyncMock,
                 return_value=[],
             ) as training,
-            patch("warm_prompts.build_warm_layer", new_callable=AsyncMock, return_value="p2 warm") as build,
+            patch("warm_prompts.build_warm_layer", new_callable=MagicMock, return_value="p2 warm") as build,
         ):
             await bp.primary_changed()
         quests.assert_awaited_once_with("p2")
         training.assert_awaited_once_with("p2")
-        assert build.await_args is not None and build.await_args.args[:2] == ("tavern", "p2")
+        assert build.call_args is not None and build.call_args.args[:2] == ("tavern", "p2")
         assert bp._quest_cache == []
         assert [speech.instructions for speech in bp._speech_queue] == ["Party warning"]
         assert bp._last_warm_layer == "p2 warm"
@@ -96,10 +96,10 @@ class TestWarmLayerRebuild:
             "stages": [{"id": 0, "objective": "Open the gate"}],
         }
 
-        async def render(*args, **kwargs):
+        async def market(*args, **kwargs):
             if crossing == "build":
                 sd.handoff_primary("host")
-            return "old host warm"
+            return []
 
         async def apply(_instructions):
             if crossing == "apply":
@@ -108,7 +108,7 @@ class TestWarmLayerRebuild:
         agent.update_instructions.side_effect = apply
         with (
             _mock_db_for_warm_layer(quests=[quest]),
-            patch("warm_prompts.build_warm_layer", side_effect=render),
+            patch("db_queries.get_settlement_market", side_effect=market),
         ):
             rebuilt = await bp._rebuild_warm_layer()
         assert sd.primary_player_id == "p2"
@@ -121,50 +121,29 @@ class TestWarmLayerRebuild:
         assert not rebuilt
 
     @pytest.mark.asyncio
-    async def test_rebuild_warm_layer_updates_agent_instructions(self):
-        mock_agent = MagicMock()
-        mock_agent.update_instructions = AsyncMock()
-        mock_agent._agent_type = "city"
-        mock_agent.static_prompt = MagicMock(return_value="STATIC")
-        mock_session = MagicMock()
-        mock_session.current_agent = mock_agent
-        mock_sd = MagicMock()
-        mock_sd.location_id = "tavern"
-        mock_sd.player_id = "p1"
-        mock_sd.primary_player_id = "p1"
-        mock_sd.combat_state = None
-        mock_sd.corruption_level = 3
-        mock_sd.present_member_ids = ("p1",)
-        # A real CompanionState, not a MagicMock: the static layer renders the companion
-        # section from the catalog profile, so a mock id raises "Unknown companion".
-        mock_sd.companion = CompanionState(id="fixture_rook", name="Rook")
+    async def test_rebuild_warm_layer_updates_agent_instructions(self, set_aethos_clock):
+        set_aethos_clock(8)
+        sd = SessionData(player_id="p1", location_id="tavern")
+        sd.corruption_level = 3
+        sd.companion = CompanionState(id="fixture_rook", name="Rook")
+        agent = MagicMock(static_prompt=lambda _: "STATIC", update_instructions=AsyncMock())
+        bp = BackgroundProcess(MagicMock(current_agent=agent), sd)
+        npc = {"id": "npc1", "name": "Barkeep", "role": "host", "default_disposition": "neutral"}
 
-        bp = BackgroundProcess(mock_session, mock_sd)
+        with (
+            _mock_db_for_warm_layer(location={"name": "Tavern"}, npcs=[npc]),
+            patch("db_relationship_queries.get_npc_dispositions", return_value={}),
+        ):
+            assert await bp._rebuild_warm_layer()
 
-        mock_location = {"name": "Tavern"}
-        mock_npcs = [{"id": "npc1", "name": "Barkeep"}]
-
-        with _mock_db_for_warm_layer(location=mock_location, npcs=mock_npcs):
-            with patch("warm_prompts.build_warm_layer", new_callable=AsyncMock) as mock_build:
-                with patch("background_process.build_full_prompt") as mock_full:
-                    mock_build.return_value = "warm layer content"
-                    mock_full.return_value = "full prompt"
-
-                    await bp._rebuild_warm_layer()
-
-                    mock_build.assert_awaited_once()
-                    call = mock_build.await_args
-                    assert call is not None
-                    assert call.args == ("tavern", "p1", "morning")
-                    assert call.kwargs["companion"] == mock_sd.companion
-                    assert call.kwargs["corruption_level"] == 3
-                    assert call.kwargs["location"] == mock_location
-                    assert call.kwargs["npcs_raw"] == mock_npcs
-                    assert call.kwargs["party_member_ids"] == ("p1",)
-                    mock_agent.update_instructions.assert_awaited_once_with("full prompt")
-                    assert bp._last_warm_layer == "warm layer content"
-                    assert mock_sd.cached_location_name == "Tavern"
-                    assert mock_sd.cached_npc_names == ["Barkeep"]
+        agent.update_instructions.assert_awaited_once()
+        instructions = agent.update_instructions.call_args.args[0]
+        assert "CURRENT SCENE — Tavern (morning)" in instructions
+        assert "address: Barkeep (host) — neutral" in instructions
+        assert "SESSION COMPANION — Rook" in instructions
+        assert "HOLLOW CORRUPTION" in instructions
+        assert sd.cached_location_name == "Tavern"
+        assert sd.cached_npc_names == ["Barkeep"]
 
     @pytest.mark.asyncio
     async def test_unchanged_warm_layer_still_reaches_a_new_agent(self):
@@ -185,7 +164,7 @@ class TestWarmLayerRebuild:
         bp = BackgroundProcess(mock_session, mock_sd)
 
         with _mock_db_for_warm_layer(location={"name": "Tavern"}):
-            with patch("warm_prompts.build_warm_layer", new_callable=AsyncMock) as mock_build:
+            with patch("warm_prompts.build_warm_layer", new_callable=MagicMock) as mock_build:
                 mock_build.return_value = "unchanged warm layer"
                 await bp._rebuild_warm_layer()
                 mock_session.current_agent = second
@@ -205,7 +184,7 @@ class TestWarmLayerRebuild:
         bp = BackgroundProcess(mock_session, sd)
 
         with _mock_db_for_warm_layer(location={"name": "Tavern"}):
-            with patch("warm_prompts.build_warm_layer", new_callable=AsyncMock) as mock_build:
+            with patch("warm_prompts.build_warm_layer", new_callable=MagicMock) as mock_build:
                 with patch("background_process.build_full_prompt", side_effect=lambda static, warm: static):
                     mock_build.return_value = "warm one"
                     await bp._rebuild_warm_layer()

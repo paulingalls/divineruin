@@ -29,12 +29,13 @@ import db_mutations
 import db_queries
 import event_types as E
 from db_mutations_reputation import adjust_player_faction_reputation
+from hollowed_hallucinations import HallucinationSelections
 from movement_tools import move_player
 from query_tools import query_info
 from scene_tools import enter_location
 from session_hydration import admit_player_places
 from travel_tools import travel
-from warm_prompts import build_warm_layer
+from warm_layer import gather_warm_layer
 from world_flags import set_world_flag
 
 QUAY = "fixture_quay"
@@ -170,7 +171,7 @@ async def test_travel_refuses_before_writes_then_next_scene_announces_once(world
 
 
 async def test_second_hop_place_gate_controls_media_and_current_directions(world):
-    _, player, _, call = world
+    _, player, session, call = world
     await db.close_all()
     release = await db.pin_content_release()
     assert release is not None
@@ -189,7 +190,9 @@ async def test_second_hop_place_gate_controls_media_and_current_directions(world
         assert bed not in media
         arrival = await call("move_player", destination_id=ROAD)
         assert arrival["location"]["exits"]["east"]["obstruction"] == CLOSED
-        warm = await build_warm_layer(ROAD, player, "day", location=catalog[ROAD], npcs_raw=[], quests=[])
+        warm = await gather_warm_layer(session, player, object(), HallucinationSelections())
+        assert warm is not None
+        warm = warm.text
         assert f"east (locked: {CLOSED})" in warm
         assert await call("move_player", destination_id=WOOD) == {
             "blocked": True,
@@ -198,7 +201,9 @@ async def test_second_hop_place_gate_controls_media_and_current_directions(world
         }
         await db_mutations.set_player_flag(player, FLAG, True)
         assert bed in await db_exit_queries.load_media_prefetch(QUAY, catalog, (player,))
-        warm = await build_warm_layer(ROAD, player, "day", location=catalog[ROAD], npcs_raw=[], quests=[])
+        warm = await gather_warm_layer(session, player, object(), HallucinationSelections())
+        assert warm is not None
+        warm = warm.text
         assert f"east → {WOOD}" in warm and OPEN not in warm
         receipt = await call("move_player", destination_id=WOOD)
         assert receipt["gate_openings"]["lines"] == [OPEN]
@@ -230,7 +235,9 @@ async def test_both_gates_must_open_before_either_opening_is_described(world, mo
         assert "gate_openings" not in await call("enter_location", location_id=QUAY)
 
         await db_mutations.add_inventory_item(player, ITEM, 1, tainted=False)
-        warm = await build_warm_layer(QUAY, player, "day", npcs_raw=[], quests=[])
+        warm = await gather_warm_layer(session, player, object(), HallucinationSelections())
+        assert warm is not None
+        warm = warm.text
         assert f"road → {ROAD}" in warm
         assert OPEN not in warm and unbarred not in warm
 

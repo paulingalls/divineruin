@@ -330,5 +330,5 @@ Goal: `build_warm_layer` receives one instant and every loaded fact it renders a
 Measure: python3 -c 'import subprocess; o=subprocess.run(["git","log","--no-merges","--since=30.days","--numstat","--format=","--","apps/agent/warm_*.py"],capture_output=True,text=True,check=True).stdout; a=sum(int(l.split()[0]) for l in o.splitlines() if l[:1].isdigit()); print("distance=%d added=%d" % (max(0,a-80),a))'
 `distance` counts lines added to the warm modules over 30 days, above 80. Reading at creation (develop 1addbc151, 2026-12-25): distance=339 added=419, of which 158 are the extraction of `warm_layer.py`. Target: 0 over the 30 days after the refactor lands.
 The Measure cannot see the refactor itself. One check closes the milestone beside it:
-- [ ] `build_warm_layer` has no optional fact, no clock read and no loading fallback.
+- [x] `build_warm_layer` has no optional fact, no clock read and no loading fallback.
 Why: a caller that omits the instant gets one period's scene with another period's weather, and no error. Candidate: one card, because the call appears in 22 Python files, nearly all tests (issue #1043).

@@ -1,11 +1,4 @@
-"""Shared sample rows for the prompt-layer tests.
-
-Home for the location/NPC/quest rows that test_prompts and test_warm_prompt_regions both feed
-to build_warm_layer. They live here rather than in either test module so the split of the warm
-region tests out of test_prompts (500-line cap) did not fork a second, silently drifting copy.
-Distinct from sample_fixtures.SAMPLE_LOCATION, whose exits carry a `requires` gate these
-prompt tests do not want.
-"""
+"""Sample rows for combat warm-layer and hot-line coverage."""
 
 from session_data import CombatParticipant, CombatState
 

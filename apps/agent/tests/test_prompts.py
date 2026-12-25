@@ -1,14 +1,10 @@
 from datetime import UTC, datetime
-from unittest.mock import AsyncMock, patch
-
-import pytest
-from prompt_fixtures import SAMPLE_LOCATION, SAMPLE_QUEST
 
 from mode_prompts import DISPATCH_MODE_PROMPT
 from prompt_world import prompts
 from system_prompts import build_system_prompt
 from training_rules import get_midpoint_decision, resolve_midpoint_decision
-from warm_prompts import build_warm_layer, format_training_section
+from warm_prompts import format_training_section
 
 SAMPLE_AWAITING_TRAINING = {
     "id": "train_mid01",
@@ -30,12 +26,6 @@ SAMPLE_RUNNING_TRAINING = {
     "state": "running_first_half",
     "data": {"program_name": "Firebolt Study"},
 }
-
-
-@pytest.fixture(autouse=True)
-def location_catalog():
-    with patch("db_content_queries.get_all_locations", new_callable=AsyncMock, return_value={}):
-        yield
 
 
 class TestFormatTrainingSection:
@@ -68,73 +58,6 @@ class TestFormatTrainingSection:
         assert section is not None
         assert "train_mid01" in section
         assert "train_run02" in section
-
-
-class TestBuildWarmLayer:
-    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
-    @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
-    @patch("db_content_queries.get_location", new_callable=AsyncMock)
-    async def test_includes_location(self, mock_loc, mock_npcs, mock_disp, mock_quests):
-        mock_loc.return_value = SAMPLE_LOCATION
-        mock_npcs.return_value = []
-        mock_quests.return_value = []
-        result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
-        assert "Guild Hall" in result
-        assert "dusk" in result
-
-    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
-    @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
-    @patch("db_content_queries.get_location", new_callable=AsyncMock)
-    async def test_includes_quests(self, mock_loc, mock_npcs, mock_disp, mock_quests):
-        mock_loc.return_value = SAMPLE_LOCATION
-        mock_npcs.return_value = []
-        mock_quests.return_value = [SAMPLE_QUEST]
-        result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
-        assert "Greyvale Anomaly" in result
-        assert "Find the source" in result
-
-
-class TestBuildWarmLayerExits:
-    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
-    @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
-    @patch("db_content_queries.get_location", new_callable=AsyncMock)
-    async def test_exits_appear_in_warm_layer(self, mock_loc, mock_npcs, mock_disp, mock_quests):
-        mock_loc.return_value = SAMPLE_LOCATION
-        mock_npcs.return_value = []
-        mock_quests.return_value = []
-        result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
-        assert "go:" in result
-        assert "south" in result
-        assert "accord_market_square" in result
-
-    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
-    @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
-    @patch("db_content_queries.get_location", new_callable=AsyncMock)
-    async def test_no_exits_no_section(self, mock_loc, mock_npcs, mock_disp, mock_quests):
-        location_no_exits = {**SAMPLE_LOCATION, "exits": {}}
-        mock_loc.return_value = location_no_exits
-        mock_npcs.return_value = []
-        mock_quests.return_value = []
-        result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
-        assert "EXITS" not in result
-
-    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
-    @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
-    @patch("db_content_queries.get_location", new_callable=AsyncMock)
-    async def test_danger_rendered_as_band_not_integer(self, mock_loc, mock_npcs, mock_disp, mock_quests):
-        # §7: numbers stay in engine/HUD; the voiced warm layer speaks the danger BAND.
-        mock_loc.return_value = {**SAMPLE_LOCATION, "danger_level": 2}
-        mock_npcs.return_value = []
-        mock_quests.return_value = []
-        result = await build_warm_layer("accord_guild_hall", "player_1", "dusk")
-        assert "danger: dangerous" in result
-        assert "danger: 2" not in result
-        assert "AFFORDANCES" in result
 
 
 def test_every_system_prompt_heading_starts_its_own_line():
