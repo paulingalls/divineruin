@@ -101,6 +101,7 @@ def test_standard_market_events_have_the_authored_effects(
     assert row["type"] == "economic"
     assert "retired" not in row
     market = row["market"]
+    assert 0 < market["daily_chance"] < 1, identity
     assert set(market["regions"]) == regions
     assert market.get("seasons") == seasons
     assert market.get("during") == during
