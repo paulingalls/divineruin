@@ -10,6 +10,7 @@ from acceptance.disposition_event_assertions import assert_named_disposition, li
 from acceptance.seeds import seed_player, seed_player_with_pools
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
+import aethos_clock
 import combat_turn
 import db
 import db_mutations
@@ -90,33 +91,41 @@ async def test_m46a_social_check_shifts_and_persists_disposition(reset_db_pool: 
     )
 
 
-async def test_m46a_social_check_against_creature_combatant(reset_db_pool: str) -> None:
+async def test_m46a_social_check_against_creature_combatant(reset_db_pool: str, rolls) -> None:
     """A creature combatant has no npcs row; the participant is the disposition target."""
     pool = await db.get_pool()
     player_id = "cap_m46a_social_combat"
     await seed_player(pool, player_id=player_id, class_="diplomat", location_id="fixture_quay")
     state = _build_state("combat_cap_m46a_social", player_id, [_enemy("goblin_scout_1", hp=7)])
+
+    await pool.execute(
+        "INSERT INTO npc_dispositions (npc_id, player_id, data, updated_at) VALUES ($1, $2, $3, $4)",
+        "goblin_scout_1",
+        player_id,
+        json.dumps({"disposition": "hostile"}),
+        aethos_clock.now() - 200 * aethos_clock.world_clock().real_day,
+    )
     ctx = make_context(player_id, location_id="fixture_quay", room=make_mock_room())
     await db_mutations.save_combat_state(state.combat_id, state.to_dict(), conn=pool)
     ctx.userdata.combat_state = state
     bus = listen(ctx.userdata, companion=CompanionState(id="fixture_kite", name="Kite"))
     check = next(tool for tool in COMBAT_AGENT_TOOLS if tool.__name__ == "check")
     roll = SocialCheck(
-        kind="social", npc_id="goblin_scout_1", skill="intimidation", difficulty="easy", synergy_context="none"
+        kind="social", npc_id="goblin_scout_1", skill="persuasion", difficulty="easy", synergy_context="none"
     )
     try:
-        with patch("check_resolution.dice_roll", return_value=_d20(20)):
+        with rolls({20: 20}):
             result = json.loads(await check(ctx, roll))
-        assert result["previous_disposition"] == "neutral"
+        assert result["previous_disposition"] == "hostile"
         assert_named_disposition(
             BackgroundProcess(ctx.session, ctx.userdata),
             bus,
             published_payloads(ctx.userdata.room),
             npc_id="goblin_scout_1",
             npc_name="Goblin Scout 1",
-            previous="neutral",
+            previous="hostile",
             new=result["new_disposition"],
-            reason="social_check: intimidation",
+            reason="social_check: persuasion",
         )
     finally:
         await db_mutations.delete_combat_state(state.combat_id, conn=pool)
@@ -182,6 +191,14 @@ async def test_social_check_can_address_the_assigned_companion_without_an_npc_ro
     await seed_player(pool, player_id=player_id, class_="diplomat", location_id="fixture_quay")
     ctx = make_context(player_id, location_id="fixture_quay", room=make_mock_room())
     companion = CompanionState(id="fixture_kite", name="Kite")
+
+    await pool.execute(
+        "INSERT INTO npc_dispositions (npc_id, player_id, data, updated_at) VALUES ($1, $2, $3, $4)",
+        companion.id,
+        player_id,
+        json.dumps({"disposition": "hostile"}),
+        aethos_clock.now() - 200 * aethos_clock.world_clock().real_day,
+    )
     bus = listen(ctx.userdata, companion=companion)
     assert not await pool.fetchval("SELECT 1 FROM npcs WHERE id=$1", companion.id)
     check = next(tool for tool in EXPLORATION_TOOLS if tool.__name__ == "check")
@@ -191,13 +208,14 @@ async def test_social_check_can_address_the_assigned_companion_without_an_npc_ro
     with rolls({20: 20}):
         result = json.loads(await check(ctx, roll))
     assert result["outcome"] == "success"
+    assert result["previous_disposition"] == "hostile"
     assert_named_disposition(
         BackgroundProcess(ctx.session, ctx.userdata),
         bus,
         published_payloads(ctx.userdata.room),
         npc_id=companion.id,
         npc_name=companion.name,
-        previous="neutral",
+        previous="hostile",
         new=result["new_disposition"],
         reason="social_check: persuasion",
     )

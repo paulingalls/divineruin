@@ -787,10 +787,14 @@ For each region:
 - Factions that recently gained or lost territory adjust their `world_state.current_strength`
 - Inter-faction relationships shift based on recent events in the `world_events_log`
 
-**NPC disposition decay:**
-- Per-player dispositions drift toward the NPC's `default_disposition` over time
-- Rate: ~1 point per in-game day for minor NPCs, slower for major NPCs
-- This means relationships require maintenance — a merchant you befriended last week is slightly less warm if you haven't visited
+**NPC standing fades on read.** The stored step and its timestamp record the
+last earned standing. The effective step moves toward the NPC's default by one
+for each full 14 Aethos days for tier 1 or tierless NPCs, and each full 7 days
+for tier 2 NPCs. It stops at the default. A deed starts at the effective step
+and renews the timestamp even when the step is already at the ladder's end.
+An unchanged social check, or a grievance marked with no shift, leaves the row
+alone. Companions and other targets
+without an NPC content row keep their stored standing.
 
 **Market events:** The worker evaluates economic templates at each Aethos dawn
 in its uncommitted span, oldest first. It reads the live release on each pass,
@@ -1005,7 +1009,7 @@ Redis is not durable — if it crashes, all data is rebuilt from PostgreSQL on r
 1. Read player's current location from Redis: session:{player_id}
 2. Read the authored location and project its night scene at the current Aethos instant
 3. Query the location's NPC roster and evaluate schedules at the same instant
-4. For each NPC present: read disposition from Redis or DB
+4. Batch-read standing and timestamps for the present NPCs and resolve them at the same instant
 5. Read region state: region:{region_id}:state
 6. Read active quests: SELECT from player_quests WHERE player_id = X AND status = 'active'
 7. Read god agent states for relevant gods
@@ -1015,8 +1019,8 @@ Redis is not durable — if it crashes, all data is rebuilt from PostgreSQL on r
 **DM tool `query_info(kind="npc", target_id=npc_id)`:**
 ```
 1. Read NPC definition from content DB (or Redis cache): npcs WHERE id = npc_id
-2. Read per-player disposition: npc_dispositions WHERE npc_id = X AND player_id = Y
-3. Compute available knowledge based on disposition tier
+2. Read the player's stored standing and timestamp and resolve the effective step
+3. Compute available knowledge from that step
 4. Return structured NPC data to the LLM
 ```
 

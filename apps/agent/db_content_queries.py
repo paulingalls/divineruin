@@ -97,7 +97,7 @@ async def get_location_region_type(location_id: str) -> str:
     return location["region_type"]
 
 
-async def get_npc(npc_id: str, *, conn: asyncpg.Connection | None = None) -> dict | None:
+async def get_npc(npc_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None) -> dict | None:
     cache_key = f"npc:{npc_id}"
     cached = await db._cache_get(cache_key)
     if cached is not None:

@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING
 import ability_participant_registry
 import db_exit_queries
 import db_quest_queries
-import db_relationship_queries
 import scene_encounter_registry
 from combat_resolution import hp_threshold_status
 from companion_relationship import effective_tier_rank, tier_name
+from disposition import resolve_dispositions
 from exit_policy import exit_allowed
 from guidance_ladder import QuestObjective, current_stage, rank_objectives, stage_target_location
 from market_phase import MarketEntry
@@ -287,13 +287,13 @@ async def build_warm_layer(
         if quests is None:
             location, npcs_raw, quests = await asyncio.gather(
                 db_content_queries.get_location(location_id),
-                db_queries.get_npcs_at_location(location_id, player_id=player_id),
+                db_queries.get_npcs_at_location(location_id, player_id=player_id, instant=instant),
                 db_quest_queries.get_active_player_quests(player_id),
             )
         else:
             location, npcs_raw = await asyncio.gather(
                 db_content_queries.get_location(location_id),
-                db_queries.get_npcs_at_location(location_id, player_id=player_id),
+                db_queries.get_npcs_at_location(location_id, player_id=player_id, instant=instant),
             )
     elif quests is None:
         quests = await db_quest_queries.get_active_player_quests(player_id)
@@ -359,11 +359,9 @@ async def build_warm_layer(
 
         address_lines: list[str] = []
         if npcs_raw and region == REGION_CITY:
-            npc_ids = [npc["id"] for npc in npcs_raw]
-            dispositions = await db_relationship_queries.get_npc_dispositions(npc_ids, player_id)
+            dispositions = await resolve_dispositions(npcs_raw, player_id, instant)
             for npc in npcs_raw:
-                disposition = dispositions.get(npc["id"]) or str(npc.get("default_disposition", "neutral"))
-                s = _npc_summary(npc, disposition)
+                s = _npc_summary(npc, dispositions[npc["id"]])
                 address_lines.append(f"{s['name']} ({s['role']}) — {s['disposition']}")
 
         advance_lines = []

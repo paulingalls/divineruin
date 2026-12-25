@@ -1,7 +1,7 @@
 import json
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, call, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, call, patch
 
 import pytest
 from livekit.agents.llm import ToolError
@@ -244,7 +244,9 @@ async def test_forced_march_fails_loud_on_missing_member_row():
 async def test_guest_scene_uses_speaking_member():
     ctx, m = _ctx(), _mocks()
     m.queries.get_npc_presence.return_value = NPCPresence([], [{"id": "keeper", "name": "Keeper"}], {})
-    m.queries.get_npc_dispositions.side_effect = lambda _, pid: {"keeper": "friendly" if pid == IDS[1] else "hostile"}
+    m.queries.get_npc_dispositions.side_effect = lambda _, pid, _instant: {
+        "keeper": "friendly" if pid == IDS[1] else "hostile"
+    }
     with ctx.userdata._bind_authenticated_actor(IDS[1], 4, lambda *_: None):
         scene = json.loads(
             await _enter_location_impl(ctx, DEST, content=m.content, queries=m.queries, relationship_queries=m.queries)
@@ -253,7 +255,10 @@ async def test_guest_scene_uses_speaking_member():
     assert scene["player"]["name"] == IDS[1]
     assert moved["player"]["name"] == IDS[1]
     assert scene["npcs"][0]["disposition"] == moved["npcs"][0]["disposition"] == "friendly"
-    assert m.queries.get_npc_dispositions.await_args_list == [call(["keeper"], IDS[1])] * 2
+    assert (
+        m.queries.get_npc_dispositions.await_args_list
+        == [call({"keeper": {"id": "keeper", "name": "Keeper"}}, IDS[1], ANY)] * 2
+    )
     _arrival_calls(m)
 
 

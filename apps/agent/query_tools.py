@@ -34,6 +34,7 @@ import training_tools
 from combat_ability_gate import MARSHAL_RALLY, SHADOW_STEP, attack_recipe, combat_ability
 from companion_refusal import HARD_REFUSAL_LEAD
 from db_errors import db_tool
+from disposition import resolve_disposition
 from npc_presence import Whereabouts, describe_whereabouts, npc_presence_facts, project_refused_companion, session_hold
 from patron_synergy import has_engine_synergy
 from session_data import SessionData
@@ -48,15 +49,6 @@ from tool_support import (
 from weather import location_weather
 
 logger = logging.getLogger("divineruin.tools")
-
-
-async def _resolve_disposition(
-    npc_id: str, player_id: str, npc: dict, *, relationship_queries=db_relationship_queries
-) -> str:
-    disposition = await relationship_queries.get_npc_disposition(npc_id, player_id)
-    if disposition is None:
-        disposition = npc.get("default_disposition", "neutral")
-    return disposition
 
 
 @function_tool()
@@ -354,10 +346,12 @@ async def _query_npc_impl(
     if npc is None:
         raise ToolError(f"NPC '{npc_id}' not found.")
 
-    disposition = await _resolve_disposition(npc_id, actor, npc, relationship_queries=relationship_queries)
+    instant = aethos_clock.now()
+    disposition = await resolve_disposition(
+        npc_id, actor, npc=npc, instant=instant, relationship_queries_mod=relationship_queries
+    )
     knowledge = filter_knowledge(npc.get("knowledge", {}), disposition)
     narration = _npc_for_narration(npc, disposition, knowledge)
-    instant = aethos_clock.now()
     here = False
     if is_catalog_npc:
         hold = await session_hold(session, context.session.current_agent)

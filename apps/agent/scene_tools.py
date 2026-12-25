@@ -15,6 +15,7 @@ import db_relationship_queries
 import encounter_registry
 import scene_encounter_registry
 from db_errors import db_tool
+from disposition import resolve_dispositions
 from market_prices import market_field
 from npc_presence import describe_absences, project_refused_companion, reinvitation_facts
 from session_data import SessionData
@@ -103,12 +104,10 @@ async def _build_scene_context(
     npcs_raw = presence.present
     if player and speaker_id == session.primary_player_id and player.get("location_id") == location_id:
         npcs_raw = project_refused_companion(npcs_raw, player, location_id)
-    npc_ids = [npc["id"] for npc in npcs_raw]
-    dispositions = await relationship_queries.get_npc_dispositions(npc_ids, speaker_id) if npc_ids else {}
-    npcs = []
-    for npc in npcs_raw:
-        disposition = dispositions.get(npc["id"]) or str(npc.get("default_disposition", "neutral"))
-        npcs.append(_npc_summary(npc, disposition))
+    dispositions = await resolve_dispositions(
+        npcs_raw, speaker_id, instant, relationship_queries_mod=relationship_queries
+    )
+    npcs = [_npc_summary(npc, dispositions[npc["id"]]) for npc in npcs_raw]
 
     targets = [_target_summary(t) for t in targets_raw]
     player_info = _player_summary(player) if player else None

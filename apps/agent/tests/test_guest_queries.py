@@ -1,5 +1,5 @@
 import json
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import ANY, AsyncMock, MagicMock
 
 import pytest
 from sample_fixtures import make_context
@@ -63,7 +63,9 @@ async def test_guest_patron_describes_guest_standing():
 async def test_guest_npc_disposition_filters_knowledge_for_guest():
     ctx = guest_context()
     queries = MagicMock(
-        get_npc_disposition=AsyncMock(side_effect=lambda npc, pid: "unfriendly" if pid == "player_2" else "trusted")
+        get_npc_disposition=AsyncMock(
+            side_effect=lambda _npc, pid, **_kwargs: "unfriendly" if pid == "player_2" else "trusted"
+        )
     )
     content = MagicMock(
         get_npc=AsyncMock(
@@ -84,7 +86,9 @@ async def test_guest_npc_disposition_filters_knowledge_for_guest():
         )
     assert result["disposition"] == "unfriendly"
     assert result["knowledge"] == ["hello"]
-    queries.get_npc_disposition.assert_awaited_once_with("keeper", "player_2")
+    queries.get_npc_disposition.assert_awaited_once_with(
+        "keeper", "player_2", conn=None, for_update=False, npc=ANY, instant=ANY
+    )
 
 
 @pytest.fixture(autouse=True)
