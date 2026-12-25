@@ -11,9 +11,7 @@ import pytest
 from _kismet_fate_fixtures import game_tools
 from acceptance._gate_party import connect_gate_party
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.first_episode_harness import episode, prepare_persisted_player, until
 from acceptance.gnasher_harness import GnasherHarness
-from acceptance.release_snapshot_fixtures import apply
 from acceptance.release_snapshot_fixtures import authored_release as authored_release
 from acceptance.seeds import seed_player
 from authored_event_fixture import authored_event, install_events
@@ -30,8 +28,6 @@ import db_quest_queries
 import event_rows
 import event_types as E
 import movement_tools
-from background_process import BackgroundProcess
-from bg_speech import SpeechPriority
 from movement_tools import move_player
 from quest_tools import update_quest
 from travel_tools import travel
@@ -414,49 +410,6 @@ async def test_an_unrelated_index_adds_no_arrival_query(reset_db_pool, monkeypat
             finally:
                 await pool.execute("DELETE FROM public.players WHERE player_id = $1", player)
                 await event_rows.load_event_rows()
-
-
-async def test_session_entry_speaks_once_across_reconnect_and_a_new_session(
-    fresh_migrated_db, authored_release, livekit_server, tmp_path, monkeypatch
-):
-    cue = "The bell rings once."
-    second_cue = "Water patters into the hollow stone."
-    competing_cue = "A shout cuts across the chamber."
-    path = authored_release / "events.json"
-    rows = json.loads(path.read_text())
-    rows.append(authored_event("fixture_cave", second_cue))
-    path.write_text(json.dumps(rows))
-    await apply(fresh_migrated_db)
-    queue = BackgroundProcess._queue_speech
-
-    def compete(background, priority, instructions, **kwargs):
-        queue(background, priority, instructions, **kwargs)
-        if cue in instructions:
-            queue(background, SpeechPriority.CRITICAL, competing_cue)
-
-    monkeypatch.setattr(BackgroundProcess, "_queue_speech", compete)
-
-    async def prepare(player_id: str) -> None:
-        await prepare_persisted_player(player_id, location="fixture_cave", companion="fixture_rook")
-        await db_mutations.set_player_quest(player_id, "fixture_bell", await stored_quest_progress("fixture_bell", 1))
-
-    first = tmp_path / "entry"
-    first.mkdir()
-    async with episode(livekit_server, first, prepare=prepare, preserve=True, initial_agent="ExplorationAgent") as run:
-        await until(lambda: run.instructed(cue) and run.instructed(competing_cue))
-        assert run.instructed(second_cue)
-        assert [text for _, text in run.speeches if second_cue in text and cue in text]
-        assert sum(cue in instructions for _, instructions in run.speeches) == 1
-        await run.reconnect()
-        await until(lambda: run.instructed("The player reconnected after a brief drop."))
-        assert sum(cue in instructions for _, instructions in run.speeches) == 1
-        assert not run.instructed("quest_stage_exact")
-        player = run.player_id
-    second = tmp_path / "reentry"
-    second.mkdir()
-    async with episode(livekit_server, second, player_id=player, initial_agent="ExplorationAgent") as run:
-        await until(lambda: bool(run.packets(E.SESSION_INIT)))
-        assert all(cue not in instructions for _, instructions in run.speeches)
 
 
 async def test_quest_transition_rolls_back_event_and_quest_start_together(reset_db_pool, monkeypatch, set_aethos_clock):

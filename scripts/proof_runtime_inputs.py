@@ -155,7 +155,11 @@ def runtime_inputs(inventory, runtime):
     market_days = ACCEPTANCE + "test_market_days.py"
     market_prices = ACCEPTANCE + "test_market_prices.py"
     market_talk = ACCEPTANCE + "test_market_talk.py"
-    event_readers = {ACCEPTANCE + "test_event_triggers.py", ACCEPTANCE + "test_release_snapshot.py"}
+    event_readers = {
+        ACCEPTANCE + "test_event_triggers.py",
+        ACCEPTANCE + "test_event_session_entry.py",
+        ACCEPTANCE + "test_release_snapshot.py",
+    }
     market_readers = {market_days, market_prices, world_runbook}
     fixture_world = market_readers | {world_loop, corruption_creep}
     shipped_world = {node_respawn, world_time}
