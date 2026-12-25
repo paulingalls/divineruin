@@ -210,3 +210,30 @@ async def test_present_guest_gets_fragment_without_resetting_the_hosts_quest(fra
         assert (await rider_state(guest_id)).closed
     finally:
         lifecycle._on_disconnected(participant)
+
+
+async def test_disconnected_guest_can_later_start_the_rider_scene(fragment_player, monkeypatch):
+    from acceptance._gate_party import connect_gate_party
+    from acceptance.first_episode_harness import store_opening_progress
+    from acceptance.first_episode_settlement_harness import rider_state
+
+    from movement_tools import move_player
+
+    host = await fragment_player(fight=False)
+    guest = await fragment_player(receipt=None, fight=False)
+    host_id, guest_id = host.userdata.primary_player_id, guest.userdata.primary_player_id
+    lifecycle, participant = await connect_gate_party(host.userdata, host_id, guest_id, monkeypatch)
+    await enter_mode(host, "combat", "fragment_shade", "The oilcloth bundle")
+    lifecycle._on_disconnected(participant)
+    _, receipt = await end_combat(host, "fled")
+    assert_aftermath(receipt, host_id)
+    assert (await rider_state(guest_id)).outcome is None
+    assert await db_quest_queries.get_player_quest(guest_id, "greyvale_anomaly") is None
+    assert not any(item["id"] == "greyvale_veil_fragment" for item in await db_queries.get_player_inventory(guest_id))
+
+    await store_opening_progress(guest_id, closed=True)
+    await move_player(guest, "accord_guild_hall")
+    arrived = await move_player(guest, "accord_market_square")
+    [cue] = json.loads(arrived)["authored_events"]["cues"]
+    assert "Hooves stumble over the square cobbles." in cue["description"]
+    assert cue["recipients"] == [guest_id]
