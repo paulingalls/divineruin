@@ -110,10 +110,13 @@ async def test_stale_candidate_rechecks_locked_row(livekit_server, reset_db_pool
         if winner == "lost":
             assert after["end_reason"] == "lost"
             assert after["ended_at"] == before["last_alive_at"]
+            control = await harness.start(await harness.player())
+            control_sd = await control.wait()
             await send(job.player)
             await wait_until(lambda: sd.session_end_task is not None)
             await join_end(sd)
             assert await lifetime(sid) == after
+            assert (await lifetime(control_sd.session_id))["ended_at"] is None
         else:
             assert after == won
             assert after["end_reason"] == ("player_leave" if winner == "leave" else None)

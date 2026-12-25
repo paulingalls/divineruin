@@ -333,14 +333,20 @@ async def test_interrupted_commit_ack_closes_registered_row(livekit_server, rese
         assert row["ended_at"] is not None and row["ended_at"] == row["left_at"]
 
 
-@pytest.mark.parametrize("spoken", [True, False], ids=["spoken-leave", "unattributed-close"])
-async def test_solo_close_keeps_the_declared_cause(livekit_server, reset_db_pool, tmp_path, spoken):
+@pytest.mark.parametrize("trigger", ["spoken-leave", "unattributed-close", "limits-error"])
+async def test_solo_close_keeps_the_declared_cause(livekit_server, reset_db_pool, tmp_path, trigger):
     prepare = partial(prepare_persisted_player, location="fixture_quay", companion="fixture_rook")
     async with episode(livekit_server, tmp_path, prepare=prepare, initial_agent="ExplorationAgent") as run:
         sd = run.session.userdata
-        if spoken:
+        if trigger == "spoken-leave":
             receipt = await run.turn("end_session", reason="I need to go")
             assert not receipt.is_error, receipt.output
+        elif trigger == "limits-error":
+            limits = sd.limits
+            assert limits is not None
+            with patch.object(limits.clock, "wait", side_effect=RuntimeError("limits clock failed")):
+                limits.wake.set()
+                await wait_until(lambda: sd.session_end_task is not None)
         else:
             await run.session.aclose()
         await wait_until(lambda: sd.session_end_task is not None)
@@ -348,5 +354,5 @@ async def test_solo_close_keeps_the_declared_cause(livekit_server, reset_db_pool
         row = await (await db.get_pool()).fetchrow(
             "SELECT end_reason, ended_at FROM sessions WHERE session_id=$1", sd.session_id
         )
-        assert row["end_reason"] == ("player_leave" if spoken else "error")
+        assert row["end_reason"] == ("player_leave" if trigger == "spoken-leave" else "error")
         assert row["ended_at"] is not None

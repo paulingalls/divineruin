@@ -231,14 +231,25 @@ async def early_close(server):
             assert reason == "job_shutdown"
 
 
+async def admit_guest(job, sd, identity):
+    assert sd.multiplayer_owner is not None
+    lifecycle = sd.multiplayer_owner.lifecycle
+    room = await join(job, identity)
+    try:
+        await wait_until(lambda: lifecycle.current_generation(identity) is not None)
+        assert await lifecycle.authorize(identity) is not None
+    except BaseException:
+        await aclose_room(room)
+        raise
+    return room
+
+
 async def guest_recap(server):
     async with RecapHarness(server, location="fixture_quay") as harness:
         host, guest = await harness.player(), await harness.player()
         await seed(guest, "saved")
         job = await harness.start(host)
         sd = await job.wait()
-        assert sd.multiplayer_owner is not None
-        lifecycle = sd.multiplayer_owner.lifecycle
 
         async def departure(leaver, room):
             try:
@@ -248,23 +259,17 @@ async def guest_recap(server):
             finally:
                 await aclose_room(room)
 
-        async def admitted(player):
-            room = await join(job, player)
-            await wait_until(lambda: lifecycle.current_generation(player) is not None)
-            assert await lifecycle.authorize(player) is not None
-            return room
-
-        await departure(guest, await admitted(guest))
+        await departure(guest, await admit_guest(job, sd, guest))
         assert await outcome(guest) == {"session_id": sd.session_id, "state": "saved"}
         solo = await harness.start(guest)
         await solo.wait()
         assert FRESH in solo.greetings[0]
-        await departure(guest, await admitted(guest))
+        await departure(guest, await admit_guest(job, sd, guest))
         current = await outcome(guest)
         assert current is not None and current["session_id"] == solo.episode.session.userdata.session_id
         promoted = await harness.player()
         await seed(promoted, "saved")
-        promoted_room = await admitted(promoted)
+        promoted_room = await admit_guest(job, sd, promoted)
         try:
             sd.departing_player_id = host
             with patch("room_admin.remove_player"):
@@ -356,7 +361,6 @@ async def test_fresh_recap(livekit_server, reset_db_pool, caplog):
 @pytest.mark.parametrize("promoted", [False, True])
 @pytest.mark.parametrize("failure", ["generation", "save"])
 async def test_failed_guest_reentry_skips_old_recap(livekit_server, reset_db_pool, caplog, promoted, failure):
-    from party_state import PartyState
     from session_end import run_session_end
 
     async with RecapHarness(livekit_server, location="fixture_quay") as harness:
@@ -364,20 +368,27 @@ async def test_failed_guest_reentry_skips_old_recap(livekit_server, reset_db_poo
         await seed(guest, "saved")
         job = await harness.start(host)
         sd = await job.wait()
-        sd.party.members.extend(PartyState.solo(guest).members)
-        if promoted:
-            sd.handoff_primary(host)
-        else:
-            sd.departing_player_id = guest
-        target = (
-            "session_end.generate_session_summary" if failure == "generation" else "db_mutations.save_session_summary"
-        )
-        with patch("room_admin.remove_player"), patch(target, side_effect=RuntimeError("injected guest failure")):
-            with pytest.raises(RuntimeError, match="injected guest failure"):
-                if promoted:
-                    await run_session_end(sd)
-                else:
-                    await run_guest_departure(sd, guest, job.episode.session)
+        guest_room = await admit_guest(job, sd, guest)
+        try:
+            if promoted:
+                sd.departing_player_id = host
+                with patch("room_admin.remove_player"):
+                    await run_guest_departure(sd, host, job.episode.session)
+            else:
+                sd.departing_player_id = guest
+            target = (
+                "session_end.generate_session_summary"
+                if failure == "generation"
+                else "db_mutations.save_session_summary"
+            )
+            with patch("room_admin.remove_player"), patch(target, side_effect=RuntimeError("injected guest failure")):
+                with pytest.raises(RuntimeError, match="injected guest failure"):
+                    if promoted:
+                        await run_session_end(sd)
+                    else:
+                        await run_guest_departure(sd, guest, job.episode.session)
+        finally:
+            await aclose_room(guest_room)
         assert await outcome(guest) == {"session_id": sd.session_id, "state": "failed"}
         caplog.clear()
         returning = await harness.start(guest)

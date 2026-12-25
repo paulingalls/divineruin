@@ -7,9 +7,11 @@ from unittest.mock import patch
 import pytest
 from acceptance._livekit_client import aclose_room, register_data_packet_collector
 from acceptance.fresh_recap_harness import RecapHarness
+from acceptance.manual_sleep import ManualSleep
 from acceptance.test_leave_summary import end_packet, join, join_end, send, wait_until
 
 import db
+from participant_lifecycle import RECONNECT_GRACE_S
 
 
 async def intervals(session_id):
@@ -38,13 +40,16 @@ async def test_member_interval_follows_committed_departure(livekit_server, reset
         host, guest = await harness.player(), await harness.player()
         job = await harness.start(host)
         sd = await job.wait()
+        pool = await db.get_pool()
+        before_join = await pool.fetchval("SELECT clock_timestamp()")
         room = await admit(job, sd, guest)
         entered, release = asyncio.Event(), asyncio.Event()
         try:
             sid = sd.session_id
             initial = await intervals(sid)
             assert [row["player_id"] for row in initial] == [host, guest]
-            assert initial[0]["joined_at"] < initial[1]["joined_at"]
+            latest_join = await pool.fetchval("SELECT clock_timestamp()")
+            assert initial[0]["joined_at"] < before_join <= initial[1]["joined_at"] <= latest_join
             assert all(row["left_at"] is None for row in initial)
             departing = job.player if leaving_host else room
             queue = asyncio.Queue()
@@ -67,16 +72,30 @@ async def test_member_interval_follows_committed_departure(livekit_server, reset
                         await sd.departure_task
                     assert (await end_packet(queue))["cancelled"]
             assert await intervals(sid) == initial
-            await send(departing)
-            assert not (await end_packet(queue)).get("cancelled")
-            assert sd.departure_task is not None
-            await sd.departure_task
-
-            pool = await db.get_pool()
             leaver, survivor = (host, guest) if leaving_host else (guest, host)
+            before_leave = await pool.fetchval("SELECT clock_timestamp()")
+            try:
+                if leaving_host:
+                    owner = sd.reconnection_owner
+                    assert owner is not None
+                    clock = ManualSleep()
+                    owner.sleep = clock
+                    await aclose_room(job.player)
+                    await wait_until(lambda: owner.is_disconnected(host) and bool(clock.waiters))
+                    assert await intervals(sid) == initial
+                    await clock.advance(RECONNECT_GRACE_S)
+                    await wait_until(lambda: sd.primary_player_id == guest)
+                else:
+                    await send(departing)
+                    assert not (await end_packet(queue)).get("cancelled")
+                    assert sd.departure_task is not None
+                    await sd.departure_task
+            finally:
+                latest_leave = await pool.fetchval("SELECT clock_timestamp()")
+                left = {row["player_id"]: row["left_at"] for row in await intervals(sid)}
+                assert left[leaver] is not None and before_leave <= left[leaver] <= latest_leave
+                assert left[survivor] is None
             assert sd.primary_player_id == survivor
-            left = {row["player_id"]: row["left_at"] for row in await intervals(sid)}
-            assert left[leaver] is not None and left[survivor] is None
             assert await pool.fetchval("SELECT ended_at FROM sessions WHERE session_id = $1", sid) is None
 
             if not leaving_host:
@@ -90,8 +109,13 @@ async def test_member_interval_follows_committed_departure(livekit_server, reset
                 await send(room)
                 assert not (await end_packet(queue)).get("cancelled")
                 assert sd.departure_task is not None
-                await sd.departure_task
-                assert await intervals(other_sd.session_id) == other_interval
+                try:
+                    await sd.departure_task
+                finally:
+                    rejoined = await intervals(sid)
+                    assert rejoined[1]["left_at"] == left[guest]
+                    assert rejoined[2]["left_at"] is not None
+                    assert await intervals(other_sd.session_id) == other_interval
                 await job.delete_room()
             else:
                 await send(room)
@@ -115,16 +139,25 @@ async def test_member_interval_follows_committed_departure(livekit_server, reset
             await aclose_room(room)
 
 
-async def test_player_deletion_cascades_only_owned_intervals(livekit_server, reset_db_pool):
+async def test_player_deletion_cascades_only_owned_intervals(livekit_server, reset_db_pool, monkeypatch):
+    monkeypatch.setattr("session_lifetime.HEARTBEAT_SECONDS", 600)
     async with RecapHarness(livekit_server, location="fixture_quay") as harness:
         host, guest, bystander = [await harness.player() for _ in range(3)]
         job = await harness.start(host)
         sd = await job.wait()
         other = await harness.start(bystander)
         other_sd = await other.wait()
+        pool = await db.get_pool()
+        other_alive = await pool.fetchval(
+            "SELECT last_alive_at FROM sessions WHERE session_id = $1", other_sd.session_id
+        )
         room = await admit(job, sd, guest)
         survivor = await admit(job, sd, bystander)
         try:
+            assert (
+                await pool.fetchval("SELECT last_alive_at FROM sessions WHERE session_id = $1", other_sd.session_id)
+                == other_alive
+            )
             await job.delete_room()
             await job.task
             await other.delete_room()
