@@ -53,17 +53,19 @@ async def get_unstarted_quests_by_giver(player_id: str, giver_ids: list[str]) ->
     return [{**json.loads(row["data"]), "offered": row["offered"]} for row in rows]
 
 
+ACTIVE_QUEST = "COALESCE(pq.data->>'status', 'active') = 'active'"
+QUEST_PROGRESS_JOIN = "JOIN quests q ON q.id = pq.quest_id"
+
+
 async def get_active_player_quests(
     player_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
 ) -> list[dict]:
     _conn = conn or await db.get_pool()
     rows = await _conn.fetch(
-        """
+        f"""
         SELECT pq.quest_id, pq.data AS pq_data, q.data AS q_data, pq.updated_at
-        FROM player_quests pq
-        JOIN quests q ON q.id = pq.quest_id
-        WHERE pq.player_id = $1
-          AND COALESCE(pq.data->>'status', 'active') = 'active'
+        FROM player_quests pq {QUEST_PROGRESS_JOIN}
+        WHERE pq.player_id = $1 AND {ACTIVE_QUEST}
         """,
         player_id,
     )

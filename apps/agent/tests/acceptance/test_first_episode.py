@@ -7,7 +7,6 @@ from datetime import UTC, datetime
 import pytest
 from acceptance.first_episode_harness import (
     assert_episode_guest_join_snapshot,
-    assert_persisted_onboarding_startup,
     episode,
     until,
 )
@@ -16,10 +15,8 @@ from livekit.agents import llm
 import db
 import db_queries
 import event_types as E
-import first_episode
 from creation_deities import DEITIES
 from exploration_agent import ExplorationAgent
-from first_episode_registration_ids import INFIRMARY, MARKET
 from patron_passives import effective_hp
 
 # Pins first-share choices, assigned companions, and onboarding.
@@ -59,8 +56,8 @@ async def test_volunteered_creation(livekit_server, reset_db_pool, tmp_path):
         assert not receipt.is_error, receipt.output
         await until(
             lambda: (
-                run.session.current_agent.__class__.__name__ == "OnboardingAgent"
-                and run.session.userdata.onboarding_beat == 1
+                run.session.current_agent.__class__.__name__ == "GuidedSceneAgent"
+                and run.guided_agent.beat_id == "arrival"
                 and run.packets(E.SESSION_INIT)
                 # current_agent is set before the activity can take a turn; its Beat 1 narration proves entry.
                 and run.instructed("deliver Beat 1: the Arrival")
@@ -75,7 +72,7 @@ async def test_volunteered_creation(livekit_server, reset_db_pool, tmp_path):
         assert snapshot["character"]["name"] == "Vale"
         assert snapshot["character"]["player_id"] == run.player_id
         assert snapshot["world_state"]["time"] == "morning"
-        assert run.session.userdata.onboarding_beat == 1
+        assert run.guided_agent.beat_id == "arrival"
         assert len(run.model.calls) == 6
         assert len(run.model.receipts) == 6
         assert json.loads(receipt.output)["character"]["name"] == "Vale"
@@ -90,7 +87,6 @@ ALLOWED = {
 
 @pytest.mark.asyncio
 async def test_creation_entry_and_prompt(livekit_server, reset_db_pool, tmp_path):
-    import re
 
     from livekit.agents import llm
     from livekit.agents.llm.utils import build_legacy_openai_schema
@@ -168,26 +164,9 @@ async def test_creation_cards_and_rejected_choices(livekit_server, reset_db_pool
     ],
 )
 async def test_calling_and_name_finalize(
-    livekit_server, reset_db_pool, tmp_path, calling, patron, companion, source, caplog, monkeypatch
+    livekit_server, reset_db_pool, tmp_path, calling, patron, companion, source, caplog
 ):
     import spells
-
-    arrivals = []
-    arrival = first_episode.enter
-    hint = first_episode.hint_scene
-
-    async def observe_arrival(session):
-        arrivals.append(session.location_id)
-        assert session.location_id == MARKET
-        await arrival(session)
-
-    def observe_hint(cache, context, location_id):
-        assert location_id in (MARKET, INFIRMARY)
-        return hint(cache, context, location_id)
-
-    if calling == "warrior":
-        monkeypatch.setattr(first_episode, "enter", observe_arrival)
-        monkeypatch.setattr(first_episode, "hint_scene", observe_hint)
 
     async with episode(livekit_server, tmp_path, reload_companions=True, preserve=calling == "warrior") as run:
         from companion_profiles import _companion_profiles
@@ -215,17 +194,25 @@ async def test_calling_and_name_finalize(
                 assert progress["progress"]["deity"] is None
         receipt = await run.turn("finalize_character")
         assert not receipt.is_error, receipt.output
+        pool = await db.get_pool()
+        assert (
+            await pool.fetchval(
+                "SELECT outcome FROM public.scene_state WHERE player_id=$1 AND scene_id='opening'",
+                run.player_id,
+            )
+            == "arrival"
+        )
         await until(
             lambda: (
-                run.session.current_agent.__class__.__name__ == "OnboardingAgent"
-                and run.session.userdata.onboarding_beat == 1
+                run.session.current_agent.__class__.__name__ == "GuidedSceneAgent"
+                and run.guided_agent.beat_id == "arrival"
                 and run.packets(E.SESSION_INIT)
                 # current_agent is set before the activity can take a turn; its Beat 1 narration proves entry.
                 and run.instructed("deliver Beat 1: the Arrival")
             )
         )
-        assert run.session.current_agent.__class__.__name__ == "OnboardingAgent"
-        assert run.session.userdata.onboarding_beat == 1
+        assert run.session.current_agent.__class__.__name__ == "GuidedSceneAgent"
+        assert run.guided_agent.beat_id == "arrival"
         player = await db_queries.get_player(run.player_id)
         assert player is not None
         assert (player["name"], player["race"], player["class"], player["deity"]) == ("Vale", "human", calling, patron)
@@ -288,43 +275,53 @@ async def test_calling_and_name_finalize(
         assert all(row["is_prepared"] for row in exposed if row["spell_id"] in expected)
         assert len(run.model.calls) == len(run.model.receipts) == 5
 
+        instructions = run.session.current_agent.instructions
         for beat in (1, 2, 3):
             sounds = len(run.packets(E.PLAY_SOUND))
             if beat == 3 and calling == "warrior":
                 pool = await db.get_pool()
                 await pool.execute("UPDATE players SET data=data-'companion' WHERE player_id=$1", run.player_id)
-                failed = await run.turn("advance_onboarding_beat", companion_choice="accept")
+                failed = await run.turn("advance_guided_beat", companion_choice="accept")
                 await pool.execute(
                     "UPDATE players SET data=data || jsonb_build_object('companion', $2::jsonb) WHERE player_id=$1",
                     run.player_id,
                     json.dumps(player["companion"]),
                 )
                 assert failed.is_error
-                assert run.session.current_agent.__class__.__name__ == "OnboardingAgent"
-                assert run.session.userdata.onboarding_beat == 3
+                assert run.session.current_agent.__class__.__name__ == "GuidedSceneAgent"
+                assert run.guided_agent.beat_id == "companion_meeting"
                 saved = await db_queries.get_player(run.player_id)
                 assert saved is not None
-                assert saved["flags"]["onboarding_beat"] == 3
-                assert not saved["flags"].get("companion_met")
+                assert (
+                    await pool.fetchval(
+                        "SELECT outcome FROM public.scene_state WHERE player_id=$1 AND scene_id='opening'",
+                        run.player_id,
+                    )
+                    == "companion_meeting"
+                )
+                assert not saved.get("flags", {}).get("companion_met")
                 assert run.session.userdata.companion is None
                 assert len(run.packets(E.PLAY_SOUND)) == sounds
             snapshot_count = len(run.packets(E.SESSION_INIT))
-            receipt = await run.turn("advance_onboarding_beat", **({"companion_choice": "accept"} if beat == 3 else {}))
+            receipt = await run.turn("advance_guided_beat", **({"companion_choice": "accept"} if beat == 3 else {}))
             assert not receipt.is_error, receipt.output
             result = json.loads(receipt.output)
             saved = await db_queries.get_player(run.player_id)
             assert saved is not None
             added = run.packets(E.PLAY_SOUND)[sounds:]
-            assert [packet["sound_name"] for packet in added] == ["action_advance_onboarding_beat"]
+            assert [packet["sound_name"] for packet in added] == ["action_advance_guided_beat"]
             if beat < 3:
-                assert result == {"beat": beat + 1, "beat_name": "market" if beat == 1 else "companion_meeting"}
-                assert saved["flags"]["onboarding_beat"] == run.session.userdata.onboarding_beat == beat + 1
+                next_id = "market" if beat == 1 else "companion_meeting"
+                assert result["beat_id"] == result["objective"]["id"] == run.guided_agent.beat_id == next_id
+                assert result["objective"]["completion_condition"]
+                assert run.session.current_agent.instructions == instructions
             else:
-                assert result == {"onboarding_complete": True, "location": "accord_market_square"}
+                assert result["guided_scene_complete"] and result["location"] == "accord_market_square"
                 await until(lambda snapshot_count=snapshot_count: len(run.packets(E.SESSION_INIT)) > snapshot_count)
                 assert run.session.current_agent.__class__.__name__ == "ExplorationAgent"
-                assert run.session.userdata.onboarding_beat is None
-                assert saved["flags"]["onboarding_beat"] == "complete"
+                assert await pool.fetchval(
+                    "SELECT closed FROM public.scene_state WHERE player_id=$1 AND scene_id='opening'", run.player_id
+                )
                 assert saved["flags"]["companion_met"] is True
                 assert "companion_refusal" not in saved["flags"]
                 bound = run.session.userdata.companion
@@ -351,7 +348,6 @@ async def test_calling_and_name_finalize(
             from acceptance.rider_walk import finish_first_episode
 
             await finish_first_episode(run)
-            assert arrivals == [MARKET]
 
     if calling == "warrior":
         from acceptance.first_episode_whisper_harness import cleanup, finish_whisper_walk
@@ -363,55 +359,15 @@ async def test_calling_and_name_finalize(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("beat", [3, 4, 5])
-async def test_persisted_onboarding_startup(livekit_server, reset_db_pool, tmp_path, beat):
-    await assert_persisted_onboarding_startup(livekit_server, tmp_path, beat)
-
-
-@pytest.mark.asyncio
 async def test_episode_guest_receives_join_snapshot(livekit_server, reset_db_pool, tmp_path):
     await assert_episode_guest_join_snapshot(livekit_server, tmp_path)
-
-
-@pytest.mark.parametrize("companion_id", ["companion_kael", "companion_lira", "companion_tam", "companion_sable", None])
-def test_three_beat_onboarding_surface(companion_id):
-    from companion_profiles import get_companion_profile
-    from onboarding_agent import OnboardingAgent
-    from onboarding_tools import advance_onboarding_beat
-
-    for beat in (1, 2, 3):
-        active = OnboardingAgent(onboarding_beat=beat, companion_id=companion_id)
-        prompt = active.instructions
-        assert isinstance(prompt, str)
-        assert re.findall(r"### Beat (\d+)", prompt) == ["1", "2", "3"]
-        assert prompt.count("**Complete when:**") == 3
-        assert not re.search(
-            r"\b(?:guild[- ]hall|tavern|Hearthstone|Greyvale|move_player|when the player moves)\b", prompt, re.I
-        )
-        names = set()
-        for tool in active.tools:
-            assert isinstance(tool, llm.FunctionTool)
-            names.add(tool.info.name)
-        assert "move_player" not in names
-        if companion_id:
-            profile = get_companion_profile(companion_id)
-            assert profile.onboarding_meeting in prompt and profile.name in prompt
-            if profile.non_verbal:
-                assert f"[{profile.voice_id}," not in prompt and "does not speak" in prompt
-            else:
-                assert f"[{profile.voice_id}," in prompt
-        else:
-            assert "Do NOT name them" in prompt
-            assert not any(name in prompt for name in ("Kael", "Lira", "Tam", "Sable"))
-    description = advance_onboarding_beat.info.description
-    assert description is not None
-    assert re.findall(r"Beat (\d+)", description) == ["1", "2", "3"]
 
 
 @pytest.mark.asyncio
 async def test_worker_whisper_eligibility(reset_db_pool, caplog):
     from uuid import uuid4
 
+    from acceptance.first_episode_settlement_harness import save_rider_state
     from acceptance.first_episode_whisper_harness import AUDIO, TEXT, Worker, cleanup, observe, set_favor
 
     import db_mutations
@@ -424,6 +380,7 @@ async def test_worker_whisper_eligibility(reset_db_pool, caplog):
         for patron, episode_flag, level, last in (
             ("kaelen", None, 0, 0),
             ("kaelen", "rider", 24, 0),
+            ("kaelen", "opening", 0, 0),
             ("none", "complete", 0, 0),
             (None, "complete", 0, 0),
             ("kaelen", "complete", 0, 25),
@@ -437,24 +394,25 @@ async def test_worker_whisper_eligibility(reset_db_pool, caplog):
                 del data["divine_favor"]["patron"]
             else:
                 data["divine_favor"]["patron"] = patron
-            data["flags"] = {} if episode_flag is None else {"first_episode": episode_flag}
             await db_mutations.create_player(pid, None, data)
-        history = await db_mutations_divine.create_god_whisper(
-            ids[4],
-            {"deity_id": "kaelen", "narration_text": TEXT, "audio_url": AUDIO, "status": "pending"},
-        )
-        await db_mutations_divine.mark_god_whisper_played(history)
+            if episode_flag:
+                await save_rider_state(
+                    pid,
+                    closed=episode_flag != "rider",
+                    scene_id="opening" if episode_flag == "opening" else "scene_rider_arrival",
+                )
+        # A whisper spoken live can leave only the recorded favor level.
         await worker.poll(caplog, ticks=2)
-        for pid, last in zip(ids[:-1], (0, 0, 0, 0, 25), strict=True):
-            await observe(pid, [history] if pid == ids[4] else [], pending=[], receipt=False, last=last)
+        for pid, last in zip(ids[:-1], (0, 0, 0, 0, 0, 25), strict=True):
+            await observe(pid, [], pending=[], last=last)
         assert worker.calls == [(ids[-1], "kaelen")]
-        await observe(ids[-1], worker.ids, pending=worker.ids, receipt=True, last=25)
+        await observe(ids[-1], worker.ids, pending=worker.ids, last=25)
         pid = ids[1]
         await set_favor(pid, 25)
         await worker.poll(caplog)
         assert worker.calls == [(ids[-1], "kaelen"), (pid, "kaelen")]
         first = worker.ids[-1]
-        await observe(pid, [first], pending=[first], receipt=False, last=25)
+        await observe(pid, [first], pending=[first], last=25)
         await set_favor(pid, 50)
         await worker.poll(caplog)
         assert len(worker.calls) == 2
@@ -465,21 +423,49 @@ async def test_worker_whisper_eligibility(reset_db_pool, caplog):
         await set_favor(pid, 50)
         await worker.poll(caplog)
         assert worker.calls == [(ids[-1], "kaelen"), (pid, "kaelen"), (pid, "kaelen")]
-        await observe(pid, [first, worker.ids[-1]], pending=worker.ids[-1:], receipt=False, last=50)
+        await observe(pid, [first, worker.ids[-1]], pending=worker.ids[-1:], last=50)
 
         pid = ids[0]
-        await db_mutations.set_player_flag(pid, "first_episode", "complete")
+        await save_rider_state(pid, closed=True)
         pending = await db_mutations_divine.create_god_whisper(
             pid, {"deity_id": "kaelen", "narration_text": TEXT, "audio_url": AUDIO, "status": "pending"}
         )
         calls = list(worker.calls)
         await worker.poll(caplog)
         assert worker.calls == calls
-        await observe(pid, [pending], pending=[pending], receipt=False, last=0)
+        await observe(pid, [pending], pending=[pending], last=0)
         await db_mutations_divine.mark_god_whisper_played(pending)
         await worker.poll(caplog)
-        assert worker.calls == [*calls, (pid, "kaelen")]
-        await observe(pid, [pending, worker.ids[-1]], pending=worker.ids[-1:], receipt=True, last=0)
+        assert worker.calls == calls
+        await observe(pid, [pending], pending=[], last=0)
     finally:
         for pid in ids:
             await cleanup(pid)
+
+
+async def test_worker_retries_unconsumed_scene_whisper(reset_db_pool: str, caplog, monkeypatch) -> None:
+    from uuid import uuid4
+
+    from acceptance.first_episode_harness import prepare_persisted_player
+    from acceptance.first_episode_settlement_harness import save_rider_state
+    from acceptance.first_episode_whisper_harness import Worker, cleanup, observe, set_favor
+
+    player_id = f"retry-scene-{uuid4()}"
+
+    async def fail_generation(player_id: str, deity_id: str) -> str:
+        raise RuntimeError("owned generation failure")
+
+    try:
+        await prepare_persisted_player(player_id, beat=0)
+        await save_rider_state(player_id, closed=True)
+        await set_favor(player_id, 24)
+        worker = Worker()
+        with monkeypatch.context() as patch:
+            patch.setattr(worker, "generate", fail_generation)
+            await worker.poll(caplog, expected_errors=(f"Failed to generate god whisper for {player_id}",))
+        await observe(player_id, [], pending=[], last=0)
+        await worker.poll(caplog)
+        (whisper_id,) = worker.ids
+        await observe(player_id, [whisper_id], pending=[whisper_id], last=0)
+    finally:
+        await cleanup(player_id)

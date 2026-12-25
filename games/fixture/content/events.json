@@ -3,16 +3,65 @@
     "id": "fixture_bell_event",
     "name": "The Bell Stirs",
     "type": "scripted",
-    "trigger": "quest:fixture_bell:stage == 1 AND player_location == fixture_cave",
+    "trigger": {
+      "moments": ["place_entered", "quest_stage_changed"],
+      "condition": {
+        "quest_stage_exact": {
+          "quest": "fixture_bell",
+          "stage": "fixture_clear_bell"
+        }
+      },
+      "location_id": "fixture_cave"
+    },
     "description": "The bell rings once.",
     "dm_instructions": {
       "mood": "tense",
       "pacing": "pause after the note",
       "key_beats": ["A scrape answers the bell."],
-      "sound_effects": [],
+      "sound_effects": []
+    },
+    "world_effects": ["set_flag:fixture_bell_heard:true"],
+    "once": true,
+    "scope": "per_player"
+  },
+  {
+    "id": "fixture_bell_fight_event",
+    "name": "Echo in the Rock",
+    "type": "scripted",
+    "scope": "per_world",
+    "trigger": {
+      "moments": ["fight_ended"],
       "encounter_id": "fixture_bell_encounter"
     },
-    "world_effects": ["start_combat:fixture_bell_encounter"],
+    "description": "A low echo rolls through the rock.",
+    "dm_instructions": {
+      "mood": "quiet",
+      "key_beats": []
+    },
+    "world_effects": ["set_world_flag:fixture_bell_echo"],
+    "once": true
+  },
+  {
+    "id": "fixture_bell_choice_event",
+    "name": "The Ferry Answers",
+    "type": "scripted",
+    "scope": "per_player",
+    "trigger": {
+      "moments": ["quest_stage_changed"],
+      "location_id": "fixture_cave",
+      "condition": {
+        "quest_stage_exact": {
+          "quest": "fixture_bell",
+          "stage": "fixture_choose_bell"
+        }
+      }
+    },
+    "description": "Two faint knocks answer from the water.",
+    "dm_instructions": {
+      "mood": "expectant",
+      "key_beats": []
+    },
+    "world_effects": ["start_quest:fixture_beacon_watch"],
     "once": true
   },
   {
@@ -28,9 +77,7 @@
     "world_effects": [],
     "once": false,
     "market": {
-      "regions": [
-        "fixture_isle"
-      ],
+      "regions": ["fixture_isle"],
       "daily_chance": 0.1,
       "active_min_days": 2,
       "active_max_days": 3,
@@ -56,9 +103,7 @@
     "world_effects": [],
     "once": false,
     "market": {
-      "regions": [
-        "fixture_isle"
-      ],
+      "regions": ["fixture_isle"],
       "daily_chance": 0.2,
       "active_min_days": 1,
       "active_max_days": 2,
@@ -70,6 +115,83 @@
       "active_line": "The drivers have given up on the high road for now.",
       "recovery_line": "A wagon made it through. The others will follow.",
       "during": "fixture_market_bandits"
+    }
+  },
+  {
+    "id": "fixture_lookout_scene_withdrawal",
+    "name": "Withdrawal",
+    "type": "scripted",
+    "scope": "per_player",
+    "once": false,
+    "scene_id": "fixture_lookout_scene",
+    "trigger": {
+      "moments": [
+        "place_left"
+      ]
+    },
+    "transition": {
+      "outcome": "withdrew"
+    }
+  },
+  {
+    "id": "fixture_lookout_scene_engagement",
+    "name": "Engagement",
+    "type": "scripted",
+    "scope": "per_player",
+    "once": false,
+    "scene_id": "fixture_lookout_scene",
+    "trigger": {
+      "moments": [
+        "fight_started"
+      ]
+    },
+    "transition": {
+      "outcome": "fought"
+    }
+  },
+  {
+    "id": "fixture_lookout_scene_flight",
+    "name": "Flight",
+    "type": "scripted",
+    "scope": "per_player",
+    "once": false,
+    "scene_id": "fixture_lookout_scene",
+    "trigger": {
+      "moments": [
+        "fight_ended"
+      ]
+    },
+    "transition": {
+      "outcome": "fled"
+    }
+  },
+  {
+    "id": "fixture_lookout_scene_victory",
+    "name": "Victory",
+    "type": "scripted",
+    "scope": "per_player",
+    "once": false,
+    "scene_id": "fixture_lookout_scene",
+    "trigger": {
+      "moments": [
+        "fight_ended"
+      ]
+    },
+    "transition": {
+      "close": true
+    }
+  },
+  {
+    "id": "fixture_lookout_scene_residue",
+    "name": "Residue",
+    "type": "scripted",
+    "scope": "per_player",
+    "once": true,
+    "scene_id": "fixture_lookout_scene",
+    "trigger": {
+      "moments": [
+        "phase_resolved"
+      ]
     }
   }
 ]

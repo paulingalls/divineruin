@@ -23,12 +23,12 @@ import db_quest_queries
 import db_relationship_queries
 import encounter_registry
 import enemy_pockets
+import event_triggers
 import event_types as E
 import oath_timed
 import patron_deeds
 import pricing_queries
 import quest_progress
-import scene_encounter_registry
 from combat_conditions_persist import reconcile_member_conditions
 from combat_durability import _accrue_durability, _find_equipped
 from combat_end_lives import settle_lives
@@ -200,10 +200,26 @@ async def _end_combat_db(
         mutations=mutations,
         content=content,
     )
-    scene_settlement = await scene_encounter_registry.settle(session, cs, conn=conn, sink=sink)
     await encounter_registry.end(
         session, cs, outcome, "after_settlement", mutations=mutations, queries=queries, conn=conn
     )
+    enemies = [p for p in cs.participants if p.type == "enemy"]
+    combat_cleared = bool(enemies) and all(p.is_fallen for p in enemies)
+    authored = event_triggers.PendingEvents()
+    await event_triggers.settle(
+        session,
+        "fight_ended",
+        cs.location_id,
+        authored,
+        conn=conn,
+        encounter_id=cs.encounter_id,
+        combat_outcome=outcome,
+        combat_cleared=combat_cleared,
+        content=content,
+        queries=queries,
+    )
+    for event_type, payload in authored.events:
+        await sink.emit(session.room, event_type, payload, event_bus=session.event_bus)
     rng = rng or random.Random()
     actor_id = session.acting_player_id
     primary_id = session.primary_player_id
@@ -313,11 +329,6 @@ async def _end_combat_db(
             event_bus=session.event_bus,
         )
 
-    enemies = [p for p in cs.participants if p.type == "enemy"]
-    combat_cleared = bool(enemies) and all(p.is_fallen for p in enemies)
-    scene = scene_settlement.registration if scene_settlement is not None else None
-    if scene is not None and scene.end is not None:
-        await scene.end(session, cs, outcome, combat_cleared, mutations=mutations, queries=queries, conn=conn)
     deed = {"fled": "fled_combat", "deescalated": "offered_mercy"}.get(outcome)
     if outcome == "victory" and combat_cleared:
         deed = "won_combat"
@@ -376,7 +387,7 @@ async def _end_combat_db(
 
     return {
         "quest_updates": quest_updates,
-        "scene_settlement": scene_settlement,
+        "authored": authored,
         **await encounter_registry.settlement_facts(cs, rewards.spoils.loot_pool, queries=queries, conn=conn),
         "xp_total": rewards.spoils.xp_total,
         "xp_granted": rewards.xp.xp_granted,

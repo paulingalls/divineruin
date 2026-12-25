@@ -115,8 +115,8 @@
     "asset": "notification"
   },
   {
-    "export": "ACTION_ADVANCE_ONBOARDING_BEAT",
-    "id": "action_advance_onboarding_beat",
+    "export": "ACTION_ADVANCE_GUIDED_BEAT",
+    "id": "action_advance_guided_beat",
     "asset": "quest_sting"
   },
   {

@@ -151,7 +151,8 @@
         "discover_skill": "investigation",
         "dc": 10,
         "description": "A brass scout token clicks against the stone. Its Ashmark issue stamp is rough under your thumb. The name cut below it is Ressa Corrow.",
-        "attaches_to": "rubble"
+        "attaches_to": "rubble",
+        "guaranteed": true
       },
       {
         "id": "ruins_journal_fragment",

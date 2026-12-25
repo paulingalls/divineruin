@@ -9,11 +9,12 @@ from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
 
 import aethos_clock
+import db
 import db_content_queries
 import db_queries
 import db_relationship_queries
 import encounter_registry
-import scene_encounter_registry
+import scene_play
 from db_errors import db_tool
 from disposition import resolve_dispositions
 from location_gates import Way, describe_gates
@@ -132,9 +133,7 @@ async def _build_scene_context(
         **await encounter_registry.location_facts(
             session, queries=queries, content=content, location_id=location_id, location=location
         ),
-        "scene_encounters": await scene_encounter_registry.scene_facts(
-            session, location_id, queries=queries, content=content
-        ),
+        "scene_encounters": await scene_play.offers(session, location_id, db_mod=db),
         "location": {**_location_for_narration(presentation), **location_weather(location, instant)},
         **market_field(market),
         "npcs": npcs,

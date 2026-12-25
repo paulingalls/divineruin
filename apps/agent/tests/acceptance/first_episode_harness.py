@@ -39,6 +39,7 @@ import agent
 import db
 import db_queries
 import event_types as E
+from guided_scene_agent import GuidedSceneAgent
 from release_pin import latest_content_release
 from session_data import SessionData
 
@@ -195,8 +196,26 @@ class Episode:
             for item in request["chat_ctx"].items
         )
 
+    @property
+    def guided_agent(self) -> GuidedSceneAgent:
+        agent = self.session.current_agent
+        assert isinstance(agent, GuidedSceneAgent)
+        return agent
+
     def packets(self, event_type):
         return [event for event, sender in self.events if event["type"] == event_type and sender == "episode-agent"]
+
+
+async def store_opening_progress(player_id: str, beat_id: str | None = None, *, closed: bool = False) -> None:
+    import scene_state
+    from guided_scene import opening_scene
+
+    scene = await opening_scene()
+    assert scene is not None
+    outcome = beat_id or scene["guided"]["beats"][-1]["id"]
+    async with db.transaction() as conn:
+        state = await scene_state.read(player_id, scene["id"], conn=conn)
+        await scene_state.transition(player_id, scene["id"], state, outcome=outcome, close=closed, conn=conn)
 
 
 async def prepare_persisted_player(
@@ -215,7 +234,10 @@ async def prepare_persisted_player(
     data["session_count"] = 7
     data["location_id"] = location
     await db_mutations.create_player(player_id, None, data)
-    await db_mutations.set_player_flag(player_id, "onboarding_beat", beat)
+    if beat in (1, 2, 3):
+        await store_opening_progress(player_id, ("arrival", "market", "companion_meeting")[beat - 1])
+    elif beat > 3:
+        await store_opening_progress(player_id, closed=True)
     if beat > 3:
         await db_mutations.set_player_flag(player_id, "companion_met", True)
         await db_mutations_companion.upsert_companion_relationship(
@@ -430,64 +452,3 @@ async def episode(
                     finally:
                         if owner := userdata.reconnection_owner:
                             await owner.aclose()
-
-
-async def assert_persisted_onboarding_startup(livekit_server: dict[str, str], tmp_path: Path, beat: int) -> None:
-    import db_relationship_queries
-    from exploration_agent import ExplorationAgent
-
-    companion_id = "companion_sable" if beat == 4 else "companion_lira"
-
-    async def prepare(player_id: str) -> None:
-        await prepare_persisted_player(player_id, beat, companion=companion_id)
-        pool = await db.get_pool()
-        if beat == 4:
-            await pool.execute(
-                "UPDATE players SET data=jsonb_set(data, '{companion,assigned_id}', to_jsonb($2::text)) WHERE player_id=$1",
-                player_id,
-                companion_id,
-            )
-        else:
-            await pool.execute("UPDATE players SET data=data-'companion' WHERE player_id=$1", player_id)
-
-    expected = "OnboardingAgent" if beat == 3 else "ExplorationAgent"
-    async with episode(livekit_server, tmp_path, prepare=prepare, initial_agent=expected) as run:
-        # Gameplay startup also sends a host snapshot through PartyLifecycle.
-        snapshot_count = 1 if beat == 3 else 2
-        await until(lambda: len(run.packets(E.SESSION_INIT)) >= snapshot_count)
-        for snapshot in run.packets(E.SESSION_INIT):
-            assert snapshot["character"]["player_id"] == run.player_id
-            assert snapshot["world_state"]["time"] == "morning"
-            assert snapshot["companion"]["id"] == companion_id
-        saved = await db_queries.get_player(run.player_id)
-        assert saved is not None
-        assert saved["session_count"] == 8
-        assert saved["companion"]["assigned_id"] == companion_id
-        state = run.session.userdata
-        assert state.location_id == "accord_market_square"
-        if beat > 3:
-            active = run.session.current_agent
-            assert isinstance(active, ExplorationAgent)
-            assert active._agent_type == "city" and active._initial_location == "accord_market_square"
-        relationship = await db_relationship_queries.get_companion_relationship(run.player_id, companion_id)
-        if beat == 3:
-            assert saved["flags"]["onboarding_beat"] == state.onboarding_beat == 3
-            assert state.companion is None and relationship is None
-            prompt = run.session.current_agent.instructions
-            assert isinstance(prompt, str)
-            assert "Lira" in prompt
-        else:
-            assert state.onboarding_beat is None
-            assert saved["flags"]["onboarding_beat"] == "complete"
-            assert run.packets(E.SESSION_INIT)[0]["character"]["flags"]["onboarding_beat"] == "complete"
-            assert relationship is not None
-            assert state.companion is not None
-            assert state.companion.id == companion_id
-            assert state.companion.session_count == relationship["session_count"] == 5
-            assert state.companion.affinity == relationship["affinity"] == 12
-            assert state.companion.session_memories == relationship["session_memories"] == ["Shared the rain."]
-        if beat == 4:
-            before = len(run.packets(E.SESSION_INIT))
-            await run.reconnect()
-            await until(lambda: len(run.packets(E.SESSION_INIT)) > before)
-            assert run.packets(E.SESSION_INIT)[-1]["companion"]["id"] == companion_id

@@ -20,6 +20,7 @@ from content_agent_catalogs import (
     check_encounter_templates,
 )
 from content_audio import check_ambience
+from content_event_rows import check_event_rows
 from content_quest_effects import check_quest_effects
 from content_world_rows import WORLD_SCHEMAS, world_indexes
 from loot_validation import loot_table_errors
@@ -402,8 +403,7 @@ def validate_rows(
             check.errors.append(str(error))
     named_owner_ids, family_rules = catalog_references(check.indexes, check.error, requirements)
     check_economy_catalogs(check.indexes, check.error)
-    registry = check.entities("scene_encounters").get("scene_encounters")
-    check_retirement_references(check.indexes, check.error, scene_manifest=registry, requirements=requirements)
+    check_retirement_references(check.indexes, check.error, requirements=requirements)
     check.errors.extend(voice_reference_errors(check.indexes))
     unplayable: set[str] = set()
     if check_assets:
@@ -416,6 +416,7 @@ def validate_rows(
     check.quests()
     player_flags, world_flags = check_quest_effects(check.indexes, check.aliases, check.error, requirements)
     check_world_gates(check.indexes, check.error, requirements, player_flags, world_flags)
+    check_event_rows(check.indexes, check.error, check.notices, requirements, unplayable)
     check.itineraries()
     check.errand_frames()
     check_encounter_templates(check.indexes, named_owner_ids, check.error)

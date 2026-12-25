@@ -18,6 +18,7 @@ from acceptance.first_episode_harness import (
     prepare_persisted_player,
     until,
 )
+from acceptance.first_episode_settlement_harness import save_rider_state
 from acceptance.multiplayer_voice._harness import PLAYER_TWO_SPEECH
 from acceptance.multiplayer_voice.test_guest_leaves import ToneTTS
 from acceptance.rider_reentry_walk import saved_rider
@@ -62,11 +63,11 @@ async def prepare(player_id):
 async def guidance(server, tmp_path, *, prepare_player=prepare, solo=False):
     clock = ManualClock()
     with patch("background_process.LimitClock", return_value=clock):
-        initial_agent = "OnboardingAgent" if solo else "ExplorationAgent"
+        initial_agent = "GuidedSceneAgent" if solo else "ExplorationAgent"
         async with episode(server, tmp_path, prepare=prepare_player, initial_agent=initial_agent) as run:
             if solo:
-                assert (await run.command("advance_onboarding_beat", {"companion_choice": "accept"}))[
-                    "onboarding_complete"
+                assert (await run.command("advance_guided_beat", {"companion_choice": "accept"}))[
+                    "guided_scene_complete"
                 ]
             await until(lambda: run.session.current_speech is None and clock.waiting is not None)
             yield run, clock
@@ -106,7 +107,7 @@ async def test_live_loop_escalates(livekit_server, reset_db_pool, tmp_path):
     async def two_quests(player_id):
         await prepare(player_id)
         await start_quest(player_id, "investigate_aldric")
-        await db_mutations.set_player_flag(player_id, "first_episode", "rider")
+        await save_rider_state(player_id)
 
     async with guidance(livekit_server, tmp_path, prepare_player=two_quests) as (run, clock):
         rendered = []
@@ -288,10 +289,10 @@ async def test_selected_companion_cue_is_revoked(livekit_server, reset_db_pool, 
                         tmp_path,
                         player_id=successor,
                         prepare=onboarding,
-                        initial_agent="OnboardingAgent",
+                        initial_agent="GuidedSceneAgent",
                         preserve=True,
                     ) as guest_run:
-                        result = await guest_run.command("advance_onboarding_beat", {"companion_choice": "soft"})
+                        result = await guest_run.command("advance_guided_beat", {"companion_choice": "soft"})
                         assert result["companion_refusal"]["kind"] == "soft"
                 else:
                     await prepare(successor)

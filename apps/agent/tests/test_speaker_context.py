@@ -85,6 +85,7 @@ async def test_hot_context_tracks_authenticated_speaker_on_each_turn():
         patch("db_queries.get_player", side_effect=get_player),
         patch("db_quest_queries.get_player_quest_decisions", new_callable=AsyncMock, return_value={}),
         patch("db_queries.get_unstarted_quests_by_giver", new_callable=AsyncMock, return_value=[]),
+        patch("scene_state.open_scene_ids", new_callable=AsyncMock, return_value=()),
         patch("db_quest_queries.get_active_player_quests", side_effect=get_quests),
         patch("db_activity_queries.get_player_activities", side_effect=get_activities),
         patch(
@@ -168,6 +169,7 @@ async def test_background_refresh_keeps_last_good_speaker_on_missing_row_and_io_
         patch("db_activity_queries.get_player_activities", new_callable=AsyncMock, return_value=[]),
         patch("db_quest_queries.get_player_quest_decisions", new_callable=AsyncMock, return_value={}),
         patch("db_queries.get_unstarted_quests_by_giver", new_callable=AsyncMock, return_value=[]),
+        patch("scene_state.open_scene_ids", new_callable=AsyncMock, return_value=()),
         patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock, return_value=[]),
         patch(
             "db_training.get_player_active_training_activities",
@@ -341,6 +343,7 @@ async def test_background_rebuild_reads_host_under_guest_binding():
     with (
         patch("db_quest_queries.get_player_quest_decisions", new_callable=AsyncMock, return_value={}),
         patch("db_queries.get_unstarted_quests_by_giver", new_callable=AsyncMock, return_value=[]),
+        patch("scene_state.open_scene_ids", new_callable=AsyncMock, return_value=()),
         patch("db_quest_queries.get_active_player_quests", quests),
         patch("db_training.get_player_active_training_activities", training),
         patch(

@@ -16,6 +16,7 @@ import character_spells
 import combat_spatial
 import crafting_tools
 import creature_catalog
+import db
 import db_activity_queries
 import db_content_queries
 import db_queries
@@ -27,7 +28,7 @@ import oath_choice
 import patron_synergy_heal
 import query_patron
 import recipe_tools
-import scene_encounter_registry
+import scene_play
 import spell_knowledge
 import spells
 import training_tools
@@ -378,7 +379,7 @@ async def _query_npc_impl(
         if player is not None and player["location_id"] == session.location_id:
             projected = project_refused_companion([npc], player, session.location_id)
             facts = projected[0].get("reinvitation")
-    await scene_encounter_registry.npc_facts(session, npc_id, npc, narration, queries=queries, here=here)
+    await scene_play.npc_facts(session, npc, narration, db_mod=db, here=here)
     if facts is not None:
         if "lead" in facts:
             knowledge.append(facts["lead"])

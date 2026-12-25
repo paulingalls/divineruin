@@ -17,12 +17,13 @@ import db_queries
 import db_quest_queries
 import db_relationship_queries
 import encounter_registry
+import event_triggers
 import event_types as E
 import quest_progress
-import scene_encounter_registry
 import ward_resolution
 from action_sound_content import publish_action_sound
 from db_errors import db_tool
+from event_bus import SpeechPayload
 from game_events import publish_game_event
 from location_gates import Way, refuse_entry
 from player_rows import lock_players
@@ -93,6 +94,7 @@ async def apply_arrival(
     travel_mutations=db_mutations_travel,
     check_departure: bool = False,
     period: str | None = None,
+    authored: event_triggers.PendingEvents | None = None,
 ) -> str:
     """Apply party arrival at `destination_id`: persist location, map progress and travel state atomically,
     emit LOCATION_CHANGED + corruption tracking, sync session location/corruption, and record the
@@ -114,6 +116,7 @@ async def apply_arrival(
             member_ids,
             conn=conn,
             period=period,
+            authored=authored,
             content=content,
             queries=queries,
             db_mod=db_mod,
@@ -134,6 +137,7 @@ async def write_arrival(
     *,
     conn,
     period: str | None = None,
+    authored: event_triggers.PendingEvents | None = None,
     content=db_content_queries,
     queries=db_queries,
     db_mod=db,
@@ -152,9 +156,12 @@ async def write_arrival(
     exit_connections = db_mod.extract_exit_connections(destination_exits)
     pending_events: list[tuple[str, dict]] = []
 
-    await scene_encounter_registry.depart(
-        session, previous_location_id, destination_id, member_ids, queries=queries, mutations=mutations, conn=conn
-    )
+    if authored is None:
+        authored = event_triggers.PendingEvents()
+    if previous_location_id is not None and previous_location_id != destination_id:
+        await event_triggers.settle(
+            session, "place_left", previous_location_id, authored, conn=conn, content=content, queries=queries
+        )
 
     await encounter_registry.enter(
         session,
@@ -175,6 +182,13 @@ async def write_arrival(
             await mutations.upsert_map_progress(member_id, destination_id, exit_connections, conn=conn)
         await travel_mutations.update_player_travel_state(member_id, None, conn=conn)
 
+    cue_count = len(authored.cues)
+    await event_triggers.settle(
+        session, "place_entered", destination_id, authored, conn=conn, content=content, queries=queries
+    )
+    replaces_default = len(authored.cues) > cue_count
+    pending_events.extend(authored.events)
+
     # The Veil Ward is scope-owned (M24), so moving can change it: a party that walks out of a
     # warded location is no longer warded, and one that walks into a Sacred site is. Nothing
     # else re-reads the ward between casts, so without this the HUD indicator would keep lying.
@@ -190,25 +204,29 @@ async def write_arrival(
     pending_events.append(
         (
             E.LOCATION_CHANGED,
-            {
-                "previous_location": previous_location_id,
-                "new_location": destination_id,
-                "location_name": destination_location.get("name", destination_id),
-                "atmosphere": presentation.get("atmosphere", ""),
-                "region": destination_location.get("region", ""),
-                "connections": exit_connections,
-                "ambient_sounds": presentation["ambient_sounds"],
-                "tags": destination_location.get("tags", []),
-                "map_locations": list(positions.values()),
-                "time_of_day": period,
-                "media_prefetch": media,
-            },
+            SpeechPayload(
+                {
+                    "previous_location": previous_location_id,
+                    "new_location": destination_id,
+                    "location_name": destination_location.get("name", destination_id),
+                    "atmosphere": presentation.get("atmosphere", ""),
+                    "region": destination_location.get("region", ""),
+                    "connections": exit_connections,
+                    "ambient_sounds": presentation["ambient_sounds"],
+                    "tags": destination_location.get("tags", []),
+                    "map_locations": list(positions.values()),
+                    "time_of_day": period,
+                    "media_prefetch": media,
+                },
+                replaces_default=replaces_default,
+            ),
         )
     )
 
     def apply():
         # Session state updated ONLY after successful commit
         session.location_id = destination_id
+        authored.record_progress(session)
 
         # Corruption tracking — location-based, resets on safe areas.
         for member_id in member_ids:
@@ -218,12 +236,15 @@ async def write_arrival(
                 pending_events.append(
                     (
                         E.HOLLOW_CORRUPTION_CHANGED,
-                        {
-                            "player_id": member_id,
-                            "level": new_corruption,
-                            "previous": previous_corruption,
-                            "location_id": destination_id,
-                        },
+                        SpeechPayload(
+                            {
+                                "player_id": member_id,
+                                "level": new_corruption,
+                                "previous": previous_corruption,
+                                "location_id": destination_id,
+                            },
+                            replaces_default=replaces_default,
+                        ),
                     )
                 )
 
@@ -319,6 +340,7 @@ async def _move_player_locked(
     # Shared arrival side-effects (location + map progress + LOCATION_CHANGED + corruption + visit).
     instant = aethos_clock.now()
     period = aethos_clock.period(instant)
+    authored = event_triggers.PendingEvents()
     previous_location_id = await apply_arrival(
         session,
         destination_id,
@@ -328,6 +350,7 @@ async def _move_player_locked(
         mutations=mutations,
         travel_mutations=travel_mutations,
         check_departure=True,
+        authored=authored,
         period=period,
         content=content,
     )
@@ -361,6 +384,7 @@ async def _move_player_locked(
         "previous_location": previous_location_id,
         "quest_updates": quest_updates,
         **scene,
+        **authored.response(),
         **warning,
     }
     logger.info(
@@ -416,6 +440,9 @@ def arrival_result(
             "as they enter this new area. Be vivid and sensory."
         )
 
+        for receipt in (result, *result.get("quest_updates", ())):
+            if authored := receipt.get("authored_events"):
+                parts.append(json.dumps(authored))
         summary_ctx = ChatContext()
         summary_ctx.add_message(role="system", content=" ".join(parts))
         if dest_is_training:

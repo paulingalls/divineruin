@@ -135,11 +135,6 @@ def generate():
         )
 
 
-def blank_map():
-    old = load_map()
-    CoverageMap(old.generated_at, {}, {}, {}).write(MAP)
-
-
 def restore_map(original):
     temporary = MAP.with_suffix(".tmp")
     temporary.write_bytes(original)
@@ -165,25 +160,19 @@ def write_reduced_map(directory, tasks, sources, *, partial=False):
 
 
 def refresh(directory, tasks, sources):
-    original = MAP.read_bytes()
-    try:
-        blank_map()
-        subprocess.run(
-            ["bunx", "proof", "run", "--fresh", "--tasks", *sorted(tasks)],
-            env={
-                **os.environ,
-                OUTPUT_ENV: str(directory),
-                "ALLOW_PAID_TESTS": "",
-                "REQUIRE_REAL_LLM": "",
-                "REQUIRE_DOCKER": "1",
-                "TESTCONTAINERS_RYUK_DISABLED": "true",
-            },
-            check=True,
-        )
-        coverage = write_reduced_map(directory, tasks, sources)
-    finally:
-        restore_map(original)
-    coverage.write(MAP)
+    subprocess.run(
+        ["bunx", "proof", "run", "--fresh", "--tasks", *sorted(tasks)],
+        env={
+            **os.environ,
+            OUTPUT_ENV: str(directory),
+            "ALLOW_PAID_TESTS": "",
+            "REQUIRE_REAL_LLM": "",
+            "REQUIRE_DOCKER": "1",
+            "TESTCONTAINERS_RYUK_DISABLED": "true",
+        },
+        check=True,
+    )
+    write_reduced_map(directory, tasks, sources).write(MAP)
 
 
 def interrupted(signum, _frame):
@@ -192,7 +181,7 @@ def interrupted(signum, _frame):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["refresh", "prune", "blank", "reduce-super"])
+    parser.add_argument("action", choices=["refresh", "prune", "reduce-super"])
     parser.add_argument("--directory", type=Path)
     args = parser.parse_args()
     if args.action == "reduce-super" and (args.directory is None or not args.directory.is_dir()):
@@ -201,9 +190,6 @@ def main():
     lock_path = subprocess.check_output(["git", "rev-parse", "--git-path", "proof-coverage.lock"], text=True).strip()
     with Path(lock_path).open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if args.action == "blank":
-            blank_map()
-            return
         tasks, sources = current_inventory()
         if args.action == "prune":
             current = load_map()

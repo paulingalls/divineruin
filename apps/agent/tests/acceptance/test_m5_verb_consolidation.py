@@ -34,7 +34,7 @@ VERB_PRESENCE = [
     (rest, "rest", {"exploration"}),
     (transact, "transact", {"exploration"}),
     (learn, "learn", {"dispatch"}),
-    (check, "check", {"exploration", "combat", "onboarding", "dispatch"}),
+    (check, "check", {"exploration", "combat", "guided_scene", "dispatch"}),
     (enter_mode, "enter_mode", {"exploration"}),
     (sell_item, "sell_item", {"merchant"}),
     (purchase_item, "purchase_item", {"merchant"}),
@@ -42,7 +42,7 @@ VERB_PRESENCE = [
     (query_merchant_ledger, "query_merchant_ledger", {"merchant"}),
     (collect_consignment, "collect_consignment", {"merchant"}),
     (conclude_trade, "conclude_trade", {"merchant"}),
-    (query_info, "query_info", {"exploration", "combat", "onboarding", "dispatch", "blacksmith", "merchant"}),
+    (query_info, "query_info", {"exploration", "combat", "guided_scene", "dispatch", "blacksmith", "merchant"}),
     (select, "select", {"exploration", "dispatch", "combat"}),
     # M23 story-002: the faction reputation DM verb sits beside update_npc_disposition on the
     # single exploration agent (world-state mutation verbs live there, per M7's collapse).

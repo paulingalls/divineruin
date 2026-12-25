@@ -4,12 +4,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from content_retirement import is_retired
+from event_rows import active
 from exit_policy import requirement_leaves
 from inventory_pools import parse_inventory_pools
 from npc_schedule import parse_schedule
 from player_flag_effect import ENGINE_TRUE_FLAGS
 from sale_pricing import economy_size
-from scene_encounter_registry import admit_scene_encounters
 from starter_zone import STARTER_ZONE_TAG
 from traveling_merchant import EXOTIC_POOL, itinerary_from_validated_npc
 from voices import admit_voices
@@ -98,7 +98,6 @@ def check_retirement_references(
     indexes: dict,
     report: Callable[[str, str, str, str], None],
     *,
-    scene_manifest: object,
     requirements: list[RequiredRow] | None = None,
 ) -> None:
     def entities(kind: str) -> dict:
@@ -126,10 +125,6 @@ def check_retirement_references(
         for value in row["territory"]:
             if value in entities("locations"):
                 reference("factions", identity, "territory", "locations", value)
-
-    for identity, row in entities("scenes").items():
-        if location := row.get("entry_conditions", {}).get("location"):
-            reference("scenes", identity, "entry_conditions.location", "locations", location)
 
     for identity, row in entities("npcs").items():
         if trigger := row["knowledge"].get("quest_triggered"):
@@ -189,17 +184,6 @@ def check_retirement_references(
                 for tier in row["starting_spell_tiers"]:
                     if (source, tier) not in live_tiers:
                         report("archetypes", identity, "starting_spell_tiers", f"no live {source} {tier} spell")
-
-    if scene_manifest is not None:
-        try:
-            registrations = admit_scene_encounters(scene_manifest)
-        except ContentSchemaError as error:
-            report("scene_encounters", "scene_encounters", "/", str(error))
-        else:
-            for registration in registrations.values():
-                for kind, ids in registration.content_ids.items():
-                    for identity in ids:
-                        reference("scene_encounters", registration.key, kind, kind, identity)
 
 
 def itinerary_errors(
@@ -359,6 +343,16 @@ def check_world_gates(
         for identity, row in (indexes["quests"] or {}).items()
         if "prerequisite" in row
     )
+    gates.extend(
+        ("events", identity, "/trigger/condition", trigger["condition"])
+        for identity, row in (indexes["events"] or {}).items()
+        if active(row) and isinstance(trigger := row["trigger"], dict) and "condition" in trigger
+    )
+    gates.extend(
+        ("scenes", identity, "/offer/condition", row["offer"]["condition"])
+        for identity, row in (indexes["scenes"] or {}).items()
+        if "offer" in row and not is_retired(row)
+    )
     for source, identity, prefix, requirement in gates:
         for path, kind, value in requirement_leaves(requirement, prefix):
             match kind:
@@ -366,7 +360,11 @@ def check_world_gates(
                     reference(source, identity, path, value, "items", "item")
                 case "quest_completed":
                     reference(source, identity, path, value, "quests", "quest")
-                case "quest_stage":
+                case "quest_stage_exact" | "scene_state" | "no_active_quest" if source != "events":
+                    report(source, identity, path, f"{kind} requires an event condition")
+                case "scene_state":
+                    reference(source, identity, f"{path}/scene", value["scene"], "scenes", "scene")
+                case "quest_stage" | "quest_stage_exact":
                     quest, stage = value["quest"], value["stage"]
                     if reference(source, identity, f"{path}/quest", quest, "quests", "quest") and not any(
                         row["id"] == stage for row in indexes["quests"][quest]["stages"]
@@ -409,7 +407,7 @@ def check_world_gates(
                         path,
                         f"no producer for {kind} {value!r}",
                     )
-                case "level_at_least" | "player_flag" | "world_flag":
+                case "level_at_least" | "player_flag" | "world_flag" | "no_active_quest":
                     pass
                 case _:
                     raise ValueError(f"{source}: {identity}: {path}: unhandled requirement kind {kind!r}")

@@ -14,7 +14,7 @@ import hp_changed_payload
 import oath_breach
 import oath_timed
 import patron_combat_edges
-import scene_encounter_registry
+import scene_phase
 import veythar_wellspring
 from _gods_content import load_gods
 from combat_state import CombatState
@@ -246,9 +246,7 @@ async def _activate_combat_damage(
         if outcome is None:
             await db_mutations.save_combat_state(updated.combat_id, updated.to_dict(), conn=conn)
         else:
-            residue = await scene_encounter_registry.residue(
-                session, updated, mutations=db_mutations, queries=db_queries, conn=conn
-            )
+            residue = await scene_phase.resolve(session, updated, queries=db_queries, conn=conn)
             end_data = await _end_combat_db(
                 session, updated, outcome, mutations=db_mutations, queries=db_queries, conn=conn, sink=sink
             )

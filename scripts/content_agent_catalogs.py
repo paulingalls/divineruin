@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import get_args
 
 from content_audio import media_references
+from content_scene_references import check_scene_references
 from world_content_references import RequiredRow, admit_reference
 
 import ability_registry
@@ -148,6 +149,7 @@ def catalog_references(
             indexes, report, kind, identity, field, value, target, f"{target} reference", requirements=requirements
         )
 
+    check_scene_references(indexes, report, reference)
     events = indexes["events"] or {}
     for identity, event in events.items():
         if event["type"] != "economic":

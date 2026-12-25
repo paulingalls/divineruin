@@ -10,8 +10,10 @@ in place via gameplay_agent.set_agent_region.
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from authored_event_fixture import authored_event
 from sample_fixtures import fake_location_content, fake_scene_queries, mock_txn
 
+import event_rows
 from exploration_agent import ExplorationAgent
 from session_data import CompanionState, SessionData
 
@@ -182,7 +184,7 @@ class TestMovePlayerDispatchHandoffPreserved:
     it MUST still return a (DispatchAgent, str) tuple."""
 
     @pytest.mark.asyncio
-    async def test_move_into_training_returns_dispatch_handoff(self):
+    async def test_move_into_training_returns_dispatch_handoff(self, monkeypatch):
         from dispatch_agent import DispatchAgent
         from movement_tools import _move_player_impl
 
@@ -207,12 +209,19 @@ class TestMovePlayerDispatchHandoffPreserved:
         ctx = _ctx_with_agent("accord_market_square", agent)
 
         with patch("movement_tools.publish_game_event", new_callable=AsyncMock):
-            result = await _move_player_impl(ctx, "accord_training_hall", **_move_mocks(locs))
+            mocks = _move_mocks(locs)
+            mocks["queries"].get_players_for_update = AsyncMock(return_value={"player_1": {}})
+            event = authored_event("accord_training_hall", "A practice bell rings.")
+            monkeypatch.setattr(event_rows, "_rows", {("place_entered", "accord_training_hall"): [event]})
+            result = await _move_player_impl(ctx, "accord_training_hall", **mocks)
 
         assert isinstance(result, tuple), "entering training must hand off to the dispatch agent"
         handoff_agent, json_str = result
         assert isinstance(handoff_agent, DispatchAgent)
         assert isinstance(json_str, str)
+        # The new agent never sees the tool result, so the summary alone carries the cue to speech.
+        [summary] = handoff_agent.chat_ctx.messages()
+        assert (summary.text_content or "").count("A practice bell rings.") == 1
 
 
 class TestSetAgentRegion:

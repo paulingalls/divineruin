@@ -4,6 +4,7 @@ import json
 import time
 
 from acceptance.first_episode_harness import until
+from acceptance.first_episode_settlement_harness import rider_state
 
 import aethos_clock
 import db_content_queries
@@ -61,12 +62,10 @@ async def finish_first_episode(run):
     scene = await db_content_queries.get_scene("scene_rider_arrival")
     assert scene is not None
     instructions = scene["instructions"]
-    await until(lambda: any(text == instructions for _, text in run.speeches))
-    assert [(priority, text) for priority, text in run.speeches if text == instructions] == [
-        (SpeechPriority.CRITICAL, instructions)
-    ]
+    await until(lambda: any(instructions in text for _, text in run.speeches))
+    assert [priority for priority, text in run.speeches if instructions in text] == [SpeechPriority.CRITICAL]
     await until(lambda: requested(run, instructions))
-    assert await db_quest_queries.get_player_flag_value(run.player_id, "first_episode") == "rider"
+    assert (await rider_state(run.player_id)).outcome == "begun"
     await silence(run, scene["beats"][0]["companion_hints"][0])
     for destination in ("accord_guild_hall", "accord_guild_infirmary", "accord_guild_hall", "accord_guild_infirmary"):
         result = await run.turn("move_player", destination_id=destination)
@@ -98,12 +97,10 @@ async def finish_first_episode(run):
     assert not receipt.is_error, receipt.output
     aftermath = scene["aftermath"]
     result = json.loads(receipt.output)
-    settled = result["scene_encounters"]["first_episode"]
-    assert settled["first_episode"] == "complete"
-    assert settled["item_id"] == "greyvale_veil_fragment"
-    assert (settled["quest"]["quest_id"], settled["quest"]["new_stage"]) == ("greyvale_anomaly", 0)
-    assert settled["aftermath"] == aftermath
-    assert "first_episode" not in result
+    [settled] = result["authored_events"]["cues"]
+    assert settled["description"] == aftermath
+    assert settled["items_granted"][0]["item_id"] == "greyvale_veil_fragment"
+    assert [(quest["quest_id"], quest["new_stage"]) for quest in settled["quests_started"]] == [("greyvale_anomaly", 0)]
     # LiveKit sets current_agent before the new activity can receive the next turn.
     await until(lambda: len(run.packets(E.SESSION_INIT)) > snapshot_count)
     assert run.session.current_agent.__class__.__name__ == "ExplorationAgent"
@@ -113,7 +110,7 @@ async def finish_first_episode(run):
     assert requested(run, aftermath)
     player = await db_queries.get_player(run.player_id)
     assert player is not None
-    assert player["flags"]["first_episode"] == "complete"
+    assert (await rider_state(run.player_id)).closed
     quest = await db_quest_queries.get_player_quest(run.player_id, "greyvale_anomaly")
     assert quest is not None
     assert (quest.get("status", "active"), quest["stage_id"]) == ("active", "stage_1_investigate")
@@ -125,11 +122,7 @@ async def finish_first_episode(run):
     acquired, fragment = await item_packets(run, offsets, "greyvale_veil_fragment")
     assert "image_url" not in acquired
     assert "image_url" not in fragment
-    assert sum(text == instructions for _, text in run.speeches) == 1
-    await until(
-        lambda: (
-            (context := sd.background._scene_contexts.get("first_episode")) is not None and context.state == "complete"
-        )
-    )
+    assert sum(instructions in text for _, text in run.speeches) == 1
+    await until(lambda: "scene_rider_arrival" not in sd.background._open_scene_ids)
     assert sd.background._task is not None and not sd.background._task.done()
     print(f"first episode total XP={player['xp']}; session XP={sd.session_xp_earned}")

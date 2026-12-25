@@ -54,8 +54,12 @@ def _scene_bindings(value) -> Iterator[str]:
 
 
 def scene_encounter_ids(scenes: Iterable[dict]) -> set[str]:
-    """Encounter template ids that scenes start by an `encounter_id="..."` string."""
-    return {encounter_id for scene in scenes for encounter_id in _scene_bindings(scene)}
+    bound = set()
+    for scene in scenes:
+        bound.update(_scene_bindings(scene))
+        if "offer" in scene:
+            bound.add(scene["offer"]["encounter_id"])
+    return bound
 
 
 def scene_only_creature_ids(templates: dict[str, dict], scenes: Iterable[dict]) -> set[str]:

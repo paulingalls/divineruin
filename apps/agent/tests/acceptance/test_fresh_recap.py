@@ -211,7 +211,7 @@ async def early_close(server):
                 job = await harness.start(pid)
                 sd = await job.wait()
             assert not any(call.args == (0.05,) for call in sleep.call_args_list)
-            assert job.started_agent == ("PrologueAgent" if not create else "OnboardingAgent")
+            assert job.started_agent == ("PrologueAgent" if not create else "GuidedSceneAgent")
             assert sd.background is None
             with patch("session_end.generate_session_summary", side_effect=AssertionError("no gameplay summary")):
                 await job.delete_room()

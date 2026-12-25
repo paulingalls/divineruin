@@ -164,9 +164,6 @@ export interface Character {
     [k: string]: string;
   };
   admitted_spell_sources?: string[] | null;
-  flags?: {
-    onboarding_beat: number | "complete";
-  };
 }
 export interface Pool {
   current: number;
@@ -262,14 +259,21 @@ export interface RequirementSchema {
   beat?: string;
   level_at_least?: number;
   quest_completed?: string;
-  quest_stage?: {
-    quest: string;
-    stage: string;
+  quest_stage?: QuestStageRef;
+  quest_stage_exact?: QuestStageRef;
+  no_active_quest?: true;
+  scene_state?: {
+    scene: string;
+    state: "never" | "open" | "closed";
   };
   faction_tier?: {
     faction: string;
     tier: string;
   };
+}
+export interface QuestStageRef {
+  quest: string;
+  stage: string;
 }
 export interface Location {
   successor: string;
@@ -287,6 +291,7 @@ export interface HiddenElement {
   description: string;
   attaches_to?: string;
   dc: number;
+  guaranteed?: boolean;
   [k: string]: unknown;
 }
 export interface Condition {

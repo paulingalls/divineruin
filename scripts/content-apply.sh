@@ -41,8 +41,8 @@ if [[ -z "$version" ]]; then
 fi
 containers="$("${compose[@]}" ps -q)"
 for container in $containers; do
-    service_image="$(docker inspect --format '{{.Image}}' "$container")"
-    metadata="$(docker image inspect --format "$version_format" "$service_image")"
+    # A rebuild drops the image a running container came from, so read the container's own environment.
+    metadata="$(docker inspect --format "$version_format" "$container")"
     running_version="$(sed -n 's/^RELEASE_VERSION=//p' <<< "$metadata")"
     if [[ -n "$running_version" && "$running_version" != "$version" ]]; then
         echo "Running container $container uses RELEASE_VERSION=$running_version, migrate uses $version." >&2

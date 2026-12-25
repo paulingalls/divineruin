@@ -37,7 +37,7 @@ import item_heal
 import oath_timed
 import resonance_events
 import roll_interventions
-import scene_encounter_registry
+import scene_phase
 import spell_casting
 import veil_ward_events
 import ward_resolution
@@ -200,9 +200,7 @@ async def _resolve_phase_locked(
                 state.legendary_continuation = None
 
         ability_facts = ability_participant_registry.settlement_facts(packet_summaries)
-        residue = await scene_encounter_registry.residue(
-            session, state, queries=queries, mutations=mutations, conn=conn
-        )
+        residue = await scene_phase.resolve(session, state, queries=queries, conn=conn)
         # A held argument that ends combat must hand off before the incoming tool can run.
         ended_on_argument = state.deescalated and combat_ally_pass.held_argument(cs.ally_continuation) is not None
         if (

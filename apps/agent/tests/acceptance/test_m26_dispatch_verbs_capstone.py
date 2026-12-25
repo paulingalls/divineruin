@@ -15,8 +15,8 @@ from combat_agent import COMBAT_AGENT_TOOLS
 from creation_agent import CREATION_TOOLS
 from dispatch_agent import DISPATCH_TOOLS
 from exploration_agent import EXPLORATION_TOOLS
+from guided_scene_agent import GUIDED_SCENE_TOOLS
 from llm_config import MAX_STRICT_TOOLS
-from onboarding_agent import ONBOARDING_TOOLS
 from query_tools import _query_info_impl
 
 _FOLDED_NOUNS = frozenset(
@@ -38,7 +38,7 @@ _ALL_AGENT_TOOLS = {
     "combat": COMBAT_AGENT_TOOLS,
     "exploration": EXPLORATION_TOOLS,
     "dispatch": DISPATCH_TOOLS,
-    "onboarding": ONBOARDING_TOOLS,
+    "guided_scene": GUIDED_SCENE_TOOLS,
     "creation": CREATION_TOOLS,
     "blacksmith": BLACKSMITH_TOOLS,
 }
@@ -46,7 +46,7 @@ _ALL_AGENT_TOOLS = {
 # query_info is NOT wired onto creation_agent (character creation has no world-query
 # surface); it is present on the other five. Derived empirically (grep -l 'query_info'
 # apps/agent/*_agent.py), not guessed.
-_QUERY_INFO_CARRIERS = {"combat", "exploration", "dispatch", "onboarding", "blacksmith"}
+_QUERY_INFO_CARRIERS = {"combat", "exploration", "dispatch", "guided_scene", "blacksmith"}
 
 
 def test_dispatch_verbs_registered_and_folded_nouns_gone_everywhere() -> None:

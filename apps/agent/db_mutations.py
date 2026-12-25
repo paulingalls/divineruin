@@ -466,17 +466,21 @@ async def update_activity(
     )
 
 
-async def create_player(player_id: str, account_id: str | None, data: dict) -> dict:
+async def create_player(
+    player_id: str, account_id: str | None, data: dict, *, conn: asyncpg.Connection | None = None
+) -> dict:
     """INSERT or update player. If a row already exists (e.g. from auth), update its data."""
-    async with db.transaction() as conn:
-        await conn.execute(
-            "INSERT INTO players (player_id, account_id, data) VALUES ($1, $2, $3::jsonb) "
-            "ON CONFLICT (player_id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()",
-            player_id,
-            account_id,
-            json.dumps(data),
-        )
-        return await stamp_player_projections(player_id, conn=conn)
+    if conn is None:
+        async with db.transaction() as transaction:
+            return await create_player(player_id, account_id, data, conn=transaction)
+    await conn.execute(
+        "INSERT INTO players (player_id, account_id, data) VALUES ($1, $2, $3::jsonb) "
+        "ON CONFLICT (player_id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()",
+        player_id,
+        account_id,
+        json.dumps(data),
+    )
+    return await stamp_player_projections(player_id, conn=conn)
 
 
 async def update_player_portrait(

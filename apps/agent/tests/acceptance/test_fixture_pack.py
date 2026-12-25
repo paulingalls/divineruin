@@ -11,6 +11,7 @@ from acceptance.catalog_row_corruption import corrupt_row
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.gnasher_harness import GnasherHarness
 from acceptance.pack_recognizers import session_keyterms
+from acceptance.release_snapshot_fixtures import authored_release as authored_release
 from acceptance.seeds import _set_race
 from acceptance.still_action_exemplar import shipped_rejection
 from acceptance.test_creature_catalog import seed_content
@@ -24,9 +25,9 @@ import db
 import db_activity_queries
 import db_mutations
 import db_queries
+import db_relationship_queries
 import event_types as E
 import prompt_world
-import scene_encounter_registry
 from activate_tools import activate
 from archetypes import get_archetype_chassis
 from check_tools import check
@@ -34,7 +35,6 @@ from choice_tools import select
 from creation_tools import push_creation_cards
 from db_content_queries import get_all_locations, get_location
 from movement_tools import move_player
-from scene_encounter_registry_catalog import load_scene_encounters
 from session_data import CreationState
 from world_cultures import get_starting_location
 from world_regions import region_ids
@@ -149,7 +149,7 @@ async def check_startup():
         tool_agents = [importlib.import_module(path.stem) for path in sorted(source.glob("*_agent.py"))]
         for collection in (
             "EXPLORATION_TOOLS", "COMBAT_AGENT_TOOLS", "DISPATCH_TOOLS",
-            "ONBOARDING_TOOLS", "BLACKSMITH_TOOLS", "MERCHANT_TOOLS", "CREATION_TOOLS",
+            "GUIDED_SCENE_TOOLS", "BLACKSMITH_TOOLS", "MERCHANT_TOOLS", "CREATION_TOOLS",
         ):
             assert any(getattr(module, collection, ()) for module in tool_agents), collection
 
@@ -224,9 +224,6 @@ async def test_selected_pack_seeds_location_reader(
 
 
 async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) -> None:
-    assert "lost_scout_registration" not in sys.modules
-    await load_scene_encounters()
-    assert scene_encounter_registry.installed() == {}
     fight = GnasherHarness()
     try:
         await fight.prepare((3,), companion=None, location="fixture_cave")
@@ -243,14 +240,14 @@ async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) 
                 break
         assert (await fight.reload()).round_number == state.round_number + 1
         end = await fight.command("end_combat", {"outcome": "fled"})
-        assert end["scene_encounters"] == {}
         assert "first_episode" not in end
         receipts.append(end)
         assert all("scene_residue" not in receipt for receipt in receipts)
         assert await db_mutations.load_combat_state(state.combat_id) is None
-        player = await db_queries.get_player(fight.players[0])
-        assert player is not None and "lost_scout" not in player.get("flags", {})
-        assert "lost_scout_registration" not in sys.modules
+        assert (
+            await fight.pool.fetchval("SELECT count(*) FROM public.scene_state WHERE player_id=$1", fight.players[0])
+            == 0
+        )
     finally:
         await fight.close()
 
@@ -288,14 +285,8 @@ async def test_unregistered_inner_fire_leaves_fixture_combat_loadable(reset_db_p
         await fight.close()
 
 
-async def test_fixture_exploration_loads_no_scout_roles(reset_db_pool: str, rolls) -> None:
-    def assert_no_scout_modules() -> None:
-        assert not [name for name in sys.modules if name.startswith("lost_scout_")]
-
+async def test_fixture_exploration_keeps_ordinary_discovery_and_choice(reset_db_pool: str, rolls) -> None:
     assert combat_agent.__name__ in sys.modules
-    assert_no_scout_modules()
-    await load_scene_encounters()
-    assert scene_encounter_registry.installed() == {}
 
     walk = GnasherHarness()
     try:
@@ -313,33 +304,27 @@ async def test_fixture_exploration_loads_no_scout_roles(reset_db_pool: str, roll
                     }
                 },
             )
-        assert_no_scout_modules()
         assert discovery["element_id"] == "fixture_tide_notches"
         assert "guaranteed_discovery" not in discovery
 
         choice = await walk.command("select", {"choice_id": "warrior_identity", "option": "warrior_battle_master"})
-        assert_no_scout_modules()
         assert choice["chosen"] == "warrior_battle_master"
 
         npc = await walk.command("query_info", {"kind": "npc", "target_id": "fixture_guide"})
-        assert_no_scout_modules()
         assert npc["name"] == "Neri" and npc["knowledge"] == ["The cave bell hums at low tide."]
         assert "report_action" not in npc
 
         scene = await walk.command("enter_location", {"location_id": "fixture_quay"})
-        assert_no_scout_modules()
         assert scene["location"]["id"] == "fixture_quay" and scene["scene_encounters"] == {}
         assert "still" not in scene
 
         arrival = await walk.command("move_player", {"destination_id": "fixture_path"})
-        assert_no_scout_modules()
         assert arrival["location"]["id"] == "fixture_path"
         player = await db_queries.get_player(walk.players[0])
         assert player is not None
         assert player["location_id"] == "fixture_path"
         assert player["specialization"] == "warrior_battle_master"
         assert player["flags"]["fixture_tide_notches.discovered"] is True
-        assert "lost_scout" not in player["flags"]
     finally:
         await walk.close()
 
@@ -353,6 +338,7 @@ async def test_fixture_session_and_worker_load_no_episode_roles(
     reset_db_pool: str, livekit_server: dict[str, str], tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     from acceptance.first_episode_harness import episode, prepare_persisted_player
+    from acceptance.first_episode_settlement_harness import save_rider_state
     from acceptance.first_episode_whisper_harness import Worker, cleanup, observe, set_favor
 
     import async_worker
@@ -365,7 +351,7 @@ async def test_fixture_session_and_worker_load_no_episode_roles(
 
     async def prepare(player_id: str) -> None:
         await prepare_persisted_player(player_id, location="fixture_quay", companion="fixture_rook")
-        await db_mutations.set_player_flag(player_id, "first_episode", "complete")
+        await save_rider_state(player_id, closed=True, scene_id="fixture_bell_scene")
         await db_mutations.set_player_quest(
             player_id, "fixture_bell", await stored_quest_progress("fixture_bell", 0, status="active")
         )
@@ -393,11 +379,100 @@ async def test_fixture_session_and_worker_load_no_episode_roles(
 
         await Worker().poll(caplog)
         assert_no_episode_modules()
-        await observe(scene_player, [], pending=[], receipt=False, last=0)
+        await observe(scene_player, [], pending=[], last=0)
         (whisper,) = await db_activity_queries.get_pending_god_whispers(favor_player)
-        await observe(favor_player, [whisper["id"]], pending=[whisper["id"]], receipt=False, last=25)
+        await observe(favor_player, [whisper["id"]], pending=[whisper["id"]], last=25)
     finally:
         pool = await db.get_pool()
         await pool.execute("DELETE FROM player_quests WHERE player_id=$1", scene_player)
         await cleanup(scene_player)
         await cleanup(favor_player)
+
+
+@pytest.mark.parametrize("choice", ["accept", "soft"])
+async def test_fixture_opening_meets_companion_before_final_objective(livekit_server, reset_db_pool, tmp_path, choice):
+    from acceptance.first_episode_harness import episode, until
+
+    async with episode(livekit_server, tmp_path, preserve=True) as run:
+        await run.command("set_creation_choice", {"category": "class", "value": "warrior"})
+        await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
+        created = await run.command("finalize_character", {})
+        assert "A bell rings at the gate" in created["instruction"]
+        await until(lambda: run.instructed("then begin A Welcome at the Gate."))
+        meeting = await run.command("advance_guided_beat", {"companion_choice": choice})
+        assert meeting["objective"]["heading"] == "Listen for the Bell"
+        assert "follow its echo" in meeting["objective"]["description"]
+        assert run.guided_agent.beat_id == "listen"
+        assert ("companion_joined" in meeting) == (choice == "accept")
+
+    async with episode(livekit_server, tmp_path, player_id=run.player_id, initial_agent="GuidedSceneAgent") as resumed:
+        assert resumed.guided_agent.beat_id == "listen"
+        company = resumed.session.userdata.companion
+        assert (company is not None) == (choice == "accept")
+        instructions = resumed.guided_agent.instructions
+        assert isinstance(instructions, str)
+        expected_company = "They are traveling together." if company else "is continuing alone."
+        assert expected_company in instructions
+        before = company.session_count if company else 0
+        result = await resumed.command("advance_guided_beat", {})
+        assert result["guided_scene_complete"] is True
+        assert "companion_refusal" not in result and "companion_joined" not in result
+        assert resumed.session.userdata.companion is company
+        if company:
+            relationship = await db_relationship_queries.get_companion_relationship(run.player_id, company.id)
+            assert relationship is not None and relationship["session_count"] == company.session_count == before == 2
+
+
+async def test_opening_without_a_meeting_assigns_the_companion_at_its_end(
+    livekit_server, fresh_migrated_db, authored_release, tmp_path
+):
+    from acceptance.first_episode_harness import episode
+    from acceptance.release_snapshot_fixtures import apply
+
+    path = authored_release / "scenes.json"
+    scenes = json.loads(path.read_text())
+    beats = next(row["guided"]["beats"] for row in scenes if row["id"] == "fixture_opening")
+    del beats[0]["kind"]
+    path.write_text(json.dumps(scenes))
+    await apply(fresh_migrated_db)
+    async with episode(livekit_server, tmp_path) as run:
+        await run.command("set_creation_choice", {"category": "class", "value": "warrior"})
+        await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
+        await run.command("finalize_character", {})
+        assert "companion_joined" not in await run.command("advance_guided_beat", {})
+        result = await run.command("advance_guided_beat", {})
+        assert result["guided_scene_complete"] is True
+        companion = run.session.userdata.companion
+        assert companion is not None and result["companion_joined"] == companion.name
+        player = await db_queries.get_player(run.player_id)
+        assert player is not None and player["flags"]["companion_met"] is True
+
+
+async def test_pack_without_an_opening_enters_exploration(
+    livekit_server, fresh_migrated_db, authored_release, tmp_path
+):
+    from acceptance.first_episode_harness import episode, until
+    from acceptance.release_snapshot_fixtures import apply
+
+    path = authored_release / "prompt_world.json"
+    world = json.loads(path.read_text())
+    del world["opening_scene_id"]
+    path.write_text(json.dumps(world))
+    await apply(fresh_migrated_db)
+    with prompt_world.cleared_prompt_world():
+        async with episode(livekit_server, tmp_path) as run:
+            await run.command("set_creation_choice", {"category": "class", "value": "warrior"})
+            await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
+            result = await run.command("finalize_character", {})
+            await until(lambda: type(run.session.current_agent).__name__ != "CreationAgent")
+            assert type(run.session.current_agent).__name__ == "ExplorationAgent"
+            player = await db_queries.get_player(run.player_id)
+            assert player is not None and player["flags"]["companion_met"] is True
+            companion = run.session.userdata.companion
+            assert companion is not None and companion.id == player["companion"]["assigned_id"]
+            pool = await db.get_pool()
+            assert not await pool.fetchval(
+                "SELECT EXISTS (SELECT FROM public.scene_state WHERE player_id=$1)", run.player_id
+            )
+            assert "begin exploration" in result["instruction"]
+            assert all(packet["sound_name"] != "action_advance_guided_beat" for packet in run.packets(E.PLAY_SOUND))

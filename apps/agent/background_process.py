@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING, cast
 
 import encounter_state_registry as encounter_state
 import event_types as E
-import scene_encounter_registry as scenes
 from alignment_heartbeat import TRANSIENT_IO_ERRORS, AlignmentHeartbeat
 from bg_event_handlers import handle_events
 from bg_speech import GuidanceCue, PendingSpeech, SpeechPriority
@@ -56,9 +55,9 @@ class BackgroundProcess:
         self._speech_queue: list[PendingSpeech] = []
         self._stop = False
         self._quest_cache: list[dict] = []
+        self._open_scene_ids: tuple[str, ...] = ()
         self._scene_cache: dict[str, dict] = {}
         self._scene_hint_state: dict = {}
-        self._scene_contexts: dict[str, scenes.SceneWarmContext] = {}
         self._last_static_key: tuple[str, str, str | None] | None = None
         self._cached_static: str = ""
         self._last_target: BaseGameAgent | None = None
@@ -113,8 +112,8 @@ class BackgroundProcess:
             and (speech.recipient_id is None or speech.recipient_id in self._sd.present_member_ids)
         ]
         self._quest_cache.clear()
+        self._open_scene_ids = ()
         self._scene_cache.clear()
-        self._scene_contexts.clear()
         self._scene_hint_state.clear()
         self._last_warm_layer = ""
         self._last_static_key = None
@@ -216,7 +215,11 @@ class BackgroundProcess:
     def _check_scene_beat_hints(self) -> None:
         if not self._idle_suppressed and (
             cue := scene_beat_hint(
-                self._sd, self._scene_cache, self._quest_cache, self._scene_contexts, self._scene_hint_state
+                self._sd,
+                self._scene_cache,
+                self._quest_cache,
+                self._scene_hint_state,
+                open_scene_ids=self._open_scene_ids,
             )
         ):
             self._queue_speech(SpeechPriority.IMPORTANT, cue, silence_generated=True)
@@ -236,6 +239,7 @@ class BackgroundProcess:
         *,
         silence_generated: bool = False,
         guidance: GuidanceCue | None = None,
+        retain: bool = False,
     ) -> None:
         if silence_generated and self._idle_suppressed:
             return
@@ -245,6 +249,7 @@ class BackgroundProcess:
                 instructions=instructions,
                 silence_generated=silence_generated,
                 guidance=guidance,
+                retain=retain,
                 recipient_id=self._sd.primary_player_id if guidance is not None else None,
             )
         )
@@ -274,7 +279,10 @@ class BackgroundProcess:
             if previous is None or (speech.priority, speech.created) > (previous.priority, previous.created):
                 winners[key] = speech
         ordered = sorted(winners.values(), key=lambda s: (s.priority, s.created), reverse=True)
-        self._speech_queue = held + ordered
+        chosen = {id(speech) for speech in ordered}
+        self._speech_queue = (
+            held + [speech for speech in speakable if speech.retain and id(speech) not in chosen] + ordered
+        )
         for top in ordered:
             if not any(s is top for s in self._speech_queue):
                 continue
@@ -361,7 +369,7 @@ class BackgroundProcess:
                 return False
             self._quest_cache = layer.quests
             self._scene_cache = layer.scene_cache
-            self._scene_contexts = layer.scene_contexts
+            self._open_scene_ids = layer.open_scene_ids
             primary_player = layer.primary_player
             guidance_quests = quests_for_player(primary_player, layer.quests)
             companion_refused = primary_player is not None and get_companion_refusal(primary_player) is not None

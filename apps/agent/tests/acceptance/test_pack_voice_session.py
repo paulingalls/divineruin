@@ -8,8 +8,8 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._livekit_client import wait_for_audio_track
-from acceptance.first_episode_harness import episode, prepare_persisted_player, until
-from acceptance.recording_synthesis import recording_synthesis
+from acceptance.first_episode_harness import episode, until
+from acceptance.recording_synthesis import prepare_cold_player, recording_synthesis
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
 from livekit import rtc
@@ -50,9 +50,11 @@ async def test_seeded_speaker_is_advertised_and_heard(
     voices_path.write_text(json.dumps(rows))
     npcs_path = pack / "npcs.json"
     npcs = json.loads(npcs_path.read_text())
+    speaker = npcs[0].copy()
+    speaker.pop("scene_reports", None)
     npcs.append(
         {
-            **npcs[0],
+            **speaker,
             "id": "pack_speaker",
             "effect_shorthand": "pack_speaker",
             "name": "Pack Speaker",
@@ -79,7 +81,7 @@ async def test_seeded_speaker_is_advertised_and_heard(
             async with episode(
                 livekit_server,
                 tmp_path,
-                prepare=partial(prepare_persisted_player, location="fixture_quay", companion="fixture_rook"),
+                prepare=partial(prepare_cold_player, location="fixture_quay", companion="fixture_rook"),
                 initial_agent="ExplorationAgent",
                 tts_factory=make_tts,
                 fragment_narration=True,

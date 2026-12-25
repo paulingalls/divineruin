@@ -20,7 +20,6 @@ import attribute_increases
 import companion_reinvitation
 import db
 import db_content_queries
-import db_mutations
 import db_queries
 import elective_choice_tools
 import elective_choices
@@ -28,7 +27,7 @@ import milestone_persistence
 import milestones
 import oath_choice
 import patron_echo_choice
-import scene_encounter_registry
+import scene_play
 from companion_refusal import REINVITATION_PREFIX
 from db_errors import db_tool
 from milestones import Milestone
@@ -130,14 +129,13 @@ async def _select_impl(
             queries_mod=queries_mod,
         )
 
-    scene_choice = await scene_encounter_registry.choose(
+    scene_choice = await scene_play.choose(
         session,
         choice_id,
         option,
         db_mod=db_mod,
         queries=queries_mod,
         content=db_content_queries,
-        mutations=db_mutations,
     )
     if scene_choice is not None:
         return scene_choice

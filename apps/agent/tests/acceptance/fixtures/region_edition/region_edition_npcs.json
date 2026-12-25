@@ -1,0 +1,236 @@
+[
+  {
+    "id": "edition_hob",
+    "name": "Hob",
+    "effect_shorthand": "edition_hob",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "watch keeper",
+    "role_archetype": "fixture_quay_vendor",
+    "quest_giver": true,
+    "species": "human",
+    "gender": "female",
+    "age": "40s",
+    "appearance": "Salt on their sleeves.",
+    "personality": [
+      "patient"
+    ],
+    "speech_style": "Quiet and brisk.",
+    "mannerisms": [
+      "Taps a buckle twice."
+    ],
+    "backstory_summary": "Learned to count tides by ear.",
+    "knowledge": {
+      "free": [
+        "The wick needs a pinch of salt."
+      ],
+      "disposition >= friendly": [],
+      "disposition >= trusted": []
+    },
+    "schedule": {
+      "00:00-24:00": "edition_lantern"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": null,
+    "secrets": [],
+    "faction": "fixture_tidemenders_circle",
+    "voice_id": "EDITION_HOB",
+    "voice_notes": "Quiet and brisk."
+  },
+  {
+    "id": "edition_rill",
+    "name": "Rill",
+    "effect_shorthand": "edition_rill",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "watch keeper",
+    "role_archetype": "fixture_quay_vendor",
+    "quest_giver": false,
+    "species": "human",
+    "gender": "female",
+    "age": "40s",
+    "appearance": "Salt on their sleeves.",
+    "personality": [
+      "patient"
+    ],
+    "speech_style": "Quiet and brisk.",
+    "mannerisms": [
+      "Taps a buckle twice."
+    ],
+    "backstory_summary": "Learned to count tides by ear.",
+    "knowledge": {
+      "free": [
+        "Lift the grate by its iron ring."
+      ],
+      "disposition >= friendly": [],
+      "disposition >= trusted": []
+    },
+    "schedule": {
+      "00:00-24:00": "edition_lantern"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": null,
+    "secrets": [],
+    "faction": "fixture_tidemenders_circle",
+    "voice_id": "EDITION_RILL",
+    "voice_notes": "Quiet and brisk."
+  },
+  {
+    "id": "edition_pim",
+    "name": "Pim",
+    "effect_shorthand": "edition_pim",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "watch keeper",
+    "role_archetype": "fixture_quay_vendor",
+    "quest_giver": false,
+    "species": "human",
+    "gender": "female",
+    "age": "40s",
+    "appearance": "Salt on their sleeves.",
+    "personality": [
+      "patient"
+    ],
+    "speech_style": "Quiet and brisk.",
+    "mannerisms": [
+      "Taps a buckle twice."
+    ],
+    "backstory_summary": "Learned to count tides by ear.",
+    "knowledge": {
+      "free": [
+        "Pinch the stems below the lowest leaf."
+      ],
+      "disposition >= friendly": [],
+      "disposition >= trusted": []
+    },
+    "schedule": {
+      "00:00-24:00": "edition_tide"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": null,
+    "secrets": [],
+    "faction": "fixture_tidemenders_circle",
+    "voice_id": "EDITION_PIM",
+    "voice_notes": "Quiet and brisk."
+  },
+  {
+    "id": "edition_tallow",
+    "name": "Tallow",
+    "effect_shorthand": "edition_tallow",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "watch keeper",
+    "role_archetype": "fixture_quay_vendor",
+    "quest_giver": false,
+    "species": "human",
+    "gender": "female",
+    "age": "40s",
+    "appearance": "Salt on their sleeves.",
+    "personality": [
+      "patient"
+    ],
+    "speech_style": "Quiet and brisk.",
+    "mannerisms": [
+      "Taps a buckle twice."
+    ],
+    "backstory_summary": "Learned to count tides by ear.",
+    "knowledge": {
+      "free": [
+        "Mind the loose hinge."
+      ],
+      "disposition >= friendly": [],
+      "disposition >= trusted": []
+    },
+    "schedule": {
+      "00:00-24:00": "edition_brass"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": null,
+    "secrets": [],
+    "faction": "fixture_tidemenders_circle",
+    "voice_id": "EDITION_TALLOW",
+    "voice_notes": "Quiet and brisk."
+  },
+  {
+    "id": "edition_wickline",
+    "name": "Wickline",
+    "effect_shorthand": "edition_wickline",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "watch keeper",
+    "role_archetype": "fixture_quay_vendor",
+    "quest_giver": false,
+    "species": "human",
+    "gender": "female",
+    "age": "40s",
+    "appearance": "Salt on their sleeves.",
+    "personality": [
+      "patient"
+    ],
+    "speech_style": "Quiet and brisk.",
+    "mannerisms": [
+      "Taps a buckle twice."
+    ],
+    "backstory_summary": "Learned to count tides by ear.",
+    "knowledge": {
+      "free": [
+        "Tie the rope before you ring."
+      ],
+      "disposition >= friendly": [],
+      "disposition >= trusted": []
+    },
+    "schedule": {
+      "00:00-24:00": "edition_watch"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": null,
+    "secrets": [],
+    "faction": "fixture_tidemenders_circle",
+    "voice_id": "EDITION_WICKLINE",
+    "voice_notes": "Quiet and brisk."
+  },
+  {
+    "id": "edition_netter",
+    "name": "Netter",
+    "effect_shorthand": "edition_netter",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "watch keeper",
+    "role_archetype": "fixture_quay_vendor",
+    "quest_giver": false,
+    "species": "human",
+    "gender": "female",
+    "age": "40s",
+    "appearance": "Salt on their sleeves.",
+    "personality": [
+      "patient"
+    ],
+    "speech_style": "Quiet and brisk.",
+    "mannerisms": [
+      "Taps a buckle twice."
+    ],
+    "backstory_summary": "Learned to count tides by ear.",
+    "knowledge": {
+      "free": [
+        "Stand clear when the waves hit."
+      ],
+      "disposition >= friendly": [],
+      "disposition >= trusted": []
+    },
+    "schedule": {
+      "00:00-24:00": "edition_breakwater"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": null,
+    "secrets": [],
+    "faction": "fixture_tidemenders_circle",
+    "voice_id": "EDITION_NETTER",
+    "voice_notes": "Quiet and brisk."
+  }
+]

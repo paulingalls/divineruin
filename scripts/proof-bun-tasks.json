@@ -654,8 +654,8 @@
         "imports-of": "apps/agent/tests/wire_vocabulary_packets.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
       },
-      "games/fixture/content/{ability_modules,action_sounds,archetypes,combat_sounds,companions,creation_offer,creatures,cultures,encounter_families,encounter_templates,engine_implementations,gods,loot_tables,npcs,prompt_world,racial_resonance_bonuses,regions,role_archetypes,scene_encounters,unbound,voice_registry,world_clock}.json",
-      "schema/{ability_modules,action_sounds,archetype_abilities,combat_sounds,companions,creation_offer,creatures,culture,encounter_families,engine_implementations,gods,prompt_world,region,scene_encounters,spell_damage,spells,unbound,vocabulary,voice_registry,world_clock}.schema.json"
+      "games/fixture/content/{ability_modules,action_sounds,archetypes,combat_sounds,companions,creation_offer,creatures,cultures,encounter_families,encounter_templates,engine_implementations,gods,loot_tables,npcs,prompt_world,racial_resonance_bonuses,regions,role_archetypes,unbound,voice_registry,world_clock}.json",
+      "schema/{ability_modules,action_sounds,archetype_abilities,combat_sounds,companions,creation_offer,creatures,culture,encounter_families,engine_implementations,gods,prompt_world,region,spell_damage,spells,unbound,vocabulary,voice_registry,world_clock}.schema.json"
     ]
   },
   "mobile-wire-combat-events": {
@@ -739,8 +739,8 @@
         "imports-of": "apps/agent/tests/wire_game_event_packets.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
       },
-      "games/fixture/content/{ability_modules,action_sounds,archetypes,combat_sounds,companions,creation_offer,creatures,cultures,encounter_families,encounter_templates,engine_implementations,gods,loot_tables,npcs,prompt_world,racial_resonance_bonuses,regions,role_archetypes,scene_encounters,unbound,voice_registry,world_clock}.json",
-      "schema/{ability_modules,action_sounds,archetype_abilities,combat_sounds,companions,creation_offer,creatures,culture,encounter_families,engine_implementations,gods,prompt_world,region,scene_encounters,spell_damage,spells,unbound,vocabulary,voice_registry,world_clock}.schema.json"
+      "games/fixture/content/{ability_modules,action_sounds,archetypes,combat_sounds,companions,creation_offer,creatures,cultures,encounter_families,encounter_templates,engine_implementations,gods,loot_tables,npcs,prompt_world,racial_resonance_bonuses,regions,role_archetypes,unbound,voice_registry,world_clock}.json",
+      "schema/{ability_modules,action_sounds,archetype_abilities,combat_sounds,companions,creation_offer,creatures,culture,encounter_families,engine_implementations,gods,prompt_world,region,spell_damage,spells,unbound,vocabulary,voice_registry,world_clock}.schema.json"
     ]
   },
   "mobile-wire-player-hints": {
@@ -756,7 +756,7 @@
         "imports-of": "apps/agent/tests/wire_player_hints_packets.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
       },
-      "games/fixture/content/{ability_modules,action_sounds,archetype_abilities,archetype_milestones,archetypes,combat_sounds,companions,creation_offer,creatures,cultures,encounter_families,encounter_templates,engine_implementations,gods,loot_tables,mentor_variants,npcs,prompt_world,racial_resonance_bonuses,regions,role_archetypes,scene_encounters,settlement_templates,spells,training_activity_types,unbound,voice_registry,world_clock}.json"
+      "games/fixture/content/{ability_modules,action_sounds,archetype_abilities,archetype_milestones,archetypes,combat_sounds,companions,creation_offer,creatures,cultures,encounter_families,encounter_templates,engine_implementations,gods,loot_tables,mentor_variants,npcs,prompt_world,racial_resonance_bonuses,regions,role_archetypes,settlement_templates,spells,training_activity_types,unbound,voice_registry,world_clock}.json"
     ]
   },
   "mobile-wire-patron": {

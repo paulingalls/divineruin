@@ -7,17 +7,18 @@ update the Stage held by `ExplorationAgent`; they do not switch region agents.
 ## Agent flow
 
 ```text
-PrologueAgent → CreationAgent → OnboardingAgent → ExplorationAgent
+PrologueAgent → CreationAgent → GuidedSceneAgent → ExplorationAgent
                                              ExplorationAgent ↔ CombatAgent
                                              ExplorationAgent ↔ DispatchAgent
                                              ExplorationAgent ↔ BlacksmithAgent
 ```
 
 `PrologueAgent` plays opening audio and hands off to `CreationAgent` when it ends or
-the player skips it. `CreationAgent` handles character choices; `finalize_character`
-returns `OnboardingAgent` with a character summary in chat context. Onboarding guides
-the first meeting and then hands off to `ExplorationAgent`. Returning players enter
-exploration with a recap. `SessionData` remains on the LiveKit session across handoffs.
+the player skips it. `CreationAgent` handles character choices. When a pack
+specifies an opening, `finalize_character` enters `GuidedSceneAgent` with a
+character summary. The guided scene plays its authored beats before handing off
+to `ExplorationAgent`. Returning players resume a saved guided beat or enter
+exploration with a recap. `SessionData` stays on the LiveKit session across handoffs.
 
 ### ExplorationAgent
 
@@ -50,12 +51,12 @@ not location type, define the available actions.
 ## Context transfer and reconnection
 
 Tool-return handoffs pass the chosen chat context while `SessionData` persists on
-`session.userdata`. Creation sends a character summary to onboarding. Mode handoffs
+`session.userdata`. Creation sends a character summary to the guided scene. Mode handoffs
 carry recent context and the session state needed for a return to exploration.
 A player who drops and rejoins keeps the active agent, which greets them with their
 location, companion, and combat status. A new session chooses its agent from saved
-state: `PrologueAgent` without a named character, `OnboardingAgent` at a saved
-onboarding beat, and otherwise `ExplorationAgent` in the saved location's region.
+state: `PrologueAgent` without a named character, `GuidedSceneAgent` at a saved
+guided beat, and otherwise `ExplorationAgent` in the saved location's region.
 Region changes within exploration rebuild location context.
 
 ## Scenes and structured play
@@ -94,12 +95,12 @@ Combat returns to `ExplorationAgent`.
 
 `PrologueAgent` and `CreationAgent` split opening audio and character creation from
 the old `DungeonMasterAgent`, whose gameplay role became `ExplorationAgent`.
-Character finalization now enters `OnboardingAgent` before exploration.
+Character finalization enters the pack’s opening through `GuidedSceneAgent` when configured.
 
 ### Milestone H.4 — Onboarding and companion meeting
 
-`OnboardingAgent` guides the first session and hands off to `ExplorationAgent`.
-Onboarding beat state supports continuation after reconnection; companion meeting
+`GuidedSceneAgent` follows the pack’s ordered beats and hands off to `ExplorationAgent`. A pack without an opening enters exploration straight from creation.
+The saved scene and beat ids support continuation after reconnection; companion meeting
 belongs to that guided flow.
 
 ### Milestone H.5 — Region handoffs
@@ -122,6 +123,6 @@ speech path. This is independent of region agent selection.
 
 ### Milestone H.8 — Playtest and polish
 
-The shipped flow is `PrologueAgent` → `CreationAgent` → `OnboardingAgent` →
+The shipped flow is `PrologueAgent` → `CreationAgent` → `GuidedSceneAgent` →
 `ExplorationAgent`, with `CombatAgent` for encounters. Its playthrough checklist was
 written against the retired region-agent chain.

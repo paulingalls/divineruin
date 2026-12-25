@@ -152,6 +152,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - [x] Exactly one restock per in-game day per merchant, at the first trade after dawn; several missed dawns still yield exactly one (`test_merchant_restock.py`)
 - [x] A depleted ore node refills on the first pass at or after its configured 1–3 Aethos days. Salvage sites stay depleted. The job invokes the M16 resolver.
 - [x] A supply/demand event walks onset → peak → resolution across ticks with correct price-modifier values at each phase (active, recovering, over in `test_market_days.py` and `test_market_prices.py`)
+- [x] Session events settle once per player or world on place entry, quest-stage change or fight end. The occurrence and direct effects commit together (`test_event_triggers.py`). The Greyvale patrol replaces the default north-fields arrival at First Blood. The final Greyvale settlement delivers the patron’s recognition in place of the same member’s favor-threshold whisper (`test_greyvale_events.py`).
 - [x] Outdoor scenes carry their region's weather, which steps by season and Aethos period. Entering, asking and the DM's instructions agree at any instant.
 - [ ] Event evaluation respects probability, cooldown, and max_occurrences; fired events land in `world_events_log`
 - [ ] [P12] A `per_world` max_occurrences=1 event fires once per world; the `per_player` equivalent fires once per player; cooldowns isolate per scope

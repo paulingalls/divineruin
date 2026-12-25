@@ -87,6 +87,7 @@ _PAYLOAD = {
 }
 
 
+@pytest.mark.usefixtures("stub_guided_creation_io")
 class TestFinalizeAssignsCompanion:
     @pytest.fixture(autouse=True)
     def _no_spell_writes(self):
@@ -102,7 +103,7 @@ class TestFinalizeAssignsCompanion:
     @patch(
         "creation_tools.db_mutations.create_player",
         new_callable=AsyncMock,
-        side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_rook"}},
+        side_effect=lambda _pid, _account, data, **_kwargs: {**data, "companion": {"assigned_id": "fixture_rook"}},
     )
     async def test_grant_failure_does_not_strand_a_created_character(self, _create, payload, grant):
         payload.return_value = _PAYLOAD
@@ -115,7 +116,7 @@ class TestFinalizeAssignsCompanion:
     @patch(
         "creation_tools.db_mutations.create_player",
         new_callable=AsyncMock,
-        side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_rook"}},
+        side_effect=lambda _pid, _account, data, **_kwargs: {**data, "companion": {"assigned_id": "fixture_rook"}},
     )
     async def test_grant_uses_the_non_overwriting_writer(self, _create, payload):
         # Pin the seam by identity: reaching for upsert_companion_relationship here would

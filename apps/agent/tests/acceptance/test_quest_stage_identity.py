@@ -6,11 +6,13 @@ from unittest.mock import MagicMock
 
 import asyncpg
 import pytest
+from acceptance._gate_party import connect_gate_party
 from acceptance.greyvale_arc_walk_harness import ArcWalk
 from acceptance.migration_fixtures import run_migration
 from acceptance.quest_decision_walk import command
 from acceptance.quest_edit_walk import QUAY, QUEST, quest_pack_fixture, quest_walk_fixture, reseed, step  # noqa: F401
 from acceptance.quest_marker_walk import marker_case, replay_quest_marker
+from authored_event_fixture import authored_event, install_events
 from pack_files import pack_file
 
 import aethos_clock
@@ -310,3 +312,68 @@ async def test_migration_preserves_decisions_and_objective_recency(fresh_migrate
         )
     finally:
         await conn.close()
+
+
+@pytest.mark.parametrize("path", ["detour", "later-with-guest"])
+def test_event_stage_matches_the_current_primary_stage(harness, quest_walk, monkeypatch, path):
+    arc = quest_walk
+
+    async def walk():
+        await step(arc, 0)
+        await step(arc, 1)
+        quest = json.loads(await arc.pool.fetchval("SELECT data FROM quests WHERE id=$1", QUEST))
+        first, middle, final, *rest = quest["stages"]
+        expected = None
+        if path == "detour":
+            detour = {**first, "id": "fixture_extra_round", "when_passed": "play"}
+            await edited_quest(arc, [detour, first, middle, final, *rest])
+            index = 2
+            expected = detour["id"]
+        else:
+            guest = await ArcWalk().start(
+                harness, "move_player", stage=None, origin=QUAY, destination=QUAY, quest=QUEST
+            )
+            cast(MagicMock, guest.sd.room).local_participant.publish_data.side_effect = None
+            try:
+                await step(guest, 0)
+                await step(guest, 1)
+                await step(arc, 2)
+                await connect_gate_party(arc.sd, arc.player, guest.player, monkeypatch)
+            finally:
+                harness.stack.callback(
+                    lambda: harness.run_sync(
+                        arc.pool.execute("DELETE FROM public.players WHERE player_id = $1", guest.player)
+                    )
+                )
+            index = 3
+            expected = rest[0]["id"]
+
+        cue = "The middle lamp sputters."
+        negative = authored_event(
+            QUAY,
+            cue,
+            trigger={
+                "moments": ["quest_stage_changed"],
+                "location_id": QUAY,
+                "condition": {"quest_stage_exact": {"quest": QUEST, "stage": middle["id"]}},
+            },
+        )
+        condition = {"quest_stage_exact": {"quest": QUEST, "stage": expected}}
+        positive = authored_event(
+            QUAY,
+            "The round is marked.",
+            trigger={
+                "moments": ["quest_stage_changed"],
+                "location_id": QUAY,
+                "condition": condition,
+            },
+        )
+
+        async with install_events(negative, positive):
+            result = await step(arc, index)
+            assert [cue["description"] for cue in result["authored_events"]["cues"]] == [positive["description"]]
+        if path == "detour":
+            progress = await db_quest_queries.get_player_quest(arc.player, QUEST)
+            assert progress is not None and (progress["stage_id"], progress["detour_from"]) == (expected, middle["id"])
+
+    harness.run_sync(walk())

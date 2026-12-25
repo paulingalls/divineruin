@@ -58,16 +58,16 @@ async def test_created_patron_plays(
         await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
         await run.command("finalize_character", {})
         await until(
-            lambda: run.session.current_agent.__class__.__name__ == "OnboardingAgent" and run.packets(E.SESSION_INIT)
+            lambda: run.session.current_agent.__class__.__name__ == "GuidedSceneAgent" and run.packets(E.SESSION_INIT)
         )
         saved = await walk.player(run)
         assert saved["deity"] == saved["divine_favor"]["patron"] == choice
         assert saved["divine_favor"]["level"] == 0
         for arguments in ({}, {}, {"companion_choice": "accept"}):
-            await run.command("advance_onboarding_beat", arguments)
+            await run.command("advance_guided_beat", arguments)
         await until(lambda: run.session.current_agent.__class__.__name__ == "ExplorationAgent")
         saved = await walk.player(run)
-        assert saved["flags"]["onboarding_beat"] == "complete"
+        assert saved["flags"]["companion_met"] is True
         assert run.session.userdata.companion_can_act
 
         try:

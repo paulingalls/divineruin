@@ -13,14 +13,10 @@ ABILITY_SCHEMA = "schema/ability_modules.schema.json"
 ENCOUNTER_REGISTRY = "apps/agent/encounter_registry.py"
 ENCOUNTER_CONTENT = "apps/agent/encounter_family_content.py"
 ENCOUNTER_MANIFEST = "encounter_families.json"
-SCENE_REGISTRY = "apps/agent/scene_encounter_registry.py"
-SCENE_MANIFEST = "scene_encounters.json"
-SCENE_LOADER = "apps/agent/scene_encounter_registry_catalog.py"
 REGISTRATION_MANIFESTS = {
     ABILITY_REGISTRY: ABILITY_MANIFEST,
     ENCOUNTER_REGISTRY: ENCOUNTER_MANIFEST,
     ENCOUNTER_CONTENT: ENCOUNTER_MANIFEST,
-    SCENE_REGISTRY: SCENE_MANIFEST,
 }
 
 
@@ -62,25 +58,13 @@ def add_registration_task_inputs(tasks, inventory):
         ABILITY_LOADER,
         (ABILITY_SCHEMA,),
     )
-    _add_registry_inputs(
-        tasks,
-        inventory,
-        SCENE_REGISTRY,
-        SCENE_MANIFEST,
-        SCENE_LOADER,
-        ("schema/scene_encounters.schema.json", ABILITY_SCHEMA),
-    )
 
 
 def registration_content_inputs(graph, seeded_data):
     inputs = {}
     for pack in (FIXTURE, SHIPPED):
-        providers = (
-            registration_roots(pack, ABILITY_MANIFEST)
-            | registration_roots(pack, SCENE_MANIFEST)
-            | registration_roots(pack, ENCOUNTER_MANIFEST)
-        )
+        providers = registration_roots(pack, ABILITY_MANIFEST) | registration_roots(pack, ENCOUNTER_MANIFEST)
         closure = set().union(*(graph[provider]["closure"] for provider in providers))
         # The checker imports registration and profile code. Gameplay imports are lazy.
-        inputs[pack] = sorted(providers | (closure & seeded_data) | {ABILITY_LOADER, SCENE_LOADER})
+        inputs[pack] = sorted(providers | (closure & seeded_data) | {ABILITY_LOADER})
     return inputs

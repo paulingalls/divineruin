@@ -44,9 +44,8 @@ def load_runtime_catalog_fixtures() -> None:
     from creature_loot_catalog import install_loot_ids
     from encounter_registry import install
     from encounter_registry_catalog import admit_encounter_families
+    from event_rows import install as install_event_rows
     from prompt_world import install_prompt_world
-    from scene_encounter_registry import admit_scene_encounters
-    from scene_encounter_registry import install as install_scene_encounters
     from unbound_autonomy import install_unbound
     from voices import admit_voices, install_voices
 
@@ -75,7 +74,7 @@ def load_runtime_catalog_fixtures() -> None:
     install_prompt_world(read("prompt_world"))
     install_sound_catalogs(*parse_sound_catalogs(read("combat_sounds"), read("action_sounds")))
     install_world_clock(read("world_clock"))
-    install_scene_encounters(admit_scene_encounters(read("scene_encounters")))
+    install_event_rows(read("events"), read("scenes"))
     install(admit_encounter_families(read("encounter_families"), index("creatures"), index("encounter_templates")))
     creation_subset.install_creation_offer(
         creation_subset.admit_creation_offer(

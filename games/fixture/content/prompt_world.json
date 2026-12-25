@@ -1,5 +1,6 @@
 {
   "title": "The Bell of Spindle Isle",
+  "opening_scene_id": "fixture_opening",
   "short_title": "Spindle Isle",
   "example_beat": "[FIXTURE_GUIDE, calm]: \"Follow the bell.\"",
   "navigation_exit_example": "Say \"The bell hums east, up the path.\"",

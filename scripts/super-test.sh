@@ -193,7 +193,6 @@ if [ "$#" -eq 0 ]; then
   coverage_dir="${LOG%.log}-coverage"
   mkdir "$coverage_dir"
   COVERAGE_STARTED=1
-  python3 scripts/proof_coverage_refresh.py blank >>"$LOG" 2>&1
   export PROOF_AGENT_COVERAGE_DIR="$coverage_dir"
 fi
 NATIVE_BUILD_RUN_ID="$(uuidgen)"

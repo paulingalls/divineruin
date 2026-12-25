@@ -2,13 +2,15 @@
 
 import asyncio
 import json
+import logging
 import os
 import sys
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import ExitStack, asynccontextmanager
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
+from uuid import uuid4
 
 AGENT = Path(__file__).resolve().parents[2]
 
@@ -47,6 +49,7 @@ async def release_session(
     location: str,
     preserve: bool = False,
     player_id: str | None = None,
+    record: bool = False,
 ) -> AsyncIterator[tuple[ReleaseSession, dict]]:
     log = tmp_path / f"session-{label}.log"
     folder = tmp_path / f"session-{label}"
@@ -57,7 +60,7 @@ async def release_session(
             str(Path(__file__).resolve()),
             json.dumps(server),
             str(folder),
-            json.dumps({"location": location, "preserve": preserve, "player_id": player_id}),
+            json.dumps({"location": location, "preserve": preserve, "player_id": player_id, "record": record}),
             env={**os.environ, "AGENT_ENV": "development"},
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
@@ -77,9 +80,12 @@ async def release_session(
         assert child.returncode == 0, log.read_text()
 
 
-async def serve(server: dict[str, str], folder: Path, *, location: str, preserve: bool, player_id: str | None) -> None:
+async def serve(
+    server: dict[str, str], folder: Path, *, location: str, preserve: bool, player_id: str | None, record: bool
+) -> None:
     from _kismet_fate_fixtures import game_tools
-    from acceptance.first_episode_harness import episode, prepare_persisted_player, until
+    from acceptance.first_episode_harness import Episode, episode, prepare_persisted_player, until
+    from acceptance.recording_synthesis import recording_synthesis
     from acceptance.test_leave_summary import join_end, send
     from aethos_clock_fixture import dial_instant
 
@@ -90,8 +96,10 @@ async def serve(server: dict[str, str], folder: Path, *, location: str, preserve
     from check_tools import check
     from db_content_queries import get_gathering_nodes_at_location
     from dice import scripted_rolls
+    from exploration_agent import ExplorationAgent
     from merchant_agent import MerchantAgent
     from production_preflight import load_catalogs
+    from speech_delivery import deliver_speech
     from warm_prompts import build_warm_layer
 
     protocol = sys.stdout
@@ -105,9 +113,40 @@ async def serve(server: dict[str, str], folder: Path, *, location: str, preserve
         await prepare_persisted_player(player_id, location=location, companion="fixture_rook")
         await db_mutations.add_inventory_item(player_id, "spear_common", 1, tainted=False)
 
-    day = 10
-    clock = patch("aethos_clock.now", side_effect=lambda: dial_instant(10, day=day))
-    clock.start()
+    hour = day = 10
+    controls = ExitStack()
+    controls.enter_context(patch("aethos_clock.now", side_effect=lambda: dial_instant(hour, day=day)))
+    tts = None
+    recording = recording_synthesis() if record else None
+    if recording is not None:
+        *_, tts, observe = recording
+        controls.enter_context(patch.object(ExplorationAgent, "tts_node", observe))
+        controls.enter_context(scripted_rolls({20: 8, 4: 4, 6: 6, 8: 8, 10: 10, 12: 12}))
+
+    async def speak(run: Episode, text: str) -> dict:
+        assert recording is not None
+        constructs, spoken, fragments, *_ = recording
+        await until(lambda: run.session.current_speech is None)
+        constructs.clear()
+        spoken.clear()
+        fragments.clear()
+        cue = f"Record this reply {uuid4().hex}"
+        run.model.render = lambda chat: text if any(cue in (msg.text_content or "") for msg in chat.messages()) else ""
+        run.model.fragment_narration = True
+        try:
+            assert await deliver_speech(
+                run.session,
+                cue,
+                logging.getLogger(__name__),
+                "Recorded reply",
+                tool_choice="none",
+                require_playout=True,
+            )
+            return {"constructs": constructs, "spoken": spoken, "fragments": fragments}
+        finally:
+            run.model.render = None
+            run.model.fragment_narration = False
+
     try:
         async with episode(
             server,
@@ -116,6 +155,7 @@ async def serve(server: dict[str, str], folder: Path, *, location: str, preserve
             player_id=player_id,
             preserve=preserve,
             initial_agent="ExplorationAgent",
+            tts_factory=tts,
         ) as run:
             await until(lambda: bool(run.packets(events.SESSION_INIT)))
             sd = run.session.userdata
@@ -133,6 +173,37 @@ async def serve(server: dict[str, str], folder: Path, *, location: str, preserve
                 action, args = json.loads(line)
                 if action == "tool":
                     reply(await registered(args["name"], **args["arguments"]))
+                elif action == "live":
+                    in_combat = sd.in_combat
+                    initializations = len(run.packets(events.SESSION_INIT))
+                    result = await run.command(args["name"], args["arguments"], error=args.get("error", False))
+                    if in_combat and not sd.in_combat:
+                        await until(
+                            lambda initializations=initializations: (
+                                len(run.packets(events.SESSION_INIT)) > initializations
+                            )
+                        )
+                    reply(result)
+                elif action == "arrival":
+                    prior = len(run.packets(events.LOCATION_CHANGED))
+                    result = await registered("move_player", destination_id=args["destination"])
+                    await until(lambda prior=prior: len(run.packets(events.LOCATION_CHANGED)) > prior)
+                    reply({"result": result, "packet": run.packets(events.LOCATION_CHANGED)[-1]})
+                elif action == "observe":
+                    reply(
+                        {
+                            "release_id": sd.versions.content_release_id,
+                            "location": sd.location_id,
+                            "arrivals": len(run.packets(events.LOCATION_CHANGED)),
+                            "agent": type(run.session.current_agent).__name__,
+                            "instructions": run.session.current_agent.instructions,
+                        }
+                    )
+                elif action == "speak":
+                    reply(await speak(run, args["text"]))
+                elif action == "hour":
+                    hour = args["hour"]
+                    reply(aethos_clock.period(aethos_clock.now()))
                 elif action == "trade":
                     reply(await trade(args["name"], **args["arguments"]))
                 elif action == "warm":
@@ -143,7 +214,7 @@ async def serve(server: dict[str, str], folder: Path, *, location: str, preserve
                     day = args["day"]
                     reply(day)
                 elif action == "nodes":
-                    reply(await get_gathering_nodes_at_location(location))
+                    reply(await get_gathering_nodes_at_location(sd.location_id if args.get("current") else location))
                 elif action == "keys":
                     reply(
                         [
@@ -163,6 +234,8 @@ async def serve(server: dict[str, str], folder: Path, *, location: str, preserve
                         reply(run.packets(events.SESSION_INIT)[-1])
                     else:
                         reply(sd.versions.content_release_id)
+                elif action == "authored-cues":
+                    reply([text for _, text in run.speeches if text.startswith("Speak this cue once.")])
                 elif action == "guest":
                     _, packets = await run.connect_member(args["player_id"])
                     await until(
@@ -178,7 +251,7 @@ async def serve(server: dict[str, str], folder: Path, *, location: str, preserve
                 else:
                     raise ValueError(f"Unknown session test action: {action}")
     finally:
-        clock.stop()
+        controls.close()
         await db.close_all()
 
 
