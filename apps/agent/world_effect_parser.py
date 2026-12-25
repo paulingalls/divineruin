@@ -13,6 +13,7 @@ WorldEffect = (
     tuple[Literal["player_flag"], str, bool | int | str]
     | tuple[Literal["disposition"], str, int]
     | tuple[Literal["reputation"], str, str, int]
+    | tuple[Literal["move_npc"], str, str]
     | tuple[Literal["event", "world_flag", "unlock_location", "offer_quest"], str]
 )
 
@@ -33,6 +34,11 @@ def parse_world_effect(effect: str) -> WorldEffect:
         return "event", PATRON_WHISPER
 
     verb, _, target = effect.partition(":")
+    if verb == "move_npc":
+        match = re.fullmatch(r"([a-zA-Z0-9_-]+):([a-zA-Z0-9_-]+)", target)
+        if match is None:
+            raise ValueError(f"Invalid move_npc effect: {effect!r}")
+        return "move_npc", match[1], match[2]
     if verb == "set_world_flag":
         return "world_flag", flag_key(target)
     if verb in ("unlock_location", "offer_quest"):

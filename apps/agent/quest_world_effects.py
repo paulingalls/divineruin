@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 import asyncpg
 from livekit.agents.llm import ToolError
 
+import aethos_clock
 import db_content_queries
 import db_mutations
 import db_mutations_reputation
@@ -14,6 +15,7 @@ import event_types as E
 from companion_refusal import get_companion_refusal
 from disposition import build_disposition_changed_payload, resolve_disposition, resolve_disposition_target
 from location_gates import Way, claim_openings
+from npc_moves import move_npc
 from npcs import disposition_npc_id
 from role_archetypes import shift_disposition
 from session_data import SessionData
@@ -182,6 +184,10 @@ async def _apply_world_effects(
                 if pid == actor_id:
                     record_note(f"{faction_id} reputation {delta:+d} → {new_value} ({event_type})")
                 logger.info("World effect: %s reputation %+d → %s", faction_id, delta, new_value)
+            continue
+
+        if effect[0] == "move_npc":
+            await move_npc(effect[1], effect[2], aethos_clock.now(), conn)
             continue
 
         if effect[0] == "event":

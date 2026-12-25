@@ -6,6 +6,7 @@ from functools import partial
 from world_content_references import RequiredRow, admit_reference
 
 from content_retirement import is_retired
+from npc_moves import move_kind_refusal
 from world_effect_parser import parse_world_effect
 from world_effect_targets import COMPANION_SHORTHAND, unlock_flag
 
@@ -62,6 +63,14 @@ def check_quest_effects(
                                     and not (target in companions or (target == COMPANION_SHORTHAND and companions))
                                 ):
                                     raise ValueError(f"unknown disposition target {target!r}")
+                            case ("move_npc", npc_id, location_id):
+                                if npc_id in (indexes["companions"] or {}):
+                                    raise ValueError(f"cannot move companion {npc_id!r}")
+                                if reference(npc_id, "npcs", "NPC") and (
+                                    reason := move_kind_refusal(indexes["npcs"][npc_id])
+                                ):
+                                    raise ValueError(f"cannot move NPC {npc_id!r}: {reason}")
+                                reference(location_id, "locations", "location")
                             case ("reputation", _, _, _):
                                 reference(target, "factions", "faction")
                             case ("offer_quest", _):

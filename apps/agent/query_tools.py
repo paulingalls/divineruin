@@ -363,7 +363,8 @@ async def _query_npc_impl(
     here = False
     if is_catalog_npc:
         hold = await session_hold(session, context.session.current_agent)
-        scheduled, whereabouts = npc_presence_facts(npc_id, npc, session.location_id, instant, hold)
+        move = await content.get_npc_move(npc_id, instant)
+        scheduled, whereabouts = npc_presence_facts(npc_id, npc, session.location_id, instant, hold, move)
         here = scheduled.current_room == session.location_id
         if here:
             offers = await quest_offers(

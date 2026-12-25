@@ -16,8 +16,10 @@ from livekit.agents.llm import ToolError
 from pack_files import pack_file
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
+import aethos_clock
 import db
 import db_mutations
+import db_queries
 import db_quest_queries
 import quest_world_effects
 from hollowed_hallucinations import HallucinationSelections
@@ -46,6 +48,12 @@ from warm_layer import gather_warm_layer
         ("unlock_location:absent", "unknown location"),
         ("unlock_location:fixture_quay", "world_flag"),
         ("offer_quest:absent", "unknown quest"),
+        ("move_npc:fixture_guide:fixture_signal_loft:extra", "Invalid move_npc"),
+        ("move_npc:absent:fixture_signal_loft", "unknown NPC"),
+        ("move_npc:fixture_guide:absent", "unknown location"),
+        ("move_npc:fixture_rook:fixture_signal_loft", "companion"),
+        ("move_npc:fixture_umi:fixture_signal_loft", "itinerary"),
+        ("move_npc:fixture_artisan:fixture_signal_loft", "stock"),
     ],
 )
 @pytest.mark.parametrize("option", [False, True])
@@ -68,6 +76,7 @@ def test_content_check_names_invalid_effect(effect, diagnostic, option):
     assert any(f"quests.json: fixture_bell: {path}" in error and diagnostic in error for error in errors), errors
 
 
+GUIDE = "fixture_guide"
 QUAY = "fixture_quay"
 PATH = "fixture_path"
 PIER = "fixture_tide_pier"
@@ -104,6 +113,7 @@ async def world(reset_db_pool, local_release, set_aethos_clock, monkeypatch):
 
     yield pool, new_session
     await pool.execute("DELETE FROM public.players WHERE player_id=ANY($1::text[])", players)
+    await pool.execute("DELETE FROM public.npc_moves WHERE npc_id=$1", GUIDE)
     await pool.execute("DELETE FROM public.world_flags WHERE flag_name=ANY($1::text[])", FLAGS)
 
 
@@ -114,6 +124,10 @@ async def flags(conn):
     return {row["flag_name"]: row["value"] for row in rows}
 
 
+async def move_destination(conn):
+    return await conn.fetchval("SELECT location_id FROM public.npc_moves WHERE npc_id = $1", GUIDE)
+
+
 async def advance(call, quest=RAISE, stage=1, option=None):
     args = {"quest_id": quest, "new_stage_id": stage}
     if option is not None:
@@ -121,7 +135,7 @@ async def advance(call, quest=RAISE, stage=1, option=None):
     return await call("update_quest", **args)
 
 
-async def test_stage_arrival_opens_the_world_and_only_the_earning_party_gets_the_offer(world):
+async def test_stage_arrival_opens_the_world_and_only_the_earning_party_gets_the_offer(world, set_aethos_clock):
     pool, new_session = world
     host, _, call = await new_session()
     await advance(call, stage=0)
@@ -156,9 +170,12 @@ async def test_stage_arrival_opens_the_world_and_only_the_earning_party_gets_the
     assert progress is not None and progress["stage_id"] == "watch_signal"
     assert "quest_offers" not in await resumed("enter_location", location_id=PATH)
 
-    _, _, late = await new_session()
+    first_instant = aethos_clock.now()
+    set_aethos_clock(13)
+    _, _, late = await new_session(LOFT)
     await advance(late, stage=0)
     assert "gate_openings" not in await advance(late)
+    assert GUIDE in {npc["id"] for npc in await db_queries.get_npcs_at_location(LOFT, instant=first_instant)}
 
 
 async def test_option_and_chained_stage_keep_ordered_cues_and_offer_after_handoff(world, monkeypatch):
@@ -234,7 +251,7 @@ async def test_existing_offer_respects_timing_and_retirement(world):
         await pool.execute("UPDATE quests SET data=$2::jsonb WHERE id=$1", WATCH, json.dumps(authored))
         assert (await call("enter_location", location_id=QUAY))["quest_offers"] == [OFFER]
         npc = await call("query_info", kind="npc", target_id="fixture_guide")
-        assert OFFER not in npc["quest_offers"]
+        assert OFFER not in npc.get("quest_offers", [])
         await call("move_player", destination_id="fixture_outer_quay")
         scene = await call("enter_location", location_id=session.location_id)
         assert "quest_offers" not in scene
@@ -266,6 +283,7 @@ async def test_rollback_discards_effects_and_the_opening_claim(world, monkeypatc
         await original(*args, conn=conn, **kwargs)
         assert await flags(conn) == {READY: "true", OPEN: "true", LOFT_OPEN: "true"}
         assert await db_quest_queries.has_quest_offer(player, WATCH, conn=conn)
+        assert await move_destination(conn) == LOFT
         assert not await conn.fetchval("SELECT count(*) FROM public.gate_refusals WHERE player_id=$1", player)
         assert published_payloads(session.room) == events
         raise RuntimeError("injected failure after world effects")
@@ -277,6 +295,7 @@ async def test_rollback_discards_effects_and_the_opening_claim(world, monkeypatc
                 await advance(call)
         assert await db_quest_queries.get_player_quest(player, RAISE, conn=observer) == before
         assert await flags(observer) == {}
+        assert await move_destination(observer) is None
         assert not await db_quest_queries.has_quest_offer(player, WATCH, conn=observer)
         assert await observer.fetchval("SELECT count(*) FROM public.gate_refusals WHERE player_id=$1", player) == 1
     assert published_payloads(session.room) == events
@@ -308,6 +327,7 @@ async def test_concurrent_finishes_both_commit_and_claim_each_players_refusal(wo
         [[PIER_CUE], [PIER_CUE, LOFT_CUE]]
     )
     assert await flags(pool) == {READY: "true", OPEN: "true", LOFT_OPEN: "true"}
+    assert await move_destination(pool) == LOFT
     for player, call in ((first, one), (second, two)):
         progress = await db_quest_queries.get_player_quest(player, RAISE)
         assert progress is not None and progress["status"] == "completed"
