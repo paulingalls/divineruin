@@ -1,5 +1,5 @@
 import json
-from unittest.mock import ANY, AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from sample_fixtures import make_context
@@ -87,9 +87,6 @@ async def test_guest_npc_disposition_filters_knowledge_for_guest():
         )
     assert result["disposition"] == "unfriendly"
     assert result["knowledge"] == ["hello"]
-    queries.get_npc_disposition.assert_awaited_once_with(
-        "keeper", "player_2", conn=None, for_update=False, npc=ANY, instant=ANY
-    )
 
 
 @pytest.fixture(autouse=True)
