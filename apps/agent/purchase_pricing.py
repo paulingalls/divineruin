@@ -6,6 +6,8 @@ from typing import Literal
 from inventory_pools import InventoryPool
 from merchant_purse import MerchantState
 
+MAX_PURCHASE_MULTIPLIER = 3
+
 PurchaseRefusal = Literal["not_sold_here", "out_of_stock", "insufficient_funds"]
 
 
@@ -20,7 +22,15 @@ def _half_up(amount: Fraction) -> int:
     return int(amount + Fraction(1, 2))
 
 
-def purchase_price(base_sp: int, quantity: int, disposition: str, traits: tuple[str, ...], *, pricing: dict) -> int:
+def purchase_price(
+    base_sp: int,
+    quantity: int,
+    disposition: str,
+    traits: tuple[str, ...],
+    *,
+    pricing: dict,
+    market_multiplier: Fraction = Fraction(1),
+) -> int:
     if type(base_sp) is not int or not 1 <= base_sp <= 2**53 - 1:
         raise ValueError("Purchase value_base must be a positive safe integer")
     if type(quantity) is not int or quantity < 1:
@@ -28,7 +38,7 @@ def purchase_price(base_sp: int, quantity: int, disposition: str, traits: tuple[
     multiplier = Fraction(str(pricing["purchase_disposition_multipliers"][disposition]))
     if "frontier" in traits:
         multiplier *= Fraction(str(pricing["purchase_frontier_multiplier"]))
-    multiplier = min(Fraction(3), max(Fraction(1, 2), multiplier))
+    multiplier = min(Fraction(MAX_PURCHASE_MULTIPLIER), max(Fraction(1, 2), multiplier * market_multiplier))
     return _half_up(base_sp * quantity * multiplier)
 
 
@@ -43,6 +53,7 @@ def attempt_purchase(
     balance_sp: Decimal,
     pricing: dict,
     traveling: bool = False,
+    market_multiplier: Fraction = Fraction(1),
 ) -> PurchaseQuote | PurchaseRefusal:
     item_id = item["id"]
     unlimited = item_id in pool["tier_1_items"]
@@ -52,8 +63,9 @@ def attempt_purchase(
     stock_count = None if unlimited else merchant["current_inventory"].get(item_id, 0)
     if stock_count is not None and stock_count < quantity:
         return "out_of_stock"
-    price = purchase_price(item["value_base"], quantity, disposition, traits, pricing=pricing)
-    charge = _half_up(Fraction(price * 11, 10)) if traveling else price
+    base = item["value_base"]
+    price = purchase_price(base, quantity, disposition, traits, pricing=pricing, market_multiplier=market_multiplier)
+    charge = min(_half_up(Fraction(price * 11, 10)), MAX_PURCHASE_MULTIPLIER * base * quantity) if traveling else price
     if balance_sp < charge:
         return "insufficient_funds"
     return PurchaseQuote(charge, stock_count, charge - price)

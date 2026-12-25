@@ -5,7 +5,14 @@ from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
 from livekit.agents.llm import ToolError
-from sample_fixtures import FixedRng, fake_location_content, make_context, mock_txn, published_events
+from sample_fixtures import (
+    FixedRng,
+    fake_location_content,
+    fake_scene_queries,
+    make_context,
+    mock_txn,
+    published_events,
+)
 
 import conditions
 import event_types as E
@@ -62,14 +69,9 @@ def _mocks(*, navigation="established_road", players=None):
         pid: {"player_id": pid, "name": pid, "conditions": [], "attributes": {"wisdom": 12}, "proficiencies": []}
         for pid in IDS
     }
-    queries = SimpleNamespace(
-        get_active_player_quests=AsyncMock(return_value=[]),
-        get_player=AsyncMock(side_effect=lambda pid, **_: rows[pid]),
-        get_players_for_update=AsyncMock(side_effect=lambda ids, **_: {pid: rows[pid] for pid in ids if pid in rows}),
-        get_npc_presence=AsyncMock(return_value=NPCPresence([], [], {})),
-        get_targets_at_location=AsyncMock(return_value=[]),
-        get_npc_dispositions=AsyncMock(return_value={}),
-    )
+    queries = fake_scene_queries(player=None)
+    queries.get_player.side_effect = lambda pid, **_: rows[pid]
+    queries.get_players_for_update.side_effect = lambda ids, **_: {pid: rows[pid] for pid in ids if pid in rows}
     return SimpleNamespace(
         db_mod=db_mod,
         conn=conn,

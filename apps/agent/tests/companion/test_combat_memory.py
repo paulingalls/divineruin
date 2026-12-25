@@ -5,10 +5,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from acceptance._capstone_helpers import _d20
-from sample_fixtures import fake_location_content, load_test_creature, make_db_mod, mock_txn
+from sample_fixtures import fake_location_content, fake_scene_queries, load_test_creature, make_db_mod, mock_txn
 from voice_condition_fixtures import place_actors
 
-from npc_presence import NPCPresence
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
 
@@ -222,15 +221,7 @@ class TestCompanionMemoryInTools:
         mock_mutations.update_player_location = AsyncMock()
         mock_mutations.upsert_map_progress = AsyncMock()
         mock_mutations.record_departure = AsyncMock()
-        mock_queries = MagicMock()
-        mock_queries.get_player = AsyncMock(return_value=SAMPLE_PLAYER)
-        mock_queries.get_players_for_update = AsyncMock(
-            side_effect=lambda ids, **_: {pid: SAMPLE_PLAYER for pid in ids}
-        )
-        mock_queries.get_active_player_quests = AsyncMock(return_value=[])
-        mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))
-        mock_queries.get_npc_dispositions = AsyncMock(return_value={})
-        mock_queries.get_targets_at_location = AsyncMock(return_value=[])
+        mock_queries = fake_scene_queries(player=SAMPLE_PLAYER)
         mock_content = fake_location_content(
             {
                 "id": "guild",

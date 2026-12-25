@@ -18,11 +18,11 @@ These are surfaced here rather than buried in milestones because each one change
 
 **D-A — World-clock timezone anchor (resolved).** [Decision 133](../game_mechanics/game_mechanics_decisions.md#world-clock-decision-133) adopts option (a), one global Aethos Standard Time at fixed UTC−5 year-round. [Decision 135](../game_mechanics/game_mechanics_decisions.md#aethos-day-length-decision-135) scales each Aethos day to 48 real hours. All players share the same world time.
 
-**D-B — Restock layer ownership reconciliation.** Layer 1 computes presence and scene overlays on read. Layer 2 owns the dawn crossing and runs restock when `crossed_boundary(last_tick, now, "dawn")` holds, preserving Decision 88's once-per-day-at-dawn behavior. The [cross-cutting follow-ups](#cross-cutting-follow-ups) track the merchant spec amendment.
+**D-B — Restock layer ownership (resolved).** [Decision 137](../game_mechanics/game_mechanics_decisions.md#merchant-restock-on-read-decision-137) computes restock on read. The first trade with a merchant after dawn rolls stock and purse once for the current Aethos day, preserving Decision 88's once-per-day-at-dawn behavior. The tick does not restock merchants.
 
 **D-C — Tick worker placement (his draft's "server-vs-agent TBD").** Recommendation: **Python worker in `apps/agent/`, deployed as its own single-instance process** (sibling to the existing async-activity worker, reusing its `db_mutations.py` asyncpg plumbing and `POLL_INTERVAL` pattern). Reasoning: Layer 2 calls rules-engine pure functions (corruption formula, M16 respawn resolver) that are Python; Layer 3 needs the LLM plumbing that is Python; the Bun/TS server has neither. The TS server's only claim was "it's the always-on process" — a dedicated worker deployment answers that without splitting the sim across languages. Confirm at sprint-start; record as named decision `world-loop-worker-placement`.
 
-**D-D — Catch-up semantics after worker downtime.** "Always running" meets reality: deploys, crashes, maintenance. Policy: Layer 1 needs no replay (state is computable from the clock — recompute on resume). Layer 2 runs **one consolidated catch-up tick** with elapsed-time-scaled deltas (corruption drift × elapsed ticks, disposition decay × elapsed in-game days, each missed dawn = one restock cycle, expired supply/demand events resolved) — never N replayed ticks. Layer 3 heartbeats simply resume (gods don't backfill decisions; the world state they read already reflects the catch-up tick). Record as named decision `world-loop-catchup-consolidated`.
+**D-D — Catch-up semantics after worker downtime.** "Always running" meets reality: deploys, crashes, maintenance. Policy: Layer 1 needs no replay (state is computable from the clock — recompute on resume). Layer 2 runs **one consolidated catch-up tick** with elapsed-time-scaled deltas (corruption drift × elapsed ticks, disposition decay × elapsed in-game days, expired supply/demand events resolved) — never N replayed ticks. Layer 3 heartbeats simply resume (gods don't backfill decisions; the world state they read already reflects the catch-up tick). Record as named decision `world-loop-catchup-consolidated`.
 
 **D-E — God heartbeat LLM budget governor.** The spec caps nothing: 10 gods × a 15-30-min heartbeat × 24/7 = 480-960 heartbeats/day *per world*, before Phase 1 has revenue to cover it. Policy: rule-based passes always run (cheap, no LLM); **LLM escalation is gated on relevance** — a complex case escalates only if (a) a player has been active in that god's domain within a trailing window (e.g., 48h), or (b) the case is flagged dramatic (domain under serious threat). Hard daily cap per god with overflow logged for review. The cost model gets a new line item either way. Record as named decision `god-heartbeat-llm-governor`; the specific window/cap numbers are tuning values, not locked.
 
@@ -137,22 +137,22 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 - **NPC disposition decay:** per-player dispositions drift toward `default_disposition` at ~1 pt per in-game day (minor NPCs; slower for major — tier-scaled rate table), scaled correctly in catch-up ticks
 - **Weather progression:** per-region probabilistic advance along season-appropriate patterns; feeds location `conditions`
 - **Economy tick:**
-  - Merchant restock, dawn-gated via `crossed_boundary(prev, now, "dawn")` (per D-B): the full M9.6 `daily_restock_at_dawn` flow — tier-2 pool refresh, tier-3 probability/rotation checks, settlement modifiers, gold-pool reset, event-modified quantities
+  - Merchant restock, computed on the first trade after dawn (per D-B): the full M9.6 `daily_restock_at_dawn` flow — tier-2 pool refresh, tier-3 probability/rotation checks, settlement modifiers, gold-pool reset, event-modified quantities
   - Gathering-node respawn: **first live caller of M16's pure resolver** — per-node cadence (ore 1-3d, herb 1-2d, crystal 3-7d, timber 7+d, salvage never) with Aethos-day waits measured from the first pass that sees the node below capacity
   - Supply/demand event lifecycle per M9.7 §Simulation Tick Integration: onset → peak → resolution phase transitions, `value_modifiers` recompute, expired-event cleanup
 - **Event evaluation:** after all state updates, evaluate `events` whose triggers now match; roll `probability`, check `cooldown`/`max_occurrences`; fire eligible events. Until M11.5 lands, effects apply **depth-0** (direct effects only) and would-be cascades are logged — swap to the cascade engine in M11.5 with no other change
 - **[P12] Scoped occurrence tracking:** evaluation consumes the `scope: per_player | per_world` field + `world_id` dimension (Phase 12 D-F / M12.1); `cooldown` and `max_occurrences` evaluate within scope
 - **[P12] Drift clamp (D-H):** corruption drift and any ambient effect are clamped to the region's `level_band` intra-band range; band-crossing changes are rejected with a review-log entry — only a campaign-director beat carrying `reband` authorization crosses a boundary
 - **[P12] Campaign-gate evaluation sub-job:** each tick, evaluate dormant campaign beats' gates (progress + time floor / time ceiling per D-I) against `campaign_state` + the world clock; arm/fire via the director (M12.3 owns beat semantics; this tick is just the pulse)
-- **[P12] Economy-tick additions:** delve-site respawn with seed regeneration on respawn (M12.4 lifecycle, M16-resolver pattern); contract-board refresh on the same dawn edge as merchant restock
+- **[P12] Economy-tick additions:** delve-site respawn with seed regeneration on respawn (M12.4 lifecycle, M16-resolver pattern); contract-board refresh on the dawn edge
 - All writes: PostgreSQL as SSOT, Redis write-through per the cache table, changes published to the event bus
 
 **Acceptance criteria:**
 - [ ] Corruption formula matches spec math; clamping verified at both bounds; catch-up tick scales drift by elapsed ticks
 - [ ] Disposition decay reaches (never overshoots) `default_disposition`; major-NPC rate slower than minor
-- [ ] Exactly one restock per in-game day per merchant, at the tick following dawn; downtime spanning dawn still yields exactly one
+- [x] Exactly one restock per in-game day per merchant, at the first trade after dawn; several missed dawns still yield exactly one (`test_merchant_restock.py`)
 - [x] A depleted ore node refills on the first pass at or after its configured 1–3 Aethos days. Salvage sites stay depleted. The job invokes the M16 resolver.
-- [ ] A supply/demand event walks onset → peak → resolution across ticks with correct price-modifier values at each phase
+- [x] A supply/demand event walks onset → peak → resolution across ticks with correct price-modifier values at each phase (active, recovering, over in `test_market_days.py` and `test_market_prices.py`)
 - [ ] Event evaluation respects probability, cooldown, and max_occurrences; fired events land in `world_events_log`
 - [ ] [P12] A `per_world` max_occurrences=1 event fires once per world; the `per_player` equivalent fires once per player; cooldowns isolate per scope
 - [ ] [P12] Max ambient drift over 30 in-game days never crosses a band boundary (property test); a rejected band-crossing attempt is review-logged
@@ -231,7 +231,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 ## Decision log (this phase)
 
 - **`world-clock-timezone-anchor`** (D-A, Decision 133) resolves the shared epoch to midnight at fixed UTC−5. Decision 135 establishes the 48-hour day.
-- **`restock-layer-2-dawn-gated`** (D-B, named): restock executes in Layer 2 gated on dawn-crossing; `merchant_inventory_restock.md` L239/L517 amended; Decision 88 gets a one-line layer correction. Player-facing behavior unchanged.
+- **Restock on read** (D-B): [Decision 137](../game_mechanics/game_mechanics_decisions.md#merchant-restock-on-read-decision-137). `merchant_inventory_restock.md` is amended. Player-facing behavior is unchanged.
 - **`world-loop-worker-placement`** (D-C, named): Python single-instance worker in `apps/agent/`, own deployment unit. Rationale: rules-engine pure functions and LLM plumbing are Python.
 - **`world-loop-catchup-consolidated`** (D-D, named): one scaled catch-up tick after downtime; Layer 1 recomputes; Layer 3 resumes without backfill.
 - **`god-heartbeat-llm-governor`** (D-E, named): rule pass always; LLM escalation gated on domain relevance or dramatic flag; daily per-god cap. Window/cap values are tuning, not locked.
@@ -239,7 +239,7 @@ Python derives the merchant day from the epoch, dawn hour, and day length in `ga
 
 ## Cross-cutting follow-ups
 
-- **Doc amendments (route to the Phase-0-style doc-updates backlog):** `merchant_inventory_restock.md` layer correction (D-B); `world_data_simulation.md` gains a short "Tick Harness & Catch-up" subsection under §World Simulation Rules (D-C/D-D — the spec currently describes layers with no process model); Cost Model gains the god-heartbeat line item (D-E); INDEX.md milestones table gains the `11_world_loop.md` row.
+- **Doc amendments (route to the Phase-0-style doc-updates backlog):** `world_data_simulation.md` gains a short "Tick Harness & Catch-up" subsection under §World Simulation Rules (D-C/D-D — the spec currently describes layers with no process model); Cost Model gains the god-heartbeat line item (D-E); INDEX.md milestones table gains the `11_world_loop.md` row.
 - **`game_mechanics_decisions.md` sync:** project-knowledge copy is stale at 128 vs repo ≥132; re-add after this phase's numbered decision lands (existing pending-housekeeping item).
 - **Seasonal content hook:** `season(game_time)` (M11.1) is the natural anchor for the deferred seasonal-content LOW item — note the insertion point, build nothing.
 - **Phase 2 multiplayer:** cross-player cascade routing (M11.5) ships the scoping metadata now so multiplayer adds subscribers, not schema. Multiplayer conversation-awareness (existing LOW item) consumes the same bus.

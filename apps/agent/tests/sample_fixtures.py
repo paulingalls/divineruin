@@ -17,6 +17,7 @@ import db_training
 import event_types as E
 from caster_state import ConcentrationState, ResonanceTrack
 from milestones import Grant, Milestone, SpecializationOption
+from npc_presence import NPCPresence
 from party_state import PartyMember
 from session_data import CompanionState, SessionData
 from world_schema import validate_world_row
@@ -90,6 +91,26 @@ def fake_location_content(*overrides: dict) -> MagicMock:
     return MagicMock(
         get_location=AsyncMock(side_effect=lambda identity, **_: rows.get(identity)),
         get_all_locations=AsyncMock(return_value=rows),
+    )
+
+
+def fake_scene_queries(
+    *,
+    player: dict | None,
+    npcs: list[dict] | None = None,
+    targets: list[dict] | None = None,
+    dispositions: dict[str, str] | None = None,
+) -> MagicMock:
+    return MagicMock(
+        get_player=AsyncMock(return_value=player),
+        get_players_for_update=AsyncMock(
+            side_effect=lambda ids, **_: {pid: player for pid in ids} if player is not None else {}
+        ),
+        get_active_player_quests=AsyncMock(return_value=[]),
+        get_npc_presence=AsyncMock(return_value=NPCPresence([], npcs or [], {})),
+        get_npc_dispositions=AsyncMock(return_value=dispositions if dispositions is not None else {}),
+        get_targets_at_location=AsyncMock(return_value=targets if targets is not None else []),
+        get_settlement_market=AsyncMock(return_value=[]),
     )
 
 

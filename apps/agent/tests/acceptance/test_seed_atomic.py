@@ -11,6 +11,7 @@ import asyncpg
 import pytest
 from acceptance._seed_snapshot import default_mode as default_mode
 from acceptance._seed_snapshot import row_counts, rows
+from acceptance.market_seed_cases import assert_market_errors, author_market_errors
 from acceptance.still_action_exemplar import shipped_rejection
 from acceptance.test_creature_catalog import seed_content
 from pack_files import pack_file, scratch_pack
@@ -40,6 +41,7 @@ ROOT = Path(__file__).resolve().parents[4]
         "errand_frames",
         "missing_allowed_errand_frame",
         "gathering_node",
+        "market_events",
         "location_terrain",
         "production",
         "ambience",
@@ -59,7 +61,12 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     if kind == "production":
         monkeypatch.setenv("SEED_PRODUCTION", "1")
-    if kind == "duplicate_quest_stage":
+    if kind == "market_events":
+        market_errors = author_market_errors(pack)
+        check_status = importlib.import_module("content_check").main()
+        check_output = capsys.readouterr().out
+        expected = "events.json:"
+    elif kind == "duplicate_quest_stage":
         path = pack / "quests.json"
         quests = json.loads(path.read_text())
         quest = quests[0]
@@ -244,6 +251,10 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
     assert exit_info.value.code == 1
     output = capsys.readouterr().out
     assert expected in output
+    if kind == "market_events":
+        assert check_status == 1
+        assert_market_errors(check_output, market_errors)
+        assert_market_errors(output, market_errors)
     if kind == "location_terrain":
         for row, fragments in zip(
             invalid_rows,

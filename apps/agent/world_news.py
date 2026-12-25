@@ -34,12 +34,15 @@ async def generate_world_news(player_id: str) -> dict | None:
         player_id,
     )
 
-    # Get recent world events since last check-in
     rows = await pool.fetch(
         """
-        SELECT data FROM world_events_log
-        WHERE timestamp > $1
-        ORDER BY timestamp DESC
+        SELECT data FROM (
+            SELECT DISTINCT ON (event_id, data->>'region') id, timestamp, data
+            FROM world_events_log
+            WHERE timestamp > $1
+            ORDER BY event_id, data->>'region', timestamp DESC, id DESC
+        ) AS latest
+        ORDER BY timestamp DESC, id DESC
         LIMIT 10
         """,
         last_check,

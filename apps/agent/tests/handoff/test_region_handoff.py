@@ -10,10 +10,9 @@ in place via gameplay_agent.set_agent_region.
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from sample_fixtures import fake_location_content, mock_txn
+from sample_fixtures import fake_location_content, fake_scene_queries, mock_txn
 
 from exploration_agent import ExplorationAgent
-from npc_presence import NPCPresence
 from session_data import CompanionState, SessionData
 
 
@@ -26,15 +25,7 @@ def _move_mocks(location_map: dict) -> dict:
     mock_mutations.update_player_location = AsyncMock()
     mock_mutations.upsert_map_progress = AsyncMock()
     mock_mutations.record_departure = AsyncMock()
-    mock_queries = MagicMock()
-    mock_queries.get_player = AsyncMock(return_value={"name": "Test", "level": 1})
-    mock_queries.get_players_for_update = AsyncMock(
-        side_effect=lambda ids, **_: {pid: {"name": "Test", "level": 1} for pid in ids}
-    )
-    mock_queries.get_targets_at_location = AsyncMock(return_value=[])
-    mock_queries.get_npc_dispositions = AsyncMock(return_value={})
-    mock_queries.get_active_player_quests = AsyncMock(return_value=[])
-    mock_queries.get_npc_presence = AsyncMock(return_value=NPCPresence([], [], {}))
+    mock_queries = fake_scene_queries(player={"name": "Test", "level": 1})
     mock_content = fake_location_content(*(dict(row, id=key) for key, row in location_map.items()))
     return {
         "db_mod": mock_db,

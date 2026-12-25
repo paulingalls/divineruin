@@ -1,7 +1,7 @@
 # World tick operations
 
 The `world` service runs the persistent world scheduler using the agent image.
-Its registered `gathering_respawn` job runs on a ten-minute UTC grid. The worker
+Its `gathering_respawn` and `market_events` jobs run on a ten-minute UTC grid. The worker
 holds a session advisory lock and needs a direct Postgres connection.
 
 ## Read startup and tick logs
@@ -61,8 +61,7 @@ and advances the watermark.
    Correct the host clock and verify that the worker host and Postgres agree
    on the current UTC time. Run the inspection query again.
 2. If the stored instant itself is wrong, delete only the affected job's row.
-   Bind `$1` to the job name, or replace it with the literal
-   `'gathering_respawn'` in psql. Verify the returned row.
+   Bind `$1` to the affected job name in the query below. Verify the returned row.
 
    ```sql
    DELETE FROM public.world_tick_watermarks
@@ -87,7 +86,35 @@ and advances the watermark.
    RETURNING id;
    ```
 
-4. Start the intended instance with
+4. If `market_events` ran ahead of the corrected clock, remove future
+   occurrences and future economic news. Get today's Aethos day from the
+   deployed agent image on the corrected host while the scheduler is stopped.
+
+   ```sh
+   docker compose -f deploy/compose.yml run --rm --no-deps -T world \
+     python -c 'import asyncio, aethos_clock as clock; asyncio.run(clock.load_world_clock()); print(clock.aethos_day(clock.now()))'
+   ```
+
+   Bind the printed day to `$1`. Review the returned rows before committing
+   the repair. This preserves occurrences that have started by today, including
+   those whose recovery or end was logged ahead of time.
+
+   ```sql
+   WITH future_occurrences AS (
+       DELETE FROM public.market_events
+       WHERE start_day > $1::integer
+       RETURNING event_id
+   ), future_news AS (
+       DELETE FROM public.world_events_log
+       WHERE data->>'type' = 'economic' AND timestamp > now()
+       RETURNING event_id
+   )
+   SELECT 'occurrence' AS removed, event_id FROM future_occurrences
+   UNION ALL
+   SELECT 'news' AS removed, event_id FROM future_news;
+   ```
+
+5. Start the intended instance with
    `docker compose -f deploy/compose.yml up -d --no-build --no-deps world`.
    Without `--no-deps`, Compose starts `migrate` first, and its production seed
    refuses to run outside `deploy-up.sh`. Check the startup receipts, then the

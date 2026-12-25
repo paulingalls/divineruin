@@ -268,13 +268,14 @@ async def delete_combat_state(combat_id: str, *, conn: asyncpg.Connection | asyn
 
 
 async def log_world_event(
-    event_type: str, data: dict, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
+    event_type: str, data: dict, *, conn: asyncpg.Connection | asyncpg.Pool | None = None, at: datetime | None = None
 ) -> None:
     _conn = conn or await db.get_pool()
     await _conn.execute(
-        "INSERT INTO world_events_log (event_id, data) VALUES ($1, $2::jsonb)",
+        "INSERT INTO world_events_log (event_id, data, timestamp) VALUES ($1, $2::jsonb, COALESCE($3::timestamptz, NOW()))",
         event_type,
         json.dumps(data),
+        at,
     )
 
 

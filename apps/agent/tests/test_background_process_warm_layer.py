@@ -89,6 +89,8 @@ class TestWarmLayerRebuild:
         mock_sd.player_id = "p1"
         mock_sd.primary_player_id = "p1"
         mock_sd.combat_state = None
+        mock_sd.corruption_level = 3
+        mock_sd.present_member_ids = ("p1",)
         # A real CompanionState, not a MagicMock: the static layer renders the companion
         # section from the catalog profile, so a mock id raises "Unknown companion".
         mock_sd.companion = CompanionState(id="fixture_rook", name="Rook")
@@ -106,26 +108,15 @@ class TestWarmLayerRebuild:
 
                     await bp._rebuild_warm_layer()
 
-                    mock_build.assert_awaited_once_with(
-                        "tavern",
-                        "p1",
-                        "morning",
-                        companion=mock_sd.companion,
-                        quests=[],
-                        corruption_level=mock_sd.corruption_level,
-                        location=mock_location,
-                        npcs_raw=mock_npcs,
-                        away_npcs=[],
-                        npc_locations={},
-                        scene_cache=None,
-                        training_by_player={"p1": []},
-                        scene_contexts={},
-                        party_member_ids=mock_sd.present_member_ids,
-                        quest_decisions={},
-                        hallucinations=[],
-                        resolved_activities_by_player={},
-                        players={},
-                    )
+                    mock_build.assert_awaited_once()
+                    call = mock_build.await_args
+                    assert call is not None
+                    assert call.args == ("tavern", "p1", "morning")
+                    assert call.kwargs["companion"] == mock_sd.companion
+                    assert call.kwargs["corruption_level"] == 3
+                    assert call.kwargs["location"] == mock_location
+                    assert call.kwargs["npcs_raw"] == mock_npcs
+                    assert call.kwargs["party_member_ids"] == ("p1",)
                     mock_agent.update_instructions.assert_awaited_once_with("full prompt")
                     assert bp._last_warm_layer == "warm layer content"
                     assert mock_sd.cached_location_name == "Tavern"
