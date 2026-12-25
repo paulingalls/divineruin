@@ -1,13 +1,26 @@
 appId: com.divineruin.app
+tags:
+  - android
 ---
 - openLink: ${APP_LAUNCH_URL}
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: "Continue|Listen to the dark|⚙.*"
+          timeout: 60000
 - tapOn:
     text: "Continue"
     optional: true
 - openLink: ${ROUTE_URL}
-- tapOn:
-    text: "Open"
-    optional: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Open"
+          optional: true
 - extendedWaitUntil:
     visible: "Combat update 0"
     timeout: 50000
@@ -24,6 +37,7 @@ appId: com.divineruin.app
 - assertVisible:
     id: "combatant-temp-hp"
     text: "[+]4 TEMP HP"
+- takeScreenshot: iron-resolve
 - tapOn: "Next combat update"
 - assertVisible: "Combat update 2"
 - assertVisible: "Kael"

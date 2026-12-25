@@ -8,6 +8,7 @@ import {
   type AndroidEnv,
 } from "../../../scripts/android-emulator";
 import { androidMaestroArguments, readyEmulator } from "../../../scripts/android-maestro-device";
+import { createAndroidMediaCache } from "./native-device-media-cache";
 import type { NativeDevice } from "./native-device";
 
 type RunCommand = (argv: string[], env: AndroidEnv, input?: string) => Promise<string>;
@@ -166,6 +167,9 @@ export async function resolveOwnedEmulator(opts: EmulatorOptions): Promise<Nativ
   };
   return {
     platform: "android",
+    mediaCache: createAndroidMediaCache((script) =>
+      adb(["shell", "run-as", opts.packageName, "sh", "-c", `'${script}'`]),
+    ),
     get id() {
       return assertSerial();
     },
@@ -227,6 +231,7 @@ export async function resolveOwnedEmulator(opts: EmulatorOptions): Promise<Nativ
       for (const binding of new Set(ports)) {
         if (!Number.isInteger(binding) || binding <= 0 || binding > 65535)
           throw new Error(`Invalid Android reverse port: ${binding}`);
+        if (reversed.includes(binding)) continue;
         // Finish the mutation during cancellation so cleanup sees each completed binding.
         signal.throwIfAborted();
         await adb(["reverse", "--no-rebind", `tcp:${binding}`, `tcp:${binding}`], true);

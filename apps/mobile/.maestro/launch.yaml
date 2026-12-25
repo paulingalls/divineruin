@@ -30,3 +30,4 @@ tags:
 - extendedWaitUntil:
     visible: "Listen to the dark"
     timeout: 30000
+- takeScreenshot: auth-entry

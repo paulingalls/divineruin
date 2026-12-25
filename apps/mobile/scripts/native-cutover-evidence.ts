@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import type { NativeMediaCache } from "./native-device";
 import {
   displayedSince,
   progressing,
@@ -12,11 +12,15 @@ import type { OwnedProcesses } from "./native-transport-processes";
 type Gates = ReturnType<typeof nativeMediaGates>;
 type Publish = (step: string) => Promise<void>;
 
-async function verifyCached(scope: OwnedProcesses, cache: string, hash: string, suffix: string) {
-  const file = Bun.file(join(cache, `${hash}.${suffix}`));
-  await until(scope, `verified ${suffix} object ${hash}`, () => file.exists());
-  const digest = new Bun.CryptoHasher("sha256").update(await file.arrayBuffer()).digest("hex");
-  if (digest !== hash) throw new Error(`Unexpected cached bytes for ${file.name}`);
+export async function verifyCached(
+  scope: OwnedProcesses,
+  cache: NativeMediaCache,
+  hash: string,
+  suffix: string,
+) {
+  const name = `${hash}.${suffix}`;
+  await until(scope, `verified ${suffix} object ${hash}`, () => cache.exists(name));
+  if ((await cache.sha256(name)) !== hash) throw new Error(`Unexpected cached bytes for ${name}`);
 }
 
 export async function verifyCombatMedia(
@@ -26,7 +30,7 @@ export async function verifyCombatMedia(
   gates: Gates,
   observations: Observation[],
   publish: Publish,
-  cache: string,
+  cache: NativeMediaCache,
 ) {
   await until(scope, "the two initial combat requests", () => gates.requests.length >= 2);
   const pair = [tracks.standard, tracks.boss].sort();
@@ -102,7 +106,7 @@ export async function verifyLocationMedia(
   gates: Gates,
   observations: Observation[],
   publish: Publish,
-  cache: string,
+  cache: NativeMediaCache,
 ) {
   const from = observations.length;
   await publish("emris_study");

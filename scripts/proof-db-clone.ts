@@ -3,11 +3,11 @@ import { resolve } from "node:path";
 
 type Environment = Record<string, string | undefined>;
 
-export async function withDatabaseClone(
+export async function withDatabaseClone<T>(
   templateKey: string,
   env: Environment,
-  run: (env: Environment) => Promise<number>,
-): Promise<number> {
+  run: (env: Environment) => Promise<T>,
+): Promise<T> {
   const admin = env.PROOF_ACCEPTANCE_ADMIN;
   const template = env[templateKey];
   const redis = env.PROOF_ACCEPTANCE_REDIS;

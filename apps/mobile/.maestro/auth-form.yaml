@@ -50,3 +50,4 @@ tags:
     visible:
       id: "code-input"
     timeout: 10000
+- takeScreenshot: code-entry

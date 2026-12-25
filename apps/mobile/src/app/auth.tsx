@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   sublabel: {
     ...FontStyles.systemLight,
     fontSize: 13,
-    color: BrandColors.slate,
+    color: BrandColors.ash,
     marginTop: -Spacing.two,
   },
   input: {

@@ -14,12 +14,15 @@ bunx proof run --fresh --tasks native-android
 
 Proof provisions checkout-owned Postgres, Valkey and LiveKit. The iOS tasks use
 the clone's `divineruin-native-<clone id>` simulator. Android uses the checkout's
-`divineruin-native-<checkout id>` AVD and reverses its Metro and API ports. It
-requires Apple Silicon, JDK 17 and the Android SDK command-line tools. The
-first run provisions the API 36 Google APIs arm64 image. Worktree teardown
-deletes the checkout's AVD and keeps the primary checkout's AVD for reuse.
+`divineruin-native-<checkout id>` AVD. The runner reverses Metro, the API proxy,
+LiveKit signalling and TCP media, and the loopback fixture ports. It removes its
+reversals at shutdown. Android requires Apple Silicon, JDK 17 and the Android
+SDK command-line tools. The first run provisions the API 36 Google APIs arm64
+image. Worktree teardown deletes the checkout's AVD and keeps the primary
+checkout's AVD for reuse.
 
-Each task stops its dev server and removes its temporary sign-in enrollment on
+Each task clones the seeded database so its media release changes stay local to
+the run. It stops its dev server and removes its temporary sign-in enrollment on
 exit. The super log lists journey results. JUnit, device artifacts and Android
 command logs are kept under `flake-artifacts/native-maestro-*/<task>/`.
 
@@ -50,6 +53,12 @@ server. If verification reports an invalid entry, delete the exact key
 directory in the error and rerun.
 
 ## Journeys
+
+Android runs nine tagged journeys, including launch and auth-form. Choir and
+native transport run on iOS. The inventory refresh and resume flows share one
+proxy and check the app runtime ID across Home. The media journey verifies
+the app's cache bytes across a restart through the simulator data container
+on iOS and `run-as` on the owned emulator on Android.
 
 | Flow | Behavior |
 | --- | --- |
