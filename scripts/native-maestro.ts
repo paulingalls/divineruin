@@ -218,6 +218,7 @@ async function runJourneys(
     }
   };
   const journey = async (flow: Flow, run = () => maestro(flow)) => {
+    if (!flows.includes(flow)) return;
     status.set(flow, "FAIL");
     await run();
     await requirePassingReport(scope, root, report(flow), flow);
@@ -226,10 +227,6 @@ async function runJourneys(
   // Reopening the Expo dev-client URL can crash React Native while the previous screen is mounted.
   const stopAppBeforeDevClientLaunch = () => device.stopApp();
   const prepared = { launchUrl, spawnMaestro, results };
-  if (device.platform === "android") {
-    for (const flow of flows) await journey(flow);
-    return;
-  }
   if (microphone) {
     await journey(microphoneFlow, () =>
       withLoopbackInput(scope, root, udid, (deviceUID) =>
@@ -262,11 +259,11 @@ async function runJourneys(
       await sql.close();
     }
   });
-  // Maestro's stopApp can miss the app's exit and take its XCTest driver down.
-  await stopAppBeforeDevClientLaunch();
-  await journey("choir-encounter.yaml", () =>
-    runScenario(scope, root, environment, udid, "none", choirProbeScenario, prepared),
-  );
+  await journey("choir-encounter.yaml", async () => {
+    // Maestro's stopApp can miss the app's exit and take its XCTest driver down.
+    await stopAppBeforeDevClientLaunch();
+    await runScenario(scope, root, environment, udid, "none", choirProbeScenario, prepared);
+  });
   await journey("patron-abilities.yaml", () =>
     withPatronProbe(scope, root, environment, join(results, "patron-probe"), (route) =>
       maestro("patron-abilities.yaml", { PATRON_ROUTE: route }),
@@ -277,24 +274,29 @@ async function runJourneys(
       maestro("iron-resolve-hud.yaml", { ROUTE_URL: route }),
     ),
   );
-  await stopAppBeforeDevClientLaunch();
-  await proxy.run(scope, databaseUrl, (file, route, after) => {
-    if (file !== "http-inventory-refresh.yaml" && file !== "http-inventory-resume.yaml")
-      throw new Error(`Unexpected native HTTP inventory flow: ${file}`);
-    return journey(file, async () => {
-      await maestro(file, { ROUTE_URL: route });
-      await after();
+  if (
+    flows.includes("http-inventory-refresh.yaml") ||
+    flows.includes("http-inventory-resume.yaml")
+  ) {
+    await stopAppBeforeDevClientLaunch();
+    await proxy.run(scope, databaseUrl, (file, route, after) => {
+      if (file !== "http-inventory-refresh.yaml" && file !== "http-inventory-resume.yaml")
+        throw new Error(`Unexpected native HTTP inventory flow: ${file}`);
+      return journey(file, async () => {
+        await maestro(file, { ROUTE_URL: route });
+        await after();
+      });
     });
-  });
-  await stopAppBeforeDevClientLaunch();
-  await journey("live-material-inventory.yaml", () =>
-    runPreparedLiveMaterial(scope, results, environment, (variables) =>
+  }
+  await journey("live-material-inventory.yaml", async () => {
+    await stopAppBeforeDevClientLaunch();
+    await runPreparedLiveMaterial(scope, results, environment, (variables) =>
       maestro("live-material-inventory.yaml", variables),
-    ),
-  );
-  await stopAppBeforeDevClientLaunch();
-  await journey("media-download.yaml", () =>
-    runMediaDownloadJourney(scope, root, results, environment, proxy, async (route) => {
+    );
+  });
+  await journey("media-download.yaml", async () => {
+    await stopAppBeforeDevClientLaunch();
+    await runMediaDownloadJourney(scope, root, results, environment, proxy, async (route) => {
       const initial = "media-download-before-restart";
       await maestro(
         "media-download.yaml",
@@ -308,8 +310,8 @@ async function runJourneys(
         MEDIA_ROUTE: route,
         MEDIA_DONE: "Media journey complete",
       });
-    }),
-  );
+    });
+  });
 }
 
 async function captureAndroid(
