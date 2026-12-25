@@ -240,7 +240,6 @@ async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) 
                 break
         assert (await fight.reload()).round_number == state.round_number + 1
         end = await fight.command("end_combat", {"outcome": "fled"})
-        assert end["scene_encounters"] == {}
         assert "first_episode" not in end
         receipts.append(end)
         assert all("scene_residue" not in receipt for receipt in receipts)

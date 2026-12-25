@@ -26,7 +26,7 @@ def current_and_next(scene: dict, beat_id: str) -> tuple[dict, dict | None]:
 
 async def resume_scene(player_id: str) -> tuple[dict, str] | None:
     async with db.transaction() as conn:
-        progress = await scene_state.guided_progress(player_id, closed=False, conn=conn)
+        progress = await scene_state.guided_progress(player_id, conn=conn)
     if not progress:
         return None
     ((scene_id, beat_id),) = progress

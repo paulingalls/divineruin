@@ -73,7 +73,6 @@ def finish(
     family_facts, family_cues = encounter_registry.settlement_response(end_data)
     death_contexts = end_data.get("death_contexts", [])
     response = {
-        "scene_encounters": {},
         **family_facts,
         "outcome": outcome,
         "death_contexts": death_contexts,

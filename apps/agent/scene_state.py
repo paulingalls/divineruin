@@ -56,13 +56,12 @@ async def report(player_id: str, scene_id: str, outcome: str, *, conn: Connectio
     )
 
 
-async def guided_progress(player_id: str, *, closed: bool, conn: Connection) -> list[tuple[str, str]]:
+async def guided_progress(player_id: str, *, conn: Connection) -> list[tuple[str, str]]:
     rows = await conn.fetch(
         "SELECT state.scene_id, state.outcome FROM public.scene_state AS state "
         "JOIN scenes ON scenes.id=state.scene_id AND scenes.data ? 'guided' "
-        "WHERE state.player_id=$1 AND state.closed=$2 ORDER BY state.scene_id",
+        "WHERE state.player_id=$1 AND NOT state.closed ORDER BY state.scene_id",
         player_id,
-        closed,
     )
     return [(row["scene_id"], row["outcome"]) for row in rows]
 

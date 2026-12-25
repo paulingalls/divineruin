@@ -9,6 +9,7 @@ import asyncpg
 import db
 import scene_state
 import world_flags
+from db_quest_queries import ACTIVE_QUEST, QUEST_PROGRESS_JOIN
 from exit_policy import ExitFacts, GateFacts, Requirement, requirement_leaves
 from media_prefetch import media_candidates, order_media
 
@@ -56,8 +57,10 @@ async def _load(
         if scenes := demand.get("scene_state"):
             members.append(scene_state.gate_projection(bind(sorted(scenes))))
         if "no_active_quest" in demand:
-            members.append("""EXISTS (SELECT 1 FROM public.player_quests pq JOIN quests q ON q.id=pq.quest_id
-                WHERE pq.player_id=p.player_id AND COALESCE(pq.data->>'status', 'active')='active') AS has_active_quest""")
+            members.append(
+                f"EXISTS (SELECT 1 FROM public.player_quests pq {QUEST_PROGRESS_JOIN} "
+                f"WHERE pq.player_id=p.player_id AND {ACTIVE_QUEST}) AS has_active_quest"
+            )
         if "level_at_least" in demand:
             members.append("p.data->'level' AS level")
         if quests := {
