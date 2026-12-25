@@ -24,8 +24,8 @@ from creation_agent import CREATION_TOOLS
 from dispatch_agent import DISPATCH_TOOLS
 from exploration_agent import EXPLORATION_TOOLS, ExplorationAgent
 from gameplay_llm import LUNA_MODEL, create_gameplay_llm, is_luna
-from onboarding_agent import ONBOARDING_TOOLS, OnboardingAgent
-from onboarding_prompt import build_onboarding_instructions
+from guided_scene import opening_scene
+from guided_scene_agent import GuidedSceneAgent
 from prompt_world import prompts
 from system_prompts import build_system_prompt
 from voices import EMOTION_RATES, VOICES
@@ -43,7 +43,6 @@ def _profile(case, sd) -> tuple[str, list]:
         "exploration": (build_system_prompt(sd.location_id), EXPLORATION_TOOLS),
         "combat": (prompts().combat, COMBAT_AGENT_TOOLS),
         "dispatch": (prompts().dispatch, DISPATCH_TOOLS),
-        "onboarding": (build_onboarding_instructions(sd.onboarding_beat or 1, None), ONBOARDING_TOOLS),
         "blacksmith": (prompts().blacksmith, BLACKSMITH_TOOLS),
         "creation": (prompts().creation, CREATION_TOOLS),
     }
@@ -109,7 +108,7 @@ def grade_trace(case, events: list[Any]) -> tuple[Any | None, str]:
             allowed.insert(0, case.prerequisite.split(":", 1)[0])
         names = [call.name for call in calls]
         if case.id == "creation.finalize_character":
-            assert names[:1] == allowed and names[1:] == ["enter_location", "advance_onboarding_beat"], (
+            assert names[:1] == allowed and names[1:] == ["enter_location", "advance_guided_beat"], (
                 f"expected finalize handoff calls, got {names}"
             )
             expected = calls[0]
@@ -162,7 +161,6 @@ async def run_luna_case(case) -> dict[str, Any]:
         # The shared fast-test fixture replaces this factory with MagicMock; this paid row
         # specifically measures LiveKit's real handoff binder.
         combat_agent.create_combat_agent = lambda chat_ctx=None: CombatAgent(chat_ctx=chat_ctx)
-    instructions, tools = _profile(case, scenario.session_data)
     session = AgentSession(llm=selected, max_tool_steps=5, userdata=scenario.session_data)
     report: dict[str, Any] = {
         "id": case.id,
@@ -180,11 +178,15 @@ async def run_luna_case(case) -> dict[str, Any]:
         "price_retrieved": PRICE_RETRIEVED,
     }
     try:
-        agent = (
-            ExplorationAgent(initial_location=scenario.session_data.location_id)
-            if case.id == "exploration.enter_combat"
-            else BaseGameAgent(instructions=instructions, tools=tools)
-        )
+        if case.profile == "guided_scene":
+            scene = await opening_scene()
+            assert scene is not None
+            agent = GuidedSceneAgent(scene, "market", returning=True)
+        elif case.id == "exploration.enter_combat":
+            agent = ExplorationAgent(initial_location=scenario.session_data.location_id)
+        else:
+            instructions, tools = _profile(case, scenario.session_data)
+            agent = BaseGameAgent(instructions=instructions, tools=tools)
         roll_context = nullcontext()
         if case.id in {
             "exploration.check_gather",
@@ -217,7 +219,7 @@ async def run_luna_case(case) -> dict[str, Any]:
             "exploration.enter_combat": CombatAgent,
             "combat.end_combat": ExplorationAgent,
             "dispatch.conclude": ExplorationAgent,
-            "creation.finalize_character": OnboardingAgent,
+            "creation.finalize_character": GuidedSceneAgent,
         }
         if expected_agent := handoffs.get(case.id):
             assert isinstance(session.current_agent, expected_agent), (

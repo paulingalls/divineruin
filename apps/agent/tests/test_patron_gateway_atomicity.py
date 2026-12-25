@@ -7,7 +7,9 @@ import pytest
 from _patron_gateway_fixtures import GIFT, MARKET, MILL, charm, cross, offer, party_rows, prepare, snapshot, visit
 from _unbound_path_fixtures import world as world
 from acceptance._encounter_registry_helpers import replace_family
+from authored_event_fixture import authored_event, install_events
 from livekit.agents.llm import ToolError
+from quest_fixtures import stored_quest_progress
 
 import db_content_queries
 import db_mutations
@@ -174,3 +176,28 @@ async def test_gateway_obeys_the_destination_gate_before_spending(world, monkeyp
         assert (await party_rows(world))[world.ids[1]]["patron_gifts"][GIFT]["spent"]
     finally:
         await world.pool.execute("UPDATE locations SET data=$2::jsonb WHERE id=$1", MILL, json.dumps(row))
+
+
+@pytest.mark.parametrize("stage", [0, 1], ids=["reaches-stage", "already-at-stage"])
+async def test_gateway_arrival_surfaces_authored_cue_for_both_travelers(world, stage):
+    agent = await prepare(world)
+    cue = "The mill wheel strikes a hollow note."
+    await db_mutations.set_player_quest(
+        world.ids[0], "greyvale_anomaly", await stored_quest_progress("greyvale_anomaly", stage)
+    )
+    event = authored_event(
+        MILL,
+        cue,
+        trigger={
+            "moments": ["place_entered", "quest_stage_changed"],
+            "location_id": MILL,
+            "condition": {"quest_stage_exact": {"quest": "greyvale_anomaly", "stage": "stage_2_gather_intel"}},
+        },
+        world_effects=["set_flag:gateway_note:true"],
+    )
+    async with install_events(event):
+        receipt = await cross(world, agent)
+        assert json.dumps(receipt).count(cue) == 1
+        assert ("authored_events" in receipt) == (stage == 1)
+        rows = await party_rows(world)
+        assert all(row["flags"]["gateway_note"] is True for row in rows.values())

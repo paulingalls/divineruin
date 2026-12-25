@@ -62,8 +62,8 @@ async def loop(authored_release: Path, fresh_migrated_db: str, tmp_path: Path) -
 
 
 async def publish(loop: Harness, content: Path, *events: dict) -> None:
-    bell = next(row for row in read_catalog(content, "events") if row["type"] == "scripted")
-    write_catalog(content, "events", [bell, *events])
+    scripted = [row for row in read_catalog(content, "events") if row["type"] != "economic"]
+    write_catalog(content, "events", [*scripted, *events])
     await apply(loop.dsn)
 
 

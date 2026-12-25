@@ -25,23 +25,13 @@
     "residue": {
       "type": "string"
     },
-    "entry_conditions": {
-      "type": "object",
-      "properties": {
-        "location": {
-          "type": "string"
-        },
-        "first_episode_unset": {
-          "type": "boolean"
-        },
-        "no_active_quest": {
-          "type": "boolean"
-        },
-        "onboarding_complete": {
-          "type": "boolean"
-        }
-      }
+    "hint_locations": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "requirement.schema.json#/$defs/nonblank" }
     },
+    "catch_up_whisper": { "const": true },
     "beats": {
       "type": "array",
       "items": {
@@ -74,6 +64,81 @@
             "minimum": 0
           }
         }
+      }
+    },
+    "guided": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rules", "first_reply", "creation_transition", "beats"],
+      "properties": {
+        "rules": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "first_reply": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "creation_transition": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "unassigned_meeting": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "beats": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "heading", "description", "completion_condition"],
+            "properties": {
+              "id": {
+                "$ref": "requirement.schema.json#/$defs/nonblank"
+              },
+              "heading": {
+                "$ref": "requirement.schema.json#/$defs/nonblank"
+              },
+              "description": {
+                "$ref": "requirement.schema.json#/$defs/nonblank"
+              },
+              "completion_condition": {
+                "$ref": "requirement.schema.json#/$defs/nonblank"
+              },
+              "kind": {
+                "const": "companion_meeting"
+              }
+            }
+          }
+        }
+      }
+    },
+    "offer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["location_id", "encounter_id", "condition", "reporter_id"],
+      "properties": {
+        "location_id": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "encounter_id": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "reporter_id": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "condition": {
+          "$ref": "requirement.schema.json"
+        }
+      }
+    }
+  },
+  "not": { "required": ["guided", "offer"] },
+  "if": {
+    "required": ["offer"]
+  },
+  "then": {
+    "properties": {
+      "instructions": {
+        "$ref": "requirement.schema.json#/$defs/nonblank"
       }
     }
   }

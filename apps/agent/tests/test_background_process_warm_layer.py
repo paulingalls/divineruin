@@ -15,6 +15,7 @@ from session_data import CompanionState, SessionData
 def _mock_db_for_warm_layer(quests=None, location=None, npcs=None, training=None):
     """Mock the DB calls used by _rebuild_warm_layer."""
     with (
+        patch("scene_state.open_scene_ids", new_callable=AsyncMock, return_value=()),
         patch("db_quest_queries.get_player_quest_decisions", new_callable=AsyncMock, return_value={}),
         patch("db_queries.get_unstarted_quests_by_giver", new_callable=AsyncMock, return_value=[]),
         patch("db_queries.get_player", new_callable=AsyncMock, return_value=None),

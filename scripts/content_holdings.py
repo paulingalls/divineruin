@@ -221,10 +221,12 @@ REFERENCES = (
         history_selectors=(entry_matches("unreported_returns", "item_id"),),
         history_players=consignors("entry->>'item_id' = target.id", include_history=True),
     ),
+    Reference("scene_state", "scenes", (column("scene_id"),), holding_where="NOT s.closed"),
 )
 
 
 HISTORY_REFERENCES = (
+    Reference("event_occurrences", "events", (column("event_id"),)),
     Reference(
         "player_map_progress",
         "locations",

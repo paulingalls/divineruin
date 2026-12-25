@@ -88,7 +88,6 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
         initialize=still_encounter.initialize,
         initialize_priority=20,
         start=still_scene.start,
-        start_stage="before_scene",
         start_priority=10,
         end=still_scene.end,
         end_stage="before_settlement",

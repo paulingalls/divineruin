@@ -1,0 +1,12 @@
+[
+  {
+    "id": "edition_tide_herbs",
+    "location_id": "edition_tide",
+    "node_type": "herb_garden",
+    "resource_type": "medicinal_herb",
+    "quantity": 2,
+    "discovered": false,
+    "respawn_days": 2,
+    "capacity": 3
+  }
+]

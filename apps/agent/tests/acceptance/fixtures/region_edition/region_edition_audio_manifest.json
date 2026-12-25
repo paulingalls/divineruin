@@ -1,0 +1,402 @@
+[
+  {
+    "id": "edition_lantern_day",
+    "kind": "soundscape",
+    "asset": "media/sounds/soundscapes/region_edition_lantern_day.mp3",
+    "textures": [
+      {
+        "texture_id": "wind_gust",
+        "min_interval": 8,
+        "max_interval": 25,
+        "volume_scale": 0.8
+      },
+      {
+        "texture_id": "branch_crack",
+        "min_interval": 20,
+        "max_interval": 50,
+        "volume_scale": 0.7
+      },
+      {
+        "texture_id": "bird_call_03",
+        "min_interval": 25,
+        "max_interval": 60,
+        "volume_scale": 0.6
+      }
+    ],
+    "sha256": "7f52b2575629ccb04957c7e0c24e0f82828f5e4099c5150a8277292725adb0c8",
+    "size_bytes": 16553,
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Wind moving through ancient crumbling ruins. A steady hollow wind whistling through broken stone, with occasional loose debris shifting. Seamless layered ambient bed.",
+      "engine": "stable-audio-3-medium",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    },
+    "delivery": "remote",
+    "bed": "wind_ruins"
+  },
+  {
+    "id": "edition_lantern_night",
+    "kind": "soundscape",
+    "asset": "media/sounds/soundscapes/region_edition_lantern_night.mp3",
+    "textures": [
+      {
+        "texture_id": "wind_gust",
+        "min_interval": 8,
+        "max_interval": 25,
+        "volume_scale": 0.8
+      },
+      {
+        "texture_id": "branch_crack",
+        "min_interval": 20,
+        "max_interval": 50,
+        "volume_scale": 0.7
+      },
+      {
+        "texture_id": "bird_call_03",
+        "min_interval": 25,
+        "max_interval": 60,
+        "volume_scale": 0.6
+      }
+    ],
+    "sha256": "9fcd1744bae69423b6fa85c04ae46d3c66b6e61cfc507a9732c804aa66a87e2e",
+    "size_bytes": 16553,
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Wind moving through ancient crumbling ruins. A steady hollow wind whistling through broken stone, with occasional loose debris shifting. Seamless layered ambient bed.",
+      "engine": "stable-audio-3-medium",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    },
+    "delivery": "remote",
+    "bed": "wind_ruins"
+  },
+  {
+    "id": "edition_tide_day",
+    "kind": "soundscape",
+    "asset": "media/sounds/soundscapes/region_edition_tide_day.mp3",
+    "textures": [
+      {
+        "texture_id": "wind_gust",
+        "min_interval": 8,
+        "max_interval": 25,
+        "volume_scale": 0.8
+      },
+      {
+        "texture_id": "branch_crack",
+        "min_interval": 20,
+        "max_interval": 50,
+        "volume_scale": 0.7
+      },
+      {
+        "texture_id": "bird_call_03",
+        "min_interval": 25,
+        "max_interval": 60,
+        "volume_scale": 0.6
+      }
+    ],
+    "sha256": "8142a8a9255a2d38858c2c7ac8bea820dd19441cce4ccf33bfdc488e66bffe3c",
+    "size_bytes": 16553,
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Wind moving through ancient crumbling ruins. A steady hollow wind whistling through broken stone, with occasional loose debris shifting. Seamless layered ambient bed.",
+      "engine": "stable-audio-3-medium",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    },
+    "delivery": "remote",
+    "bed": "wind_ruins"
+  },
+  {
+    "id": "edition_tide_night",
+    "kind": "soundscape",
+    "asset": "media/sounds/soundscapes/region_edition_tide_night.mp3",
+    "textures": [
+      {
+        "texture_id": "wind_gust",
+        "min_interval": 8,
+        "max_interval": 25,
+        "volume_scale": 0.8
+      },
+      {
+        "texture_id": "branch_crack",
+        "min_interval": 20,
+        "max_interval": 50,
+        "volume_scale": 0.7
+      },
+      {
+        "texture_id": "bird_call_03",
+        "min_interval": 25,
+        "max_interval": 60,
+        "volume_scale": 0.6
+      }
+    ],
+    "sha256": "1e83a5d7edb0e29ba5c9647afd38c0e74401f633c1c5faae881e181266fecb27",
+    "size_bytes": 16553,
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Wind moving through ancient crumbling ruins. A steady hollow wind whistling through broken stone, with occasional loose debris shifting. Seamless layered ambient bed.",
+      "engine": "stable-audio-3-medium",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    },
+    "delivery": "remote",
+    "bed": "wind_ruins"
+  },
+  {
+    "id": "edition_brass_day",
+    "kind": "soundscape",
+    "asset": "media/sounds/soundscapes/region_edition_brass_day.mp3",
+    "textures": [
+      {
+        "texture_id": "wind_gust",
+        "min_interval": 8,
+        "max_interval": 25,
+        "volume_scale": 0.8
+      },
+      {
+        "texture_id": "branch_crack",
+        "min_interval": 20,
+        "max_interval": 50,
+        "volume_scale": 0.7
+      },
+      {
+        "texture_id": "bird_call_03",
+        "min_interval": 25,
+        "max_interval": 60,
+        "volume_scale": 0.6
+      }
+    ],
+    "sha256": "5f6a43c7de7060b936e9f77561a11b900e4352c139693a482d316e1e27b8b034",
+    "size_bytes": 16553,
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Wind moving through ancient crumbling ruins. A steady hollow wind whistling through broken stone, with occasional loose debris shifting. Seamless layered ambient bed.",
+      "engine": "stable-audio-3-medium",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    },
+    "delivery": "remote",
+    "bed": "wind_ruins"
+  },
+  {
+    "id": "edition_brass_night",
+    "kind": "soundscape",
+    "asset": "media/sounds/soundscapes/region_edition_brass_night.mp3",
+    "textures": [
+      {
+        "texture_id": "wind_gust",
+        "min_interval": 8,
+        "max_interval": 25,
+        "volume_scale": 0.8
+      },
+      {
+        "texture_id": "branch_crack",
+        "min_interval": 20,
+        "max_interval": 50,
+        "volume_scale": 0.7
+      },
+      {
+        "texture_id": "bird_call_03",
+        "min_interval": 25,
+        "max_interval": 60,
+        "volume_scale": 0.6
+      }
+    ],
+    "sha256": "8d1c52eabec1db0b68ef7b2fb06d64abf0707c39e29697327b5f4f967b15607b",
+    "size_bytes": 16553,
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Wind moving through ancient crumbling ruins. A steady hollow wind whistling through broken stone, with occasional loose debris shifting. Seamless layered ambient bed.",
+      "engine": "stable-audio-3-medium",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    },
+    "delivery": "remote",
+    "bed": "wind_ruins"
+  },
+  {
+    "id": "edition_watch_day",
+    "kind": "soundscape",
+    "asset": "media/sounds/soundscapes/region_edition_watch_day.mp3",
+    "textures": [
+      {
+        "texture_id": "wind_gust",
+        "min_interval": 8,
+        "max_interval": 25,
+        "volume_scale": 0.8
+      },
+      {
+        "texture_id": "branch_crack",
+        "min_interval": 20,
+        "max_interval": 50,
+        "volume_scale": 0.7
+      },
+      {
+        "texture_id": "bird_call_03",
+        "min_interval": 25,
+        "max_interval": 60,
+        "volume_scale": 0.6
+      }
+    ],
+    "sha256": "36321b55ed2245938826177c06541beaf89dcfe8f8a8623a357867fddec9da03",
+    "size_bytes": 16553,
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Wind moving through ancient crumbling ruins. A steady hollow wind whistling through broken stone, with occasional loose debris shifting. Seamless layered ambient bed.",
+      "engine": "stable-audio-3-medium",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    },
+    "delivery": "remote",
+    "bed": "wind_ruins"
+  },
+  {
+    "id": "edition_watch_night",
+    "kind": "soundscape",
+    "asset": "media/sounds/soundscapes/region_edition_watch_night.mp3",
+    "textures": [
+      {
+        "texture_id": "wind_gust",
+        "min_interval": 8,
+        "max_interval": 25,
+        "volume_scale": 0.8
+      },
+      {
+        "texture_id": "branch_crack",
+        "min_interval": 20,
+        "max_interval": 50,
+        "volume_scale": 0.7
+      },
+      {
+        "texture_id": "bird_call_03",
+        "min_interval": 25,
+        "max_interval": 60,
+        "volume_scale": 0.6
+      }
+    ],
+    "sha256": "ea7a6e560b4a323d8f4ce5a8df70bcd6c8b7512e933b33fe20b5d2342e76628c",
+    "size_bytes": 16553,
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Wind moving through ancient crumbling ruins. A steady hollow wind whistling through broken stone, with occasional loose debris shifting. Seamless layered ambient bed.",
+      "engine": "stable-audio-3-medium",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    },
+    "delivery": "remote",
+    "bed": "wind_ruins"
+  },
+  {
+    "id": "edition_breakwater_day",
+    "kind": "soundscape",
+    "asset": "media/sounds/soundscapes/region_edition_breakwater_day.mp3",
+    "textures": [
+      {
+        "texture_id": "wind_gust",
+        "min_interval": 8,
+        "max_interval": 25,
+        "volume_scale": 0.8
+      },
+      {
+        "texture_id": "branch_crack",
+        "min_interval": 20,
+        "max_interval": 50,
+        "volume_scale": 0.7
+      },
+      {
+        "texture_id": "bird_call_03",
+        "min_interval": 25,
+        "max_interval": 60,
+        "volume_scale": 0.6
+      }
+    ],
+    "sha256": "6db1c276eb990e44774f5bd3f65293659961b28ecfe56d784bc0dd45a4d7b944",
+    "size_bytes": 16553,
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Wind moving through ancient crumbling ruins. A steady hollow wind whistling through broken stone, with occasional loose debris shifting. Seamless layered ambient bed.",
+      "engine": "stable-audio-3-medium",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    },
+    "delivery": "remote",
+    "bed": "wind_ruins"
+  },
+  {
+    "id": "edition_breakwater_night",
+    "kind": "soundscape",
+    "asset": "media/sounds/soundscapes/region_edition_breakwater_night.mp3",
+    "textures": [
+      {
+        "texture_id": "wind_gust",
+        "min_interval": 8,
+        "max_interval": 25,
+        "volume_scale": 0.8
+      },
+      {
+        "texture_id": "branch_crack",
+        "min_interval": 20,
+        "max_interval": 50,
+        "volume_scale": 0.7
+      },
+      {
+        "texture_id": "bird_call_03",
+        "min_interval": 25,
+        "max_interval": 60,
+        "volume_scale": 0.6
+      }
+    ],
+    "sha256": "318f55d1572f70c0f6f747434b2c4bd3552007970ba45f5c12f9e80e849ba22f",
+    "size_bytes": 16553,
+    "duration_ms": 2000,
+    "generation": {
+      "prompt": "Wind moving through ancient crumbling ruins. A steady hollow wind whistling through broken stone, with occasional loose debris shifting. Seamless layered ambient bed.",
+      "engine": "stable-audio-3-medium",
+      "duration": 2,
+      "settings": {
+        "steps": 8,
+        "cfg_scale": 1
+      },
+      "recorded": true
+    },
+    "delivery": "remote",
+    "bed": "wind_ruins"
+  }
+]

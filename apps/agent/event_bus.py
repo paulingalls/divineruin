@@ -8,6 +8,21 @@ from dataclasses import dataclass, field
 logger = logging.getLogger("divineruin.event_bus")
 
 
+class SpeechPayload(dict):
+    """Keep in-process speech instructions outside the wire packet's keys."""
+
+    def __init__(
+        self,
+        payload: dict,
+        *,
+        replaces_default: bool = False,
+        whisper: tuple[str, str, str] | None = None,
+    ) -> None:
+        super().__init__(payload)
+        self.replaces_default = replaces_default
+        self.whisper = whisper
+
+
 @dataclass
 class GameEvent:
     event_type: str

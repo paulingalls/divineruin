@@ -264,7 +264,7 @@ async def test_seed_waits_for_the_first_consignment_write(
     ("catalog", "field", "target_catalog", "target"),
     [
         ("errand_templates", "valid_destinations", "locations", "fixture_fallow"),
-        ("scenes", "entry_conditions.location", "locations", "fixture_fallow"),
+        ("scenes", "hint_locations[0]", "locations", "fixture_fallow"),
         ("gods", "temple_locations", "locations", "fixture_fallow"),
         ("factions", "territory", "locations", "fixture_fallow"),
         ("mentor_variants", "mentor_id", "npcs", "fixture_pip"),
@@ -296,8 +296,8 @@ def test_retirement_rejects_catalog_edges(
     path = pack / f"{catalog}.json"
     rows = json.loads(path.read_text())
     source = next(row for row in rows if "spell_id" in row) if field == "spell_id" else rows[0]
-    if field == "entry_conditions.location":
-        source.setdefault("entry_conditions", {})["location"] = target
+    if field == "hint_locations[0]":
+        source["hint_locations"] = [target]
     elif field in {"valid_destinations", "temple_locations", "territory", "discovery_sources"}:
         source[field] = [target]
     else:
@@ -306,7 +306,7 @@ def test_retirement_rejects_catalog_edges(
 
     assert content_check.main() == 1
     identity = source["god_id"] if catalog == "gods" else source["id"]
-    diagnostic_field = "/mentor_id" if catalog == "training_programs" else field
+    diagnostic_field = {"training_programs": "/mentor_id", "scenes": "/hint_locations/0"}.get(catalog, field)
     diagnostic = f"{catalog}.json: {identity}: {diagnostic_field}: retired {target_catalog} reference '{target}'"
     assert diagnostic in capsys.readouterr().out
 
@@ -352,6 +352,8 @@ def test_merchant_rumor_may_name_a_retired_quest(
     npcs = json.loads((pack / "npcs.json").read_text())
     rumor = next(row for row in npcs if "itinerary" in row)["itinerary"]["rumors"][0]
     replace_row(pack, "quests", rumor["quest_id"], retired={})
+    for event in ("fixture_bell_event", "fixture_bell_choice_event"):
+        replace_row(pack, "events", event, retired={})
 
     assert content_check.main() == 0, capsys.readouterr().out
 
@@ -390,27 +392,6 @@ def test_indirect_references_refuse_retired_rows(
         diagnostic = f"npcs.json: {traveler['id']}: itinerary.{field}: references retired item '{item}'"
     assert content_check.main() == 1
     assert diagnostic in capsys.readouterr().out
-
-
-def test_registered_scene_refuses_retired_and_missing_content(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    import content_check  # type: ignore[import-not-found]
-
-    pack = scratch_pack(tmp_path, monkeypatch)
-    (tmp_path / "retirement_scene_registration.py").write_text(
-        "from scene_encounter_registry import SceneEncounter\n"
-        "def register():\n"
-        "    ids = {'npcs': ('fixture_pip',), 'items': ('missing_relic',)}\n"
-        "    return SceneEncounter('bell_scene', lambda state: False, ids)\n"
-    )
-    monkeypatch.syspath_prepend(str(tmp_path))
-    (pack / "scene_encounters.json").write_text(json.dumps({"bell_scene": "retirement_scene_registration"}))
-    replace_row(pack, "npcs", "fixture_pip", retired={})
-    assert content_check.main() == 1
-    output = capsys.readouterr().out
-    assert "scene_encounters.json: bell_scene: npcs: retired npcs reference 'fixture_pip'" in output
-    assert "scene_encounters.json: bell_scene: items: unknown items reference 'missing_relic'" in output
 
 
 @pytest.mark.parametrize("key", ["item", "item_id"])

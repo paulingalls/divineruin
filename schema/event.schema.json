@@ -1,28 +1,44 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": [
-    "id",
-    "name",
-    "type",
-    "trigger",
-    "description",
-    "dm_instructions",
-    "world_effects",
-    "once"
-  ],
+  "required": ["id", "name", "type", "trigger", "once"],
   "if": {
     "required": ["type"],
     "properties": { "type": { "const": "economic" } }
   },
   "then": {
-    "required": ["market"],
-    "properties": { "trigger": { "const": "world_tick" } }
+    "required": ["market", "description", "dm_instructions", "world_effects"],
+    "properties": { "trigger": { "const": "world_tick" }, "scene_id": false, "transition": false }
   },
   "else": {
-    "properties": { "market": { "not": {} } }
+    "required": ["scope"],
+    "properties": {
+      "market": { "not": {} },
+      "description": { "$ref": "requirement.schema.json#/$defs/nonblank" },
+      "scope": { "enum": ["per_player", "per_world"] },
+      "held": { "$ref": "requirement.schema.json#/$defs/nonblank" }
+    },
+    "allOf": [
+      {
+        "if": { "properties": { "type": { "const": "god_whisper" } } },
+        "then": { "$ref": "#/$defs/god_whisper" }
+      }
+    ],
+    "if": { "required": ["scene_id"] },
+    "then": {
+      "oneOf": [{ "$ref": "#/$defs/scene_event" }, { "$ref": "#/$defs/cued_scene_event" }]
+    },
+    "else": {
+      "required": ["description", "dm_instructions", "world_effects"],
+      "properties": {
+        "once": { "const": true },
+        "trigger": { "$ref": "#/$defs/scripted_trigger" },
+        "transition": false
+      }
+    }
   },
   "properties": {
+    "scene_id": { "$ref": "requirement.schema.json#/$defs/nonblank" },
     "retired": { "$ref": "retirement.schema.json#/$defs/mark" },
     "market": {
       "type": "object",
@@ -67,9 +83,6 @@
     "type": {
       "type": "string"
     },
-    "trigger": {
-      "type": "string"
-    },
     "description": {
       "type": "string"
     },
@@ -111,6 +124,117 @@
     }
   },
   "$defs": {
+    "god_whisper": {
+      "description": "A whisper is spoken to the lead player when their quest completes, and does nothing else.",
+      "properties": {
+        "scene_id": false,
+        "scope": { "const": "per_player" },
+        "trigger": {
+          "required": ["condition"],
+          "properties": {
+            "moments": { "const": ["quest_stage_changed"] },
+            "condition": { "required": ["quest_completed"] }
+          }
+        },
+        "world_effects": { "maxItems": 0 }
+      }
+    },
+    "cued_scene_event": {
+      "additionalProperties": false,
+      "required": ["scene_action", "world_effects"],
+      "properties": {
+        "id": true,
+        "name": true,
+        "type": true,
+        "retired": true,
+        "once": { "const": true },
+        "scope": { "const": "per_player" },
+        "scene_id": true,
+        "scene_action": { "enum": ["begin", "close"] },
+        "world_effects": true,
+        "trigger": { "$ref": "#/$defs/scripted_trigger", "required": ["location_id"] }
+      },
+      "if": { "properties": { "scene_action": { "const": "begin" } } },
+      "then": {
+        "properties": { "trigger": { "properties": { "moments": { "const": ["place_entered"] } } } }
+      },
+      "else": {
+        "properties": {
+          "trigger": {
+            "required": ["encounter_id"],
+            "properties": { "moments": { "const": ["fight_ended"] } }
+          }
+        }
+      }
+    },
+    "scene_event": {
+      "additionalProperties": false,
+      "properties": {
+        "id": true,
+        "name": true,
+        "type": true,
+        "retired": true,
+        "once": true,
+        "scene_id": true,
+        "scope": { "const": "per_player" },
+        "transition": true,
+        "trigger": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["moments"],
+          "properties": { "moments": { "type": "array", "minItems": 1, "maxItems": 1 } }
+        }
+      },
+      "if": { "properties": { "once": { "const": true } } },
+      "then": {
+        "properties": {
+          "transition": false,
+          "trigger": { "properties": { "moments": { "const": ["phase_resolved"] } } }
+        }
+      },
+      "else": {
+        "required": ["transition"],
+        "oneOf": [
+          {
+            "properties": {
+              "trigger": { "properties": { "moments": { "const": ["place_left"] } } },
+              "transition": { "const": { "outcome": "withdrew" } }
+            }
+          },
+          {
+            "properties": {
+              "trigger": { "properties": { "moments": { "const": ["fight_started"] } } },
+              "transition": { "const": { "outcome": "fought" } }
+            }
+          },
+          {
+            "properties": {
+              "trigger": { "properties": { "moments": { "const": ["fight_ended"] } } },
+              "transition": { "enum": [{ "outcome": "fled" }, { "close": true }] }
+            }
+          }
+        ]
+      }
+    },
+    "scripted_trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["moments"],
+      "properties": {
+        "moments": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["place_entered", "quest_stage_changed", "fight_ended"] }
+        },
+        "location_id": { "$ref": "requirement.schema.json#/$defs/nonblank" },
+        "encounter_id": { "$ref": "requirement.schema.json#/$defs/nonblank" },
+        "condition": { "$ref": "requirement.schema.json" }
+      },
+      "if": { "required": ["encounter_id"] },
+      "then": { "properties": { "moments": { "const": ["fight_ended"] } } },
+      "description": "Fight-end conditions see quest progress after the fight's quest advancement."
+    },
     "market_name": { "type": "string", "pattern": "\\S" },
     "market_names": {
       "type": "array",

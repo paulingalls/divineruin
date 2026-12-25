@@ -196,7 +196,6 @@
           "favor": 5,
           "world_effects": [
             "emris_disposition +4",
-            "event:god_whisper:player_patron",
             "accord_guild_reputation completed_faction_quest"
           ]
         }

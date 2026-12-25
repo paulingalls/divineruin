@@ -62,7 +62,6 @@
       "apps/agent/tests/acceptance/test_(?:spell_bless_lifecycle|spell_concentration_expiry|concentration_expiry_guard|bless_caster_guard|spell_lasting_buffs(?:_guards|_healers)?)\\.py",
       "apps/agent/tests/acceptance/test_(?!quest_gates_shipped\\.py$)[a-z0-9_]+_shipped\\.py",
       "apps/agent/tests/acceptance/test_spell_(?:hostile_conditions|condition_caster_guard|condition_shared_target|marks(?:_guards)?|new_conditions(?:_guards)?)\\.py",
-      "apps/agent/tests/acceptance/test_scene_encounter_catalog\\.py",
       "apps/agent/tests/acceptance/test_spell_natures_grasp(?:_guards)?\\.py",
       "apps/agent/tests/acceptance/test_spell_counterspell\\.py",
       "apps/agent/tests/acceptance/test_spell_reaction_offers(?:_guards)?\\.py",
@@ -110,7 +109,6 @@
       "games/divineruin/content/quests.json",
       "games/divineruin/content/racial_resonance_bonuses.json",
       "games/divineruin/content/role_archetypes.json",
-      "games/divineruin/content/scene_encounters.json",
       "games/divineruin/content/scenes.json",
       "games/divineruin/content/spells.json"
     ]
@@ -238,10 +236,10 @@
     "name": "world",
     "tests": [
       "apps/agent/tests/acceptance/test_family_location_facts\\.py",
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:npc_moves|world_effects|world_gates|quest_gates(?:_shipped)?|deep_ashmark|location_recommended_level_guard|exploration_collapse|npc_hours(?:_authored)?|first_episode_settlement|greyvale_arc_walk|lost_scout(?:_atomicity)?|journal_atomicity|quest_decision_atomicity|quest_stage_identity|quest_live_edit|m15_deescalation_scene_capstone|m46b_.*|m62_settlement_capstone|reputation_writer_stance|terrain_commands|node_respawn|weather_scenes)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:npc_moves|event_triggers|event_session_entry|world_effects|world_gates|quest_gates(?:_shipped)?|deep_ashmark|location_recommended_level_guard|exploration_collapse|npc_hours(?:_authored)?|first_episode_settlement|greyvale_events|greyvale_arc_walk|lost_scout(?:_atomicity)?|scene_play|journal_atomicity|quest_decision_atomicity|quest_stage_identity|quest_live_edit|m15_deescalation_scene_capstone|m46b_.*|m62_settlement_capstone|reputation_writer_stance|terrain_commands|node_respawn|weather_scenes)\\.py"
     ],
     "owns": [
-      "apps/agent/(?:world[^/]*|region[^/]*|terrain[^/]*|explor[^/]*|settlement[^/]*|reputation[^/]*|npc[^/]*|location[^/]*|travel[^/]*|social[^/]*|lost_scout_[^/]*|check_discovery|choice_tools|combat_init|combat_resolve_phase|combat_end|movement_tools|query_tools|scene_tools|weather)\\.py"
+      "apps/agent/(?:world[^/]*|region[^/]*|terrain[^/]*|explor[^/]*|settlement[^/]*|reputation[^/]*|npc[^/]*|location[^/]*|travel[^/]*|social[^/]*|scene_(?:play|state|phase|events)|guaranteed_discovery|check_discovery|choice_tools|combat_init|combat_resolve_phase|combat_end|event_rows|event_triggers|movement_tools|query_tools|scene_tools|weather)\\.py"
     ],
     "reads": [
       "games/divineruin/content/regions.json",
@@ -284,10 +282,10 @@
   {
     "name": "sessions",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:first_episode(?:_atomicity|_reentry)?|m35_session_persistence_capstone|m83_patrons_playable_capstone|player_session_persistence|rest_.*|hollowed_(?:progression|wis_drain)|fresh_recap|leave_summary|guidance_ladder|companion_(?:refusal|reinvitation)(?:_guards)?|session_clock|every_place_sounds|region_prefetch|session_limits|closing_line_limit|session_versions|release_snapshot(?:_locks|_economy)?|retired_places|session_room_ownership|session_outcome_guards)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:opening_scene|first_episode(?:_atomicity|_reentry)?|m35_session_persistence_capstone|m83_patrons_playable_capstone|player_session_persistence|rest_.*|hollowed_(?:progression|wis_drain)|fresh_recap|leave_summary|guidance_ladder|companion_(?:refusal|reinvitation)(?:_guards)?|session_clock|every_place_sounds|region_prefetch|session_limits|closing_line_limit|session_versions|release_snapshot(?:_locks|_economy)?|retired_places|session_room_ownership|session_outcome_guards)\\.py"
     ],
     "owns": [
-      "apps/agent/(?:creation[^/]*|onboarding[^/]*|session[^/]*|participant[^/]*|rest[^/]*|hollowed_(?:hallucinations|progression)|first_episode[^/]*|character_creation[^/]*)\\.py"
+      "apps/agent/(?:creation[^/]*|guided_scene[^/]*|scene_state|session[^/]*|participant[^/]*|rest[^/]*|hollowed_(?:hallucinations|progression)|character_creation[^/]*)\\.py"
     ],
     "reads": [
       "games/divineruin/content/creation_offer.json",
@@ -306,6 +304,8 @@
       "games/divineruin/content/items.json",
       "games/divineruin/content/level_progression.json",
       "games/divineruin/content/locations.json",
+      "games/divineruin/content/prompt_world.json",
+      "games/divineruin/content/scenes.json",
       "games/divineruin/content/quests.json",
       "games/divineruin/content/racial_resonance_bonuses.json",
       "games/divineruin/content/spells.json"
@@ -416,7 +416,7 @@
   {
     "name": "catalog-seeding",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:catalog_runtime_admission|ward_source_runtime_admission|epoch_guard|content_release|release_pickup|release_rollback|rollback_media|content_plan|content_retirement|content_removal(?:_races)?|retirement_checks|combat_sound_collision|content_catalog_endpoint|encounter_templates_surface_entry|creature_catalog(?:_admission)?|creature_terrains|fixture_pack|pack_selection|merchant_stock_reseed|quest_hints_seed|pack_(?:prompt|voice)_session|spoken_pronunciation|seed_atomic|seed_media|seed_reseed_rollback|seed_production_atomic|seed_voice_replacement|seed_content_cache|traveling_merchant_seed)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:catalog_runtime_admission|ward_source_runtime_admission|epoch_guard|content_release|release_pickup|region_lands|release_rollback|rollback_media|content_plan|content_retirement|content_removal(?:_races)?|retirement_checks|combat_sound_collision|content_catalog_endpoint|encounter_templates_surface_entry|creature_catalog(?:_admission)?|creature_terrains|fixture_pack|pack_selection|merchant_stock_reseed|quest_hints_seed|pack_(?:prompt|voice)_session|spoken_pronunciation|seed_atomic|seed_media|seed_reseed_rollback|seed_production_atomic|seed_voice_replacement|seed_content_cache|traveling_merchant_seed)\\.py"
     ],
     "owns": [
       "scripts/(?:seed[^/]*|catalog[^/]*|content_(?:plan|removal|holdings)[^/]*)\\.py",

@@ -15,7 +15,6 @@ from livekit.agents.__main__ import main as livekit_main
 
 import db
 import db_content_queries
-import db_mutations
 import db_queries
 import session_outcome
 import session_versions
@@ -24,6 +23,7 @@ from gameplay_llm import gameplay_llm_api_key
 from leave_request_handler import LeaveRequestHandler
 from media_dir import validate_media_dir
 from participant_lifecycle import _setup_reconnection
+from player_flag_effect import COMPANION_MET
 from production_preflight import CATALOGS, is_production, load_catalog, production_preflight, validate_production_env
 from region_types import REGION_CITY
 from session_data import CreationState, SessionData
@@ -203,7 +203,7 @@ async def _start_dm_session(
     if needs_creation:
         # --- Character creation mode ---
         # PrologueAgent plays audio, hands off to CreationAgent,
-        # which guides creation; finalize_character hands off to OnboardingAgent.
+        # which guides creation; finalize_character hands off to a guided scene.
         from prologue_agent import PrologueAgent
 
         userdata = SessionData(
@@ -251,7 +251,8 @@ async def _start_dm_session(
         if player is None:
             raise ValueError(f"Missing player after session hydration: {player_id}")
 
-        if player.get("flags", {}).get("companion_met"):
+        companion_met = bool(player.get("flags", {}).get(COMPANION_MET))
+        if companion_met:
             from companion_relationship_queries import hydrate_assigned_companion_state
 
             companion = await hydrate_assigned_companion_state(player_id, player)
@@ -260,26 +261,23 @@ async def _start_dm_session(
                 userdata.companion = companion
                 logger.info("Companion %s loaded for returning player", companion.name)
 
-        # Check for mid-onboarding reconnection
-        onboarding_beat = player.get("flags", {}).get("onboarding_beat")
-        from onboarding_tools import FINAL_BEAT, ONBOARDING_COMPLETE
+        from guided_scene import resume_scene
 
-        if isinstance(onboarding_beat, int) and onboarding_beat > FINAL_BEAT:
-            await db_mutations.set_player_flag(player_id, "onboarding_beat", ONBOARDING_COMPLETE)
-            onboarding_beat = ONBOARDING_COMPLETE
-        if isinstance(onboarding_beat, int):
+        if opening := await resume_scene(player_id):
             from companion_refusal import stored_companion_id
-            from onboarding_agent import OnboardingAgent
+            from guided_scene_agent import GuidedSceneAgent
 
-            userdata.onboarding_beat = onboarding_beat
+            scene, beat_id = opening
             session = _session_with_listeners("claude-haiku-4-5-20251001", userdata)
-            onboarding_agent = OnboardingAgent(
-                onboarding_beat=onboarding_beat,
+            guided_agent = GuidedSceneAgent(
+                scene,
+                beat_id,
                 companion_id=stored_companion_id(player),
-                publish_session_init=True,
+                returning=True,
+                companion_joined=(userdata.companion is not None) if companion_met else None,
             )
-            await start_session(ctx.room, session, onboarding_agent, userdata)
-            _setup_reconnection(ctx.room, session, userdata, onboarding_agent)
+            await start_session(ctx.room, session, guided_agent, userdata)
+            _setup_reconnection(ctx.room, session, userdata, guided_agent)
             favor = ""
             if userdata.favor_loss:
                 patron, loss = userdata.favor_loss
@@ -290,9 +288,9 @@ async def _start_dm_session(
             if favor or relocation:
                 await deliver_speech(
                     session,
-                    instructions=f"{relocation} {favor} Then resume the current onboarding beat.".strip(),
+                    instructions=f"{relocation} {favor} Then resume the current guided objective.".strip(),
                     logger=logger,
-                    description=f"Onboarding return for player {player_id}",
+                    description=f"Guided scene return for player {player_id}",
                     failure_level=logging.ERROR,
                 )
             return

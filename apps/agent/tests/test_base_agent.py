@@ -6,10 +6,12 @@ import pathlib
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from _prompt_render_fixtures import authored_opening
 from livekit.agents import Agent
 
 import base_agent
 from base_agent import TTS_NUM_CHANNELS, TTS_SAMPLE_RATE, BaseGameAgent, _silence
+from guided_scene_agent import GuidedSceneAgent
 from session_data import SessionData
 
 
@@ -49,7 +51,11 @@ def test_agent_walk_finds_every_current_concrete_agent():
 @pytest.mark.parametrize("agent_type", CONCRETE_AGENT_TYPES, ids=lambda agent_type: agent_type.__name__)
 @pytest.mark.asyncio
 async def test_every_concrete_agent_reports_its_entry_failure_once(agent_type, caplog):
-    agent = agent_type()
+    if agent_type is GuidedSceneAgent:
+        scene = authored_opening()
+        agent = GuidedSceneAgent(scene, scene["guided"]["beats"][0]["id"])
+    else:
+        agent = agent_type()
     failure = RuntimeError(f"{agent_type.__module__} entry exploded")
     if hasattr(agent, "_affect_analyzer"):
         agent._affect_analyzer.start = MagicMock()

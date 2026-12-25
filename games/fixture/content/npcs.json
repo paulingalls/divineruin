@@ -1,6 +1,13 @@
 [
   {
     "id": "fixture_guide",
+    "scene_reports": {
+      "fixture_lookout_scene": {
+        "withdrew": "I'll warn the next traveler about those footsteps.",
+        "fought": "I'll send somebody to check the watch.",
+        "fled": "Sit down. Tell me how close they came."
+      }
+    },
     "name": "Neri",
     "effect_shorthand": "fixture_guide",
     "resistance_tags": [],

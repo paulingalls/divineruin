@@ -43,7 +43,7 @@ class LeaveRequestHandler:
         if self.sd.session_end_task is not None or self.sd.departing_player_id is not None:
             return
         if self.sd.background is None:
-            # Creation and onboarding have no recap to publish; end the room for the player now
+            # Creation and guided scenes have no recap to publish; end the room for the player now
             # rather than leave their client "wrapping up" until its fallback.
             if self.close_task is not None:
                 return

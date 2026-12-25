@@ -155,6 +155,11 @@ def runtime_inputs(inventory, runtime):
     market_days = ACCEPTANCE + "test_market_days.py"
     market_prices = ACCEPTANCE + "test_market_prices.py"
     market_talk = ACCEPTANCE + "test_market_talk.py"
+    event_readers = {
+        ACCEPTANCE + "test_event_triggers.py",
+        ACCEPTANCE + "test_event_session_entry.py",
+        ACCEPTANCE + "test_release_snapshot.py",
+    }
     market_readers = {market_days, market_prices, world_runbook}
     fixture_world = market_readers | {world_loop, corruption_creep}
     shipped_world = {node_respawn, world_time}
@@ -163,13 +168,13 @@ def runtime_inputs(inventory, runtime):
     npc_hours = ACCEPTANCE + "test_npc_hours.py"
     session_clock = ACCEPTANCE + "test_session_clock.py"
     readers = {
-        "games/fixture/content/events.json": {seed_atomic, release_rollback} | fixture_world,
+        "games/fixture/content/events.json": {seed_atomic, release_rollback} | fixture_world | event_readers,
         "games/fixture/content/regions.json": fixture_world | {seed_atomic, weather_scenes, npc_hours},
         "games/fixture/content/items.json": {seed_atomic, release_rollback, market_prices},
         "games/fixture/content/inventory_pools.json": {seed_atomic, market_prices},
         "games/fixture/content/locations.json": {market_prices, weather_scenes, corruption_creep},
         "schema/region.schema.json": {seed_atomic, release_rollback} | production_world,
-        "schema/event.schema.json": {seed_atomic, release_rollback, market_talk} | production_world,
+        "schema/event.schema.json": {seed_atomic, release_rollback, market_talk} | production_world | event_readers,
         "games/divineruin/content/world_clock.json": shipped_world | {market_talk, session_clock},
         "games/divineruin/content/events.json": shipped_world | {market_talk},
         "games/divineruin/content/regions.json": shipped_world | {market_talk, session_clock},
@@ -179,6 +184,7 @@ def runtime_inputs(inventory, runtime):
         "games/fixture/content/gathering_nodes.json": fixture_world,
         "scripts/migrations/001_initial_schema.sql": production_world,
         "scripts/migrations/118_world_tick_watermarks.sql": production_world,
+        "scripts/migrations/125_event_occurrences.sql": event_readers,
         "scripts/migrations/122_market_events.sql": production_world | {market_talk},
         "schema/wire/game_event.schema.json": {"apps/agent/event_types.py"},
         "schema/wire/events/world.schema.json": {"apps/agent/aethos_clock.py"},

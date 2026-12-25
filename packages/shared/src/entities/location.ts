@@ -7,6 +7,7 @@ export interface HiddenElement {
   // check(skill, target) can scope discovery. Optional; the target-matching
   // contract is owned by the discovery verb (story-002).
   attaches_to?: string;
+  guaranteed?: boolean;
 }
 
 interface GateContent {

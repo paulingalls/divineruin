@@ -17,6 +17,8 @@ class ExitFacts:
     level: int = 0
     quests: Mapping[str, dict] = field(default_factory=dict)
     reputation: Mapping[str, int] = field(default_factory=dict)
+    scenes: Mapping[str, str] = field(default_factory=dict)
+    has_active_quest: bool = False
 
 
 @dataclass(frozen=True)
@@ -65,15 +67,30 @@ def _personal_leaf(kind: str, value: Any, member: ExitFacts, facts: GateFacts) -
             raise ValueError(f"Unknown gate requirement {kind!r}")
 
 
-def exit_allowed(requirement: Requirement | None, facts: GateFacts) -> bool:
+def exit_allowed(requirement: Requirement | None, facts: GateFacts, *, primary_id: str | None = None) -> bool:
     if requirement is None:
         return True
     kind, value = next(iter(requirement.items()))
     match kind:
         case "any":
-            return any(exit_allowed(child, facts) for child in value)
+            return any(exit_allowed(child, facts, primary_id=primary_id) for child in value)
         case "all":
-            return all(exit_allowed(child, facts) for child in value)
+            return all(exit_allowed(child, facts, primary_id=primary_id) for child in value)
+        case "scene_state" | "no_active_quest":
+            if primary_id is None:
+                raise ValueError(f"{kind} requires a primary player")
+            member = facts.members.get(primary_id)
+            if member is None:
+                return False
+            if kind == "no_active_quest":
+                return not member.has_active_quest
+            return member.scenes.get(value["scene"], "never") == value["state"]
+        case "quest_stage_exact":
+            if primary_id is None:
+                raise ValueError("quest_stage_exact requires a primary player")
+            member = facts.members.get(primary_id)
+            progress = member.quests.get(value["quest"], {}) if member else {}
+            return progress.get("status") != "completed" and progress.get("stage_id") == value["stage"]
         case "world_flag":
             return value in facts.world
         case "beat":

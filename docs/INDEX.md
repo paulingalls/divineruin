@@ -39,17 +39,17 @@ Additional topics: Cosmology: The Veil, the Wellspring, the Sundering, the Hollo
 
 ---
 
-## agent_handoffs_and_scenes.md (127 lines)
+## agent_handoffs_and_scenes.md (128 lines)
 
 Shipped agent flow, mode handoffs, scene context, and H.1–H.8 history.
 
 | Section | Lines | What's There |
 |---|---|---|
-| Agent flow | 7-49 | Entry chain, exploration, combat, and focused mode agents |
-| Context transfer and reconnection | 50-60 | Session state and handoff context |
-| Scenes and structured play | 61-68 | Quest scenes, Stage context, and beat hints |
-| LiveKit rooms and multiplayer | 69-75 | Current session model and shared-room proposal |
-| Development Milestones | 76-127 | Original H.1–H.8 plan and shipped outcomes |
+| Agent flow | 7-50 | Entry chain, exploration, combat, and focused mode agents |
+| Context transfer and reconnection | 51-61 | Session state and handoff context |
+| Scenes and structured play | 62-69 | Quest scenes, Stage context, and beat hints |
+| LiveKit rooms and multiplayer | 70-76 | Current session model and shared-room proposal |
+| Development Milestones | 77-128 | Original H.1–H.8 plan and shipped outcomes |
 
 ---
 
@@ -976,7 +976,7 @@ Operate the world scheduler using Compose logs, Postgres watermarks and targeted
 
 ---
 
-## milestones/11_world_loop.md (249 lines)
+## milestones/11_world_loop.md (250 lines)
 
 ---
 
@@ -1000,7 +1000,7 @@ Operate the world scheduler using Compose logs, Postgres watermarks and targeted
 
 ---
 
-## milestones/17_live_world.md (228 lines)
+## milestones/17_live_world.md (230 lines)
 
 ---
 

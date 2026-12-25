@@ -1,3 +1,4 @@
+import json
 from contextlib import nullcontext
 
 import pytest
@@ -23,6 +24,7 @@ from _kismet_fate_skills_fixtures import party as party
 from _kismet_fate_skills_fixtures import travel_quest as travel_quest
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
+from authored_event_fixture import authored_event, install_events
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
 
@@ -206,27 +208,42 @@ async def test_ally_navigation_waits_before_party_writes(world, party, travel_qu
     location = DESTINATION if kept_face else "greyvale_south_road"
     hours = 4 if kept_face != 1 else 12
     set_aethos_clock(10 if kept_face else 21)
-    with world.rolls({20: [21 - kept_face, kept_face] if kept_face else [], 4: [1] if kept_face else []}):
-        result = await call(
-            1,
-            "travel",
-            destination_id=location,
-            mode="scenic",
-            hours=hours,
-            forced_march=hours > 8,
-        )
-        if kept_face:
-            assert result["fate_offer"]["roller_id"] == guest
-            assert [await row(world, i) for i in range(2)] == original_players
-            assert session.location_id == ORIGIN
-            assert not event_types(session)
-            assert await quest_stage(host, travel_quest) == 0
-            set_aethos_clock(21)
-            result = await keep(call, result["fate_offer"])
-        else:
-            assert "fate_offer" not in result
+    cue = "The trail rings under your feet."
+    event = authored_event(
+        location,
+        cue,
+        trigger={
+            "moments": ["place_entered", "quest_stage_changed"],
+            "location_id": location,
+            "condition": {
+                "quest_stage_exact": {"quest": travel_quest, "stage": "go" if kept_face is None else "finish"}
+            },
+        },
+        world_effects=["set_flag:fate_travel_cue:true"],
+    )
+    async with install_events(event):
+        with world.rolls({20: [21 - kept_face, kept_face] if kept_face else [], 4: [1] if kept_face else []}):
+            result = await call(
+                1,
+                "travel",
+                destination_id=location,
+                mode="scenic",
+                hours=hours,
+                forced_march=hours > 8,
+            )
+            if kept_face:
+                assert result["fate_offer"]["roller_id"] == guest
+                assert [await row(world, i) for i in range(2)] == original_players
+                assert session.location_id == ORIGIN
+                assert not event_types(session)
+                assert await quest_stage(host, travel_quest) == 0
+                set_aethos_clock(21)
+                result = await keep(call, result["fate_offer"])
+            else:
+                assert "fate_offer" not in result
     arrived = kept_face != 1
     assert result["arrived"] == arrived
+    assert json.dumps(result).count(cue) == int(arrived)
     assert result["time_cost"] == (16 if not arrived else 4)
     for i in range(2):
         player = await row(world, i)
@@ -261,6 +278,25 @@ async def test_ally_navigation_waits_before_party_writes(world, party, travel_qu
         assert agent._agent_type == result["quest_updates"][0]["scene_transition"]["region"] == "wilderness"
     else:
         assert agent._agent_type == "city"
+
+
+async def test_held_arrival_advances_the_quest_it_just_started(world, party, travel_quest, set_aethos_clock):
+    call, _ = party
+    host, _ = world.ids
+    set_aethos_clock(10)
+    await world.pool.execute(
+        "DELETE FROM public.player_quests WHERE player_id = $1 AND quest_id = $2", host, travel_quest
+    )
+    cue = "Tracks cross the path ahead."
+    event = authored_event(DESTINATION, cue, world_effects=[f"start_quest:{travel_quest}"])
+    async with install_events(event):
+        with world.rolls({20: [1, 20], 4: [1]}):
+            offer = await call(1, "travel", destination_id=DESTINATION, mode="scenic", hours=4)
+            assert "authored_events" not in offer
+            result = await keep(call, offer["fate_offer"])
+        assert json.dumps(result).count(cue) == 1
+        assert await quest_stage(host, travel_quest) == 1
+        assert result["quest_updates"][0]["objective"] == "Inspect the ruins"
 
 
 @pytest.mark.parametrize("roll", [SKILL, DISCOVER], ids=["skill", "discover"])

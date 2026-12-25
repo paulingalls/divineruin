@@ -1,0 +1,11 @@
+[
+  {
+    "id": "edition_bell_watch",
+    "name": "The Bell Watch",
+    "type": "event",
+    "region_type": "city",
+    "instructions": "The rope yanks hard enough to burn. A shade grips the far end. Call enter_mode(mode=\"combat\", encounter_id=\"edition_bell_shade\").",
+    "aftermath": "The rope drops slack. The bell rings clear.",
+    "residue": "The last note fades over the water."
+  }
+]

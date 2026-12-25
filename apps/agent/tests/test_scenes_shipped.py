@@ -26,7 +26,7 @@ class TestScenesJson:
             assert "id" in scene, "Scene missing id"
             assert "name" in scene, f"Scene {scene.get('id')} missing name"
             assert "type" in scene, f"Scene {scene['id']} missing type"
-            assert scene["type"] in ("quest", "location", "event"), (
+            assert scene["type"] in ("quest", "location", "event", "guided"), (
                 f"Scene {scene['id']} has invalid type: {scene['type']}"
             )
             assert "region_type" in scene, f"Scene {scene['id']} missing region_type"
@@ -41,8 +41,7 @@ class TestScenesJson:
         rider = next((s for s in self.scenes if s["id"] == "scene_rider_arrival"), None)
         assert rider is not None
         assert rider["type"] == "event"
-        assert "entry_conditions" in rider
-        assert rider["entry_conditions"]["location"] == "accord_market_square"
+        assert "accord_market_square" in rider["hint_locations"]
 
     def test_quest_scenes_have_beats(self):
         quest_scenes = [s for s in self.scenes if s["type"] == "quest"]

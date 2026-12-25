@@ -7,7 +7,9 @@ from collections.abc import Iterable, Mapping, Sequence
 import asyncpg
 
 import db
+import scene_state
 import world_flags
+from db_quest_queries import ACTIVE_QUEST, QUEST_PROGRESS_JOIN
 from exit_policy import ExitFacts, GateFacts, Requirement, requirement_leaves
 from media_prefetch import media_candidates, order_media
 
@@ -24,8 +26,10 @@ async def _load(
     demand: dict[str, set[str]] = defaultdict(set)
     for requirement in requirements:
         for _, kind, value in requirement_leaves(requirement):
-            if kind == "quest_stage":
+            if kind in ("quest_stage", "quest_stage_exact"):
                 demand[kind].add(value["quest"])
+            elif kind == "scene_state":
+                demand[kind].add(value["scene"])
             elif kind == "faction_tier":
                 demand[kind].add(value["faction"])
             else:
@@ -50,9 +54,18 @@ async def _load(
                 FROM jsonb_array_elements(inventory_snapshot(p.player_id)->'inventory') item
                 WHERE item->>'id' = ANY({keys}::text[])
                 AND COALESCE((item->'slot_info'->>'quantity')::integer, 1) > 0) AS items""")
+        if scenes := demand.get("scene_state"):
+            members.append(scene_state.gate_projection(bind(sorted(scenes))))
+        if "no_active_quest" in demand:
+            members.append(
+                f"EXISTS (SELECT 1 FROM public.player_quests pq {QUEST_PROGRESS_JOIN} "
+                f"WHERE pq.player_id=p.player_id AND {ACTIVE_QUEST}) AS has_active_quest"
+            )
         if "level_at_least" in demand:
             members.append("p.data->'level' AS level")
-        if quests := demand.get("quest_stage", set()) | demand.get("quest_completed", set()):
+        if quests := {
+            quest for kind in ("quest_stage", "quest_completed", "quest_stage_exact") for quest in demand[kind]
+        }:
             keys = bind(sorted(quests))
             members.append(f"""(SELECT jsonb_object_agg(quest_id, data) FROM public.player_quests
                 WHERE player_id = p.player_id AND quest_id = ANY({keys}::text[])) AS quests""")
@@ -101,6 +114,8 @@ async def _load(
                     member.get("level") or 0,
                     member.get("quests") or {},
                     member.get("reputation") or {},
+                    member.get("scenes") or {},
+                    member.get("has_active_quest", False),
                 )
                 for member in row.get("members", [])
             },

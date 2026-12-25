@@ -105,9 +105,10 @@ test("valid JWT player identity spans replicas, token changes and shared IPs", a
   expect(await Bun.redis.get(pk)).toBe("11");
   expect(await Bun.redis.get(peer)).toBeNull();
 });
-test("unset trust, an absent header, and malformed or short trusted suffixes use the peer", async () => {
-  const peer = data.track("ip", "127.0.0.1");
-  for (const hops of [undefined, "1", "2"]) {
+test.each([undefined, "1", "2"])(
+  "unset trust, an absent header, and malformed or short trusted suffixes use the peer: hops %p",
+  async (hops) => {
+    const peer = data.track("ip", "127.0.0.1");
     await Bun.redis.del(peer);
     const s = await variant(hops);
     const inputs =
@@ -120,8 +121,10 @@ test("unset trust, an absent header, and malformed or short trusted suffixes use
       expect(s.logs()).toContain("fallback: malformed");
       expect(s.logs()).not.toContain("fallback: short");
     }
-  }
-  await Bun.redis.del(peer);
+    await Bun.redis.del(peer);
+  },
+);
+test("a padded IPv6 suffix is trimmed before it names the bucket", async () => {
   const v6 = "2001:db8::123";
   const k = data.track("ip", v6);
   await allowed(await post(a, `  ${v6}  `));

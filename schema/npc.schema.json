@@ -15,7 +15,9 @@
     "default_disposition"
   ],
   "properties": {
-    "retired": { "$ref": "retirement.schema.json#/$defs/mark" },
+    "retired": {
+      "$ref": "retirement.schema.json#/$defs/mark"
+    },
     "id": {
       "type": "string",
       "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
@@ -146,12 +148,17 @@
         }
       }
     },
-    "lost_scout_reports": {
-      "$ref": "#/$defs/lostScoutReports"
-    },
     "effect_shorthand": {
       "type": "string",
       "pattern": "^[A-Za-z0-9_]+$"
+    },
+    "scene_reports": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/sceneReports"
+      }
     }
   },
   "$defs": {
@@ -213,25 +220,6 @@
             },
             "additionalProperties": false
           }
-        }
-      },
-      "additionalProperties": false
-    },
-    "lostScoutReports": {
-      "type": "object",
-      "required": ["fought", "fled", "withdrew"],
-      "properties": {
-        "fought": {
-          "type": "string",
-          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
-        },
-        "fled": {
-          "type": "string",
-          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
-        },
-        "withdrew": {
-          "type": "string",
-          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
         }
       },
       "additionalProperties": false
@@ -309,6 +297,22 @@
           "type": "string"
         }
       }
+    },
+    "sceneReports": {
+      "type": "object",
+      "required": ["fought", "fled", "withdrew"],
+      "properties": {
+        "fought": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "fled": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        },
+        "withdrew": {
+          "$ref": "requirement.schema.json#/$defs/nonblank"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "if": {

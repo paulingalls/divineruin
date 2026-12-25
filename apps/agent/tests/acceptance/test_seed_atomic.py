@@ -13,6 +13,7 @@ from acceptance._seed_snapshot import default_mode as default_mode
 from acceptance._seed_snapshot import row_counts, rows
 from acceptance.market_seed_cases import assert_market_errors, author_market_errors
 from acceptance.quest_seed_cases import QUEST_ERRORS, author_quest_error
+from acceptance.scene_seed_cases import assert_opening_error, author_scene_errors
 from acceptance.still_action_exemplar import shipped_rejection
 from acceptance.test_creature_catalog import seed_content
 from acceptance.world_seed_cases import (
@@ -48,6 +49,9 @@ ROOT = Path(__file__).resolve().parents[4]
         "missing_allowed_errand_frame",
         "gathering_node",
         "market_events",
+        "event_encounter_reference",
+        "scene_references",
+        *("opening_" + change for change in ("unknown", "ordinary", "empty", "duplicate", "meeting")),
         "location_terrain",
         "regions",
         "production",
@@ -73,6 +77,18 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         check_status = importlib.import_module("content_check").main()
         check_output = capsys.readouterr().out
         expected = "events.json:"
+    elif kind.startswith("opening_"):
+        expected = assert_opening_error(pack, kind.removeprefix("opening_"), capsys)
+    elif kind == "scene_references":
+        scene_errors = author_scene_errors(pack)
+        expected = scene_errors[0]
+    elif kind == "event_encounter_reference":
+        path = pack / "events.json"
+        rows = json.loads(path.read_text())
+        event = next(row for row in rows if row["id"] == "fixture_bell_fight_event")
+        event["trigger"]["encounter_id"] = "absent"
+        path.write_text(json.dumps(rows))
+        expected = "events.json: fixture_bell_fight_event: /trigger/encounter_id: unknown encounter 'absent'"
     elif kind == "regions":
         region_errors = author_region_errors(pack)
         check_status = importlib.import_module("content_check").main()
@@ -241,6 +257,9 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
     assert exit_info.value.code == 1
     output = capsys.readouterr().out
     assert expected in output
+    if kind == "scene_references":
+        for diagnostic in scene_errors:
+            assert diagnostic in output
     if kind == "market_events":
         assert check_status == 1
         assert_market_errors(check_output, market_errors)

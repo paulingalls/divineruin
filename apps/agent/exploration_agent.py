@@ -18,9 +18,11 @@ from typing import Any
 from livekit import agents
 
 import aethos_clock
+import db
 import db_session_queries
+import event_rows
+import event_triggers
 import event_types as E
-import scene_encounter_registry
 from activate_tools import activate
 from background_process import BackgroundProcess
 from base_agent import BaseGameAgent
@@ -127,7 +129,17 @@ class ExplorationAgent(BaseGameAgent):
         created = background is None
         if background is None:
             background = sd.background = BackgroundProcess(session=self.session, session_data=sd)
-        await scene_encounter_registry.arrive(sd)
+        if event_rows.candidates("place_entered", sd.location_id, None):
+            authored = event_triggers.PendingEvents()
+            async with db.transaction() as conn:
+                await event_triggers.settle(sd, "place_entered", sd.location_id, authored, conn=conn)
+            authored.record_progress(sd)
+            if speech := authored.speech():
+                from bg_speech import SpeechPriority
+
+                background._queue_speech(SpeechPriority.CRITICAL, speech, retain=True)
+                for event_type, payload in authored.events:
+                    await publish_game_event(sd.room, event_type, payload, event_bus=sd.event_bus)
         if created:
             background.start()
         self._fire_and_forget(self._publish_session_init(sd))

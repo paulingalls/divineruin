@@ -17,7 +17,22 @@ TOKEN = "ressa_corrow_scout_token"
 SCOUT = "hollowed_scout"
 TORIN = "guildmaster_torin"
 HALL = "accord_guild_hall"
+SCENE = "scene_lost_scout"
 REPORT = {"choice_id": "lost_scout_report", "option": "report"}
+
+
+async def find_scout_token(call):
+    result = await call(
+        "check",
+        roll={
+            "kind": "discover",
+            "synergy_context": "none",
+            "skill": "investigation",
+            "target": "scattered rubble",
+            "hearing_only": False,
+        },
+    )
+    assert result["element_id"] == TOKEN
 
 
 class ScoutHarness(GnasherHarness):
@@ -63,6 +78,20 @@ class ScoutHarness(GnasherHarness):
         player = await db_queries.get_player(self.players[0])
         assert player is not None
         return player["flags"]
+
+    async def scene_record(self, *, conn=None, player_id=None):
+        return await (conn or self.pool).fetchrow(
+            "SELECT outcome, reported, closed FROM public.scene_state WHERE player_id=$1 AND scene_id=$2",
+            player_id or self.players[0],
+            SCENE,
+        )
+
+    async def residue_claims(self, *, conn=None, player_id=None):
+        return await (conn or self.pool).fetchval(
+            "SELECT count(*) FROM public.event_occurrences WHERE player_id=$1 AND event_id=$2",
+            player_id or self.players[0],
+            f"{SCENE}_residue",
+        )
 
     async def start_scout(self):
         await self.search()

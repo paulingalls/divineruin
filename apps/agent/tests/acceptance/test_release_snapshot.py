@@ -163,6 +163,7 @@ async def refused_server() -> str:
 
 def catalog_edition(content: Path, title: str, *, hp: int, reward: int, durability: str) -> None:
     replace_row(content, "locations", "fixture_cave", description=f"The bell echoes over {title}.")
+    replace_row(content, "events", "fixture_bell_event", description=f"The bell sounds once in {title}.")
     replace_row(
         content,
         "npcs",
@@ -246,6 +247,9 @@ async def test_live_sessions_observe_their_own_catalogs_and_keep_writing(
             assert start["objective"] == "Find the bell at Silver Hollow."
             assert_edition(await catalog_observations(b), "Silver Hollow", "Copper Hollow", 13, "reinforced")
             assert_edition(await catalog_observations(a), "Copper Hollow", "Silver Hollow", 8, "standard")
+            await tool(b, "move_player", destination_id="fixture_path")
+            arrival = await tool(b, "move_player", destination_id="fixture_cave")
+            assert json.dumps(arrival).count("The bell sounds once in Silver Hollow.") == 1
 
             with closing(start_server(fresh_migrated_db)) as listening:
                 server = next(listening)
@@ -276,7 +280,10 @@ async def test_live_sessions_observe_their_own_catalogs_and_keep_writing(
             assert await a.request("reconnect") == first
             assert_edition(await catalog_observations(a), "Copper Hollow", "Silver Hollow", 8, "standard")
 
-        progress = await tool(a, "update_quest", quest_id="fixture_bell", new_stage_id=1)
+        await tool(a, "move_player", destination_id="fixture_path")
+        arrival = await tool(a, "move_player", destination_id="fixture_cave")
+        assert json.dumps(arrival).count("The bell sounds once in Copper Hollow.") == 1
+        (progress,) = arrival["quest_updates"]
         assert {"type": "item", "item_id": "spear_common", "quantity": 2} in progress["rewards_applied"]
         await a.request("end")
         admin = await asyncpg.connect(fresh_migrated_db)
@@ -304,6 +311,12 @@ async def test_live_sessions_observe_their_own_catalogs_and_keep_writing(
         finally:
             await admin.close()
 
+    async with release_session(
+        livekit_server, tmp_path, "copper-resumed", location="fixture_cave", player_id=session_a["player_id"]
+    ) as (resumed, resumed_session):
+        assert resumed_session["release_id"] == second
+        assert await resumed.request("authored-cues") == []
+
 
 @pytest.mark.parametrize("removed", ["stage", "decision", "option"])
 async def test_destructive_quest_edit_waits_for_live_session(
@@ -320,6 +333,7 @@ async def test_destructive_quest_edit_waits_for_live_session(
     stages = quest["stages"]
     if removed == "stage":
         stage = stages.pop(1)["id"]
+        replace_row(authored_release, "events", "fixture_bell_event", held="The bell stage is removed in this release.")
         del quest["global_hints"][stage]
         quest["scene_graph"][0]["stage_refs"] = [0, 1]
         traveler = next(
@@ -401,7 +415,6 @@ async def test_host_and_guest_hydrate_the_session_release_projection(
     sheet = build_character_data("Vale", "human", "mage", "kaelen", "", created_at=datetime.now(UTC))
     sheet.update(level=3, location_id="fixture_cave", session_count=7)
     await db_mutations.create_player(guest, None, sheet)
-    await db_mutations.set_player_flag(guest, "onboarding_beat", 4)
 
     async def tiers() -> list[str]:
         stored = await (await db.get_pool()).fetchval(
@@ -475,3 +488,12 @@ async def test_host_and_guest_hydrate_the_session_release_projection(
             assert await playback_bytes(server, session["init"]) == changed
             assert await playback_bytes(server, {**session["init"], "release_id": "9223372036854775807"}) is None
         assert "standard" not in await tiers()
+
+
+@pytest.mark.parametrize("change", ["removed", "moved"])
+async def test_live_release_preserves_unreached_opening_beats(
+    fresh_migrated_db, authored_release, livekit_server, tmp_path, capsys, change
+):
+    from acceptance.release_snapshot_fixtures import assert_live_opening_refusal
+
+    await assert_live_opening_refusal(fresh_migrated_db, authored_release, livekit_server, tmp_path, capsys, change)

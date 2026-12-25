@@ -27,9 +27,9 @@ async def test_invitation_write_failure_rolls_back(livekit_server, reset_db_pool
         livekit_server,
         tmp_path,
         prepare=partial(prepare_persisted_player, beat=3, archetype="spy"),
-        initial_agent="OnboardingAgent",
+        initial_agent="GuidedSceneAgent",
     ) as run:
-        refused = await run.command("advance_onboarding_beat", {"companion_choice": "hard"})
+        refused = await run.command("advance_guided_beat", {"companion_choice": "hard"})
         companion_id = refused["companion_refusal"]["companion_id"]
         pool = await db.get_pool()
         torin = "guildmaster_torin"

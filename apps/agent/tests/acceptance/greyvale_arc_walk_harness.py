@@ -87,7 +87,8 @@ class ArcWalk:
         # A separate pool connection observes only committed writes.
         async with self.pool.acquire() as acquired:
             conn = cast(asyncpg.Connection, acquired)
-            player = await db_queries.get_player(self.player, conn=conn)
+            player_id = event["player_id"] if event["type"] == E.XP_AWARDED else self.player
+            player = await db_queries.get_player(player_id, conn=conn)
             assert player is not None
             if event["type"] == E.LOCATION_CHANGED:
                 assert player["location_id"] == self.sd.location_id

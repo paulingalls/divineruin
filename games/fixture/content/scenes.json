@@ -12,7 +12,43 @@
     "name": "The Quiet Lookout",
     "type": "event",
     "region_type": "dungeon",
-    "instructions": "Boots scrape on stone. A lookout calls from the dark. If the party advances, call enter_mode(mode=\"combat\", encounter_id=\"hollowed_scout\").",
-    "residue": "The scrape stops."
+    "instructions": "Boots scrape on stone. A lookout calls from the dark.",
+    "residue": "The scrape stops.",
+    "offer": {
+      "location_id": "fixture_watch",
+      "encounter_id": "hollowed_scout",
+      "reporter_id": "fixture_guide",
+      "condition": {
+        "player_flag": "fixture_loose_stone.discovered"
+      }
+    }
+  },
+  {
+    "id": "fixture_opening",
+    "name": "The Bell at the Gate",
+    "type": "guided",
+    "region_type": "city",
+    "instructions": "You are the Dungeon Master for Spindle Isle. Guide a brand-new player at their starting location. The player gets oriented and meets a potential companion, then begins open-world play.",
+    "guided": {
+      "rules": "Invite, suggest and hint. If the player goes off-script, gently steer back. The player has just been created. Do not reference past adventures.",
+      "first_reply": "Let the player hear the bell at the gate, then begin A Welcome at the Gate.",
+      "creation_transition": "The character is complete. A bell rings at the gate. Begin the first scene.",
+      "unassigned_meeting": "Someone pauses beside the gate to listen.",
+      "beats": [
+        {
+          "id": "welcome",
+          "heading": "A Welcome at the Gate",
+          "description": "A bell sounds. Ground the companion meeting in the scene at the gate.",
+          "completion_condition": "The player has answered whether to travel together.",
+          "kind": "companion_meeting"
+        },
+        {
+          "id": "listen",
+          "heading": "Listen for the Bell",
+          "description": "Hear the bell fade. Invite the player to follow its echo.",
+          "completion_condition": "The player has heard where the sound came from."
+        }
+      ]
+    }
   }
 ]

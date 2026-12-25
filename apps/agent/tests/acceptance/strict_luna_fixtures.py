@@ -32,7 +32,7 @@ REQUIRED_CASE_IDS = frozenset(
         "dispatch.begin_spell_training",
         "dispatch.resolve_midpoint",
         "dispatch.conclude",
-        "onboarding.advance_beat",
+        "guided_scene.advance_beat",
         "blacksmith.repair_item",
         "creation.set_choice",
         "creation.finalize_character",
@@ -43,7 +43,7 @@ PROFILES = frozenset(case_id.split(".", 1)[0] for case_id in REQUIRED_CASE_IDS)
 TOOLS = frozenset(
     {
         "activate",
-        "advance_onboarding_beat",
+        "advance_guided_beat",
         "begin_activity",
         "check",
         "conclude_dispatch",

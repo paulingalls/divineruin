@@ -90,6 +90,7 @@ def author_rollback_world(content: Path, lamps: dict) -> None:
             "quest_triggered": {"quest": BEACON, "stage": 0, "reveals": "The bell is ready."},
         },
     }
+    giver.pop("scene_reports", None)
     append_row(content, "npcs", giver)
     edit_plain_words(content, "keeper")
     replace_row(content, "npcs", "fixture_guide", knowledge={**guide["knowledge"], "free": ["Listen for B."]})

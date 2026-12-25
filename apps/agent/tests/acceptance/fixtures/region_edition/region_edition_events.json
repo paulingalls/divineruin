@@ -1,0 +1,41 @@
+[
+  {
+    "id": "edition_watch_begin",
+    "name": "Watch begins",
+    "type": "scripted",
+    "once": true,
+    "scope": "per_player",
+    "scene_id": "edition_bell_watch",
+    "scene_action": "begin",
+    "trigger": {
+      "moments": [
+        "place_entered"
+      ],
+      "location_id": "edition_watch"
+    },
+    "world_effects": []
+  },
+  {
+    "id": "edition_watch_close",
+    "name": "Watch ends",
+    "type": "scripted",
+    "once": true,
+    "scope": "per_player",
+    "scene_id": "edition_bell_watch",
+    "scene_action": "close",
+    "trigger": {
+      "moments": [
+        "fight_ended"
+      ],
+      "location_id": "edition_watch",
+      "encounter_id": "edition_bell_shade",
+      "condition": {
+        "scene_state": {
+          "scene": "edition_bell_watch",
+          "state": "open"
+        }
+      }
+    },
+    "world_effects": []
+  }
+]

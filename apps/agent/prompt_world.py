@@ -20,7 +20,7 @@ class PromptBundle:
     dispatch: str
     blacksmith: str
     merchant: str
-    onboarding: str
+    opening_scene_id: str | None
     recognition_hints: tuple[str, ...]
     pronounce: Callable[[str], str]
 
@@ -43,7 +43,6 @@ def install_prompt_world(row: dict[str, Any]) -> None:
     from combat_prompts import render_combat_guidance
     from creation_prompts import render_creation
     from mode_prompts import render_blacksmith, render_dispatch, render_merchant
-    from onboarding_prompt import render_onboarding
     from system_prompts import (
         PLAYER_AWARENESS_PROMPT,
         SESSION_ENDING_PROMPT,
@@ -83,7 +82,7 @@ def install_prompt_world(row: dict[str, Any]) -> None:
         dispatch=render_dispatch(title),
         blacksmith=render_blacksmith(title),
         merchant=render_merchant(title),
-        onboarding=render_onboarding(row["short_title"]),
+        opening_scene_id=row.get("opening_scene_id"),
         pronounce=build_pronunciation_formatter(row["names"]),
         recognition_hints=tuple(name["name"] for name in row["names"] if name["hint"]),
     )

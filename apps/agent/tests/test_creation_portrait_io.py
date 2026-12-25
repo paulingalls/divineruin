@@ -13,7 +13,7 @@ from native_transport_probe import session_init_hydration
 from session_data import CreationState, SessionData
 
 
-async def test_finalize_opens_no_http_client_for_the_portrait():
+async def test_finalize_opens_no_http_client_for_the_portrait(stub_guided_creation_io):
     cs = CreationState(
         phase="identity", race="human", class_choice="mage", deity=None, name="Aric", backstory="Seeker."
     )
@@ -24,7 +24,7 @@ async def test_finalize_opens_no_http_client_for_the_portrait():
         patch(
             "creation_tools.db_mutations.create_player",
             new_callable=AsyncMock,
-            side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_rook"}},
+            side_effect=lambda _pid, _account, data, **_kwargs: {**data, "companion": {"assigned_id": "fixture_rook"}},
         ),
         patch("creation_tools.db_session_queries.get_session_init_payload", AsyncMock(return_value=payload)),
         patch("httpx.AsyncClient") as client,

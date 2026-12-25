@@ -6,15 +6,12 @@ from _kismet_fate_fixtures import attack, defend
 from combat._round_checkpoint_helpers import ORDINARY, Fight, checkpoint_fight, mock_combat_agent_factory  # noqa: F401
 
 import db_mutations
-import lost_scout_scene
 from encounter_registry import installed_families
 
 
 async def assert_registered_entry_captures_committed_party(fight: Fight, encounter, location) -> None:
     is_still = any(family.key == "still" and encounter in family.template_ids for family in installed_families())
     await fight.prepare(location)
-    if encounter == "hollowed_scout":
-        await db_mutations.set_player_flag(fight.ids[0], f"{lost_scout_scene.TOKEN}.discovered", True)
     if is_still:
         await db_mutations.set_player_flag(
             fight.ids[1],

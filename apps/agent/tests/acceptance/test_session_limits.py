@@ -32,10 +32,10 @@ def stub_companion_hydrate_io():
     yield
 
 
-@pytest.mark.parametrize("mode", ["creation", "onboarding", "gameplay"])
+@pytest.mark.parametrize("mode", ["creation", "guided_scene", "gameplay"])
 async def test_no_speech_expires_from_start(livekit_server, reset_db_pool, mode):
     async with LimitsHarness(livekit_server, location="fixture_quay") as harness:
-        pid = await harness.player(beat=1 if mode == "onboarding" else "complete")
+        pid = await harness.player(beat=1 if mode == "guided_scene" else "complete")
         if mode == "creation":
             await (await db.get_pool()).execute("UPDATE players SET data='{}'::jsonb WHERE player_id=$1", pid)
         job = await harness.start(pid)
@@ -71,10 +71,10 @@ async def test_no_speech_expires_from_start(livekit_server, reset_db_pool, mode)
         assert len(harness.requests) == count and not limits.pending_notifications
 
 
-@pytest.mark.parametrize("mode", ["onboarding", "gameplay"])
+@pytest.mark.parametrize("mode", ["guided_scene", "gameplay"])
 async def test_player_resets_silence_agent_does_not(livekit_server, reset_db_pool, mode):
     async with LimitsHarness(livekit_server, location="fixture_quay") as harness:
-        pid = await harness.player(beat=1 if mode == "onboarding" else "complete")
+        pid = await harness.player(beat=1 if mode == "guided_scene" else "complete")
         job = await harness.start(pid)
         sd = await job.wait()
         limits = sd.limits
@@ -226,19 +226,16 @@ async def test_creation_handoffs_keep_original_cap(livekit_server, reset_db_pool
         await harness.advance(100)
         result = await job.episode.turn("finalize_character")
         assert not result.is_error, result.output
-        # current_agent is set before the activity can take a turn; its Beat 1 narration proves entry.
-        await until(lambda: harness.instructions("deliver Beat 1: the Arrival"))
-        assert job.episode.session.current_agent.__class__.__name__ == "OnboardingAgent"
+        await until(lambda: harness.instructions("then begin A Welcome at the Gate."))
+        assert job.episode.session.current_agent.__class__.__name__ == "GuidedSceneAgent"
         assert sd.limits is owner
         await harness.advance(200)
+        meeting = await job.episode.command("advance_guided_beat", {"companion_choice": "accept"})
+        assert meeting["beat_id"] == "listen"
         queue = asyncio.Queue()
-        for beat in (1, 2, 3):
-            if beat == 3:
-                harness.stack.callback(register_data_packet_collector(job.player, topic="game_events", queue=queue))
-            result = await job.episode.turn(
-                "advance_onboarding_beat", **({"companion_choice": "accept"} if beat == 3 else {})
-            )
-            assert not result.is_error, result.output
+        harness.stack.callback(register_data_packet_collector(job.player, topic="game_events", queue=queue))
+        result = await job.episode.command("advance_guided_beat", {})
+        assert result["guided_scene_complete"] is True
         await wait_for_game_event(queue, E.SESSION_INIT, timeout=25)
         assert job.episode.session.current_agent.__class__.__name__ == "ExplorationAgent"
         assert sd.limits is owner and owner.started == 0

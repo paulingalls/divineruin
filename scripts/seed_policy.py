@@ -7,7 +7,6 @@ from content_world_rows import WORLD_SCHEMAS
 
 TABLE_MAP = {filename: filename.removesuffix(".json") for filename in WORLD_SCHEMAS}
 OBJECT_CATALOGS = frozenset(filename for filename in TABLE_MAP if WORLD_SCHEMAS[filename][1] is None)
-EMPTY_OBJECT_CATALOGS = frozenset({"scene_encounters.json"})
 PK_COLUMN = {
     table: identity
     for filename, table in TABLE_MAP.items()
@@ -43,7 +42,7 @@ def catalog_rows(snapshot: dict[str, Any], filename: str, table: str) -> list[tu
     if filename in OBJECT_CATALOGS:
         if not isinstance(entities, dict):
             raise InvalidContent(f"{filename}: expected an object catalog")
-        if not entities and filename not in EMPTY_OBJECT_CATALOGS:
+        if not entities:
             raise InvalidContent(f"{filename}: expected a nonempty object catalog")
         return [(Path(filename).stem, entities)]
     if filename not in snapshot:

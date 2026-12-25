@@ -36,6 +36,7 @@ import db_queries
 import db_quest_queries
 import db_relationship_queries
 import encounter_registry
+import event_triggers
 import event_types as E
 import quest_progress
 import rules_engine
@@ -211,6 +212,7 @@ async def _travel_impl(
             concentration_updates, expired = await _settle_travel_time(session, players, result, conn=conn)
             apply_arrival_mirrors = None
             pending = []
+            authored = event_triggers.PendingEvents()
             if arrived:
                 apply_arrival_mirrors = await write_arrival(
                     session,
@@ -224,12 +226,13 @@ async def _travel_impl(
                     db_mod=db_mod,
                     mutations=mutations,
                     travel_mutations=travel_mutations,
+                    authored=authored,
                 )
                 pending = await quest_progress.advance_on_arrival_db(
                     session,
                     destination_id,
                     scope,
-                    locked_quests,
+                    locked_quests | authored.started_quests,
                     conn=conn,
                     queries=queries,
                     quest_queries=quest_queries,
@@ -274,6 +277,7 @@ async def _travel_impl(
                     kept,
                     result,
                     updates,
+                    authored=authored,
                     concentration_expired=expired,
                     warning=warning,
                     queries=queries,
@@ -290,6 +294,7 @@ async def _travel_impl(
     consumed = roll.consumed_conditions if roll else ()
     arrived = result.success and not result.wrong_area
     apply_arrival_mirrors = None
+    authored = event_triggers.PendingEvents()
     async with db_mod.transaction() as conn:
         session.validate_acting_player(speaker_id)
         for member_id in member_ids:
@@ -310,6 +315,7 @@ async def _travel_impl(
                 db_mod=db_mod,
                 mutations=mutations,
                 travel_mutations=travel_mutations,
+                authored=authored,
             )
         else:
             await _write_lost_travel(
@@ -350,6 +356,7 @@ async def _travel_impl(
             roll,
             result,
             quest_updates,
+            authored=authored,
             concentration_expired=expired,
             warning=warning,
             queries=queries,
@@ -429,6 +436,7 @@ async def _publish_travel_result(
     result,
     quest_updates,
     *,
+    authored,
     concentration_expired,
     warning,
     queries,
@@ -462,6 +470,7 @@ async def _publish_travel_result(
         "encounter_rate": result.encounter_rate,
         "foraging_available": result.foraging_available,
         "wrong_area": result.wrong_area,
+        **authored.response(),
         **warning,
         **({"concentration_expired": concentration_expired} if concentration_expired else {}),
     }

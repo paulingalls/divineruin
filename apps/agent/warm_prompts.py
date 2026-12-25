@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 
 import ability_participant_registry
 import db_quest_queries
-import scene_encounter_registry
 from combat_resolution import hp_threshold_status
 from companion_relationship import effective_tier_rank, tier_name
 from content_retirement import is_retired
@@ -18,6 +17,7 @@ from location_gates import evaluate_ways
 from market_phase import MarketEntry
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 from sanitize import sanitize_for_prompt
+from scene_beat_hints import hint_scene
 from session_data import CombatState
 from training_slot_refusal import training_cycle_name
 
@@ -238,7 +238,7 @@ async def build_warm_layer(
     npcs_raw: list[dict] | None = None,
     scene_cache: dict[str, dict] | None = None,
     training_by_player: dict[str, list[dict]] | None = None,
-    scene_contexts: dict[str, scene_encounter_registry.SceneWarmContext] | None = None,
+    open_scene_ids: tuple[str, ...] = (),
     party_member_ids: tuple[str, ...] | None = None,
     quest_decisions: dict[str, dict[str, str]] | None = None,
     hallucinations: list[PlayerHallucination] | None = None,
@@ -330,7 +330,7 @@ async def build_warm_layer(
         if scene_cache:
             from scene_tools import get_active_scene_for_context
 
-            active_scene = scene_encounter_registry.hint_scene(scene_cache, scene_contexts or {}, location_id)
+            active_scene = hint_scene(scene_cache, location_id, open_scene_ids)
             if active_scene is None:
                 active_scene = get_active_scene_for_context(scene_cache, quests or [], location)
         if active_scene:

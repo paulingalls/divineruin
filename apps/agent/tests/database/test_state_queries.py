@@ -86,7 +86,7 @@ class TestGetPlayerFlagValue:
         mock_pool = AsyncMock()
         mock_pool.fetchrow = AsyncMock(return_value={"val": "3"})
         with patch("db.get_pool", new_callable=AsyncMock, return_value=mock_pool):
-            result = await db_quest_queries.get_player_flag_value("p1", "onboarding_beat")
+            result = await db_quest_queries.get_player_flag_value("p1", "companion_met")
         assert result == 3
         assert isinstance(result, int)
 

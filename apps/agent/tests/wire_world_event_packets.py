@@ -29,6 +29,7 @@ async def capture_world() -> dict[str, Any]:
 
 async def capture_at_clock() -> dict[str, Any]:
     from acceptance.gnasher_harness import GnasherHarness
+    from authored_event_fixture import authored_event, install_events
 
     import db
     import db_content_queries
@@ -94,16 +95,27 @@ async def capture_at_clock() -> dict[str, Any]:
                                 "npc": "fixture_guide",
                                 "topic": "tide",
                             },
-                            "on_complete": {"world_effects": ["event:god_whisper:player_patron"]},
                         },
                     ],
                 }
             ),
         )
         sd.party.primary.patron_id = "kaelen"
+        await walk.pool.execute(
+            "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
+            pid,
+            json.dumps({"divine_favor": {"patron": "kaelen", "level": 0, "max": 100, "last_whisper_level": 0}}),
+        )
         await db_mutations.set_player_quest(pid, quest_id, {"stage_id": "report", "completed_stages": []})
         sd.event_bus.drain()
-        await walk.command("update_quest", {"quest_id": quest_id, "new_stage_id": 1})
+        row = authored_event(
+            "",
+            "The patron speaks about the tide report.",
+            type="god_whisper",
+            trigger={"moments": ["quest_stage_changed"], "condition": {"quest_completed": quest_id}},
+        )
+        async with install_events(row):
+            await walk.command("update_quest", {"quest_id": quest_id, "new_stage_id": 1})
         speech = []
         handle_events(sd.event_bus.drain(), sd, speech)
         assert any("Then the god speaks" in entry.instructions for entry in speech)

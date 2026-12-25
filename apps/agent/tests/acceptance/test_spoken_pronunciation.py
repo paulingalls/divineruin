@@ -12,8 +12,8 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from acceptance._seed_snapshot import seed_content
-from acceptance.first_episode_harness import episode, prepare_persisted_player, until
-from acceptance.recording_synthesis import recording_synthesis
+from acceptance.first_episode_harness import episode, until
+from acceptance.recording_synthesis import prepare_cold_player, recording_synthesis
 from acceptance.release_snapshot_fixtures import apply
 from acceptance.release_snapshot_fixtures import authored_release as authored_release
 from acceptance.seeds import seed_player
@@ -71,7 +71,7 @@ async def test_live_requests_and_plain_transcripts(
             async with episode(
                 livekit_server,
                 tmp_path,
-                prepare=partial(prepare_persisted_player, location="fixture_quay", companion="fixture_rook"),
+                prepare=partial(prepare_cold_player, location="fixture_quay", companion="fixture_rook"),
                 initial_agent="ExplorationAgent",
                 tts_factory=make_tts,
                 fragment_narration=True,

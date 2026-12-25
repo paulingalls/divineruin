@@ -26,7 +26,6 @@ Facts = dict | None
 Receipt = dict[str, Facts]
 SnapshotValidator = Callable[["CombatState"], None]
 EndStage = Literal["before_settlement", "after_settlement"]
-StartStage = Literal["before_scene", "after_scene"]
 
 
 class Preflight(Protocol):
@@ -58,7 +57,6 @@ class EncounterFamily:
     preflight: Preflight
     initialize: SnapshotValidator
     start: Start
-    start_stage: StartStage
     start_priority: int
     initialize_priority: int
     end: End
@@ -282,13 +280,9 @@ class EncounterEntry:
         for family in sorted(self.retained, key=lambda hook: hook.initialize_priority):
             family.initialize(state)
 
-    def start_hook(self, state: CombatState, stage: StartStage) -> EncounterFamily | None:
+    def start_hook(self, state: CombatState) -> EncounterFamily | None:
         return min(
-            (
-                family
-                for family in self.retained
-                if family.start_stage == stage and family_record(state, family.key) is not None
-            ),
+            (family for family in self.retained if family_record(state, family.key) is not None),
             key=lambda family: family.start_priority,
             default=None,
         )
