@@ -85,7 +85,9 @@ async def whisper_candidates(pool: Pool) -> set[str]:
         """SELECT DISTINCT state.player_id
            FROM public.scene_state state
            JOIN scenes ON scenes.id=state.scene_id AND scenes.data->>'catch_up_whisper'='true'
+           JOIN players p ON p.player_id=state.player_id
            WHERE state.closed
+             AND COALESCE((p.data->'divine_favor'->>'last_whisper_level')::int, 0)=0
              AND NOT EXISTS (SELECT 1 FROM god_whispers w WHERE w.player_id=state.player_id)"""
     )
     return {row["player_id"] for row in rows}

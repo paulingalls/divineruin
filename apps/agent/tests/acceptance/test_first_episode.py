@@ -396,14 +396,10 @@ async def test_worker_whisper_eligibility(reset_db_pool, caplog):
             await db_mutations.create_player(pid, None, data)
             if episode_flag:
                 await save_rider_state(pid, closed=episode_flag == "complete")
-        history = await db_mutations_divine.create_god_whisper(
-            ids[4],
-            {"deity_id": "kaelen", "narration_text": TEXT, "audio_url": AUDIO, "status": "pending"},
-        )
-        await db_mutations_divine.mark_god_whisper_played(history)
+        # A favor whisper spoken live marks the level and stores no row, so ids[4] has only the level.
         await worker.poll(caplog, ticks=2)
         for pid, last in zip(ids[:-1], (0, 0, 0, 0, 25), strict=True):
-            await observe(pid, [history] if pid == ids[4] else [], pending=[], last=last)
+            await observe(pid, [], pending=[], last=last)
         assert worker.calls == [(ids[-1], "kaelen")]
         await observe(ids[-1], worker.ids, pending=worker.ids, last=25)
         pid = ids[1]
