@@ -1,7 +1,6 @@
 # proof-family: merchant-sales
 import asyncio
 import json
-import logging
 from contextlib import nullcontext
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -26,7 +25,8 @@ from acceptance.merchant_harness import (
     rows,
 )
 from acceptance.play_event_rows import ledger_rows
-from livekit.agents import llm
+from livekit.agents import SpeechCreatedEvent, llm
+from livekit.agents.voice import SpeechHandle
 
 import db
 import db_mutations
@@ -51,10 +51,8 @@ async def test_spoken_purchase_quotes_then_confirms(
     reset_db_pool: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
 ) -> None:
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: 42)
-    caplog.set_level(logging.INFO, logger="divineruin.latency")
 
     async def prepare(pid: str) -> None:
         data = build_character_data("Vale", "human", "warrior", "kaelen", "", created_at=datetime.now(UTC))
@@ -84,8 +82,16 @@ async def test_spoken_purchase_quotes_then_confirms(
         args = {"npc_id": npc["id"], "item_id": inquiry["item_id"], "quantity": 1}
         await until(lambda: run.session.current_speech is None)
         start = len(run.requests)
-        first_log = len(caplog.records)
-        quoted = await run.turn("purchase_item", **args, offer_id="")
+        speeches: list[SpeechHandle] = []
+
+        def capture(event: SpeechCreatedEvent) -> None:
+            speeches.append(event.speech_handle)
+
+        run.session.on("speech_created", capture)
+        try:
+            quoted = await run.turn("purchase_item", **args, offer_id="")
+        finally:
+            run.session.off("speech_created", capture)
         offer = result(quoted)
         assert offer["status"] == "offer" and offer["total_price_sp"] == 1 and offer["offer_id"]
         assert any(
@@ -95,12 +101,18 @@ async def test_spoken_purchase_quotes_then_confirms(
             )
             for request in run.requests[start:]
         )
-        await until(
-            lambda: any(
-                "tts_start->tts_first_byte" in record.getMessage()
-                for record in caplog.records[first_log:]
-                if record.name == "divineruin.latency"
+        (quote_reply,) = [
+            handle
+            for handle in speeches
+            if any(
+                isinstance(item, llm.FunctionCallOutput) and item.call_id == quoted.call_id
+                for item in handle.chat_items
             )
+        ]
+        await asyncio.wait_for(quote_reply, 25)
+        assert any(
+            isinstance(item, llm.ChatMessage) and item.role == "assistant" and "started_speaking_at" in item.metrics
+            for item in quote_reply.chat_items
         )
         assert (await merchant_row(EBB), await rows(run.player_id)) == before
         pool = await db.get_pool()

@@ -7,61 +7,9 @@ from session_outcome_fixture import isolated_outcome_startup as isolated_outcome
 from speech_handles import completed_handle
 
 from agent import _extract_player_id
-from base_agent import TTS_NUM_CHANNELS, TTS_SAMPLE_RATE, BaseGameAgent, _silence
+from base_agent import TTS_NUM_CHANNELS, TTS_SAMPLE_RATE, _silence
 from exploration_agent import ExplorationAgent
 from session_versions import SessionVersions
-
-
-class _TestAgent(BaseGameAgent):
-    """Minimal BaseGameAgent subclass for testing voice pipeline methods."""
-
-    def __init__(self):
-        super().__init__(instructions="test", tools=[])
-
-
-class TestTTSNode:
-    @pytest.mark.asyncio
-    async def test_tts_node_marks_latency_milestones(self):
-        agent = _TestAgent()
-
-        async def mock_text_stream():
-            yield "Hello world"
-
-        mock_model_settings = MagicMock()
-
-        with patch("base_agent.parse_dialogue_stream") as mock_parse:
-            mock_segment = MagicMock()
-            mock_segment.character = "narrator"
-            mock_segment.emotion = "neutral"
-            mock_segment.text = "Hello world."
-
-            async def mock_segments():
-                yield mock_segment
-
-            mock_parse.return_value = mock_segments()
-
-            with patch("base_agent._make_tts") as mock_make_tts:
-                mock_tts = MagicMock()
-                mock_stream = MagicMock()
-                mock_stream.__aenter__ = AsyncMock(return_value=mock_stream)
-                mock_stream.__aexit__ = AsyncMock()
-
-                async def mock_frames():
-                    yield MagicMock(frame=MagicMock())
-
-                mock_stream.__aiter__ = lambda self: mock_frames()
-                mock_tts.synthesize.return_value = mock_stream
-                mock_make_tts.return_value = mock_tts
-
-                with patch.object(agent._turn_timer, "mark") as mock_mark:
-                    with patch.object(agent._turn_timer, "finish") as mock_finish:
-                        frames = []
-                        async for frame in agent.tts_node(mock_text_stream(), mock_model_settings):
-                            frames.append(frame)
-
-                        assert any(call[0][0] == "tts_start" for call in mock_mark.call_args_list)
-                        assert any(call[0][0] == "tts_first_byte" for call in mock_mark.call_args_list)
-                        mock_finish.assert_called_once()
 
 
 class TestAudioHelpers:

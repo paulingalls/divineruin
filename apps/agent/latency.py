@@ -1,31 +1,70 @@
-import logging
-import time
+import functools
+from typing import cast
 
-logger = logging.getLogger("divineruin.latency")
+from livekit.agents import AgentSession, ConversationItemAddedEvent, llm
+from livekit.agents.voice import SpeechHandle
+from livekit.agents.voice.agent_activity import _SpeechHandleContextVar
+
+from play_event_writer import PlayEventWriter
+from session_data import SessionData
+
+_STAGES = (
+    "transcription_delay",
+    "end_of_turn_delay",
+    "on_user_turn_completed_delay",
+    "llm_node_ttft",
+    "llm_node_ttfs",
+    "tts_node_ttfb",
+    "playback_latency",
+)
 
 
-class TurnTimer:
-    def __init__(self) -> None:
-        self._stages: list[tuple[str, float]] = []
-
-    def start(self) -> None:
-        self._stages = [("turn_start", time.perf_counter())]
-
-    def mark(self, stage: str) -> None:
-        self._stages.append((stage, time.perf_counter()))
-
-    def finish(self) -> None:
-        self.mark("turn_end")
-        if len(self._stages) < 2:
+def observe_reply_latency(session: AgentSession, userdata: SessionData, writer: PlayEventWriter) -> None:
+    @session.on("conversation_item_added")
+    def on_item(event: ConversationItemAddedEvent) -> None:
+        message = event.item
+        if not isinstance(message, llm.ChatMessage) or message.role != "user":
             return
+        # The emitting task can be scheduling a turn while another handle owns playout.
+        handle = _SpeechHandleContextVar.get(None)
+        if handle is None or handle.input_details.modality != "audio":
+            return
+        handle.add_done_callback(
+            functools.partial(
+                _record_reply,
+                writer,
+                userdata.acting_player_id,
+                type(session.current_agent).__name__,
+                message.metrics,
+                session.output.audio is not None,
+            )
+        )
 
-        total_ms = (self._stages[-1][1] - self._stages[0][1]) * 1000
-        parts: list[str] = []
 
-        for i in range(1, len(self._stages)):
-            prev_name, prev_t = self._stages[i - 1]
-            cur_name, cur_t = self._stages[i]
-            delta_ms = (cur_t - prev_t) * 1000
-            parts.append(f"{prev_name}->{cur_name}: {delta_ms:.0f}ms")
+def _record_reply(
+    writer: PlayEventWriter,
+    player_id: str,
+    agent_type: str,
+    user_metrics: llm.MetricsReport,
+    has_audio_output: bool,
+    handle: SpeechHandle,
+) -> None:
+    data: dict = {"agent_type": agent_type}
+    metrics = dict(user_metrics)
+    # LiveKit also timestamps the first text token when the reply has no audio output.
+    for item in handle.chat_items if has_audio_output else ():
+        if isinstance(item, llm.ChatMessage) and item.role == "assistant" and "started_speaking_at" in item.metrics:
+            metrics.update(item.metrics)
+            # Not the SDK's e2e_latency: another speech during a tool wait replaces its session-wide stop time.
+            if (stopped := user_metrics.get("stopped_speaking_at")) is None:
+                data["outcome"] = "unmeasured"
+            else:
+                data.update(outcome="spoken", duration_ms=(item.metrics["started_speaking_at"] - stopped) * 1000)
+            break
+    else:
+        if not handle.interrupted:
+            return
+        data["outcome"] = "interrupted"
 
-        logger.info("LATENCY total=%.0fms | %s", total_ms, " | ".join(parts))
+    data["stages_ms"] = {stage: cast(float, metrics[stage]) * 1000 for stage in _STAGES if stage in metrics}
+    writer.submit(player_id, "latency", data)

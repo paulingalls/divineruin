@@ -4,7 +4,7 @@ import asyncio
 import functools
 from collections import deque
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from livekit.agents import Agent, AgentSession, StopResponse, llm, room_io, stt
@@ -16,6 +16,7 @@ class AuthenticatedTranscript:
     text: str
     generation: int
     speech_events: tuple[stt.SpeechEvent, ...] = ()
+    metrics: llm.MetricsReport = field(default_factory=llm.MetricsReport)
 
 
 class TranscriptionFailure(RuntimeError):
@@ -84,7 +85,9 @@ class _TranscriberAgent(Agent):
         else:
             events = tuple(self._final_events)
             self._final_events.clear()
-            self._emit(AuthenticatedTranscript(self.identity, text, self.generation, events))
+            self._emit(
+                AuthenticatedTranscript(self.identity, text, self.generation, events, new_message.metrics.copy())
+            )
         raise StopResponse()
 
 
