@@ -8,8 +8,9 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from _test_steps import HANG_LIMIT, TestSteps
-from acceptance.play_event_rows import assert_death_event, registered_ledger_session
+from acceptance.play_event_rows import assert_death_event, ledger_rows, refuse_ledger_insert, registered_ledger_session
 from acceptance.seeds import neutral_attributes
+from acceptance.still_background_harness import background
 from acceptance.test_still_actions import reveal_and_wake
 from acceptance.test_still_anchors import declare, destroy, enter, search_round, strike
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
@@ -27,10 +28,8 @@ import event_types as E
 import resurrection
 import still_charm
 import still_dwell
-from background_process import BackgroundProcess
 from check_resolution import D20Roll
 from dice import DiceResult
-from event_bus import GameEvent
 
 pytestmark = pytest.mark.pack_acceptance
 
@@ -80,63 +79,6 @@ def speech_transport(monkeypatch):
     speech = AsyncMock(return_value=True)
     monkeypatch.setattr("background_process.deliver_speech", speech)
     return speech
-
-
-def live_party(walk):
-    generations = getattr(walk, "dwell_generations", dict.fromkeys(walk.players, 1))
-    walk.sd.multiplayer_owner = SimpleNamespace(
-        lifecycle=SimpleNamespace(is_live=generations.__contains__, current_generation=generations.get)
-    )
-
-
-@asynccontextmanager
-async def background(walk):
-    live_party(walk)
-    process = BackgroundProcess(walk.session, walk.sd)
-    assert walk.sd.background is None
-    walk.sd.background = process
-    process._rebuild_warm_layer = AsyncMock(return_value=True)
-    process._alignment.maybe_tick = AsyncMock()
-    done = asyncio.Event()
-    pulse = "test-dwell-pulse"
-    seen = False
-    handle, deliver = process._handle_events, process._deliver_speech
-
-    def handle_events(events):
-        nonlocal seen
-        seen = any(event.event_type == pulse for event in events)
-        return handle(events)
-
-    async def deliver_speech():
-        await deliver()
-        if seen:
-            done.set()
-
-    async def tick(limit: float | None = 5):
-        run = process._task
-        assert run is not None
-        done.clear()
-        walk.sd.event_bus.publish(GameEvent(pulse, {}))
-        async with asyncio.timeout(limit):
-            waiter = asyncio.create_task(done.wait())
-            try:
-                await asyncio.wait((waiter, run), return_when=asyncio.FIRST_COMPLETED)
-                if run.done():
-                    run.result()
-            finally:
-                waiter.cancel()
-
-    process._handle_events = handle_events
-    process._deliver_speech = deliver_speech
-    process.start()
-    try:
-        await tick()
-        yield tick
-    finally:
-        try:
-            await process.stop()
-        finally:
-            walk.sd.background = None
 
 
 @asynccontextmanager
@@ -493,3 +435,26 @@ async def test_destroyed_still_stops_dwell_for_guest(paradise, clock, save_faces
         await advance(clock, tick, DAY)
         assert await player_row(guest) == before
         assert len(rolls) == expected_saves and losses == [4]
+
+
+async def test_refused_lethal_drain_preserves_the_guest_until_retry(paradise, clock, save_faces, rolls, caplog):
+    walk, _, zone = paradise
+    guest = walk.players[1]
+    await set_attributes(walk, guest, strength=3, wisdom=2)
+    await arrive(walk, "move_player", zone)
+    async with registered_ledger_session(walk.pool, walk.sd, guest):
+        async with refuse_ledger_insert(walk.pool, guest, "death") as diagnostic:
+            with rolls({4: 4}):
+                async with background(walk) as tick:
+                    await advance(clock, tick, DAY - 1)
+                    before = await player_row(guest)
+                    await advance(clock, tick, 1)
+        assert any(diagnostic in str(record.exc_info[1]) for record in caplog.records if record.exc_info)
+        assert await player_row(guest) == before
+        assert not await ledger_rows(walk.pool, guest, "death")
+        clock.now -= 1
+        await exploration(walk)
+        with rolls({4: 4}):
+            async with background(walk) as tick:
+                await advance(clock, tick, 1)
+        await assert_death_event(walk.pool, guest, before["level"], zone, session_id=walk.sd.session_id)

@@ -2,6 +2,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 from unittest.mock import call as mock_call
 
+import asyncpg
 import pytest
 from _kindra_hearthfire_fixtures import (
     COMPANION,
@@ -21,6 +22,7 @@ from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
 from acceptance._capstone_helpers import _d20
+from acceptance.play_event_rows import ledger_rows, refuse_ledger_insert
 from asyncpg import Connection
 from sample_fixtures import directed_hp_packets
 from test_patron_engine_valdris import checkpoint, reload_state
@@ -222,9 +224,17 @@ async def test_ending_wrap_includes_heal_in_handoff(world: SimpleNamespace) -> N
         await call("activate", id=GIFT)
         state = active(world)
         for foe in (p for p in state.participants if p.type == "enemy"):
-            foe.hp_current, foe.is_fallen = 0, True
+            foe.hp_current, foe.is_fallen, foe.xp_value = 0, True, 100
         state.beat = "narration"
         await checkpoint(world)
+        player = world.ids[0]
+        before = await snapshot(world)
+        prior = await ledger_rows(world.pool, player, "xp")
+        async with refuse_ledger_insert(world.pool, player, "xp") as diagnostic:
+            with world.rolls({6: 4}), pytest.raises(asyncpg.CheckViolationError, match=diagnostic):
+                await call("resolve_phase")
+        assert await snapshot(world) == before
+        assert await ledger_rows(world.pool, player, "xp") == prior
         with healing_rolls(4):
             agent, result = await call("resolve_phase")
         assert isinstance(agent, ExplorationAgent) and result["outcome"] == "victory"

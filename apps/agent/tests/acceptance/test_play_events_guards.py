@@ -11,6 +11,7 @@ from acceptance._crafted_decision_fixtures import bench as bench
 from acceptance._crafted_decision_fixtures import dev_db_pool as dev_db_pool
 from acceptance._crafted_decision_fixtures import http, packets, resolve_club, state, voice
 from acceptance._crafted_decision_fixtures import world as world
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.play_event_rows import ledger_rows, refuse_ledger_insert, registered_ledger_session
 from acceptance.seeds import seed_player
 from acceptance.test_common_bond_crafting import setup
