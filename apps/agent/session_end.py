@@ -137,6 +137,8 @@ async def run_guest_departure(sd: SessionData, player_id: str, session) -> None:
         try:
             if sd.lifetime is not None:
                 await sd.lifetime.member_left(player_id)
+        except Exception:
+            logger.exception("Failed to close membership for player %s in session %s", player_id, sd.session_id)
         finally:
             if player_id == sd.primary_player_id:
                 await promote_after_departure(sd, player_id, session)

@@ -150,6 +150,41 @@ async def test_member_interval_follows_committed_departure(livekit_server, reset
             await aclose_room(room)
 
 
+async def test_guest_can_rejoin_after_membership_write_fails(livekit_server, reset_db_pool, monkeypatch, caplog):
+    for key, value in (("URL", "ws_url"), ("API_KEY", "api_key"), ("API_SECRET", "api_secret")):
+        monkeypatch.setenv(f"LIVEKIT_{key}", livekit_server[value])
+    async with RecapHarness(livekit_server, location="fixture_quay") as harness:
+        host, guest = await harness.player(), await harness.player()
+        job = await harness.start(host)
+        sd = await job.wait()
+        room = await admit(job, sd, guest)
+        lifetime = sd.lifetime
+        assert lifetime is not None
+        initial = await intervals(sd.session_id)
+        try:
+            with patch.object(lifetime, "member_left", side_effect=ConnectionError("ledger connection lost")):
+                await send(room)
+                await wait_until(lambda: sd.departure_task is not None)
+                departure = sd.departure_task
+                assert departure is not None
+                await departure
+            assert sd.party.member_ids == [host]
+            assert await intervals(sd.session_id) == initial
+            assert any(sd.session_id in record.message and "membership" in record.message for record in caplog.records)
+            await aclose_room(room)
+            room = await admit(job, sd, guest)
+            assert sd.party.member_ids == [host, guest]
+            assert await intervals(sd.session_id) == initial
+            await send(room)
+            await wait_until(lambda: sd.departure_task is not departure)
+            second_departure = sd.departure_task
+            assert second_departure is not None
+            await second_departure
+            assert (await intervals(sd.session_id))[1]["left_at"] is not None
+        finally:
+            await aclose_room(room)
+
+
 async def test_player_deletion_cascades_only_owned_intervals(livekit_server, reset_db_pool, monkeypatch):
     monkeypatch.setattr("session_lifetime.HEARTBEAT_SECONDS", 600)
     async with RecapHarness(livekit_server, location="fixture_quay") as harness:

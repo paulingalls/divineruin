@@ -76,8 +76,12 @@ async def record_membership(pool: asyncpg.Pool, session_id: str, player_id: str,
             session_id,
         )
         if joining:
+            # A failed departure write can leave the prior interval open.
             await conn.execute(
-                "INSERT INTO session_members (session_id, player_id, joined_at) VALUES ($1, $2, $3)",
+                """
+                INSERT INTO session_members (session_id, player_id, joined_at) VALUES ($1, $2, $3)
+                ON CONFLICT (session_id, player_id) WHERE left_at IS NULL DO NOTHING
+                """,
                 session_id,
                 player_id,
                 changed_at,
