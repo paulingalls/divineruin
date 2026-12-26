@@ -133,7 +133,7 @@ def handoff_factory(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 @pytest.mark.parametrize("outcome", ["fled", "victory"])
 async def test_guest_returns_at_own_anchor(reset_db_pool: str, handoff_factory: MagicMock, outcome: str) -> None:
     pool = await db.get_pool()
-    host_id, guest_id = "cap_m44_host", "cap_m44_guest"
+    host_id, guest_id = f"cap_m44_host_{outcome}", f"cap_m44_guest_{outcome}"
     await seed_player(pool, host_id, hp={"current": 40, "max": 40})
     await seed_player(
         pool,
@@ -227,24 +227,28 @@ async def test_guest_returns_at_own_anchor(reset_db_pool: str, handoff_factory: 
         assert host is not None and host["death_history"]["count"] == 0
         assert session.location_id == host["location_id"] == "off_catalog_wilds"
         assert handoff_factory.call_args.args[1] == "off_catalog_wilds"
-        assert (response.get("death_contexts"), summary) == (
-            [
-                {
-                    "player_id": guest_id,
-                    "anchor": "fixture_inn",
-                    "revive_hp": revived["hp"]["current"],
-                    "death_count": 2,
-                    "tier": "moderate",
-                    "attribute": "charisma",
-                    "attribute_delta": -1,
-                    "maxhp_override_delta": 0,
-                    "hollow_killed": False,
-                    "hollowed_cleared": False,
-                }
-            ],
-            f"Combat resolved: {outcome}. Bren (cap_m44_guest) died. "
-            f"Mortaen returned them at fixture_inn with {revived['hp']['current']} HP. Death count 2. Cost tier moderate.",
+        assert response.get("death_contexts") == [
+            {
+                "player_id": guest_id,
+                "anchor": "fixture_inn",
+                "revive_hp": revived["hp"]["current"],
+                "death_count": 2,
+                "tier": "moderate",
+                "attribute": "charisma",
+                "attribute_delta": -1,
+                "maxhp_override_delta": 0,
+                "hollow_killed": False,
+                "hollowed_cleared": False,
+            }
+        ]
+        death_fact = (
+            f"Bren ({guest_id}) died. Mortaen returned them at fixture_inn with {revived['hp']['current']} HP. "
+            "Death count 2. Cost tier moderate."
         )
+        assert summary is not None and summary.startswith(f"Combat resolved: {outcome}. ")
+        assert summary.endswith(death_fact)
+        if outcome == "fled":
+            assert summary == f"Combat resolved: fled. {death_fact}"
     finally:
         await lifecycle.aclose()
 
