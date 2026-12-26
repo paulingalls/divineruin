@@ -6,8 +6,13 @@ cd "$REPO_ROOT"
 source "$REPO_ROOT/scripts/worktree-common.sh"
 
 sweep() {
-  local candidates kind resource checkout overlap count=0
+  local candidates kind resource checkout overlap live count=0 android_status=0
   wt_load_sweep_helper || return 1
+  wt_identity || return 1
+  live="$(wt_live_checkout_ids)" || return 1
+  local live_ids=()
+  while IFS= read -r checkout; do live_ids+=("$checkout"); done <<< "$live"
+  bun --no-env-file scripts/android-emulator-cleanup.ts sweep "$WT_CLONE_ID" "$WT_ROOT" "${live_ids[@]}" || android_status=$?
   candidates="$(wt_sweep_candidates)" || return 1
   while IFS=$'\t' read -r kind resource checkout overlap; do
     [ -n "$kind" ] || continue
@@ -16,6 +21,7 @@ sweep() {
     count=$((count + 1))
   done <<< "$candidates"
   [ "$count" -gt 0 ] || echo "sweep: no owned stale worktree stacks."
+  return "$android_status"
 }
 
 main() {
@@ -46,11 +52,15 @@ main() {
   else
     wt_authorize destroy
   fi
+  local mode=delete android_status=0
+  if [ "$WT_GIT_DIR" = "$WT_COMMON_DIR" ]; then mode=keep; fi
+  bun --no-env-file scripts/android-emulator-cleanup.ts teardown "$WT_CLONE_ID" "$WT_CHECKOUT_ID" "$WT_ROOT" "$mode" || android_status=$?
   wt_remove_livekit
   if [ -n "$compose_ids" ]; then
     echo "==> removing checkout-owned Compose project"
     wt_run_compose down -v
   fi
+  return "$android_status"
 }
 
 main "$@"

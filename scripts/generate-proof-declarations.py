@@ -434,8 +434,9 @@ def main():
     for name in ("test_release_pickup", "test_region_lands"):
         include_migrate_image(tasks[f"agent-acceptance:{name}"], unkeyed, SHARED_KEY)
     # Proof drains earlier tasks and releases their providers before admitting a solo task.
-    native = {name: tasks.pop(name) for name in ("native-maestro", "native-microphone")}
-    for name, task in native.items():
+    native = [name for name, task in tasks.items() if "native-stack" in task.get("needs", [])]
+    for name in native:
+        task = tasks.pop(name)
         task["keyed"] = [
             *sorted(unkeyed - fixture_content),
             SHARED_KEY,

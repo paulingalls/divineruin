@@ -1,21 +1,36 @@
 # Maestro acceptance flows
 
-The scheduled Proof `super` set runs every iOS journey after the other tasks
-and their providers finish. `native-microphone` runs `native-transport.yaml`,
-the only journey that needs a BlackHole 2ch device. `native-maestro` runs the
-rest on any prepared Mac. To run them from the repository root:
+The scheduled Proof `super` set runs the native journeys after the other tasks
+and their providers finish. Launch and auth-form run on both platforms every
+night. The other eight tagged flows split four per platform and swap the next
+local calendar night. Inventory refresh and resume stay together. The
+`native-microphone` task runs `native-transport.yaml` on iOS every night using
+BlackHole 2ch.
+
+Without `NATIVE_NIGHT`, each task runs its full supported roster. Run the tasks
+from the repository root.
 
 ```sh
 bunx proof run --fresh --tasks native-maestro
 bunx proof run --fresh --tasks native-microphone
+bunx proof run --fresh --tasks native-android
 ```
 
-Proof provisions checkout-owned Postgres, Valkey and LiveKit. Each task installs
-one dev client on a fresh boot of the clone's
-`divineruin-native-<clone id>` simulator. All journeys use the same Metro and API processes. The task stops
-them and removes its temporary sign-in enrollment on exit. Each journey's
-result appears in the super log, and JUnit reports and simulator artifacts are
-retained under `flake-artifacts/native-maestro-*`.
+Proof provisions checkout-owned Postgres, Valkey and LiveKit. The iOS tasks use
+the clone's `divineruin-native-<clone id>` simulator. Android uses the checkout's
+`divineruin-native-<checkout id>` AVD. The runner reverses Metro, the API proxy,
+LiveKit signalling and TCP media, and the loopback fixture ports. It removes its
+reversals at shutdown. Android requires Apple Silicon, JDK 17 and the Android
+SDK command-line tools. The first run provisions the API 36 Google APIs arm64
+image. Worktree teardown deletes the checkout's AVD and keeps the primary
+checkout's AVD for reuse.
+
+Each task clones the seeded database so its media release changes stay local to
+the run. It stops its dev server and removes its temporary sign-in enrollment on
+exit. The super log lists journey results and the latest pass for each
+platform. A pass older than 48 hours fails the nightly and appears in its
+issue. JUnit, device artifacts and Android
+command logs are kept under `flake-artifacts/native-maestro-*/<task>/`.
 
 The Mac needs Xcode with an available general iOS runtime, Docker, Maestro on
 `PATH` or at `~/.maestro/bin/maestro`, and FFmpeg with AudioToolbox output.
@@ -30,20 +45,26 @@ player turns through the probe and checks public tool receipts and native
 gameplay delivery. An unavailable prerequisite, an omitted journey, or a
 failing flow fails the task.
 
-## Simulator build cache
+## Native build cache
 
-Native verification keeps the five most recently used iOS builds in
-`~/Library/Caches/divineruin-native/ios`, shared across checkouts. Each run
-prints the cache hit or miss, key, and seconds to install. The key includes
-the iOS Expo fingerprint, which covers app versions and native package files,
-and the Xcode version. The cached app loads JavaScript
-and the current API URL from that run's Metro server. Each scheduled super
-run gets a new build key, shared by its two native tasks.
+Native verification keeps the five most recently used entries per platform
+in `~/Library/Caches/divineruin-native/{ios,android}`, shared across checkouts.
+Each run prints the cache hit or miss, key and seconds to install. The key
+includes the platform's Expo fingerprint and native tool versions. iOS uses
+Xcode. Android uses the Gradle JDK, SDK build-tools and NDK versions. Each
+scheduled super run gets a new build key. Its iOS tasks share the same entry.
 
-If verification reports an invalid entry, delete the exact key directory in
-the error and rerun.
+Cached clients load JavaScript and the current API URL from that run's Metro
+server. If verification reports an invalid entry, delete the exact key
+directory in the error and rerun.
 
 ## Journeys
+
+Android runs every journey except native transport, which needs speech in the
+microphone and runs on iOS only. The inventory refresh and resume flows share one
+proxy and check the app runtime ID across Home. The media journey verifies
+the app's cache bytes across a restart through the simulator data container
+on iOS and `run-as` on the owned emulator on Android.
 
 | Flow | Behavior |
 | --- | --- |
@@ -68,7 +89,8 @@ bun run --cwd apps/mobile verify:native-build
 ```
 
 The manual gate defaults to `launch.yaml` on the already-booted owned iOS
-simulator and ready Android device, if present. `REQUIRE_EMULATOR=1` requires
+simulator and the running `divineruin-api36` emulator, if present. Start the
+Android emulator with `bun run android:emulator`. `REQUIRE_EMULATOR=1` requires
 the owned iOS simulator, and `REQUIRE_BACKEND=1` also exercises auth and patron
 abilities on iOS. The manual gate can start an API and Metro from the caller's
 `DATABASE_URL`. If you supply `MAESTRO_APP_LAUNCH_URL` or use Android, provide

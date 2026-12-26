@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import type { NativeMediaCache } from "./native-device";
 import { startedSince, until, type Observation } from "./native-media-evidence";
 import type { nativeMediaGates } from "./native-media-gates";
 import type { OwnedProcesses } from "./native-transport-processes";
@@ -29,7 +29,7 @@ export async function verifyRegionQueue(
   gates: Gates,
   observations: Observation[],
   publish: Publish,
-  cache: string,
+  cache: NativeMediaCache,
 ): Promise<void> {
   const { pending, requests } = gates;
   const docks = pending.get(loops.docks)!;
@@ -93,11 +93,9 @@ export async function verifyRegionQueue(
   );
   docks.resolve();
   await until(scope, "old dockside prefetch completing on disk", () =>
-    Bun.file(join(cache, `${loops.docks}.mp3`)).exists(),
+    cache.exists(`${loops.docks}.mp3`),
   );
-  await until(scope, "the grove night loop cached", () =>
-    Bun.file(join(cache, `${loops.forest}.mp3`)).exists(),
-  );
+  await until(scope, "the grove night loop cached", () => cache.exists(`${loops.forest}.mp3`));
   await waitForMediaQueue(scope, observations, runtime, "thornwall_old_growth_grove");
   if (
     requests.slice(newQueue).includes(art.departed) ||
@@ -142,11 +140,10 @@ export async function verifyPrefetchedEntry(
   gates: Gates,
   observations: Observation[],
   publish: Publish,
-  cache: string,
+  cache: NativeMediaCache,
+  music: string[],
 ): Promise<void> {
-  await until(scope, "the Hollow loop on disk before the move", () =>
-    Bun.file(join(cache, `${hash}.mp3`)).exists(),
-  );
+  await until(scope, "the Hollow loop on disk before the move", () => cache.exists(`${hash}.mp3`));
   const from = observations.length;
   const requests = gates.requests.length;
   await publish("hollow_incursion_site");
@@ -157,7 +154,8 @@ export async function verifyPrefetchedEntry(
   const first = observations
     .slice(from)
     .flatMap(({ events }) => events)
-    .find(({ event }) => event === "create");
+    // Music downloads on its own schedule, so the departed scene's track can start during the move.
+    .find(({ event, uri }) => event === "create" && !music.some((track) => localLoop(track)(uri)));
   if (!first || !hollow(first.uri) || gates.requests.slice(requests).includes(hash))
     throw new Error("The prefetched move started a different source or fetched the loop again");
 }

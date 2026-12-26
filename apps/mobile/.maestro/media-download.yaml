@@ -1,18 +1,21 @@
 appId: com.divineruin.app
+tags:
+  - android
 ---
 - openLink: ${APP_LAUNCH_URL}
-# A route opened before the first screen mounts is dropped. Signed out shows the
-# tagline, signed in shows the settings gear.
-- extendedWaitUntil:
-    visible: "Continue|Listen to the dark|⚙.*"
-    timeout: 60000
+- runFlow: shared/wait-for-app.yaml
 - tapOn:
     text: "Continue"
     optional: true
 - openLink: ${MEDIA_ROUTE}
-- tapOn:
-    text: "Open"
-    optional: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Open"
+          optional: true
 - extendedWaitUntil:
     visible: ${MEDIA_DONE}
     timeout: 140000
+- takeScreenshot: media-stage

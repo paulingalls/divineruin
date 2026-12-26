@@ -459,7 +459,7 @@ MAESTRO_APP_LAUNCH_URL='exp+divineruin://expo-development-client/?url=http%3A%2F
   REQUIRE_BACKEND=1 bun run --cwd apps/mobile test:e2e:mobile
 ```
 
-The runner selects the first device `adb devices` reports as ready. See `apps/mobile/.maestro/README.md`.
+The runner uses only the running `divineruin-api36` emulator for Android. Start it with `bun run android:emulator`. See `apps/mobile/.maestro/README.md`.
 
 ### Running tests
 

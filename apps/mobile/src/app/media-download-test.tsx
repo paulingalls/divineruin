@@ -166,7 +166,10 @@ export default function MediaDownloadTest() {
   if (!__DEV__) return null;
   return (
     <View style={{ flex: 1, paddingTop: 80, backgroundColor: "#141414" }}>
-      <LocationArtBackground key={fixture?.token} onDisplay={displayPicture} />
+      <LocationArtBackground
+        key={fixture ? `art-${fixture.token}` : undefined}
+        onDisplay={displayPicture}
+      />
       <ThemedText>{status}</ThemedText>
       {fixture && (
         <LiveKitRoom

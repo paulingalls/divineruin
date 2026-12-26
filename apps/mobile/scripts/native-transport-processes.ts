@@ -1,7 +1,9 @@
 interface SpawnOptions {
   cwd: string;
-  env?: Record<string, string>;
+  env?: Record<string, string | undefined>;
+  input?: string;
   capture?: boolean;
+  timeout?: number;
 }
 
 function groupExists(pid: number): boolean {
@@ -41,12 +43,31 @@ export class OwnedProcesses {
       cwd: options.cwd,
       env: options.env,
       detached: true,
-      stdin: "ignore",
+      timeout: options.timeout,
+      stdin: options.input === undefined ? "ignore" : new Blob([options.input]),
       stdout: options.capture ? "pipe" : "inherit",
       stderr: options.capture ? "pipe" : "inherit",
     });
     this.children.add(child);
     return child;
+  }
+
+  async capture(command: string[], options: Omit<SpawnOptions, "capture">): Promise<string> {
+    const child = this.spawn(command, { ...options, capture: true });
+    try {
+      const [stdout, stderr, exit] = await this.wait(
+        Promise.all([
+          new Response(child.stdout).text(),
+          new Response(child.stderr).text(),
+          child.exited,
+        ]),
+      );
+      if (exit !== 0)
+        throw new Error(`${command[0]} exited ${exit}: ${stderr.trim() || stdout.trim()}`);
+      return stdout;
+    } finally {
+      await this.stop(child);
+    }
   }
 
   async wait<T>(pending: Promise<T>): Promise<T> {

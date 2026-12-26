@@ -1,13 +1,23 @@
 appId: com.divineruin.app
+tags:
+  - android
 ---
 - openLink: ${APP_LAUNCH_URL}
+- runFlow:
+    when:
+      platform: Android
+    file: shared/wait-for-app.yaml
 - tapOn:
     text: "Continue"
     optional: true
 - openLink: ${ROUTE_URL}
-- tapOn:
-    text: "Open"
-    optional: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Open"
+          optional: true
 - extendedWaitUntil:
     visible: "HTTP quantity 2"
     timeout: 50000
@@ -27,4 +37,5 @@ appId: com.divineruin.app
 - tapOn: "Oak Wood, clean, 2"
 - assertVisible: "Clean quantity 2"
 - tapOn: "← Back"
+- takeScreenshot: inventory-before-home
 - pressKey: Home

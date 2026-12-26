@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { readdir } from "node:fs/promises";
+import type { NativeMediaCache } from "./native-device";
 import { withCharacterFixture } from "./iron-resolve-fixture";
 import type { createInventoryProxy } from "./verify-http-inventory";
 import type { OwnedProcesses } from "./native-transport-processes";
@@ -12,7 +12,7 @@ import {
   type Observation,
 } from "./native-media-evidence";
 import { nativeMediaGates } from "./native-media-gates";
-import { verifyCombatMedia, verifyLocationMedia } from "./native-cutover-evidence";
+import { verifyCached, verifyCombatMedia, verifyLocationMedia } from "./native-cutover-evidence";
 
 import {
   verifyPrefetchedEntry,
@@ -34,29 +34,14 @@ export async function runMediaDownloadJourney(
   results: string,
   env: Record<string, string>,
   proxy: Proxy,
+  cache: NativeMediaCache,
   maestro: (route: string) => Promise<void>,
 ): Promise<void> {
-  const udid = env.IOS_SIMULATOR_UDID;
-  if (!udid) throw new Error("Native media journey requires the owned simulator");
-  const findContainer = scope.spawn(
-    ["xcrun", "simctl", "get_app_container", udid, "com.divineruin.app", "data"],
-    { cwd: root, capture: true },
-  );
-  const [container, status] = await Promise.all([
-    new Response(findContainer.stdout).text(),
-    scope.wait(findContainer.exited),
-  ]);
-  if (status !== 0) throw new Error("Native media journey could not locate its sandbox");
-  const cache = join(container.trim(), "Library", "Caches", "release-media");
-  const cacheFiles = () =>
-    readdir(cache).catch((error: NodeJS.ErrnoException) => {
-      if (error.code === "ENOENT") return [];
-      throw error;
-    });
   const authored = (await Bun.file(
     join(root, "games/divineruin/content/audio_manifest.json"),
   ).json()) as {
     id: string;
+    kind: string;
     sha256: string;
   }[];
   const sound = (id: string) => {
@@ -66,13 +51,17 @@ export async function runMediaDownloadJourney(
   };
   const artRows = (await Bun.file(
     join(root, "games/divineruin/content/location_art.json"),
-  ).json()) as typeof authored;
+  ).json()) as { id: string; sha256: string }[];
   const picture = (id: string) => {
     const row = artRows.find((row) => row.id === id);
     if (!row) throw new Error(`Missing authored ${id} picture`);
     return row.sha256;
   };
-  const tracks = { standard: sound("combat_standard"), boss: sound("combat_boss") };
+  const tracks = {
+    standard: sound("combat_standard"),
+    boss: sound("combat_boss"),
+    all: authored.filter(({ kind }) => kind === "music").map(({ sha256 }) => sha256),
+  };
   const art: JourneyArt = {
     market: picture("accord_market_square"),
     departed: picture("emris_study"),
@@ -146,7 +135,6 @@ export async function runMediaDownloadJourney(
         tracks,
         art,
         cache,
-        cacheFiles,
         maestro,
         async () => {
           const row = await applyNativeMediaRelease(scope, root, results, env);
@@ -169,20 +157,18 @@ async function exercise(
   runId: string,
   apiToken: string,
   loops: RegionMediaLoops,
-  tracks: { standard: string; boss: string },
+  tracks: { standard: string; boss: string; all: string[] },
   art: JourneyArt,
-  cache: string,
-  cacheFiles: () => Promise<string[]>,
+  cache: NativeMediaCache,
   maestro: (route: string) => Promise<void>,
   publishNext: () => Promise<{ publisher: string; hash: string; size: number }>,
 ) {
   const hash = loops.market;
   let generation = 0;
   let cacheBudget: number | undefined;
-  // The simulator belongs to this Proof checkout. Its cache can survive an app rebuild.
-  for (const file of await cacheFiles()) {
-    if (/^[a-f0-9]{64}\.[a-z0-9]{1,8}$|\.partial$/.test(file))
-      await Bun.file(join(cache, file)).delete();
+  // The owned device cache can survive an app rebuild.
+  for (const file of await cache.list()) {
+    if (/^[a-f0-9]{64}\.[a-z0-9]{1,8}$|\.partial$/.test(file)) await cache.remove(file);
   }
   const observations: Observation[] = [];
   const eviction: { before?: string[]; after?: string[] } = {};
@@ -200,7 +186,7 @@ async function exercise(
       art.departed,
       art.temple,
     ],
-    cacheFiles,
+    () => cache.list(),
   );
   const { attempts, pending, requests, list, bytes, violations } = gates;
   let state = "Media journey running";
@@ -296,10 +282,7 @@ async function exercise(
     await until(scope, "verified local market playback", () =>
       progressing(observations, first, local),
     );
-    const expected = new Bun.CryptoHasher("sha256")
-      .update(await Bun.file(join(cache, `${hash}.mp3`)).arrayBuffer())
-      .digest("hex");
-    if (expected !== hash) throw new Error("Native playback path contains unexpected bytes");
+    await verifyCached(scope, cache, hash, "mp3");
     await until(scope, "the bed to be retired after the market crossfade", () =>
       observations.some(
         ({ runtime, events }) =>
@@ -342,7 +325,16 @@ async function exercise(
     await until(scope, "the stationary village night loop", () =>
       progressing(observations, first, (uri) => uri.endsWith(`/${loops.village}.mp3`)),
     );
-    await verifyPrefetchedEntry(scope, first, loops.hollow, gates, observations, publish, cache);
+    await verifyPrefetchedEntry(
+      scope,
+      first,
+      loops.hollow,
+      gates,
+      observations,
+      publish,
+      cache,
+      tracks.all,
+    );
     const hollow = (uri: string) => uri.endsWith(`/${loops.hollow}.mp3`);
     await until(scope, "the downloaded Hollow loop to drift", () =>
       observations.some(({ players }) =>
@@ -383,6 +375,7 @@ async function exercise(
     await until(scope, "offline local playback after restart", () =>
       progressing(observations, restarted, local),
     );
+    await verifyCached(scope, cache, hash, "mp3");
     if (violations.length) throw new AggregateError(violations, "Invalid native media requests");
     gates.offline = false;
     await publish("greyvale_ruins_inner");
@@ -391,27 +384,27 @@ async function exercise(
     await waitForMediaQueue(scope, observations, restarted, "greyvale_ruins_inner", [loops.inner]);
 
     const next = await publishNext();
-    const beforeApply = (await cacheFiles()).filter((file) =>
+    const beforeApply = (await cache.list()).filter((file) =>
       /^[a-f0-9]{64}\.[a-z0-9]+$/.test(file),
     );
     eviction.before = beforeApply;
     const victim = `${loops.forest}.mp3`;
     if (!beforeApply.includes(victim))
       throw new Error("The LRU case did not populate its oldest file");
-    const oldSize = beforeApply.reduce((sum, name) => sum + Bun.file(join(cache, name)).size, 0);
-    cacheBudget = Math.max(oldSize, oldSize + next.size - Bun.file(join(cache, victim)).size);
+    const [victimSize, ...otherSizes] = await Promise.all([
+      cache.size(victim),
+      ...beforeApply.filter((name) => name !== victim).map((name) => cache.size(name)),
+    ]);
+    const oldSize = otherSizes.reduce((sum, size) => sum + size, victimSize);
+    cacheBudget = Math.max(oldSize, oldSize + next.size - victimSize);
     publisher = next.publisher;
     generation++;
     const newLoop = (uri: string) => uri.startsWith("file:") && uri.endsWith(`/${next.hash}.mp3`);
     await until(scope, "the newly published loop in the same app runtime", () =>
       progressing(observations, restarted, newLoop),
     );
-    const expectedHash = new Bun.CryptoHasher("sha256")
-      .update(await Bun.file(join(cache, `${next.hash}.mp3`)).arrayBuffer())
-      .digest("hex");
-    if (expectedHash !== next.hash)
-      throw new Error("The new release player URI has the wrong bytes");
-    eviction.after = await cacheFiles();
+    await verifyCached(scope, cache, next.hash, "mp3");
+    eviction.after = await cache.list();
     const afterApply = new Set(eviction.after);
     if (
       afterApply.has(victim) ||
@@ -428,7 +421,7 @@ async function exercise(
     );
     cacheBudget = next.size - 1;
     await until(scope, "an over-budget protected player file", async () => {
-      const files = await cacheFiles();
+      const files = await cache.list();
       if (!files.includes(`${next.hash}.mp3`))
         throw new Error("Eviction removed the playing source");
       const expected = [next.hash, tracks.standard, tracks.boss].map((hash) => `${hash}.mp3`);

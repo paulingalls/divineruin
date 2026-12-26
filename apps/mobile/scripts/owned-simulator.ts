@@ -1,3 +1,7 @@
+import { maestroLaunch } from "./maestro-launch";
+import { createSimulatorMediaCache } from "./native-device-media-cache";
+import type { NativeDevice } from "./native-device";
+
 export interface OwnedSimulatorDeps {
   cloneId: () => Promise<string>;
   run: (command: string[]) => Promise<string>;
@@ -169,5 +173,73 @@ export function createRealOwnedSimulatorDeps(
             "source scripts/worktree-common.sh && wt_identity && printf '%s' \"$WT_CLONE_ID\"",
           ]),
     run,
+  };
+}
+
+export function requestedDeviceIsBooted(devices: Device[], udid: string): boolean {
+  return devices.some(
+    (device) => device.udid === udid && device.state === "Booted" && device.isAvailable !== false,
+  );
+}
+
+export function requiredSimulatorAction(devices: Device[], udid: string): "ready" | "boot" {
+  const device = devices.find((candidate) => candidate.udid === udid);
+  if (!device) throw new Error(`requested simulator is unknown: ${udid}`);
+  if (device.isAvailable === false) throw new Error(`requested simulator is unavailable: ${udid}`);
+  if (device.state === "Booted") return "ready";
+  if (device.state === "Shutdown") return "boot";
+  throw new Error(`requested simulator has unsupported state ${device.state}: ${udid}`);
+}
+
+export async function listSimulatorDevices(): Promise<Device[]> {
+  return parseDevices(
+    await capture(["xcrun", "simctl", "list", "devices", "--json"], process.cwd()),
+  );
+}
+
+export function createSimulatorDevice(
+  udid: string,
+  bundle: string,
+  run: (command: string[]) => Promise<string>,
+  cleanup: (command: string[]) => Promise<string>,
+  cleanBoot: boolean,
+): NativeDevice {
+  const command = (action: string, ...args: string[]) => ["xcrun", "simctl", action, udid, ...args];
+  const devices = (execute: typeof run) =>
+    execute(["xcrun", "simctl", "list", "devices", "--json"]).then(parseDevices);
+  return {
+    platform: "ios",
+    id: udid,
+    mediaCache: createSimulatorMediaCache(() => run(command("get_app_container", bundle, "data"))),
+    async boot() {
+      const action = requiredSimulatorAction(await devices(run), udid);
+      if (cleanBoot && action === "ready") await run(command("shutdown"));
+      if (cleanBoot || action === "boot") {
+        await run(command("boot"));
+        await run(command("bootstatus", "-b"));
+      }
+      if (!requestedDeviceIsBooted(await devices(run), udid))
+        throw new Error(`Owned simulator did not boot: ${udid}`);
+    },
+    async install(app) {
+      await run(command("install", app));
+    },
+    async isInstalled() {
+      await run(command("get_app_container", bundle, "app"));
+      return true;
+    },
+    async openLink(url) {
+      await run(command("openurl", url));
+    },
+    async stopApp() {
+      await run(command("terminate", bundle));
+    },
+    async shutdown() {
+      if (requiredSimulatorAction(await devices(cleanup), udid) === "ready")
+        await cleanup(command("shutdown"));
+    },
+    connect: () => Promise.resolve(),
+    maestroCommand: (executable) =>
+      Promise.resolve([...maestroLaunch(executable), `--device=${udid}`]),
   };
 }

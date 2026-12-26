@@ -1,23 +1,22 @@
+import { androidMaestroArguments, findManualEmulator } from "./android-maestro-device";
+import { maestroLaunch } from "../apps/mobile/scripts/maestro-launch";
+import { AVD_NAME } from "./android-emulator";
 import { runPatronAbilitiesFlow } from "../apps/mobile/scripts/verify-patron-abilities";
 import {
   createRealOwnedSimulatorDeps,
   resolveOwnedSimulator,
   lookupOwnedSimulator,
   OwnedSimulatorProbeError,
+  listSimulatorDevices,
+  requestedDeviceIsBooted,
 } from "../apps/mobile/scripts/owned-simulator";
-
-export interface SimulatorDevice {
-  udid?: string;
-  name?: string;
-  state?: string;
-  isAvailable?: boolean;
-}
 
 export interface GateDeps {
   env: Record<string, string | undefined>;
   resolveOwnedSimulator: (requestedUdid?: string) => Promise<string>;
   lookupOwnedSimulator: () => ReturnType<typeof lookupOwnedSimulator>;
-  runAdb: () => Promise<string>;
+  resolveAndroid: () => ReturnType<typeof findManualEmulator>;
+  runAndroid: (flows: string[]) => Promise<number | undefined>;
   probeRequestedIos: (udid: string) => Promise<boolean>;
   runMaestro: (device: string, flows: string[]) => Promise<number>;
 }
@@ -38,19 +37,6 @@ function isToolMissing(error: unknown): boolean {
 
 function failure(stderr: string): GateResult {
   return { exitCode: 1, stdout: "", stderr, maestroInvoked: false };
-}
-
-export function parseSimulatorDevices(raw: string): SimulatorDevice[] {
-  const payload = JSON.parse(raw) as { devices?: Record<string, SimulatorDevice[]> };
-  const devices = Object.values(payload.devices ?? {}).flat();
-  if (devices.length === 0) throw new Error("simctl returned no simulator devices");
-  return devices;
-}
-
-export function requestedDeviceIsBooted(devices: SimulatorDevice[], udid: string): boolean {
-  return devices.some(
-    (device) => device.udid === udid && device.state === "Booted" && device.isAvailable !== false,
-  );
 }
 
 export async function runGate(deps: GateDeps): Promise<GateResult> {
@@ -97,57 +83,57 @@ export async function runGate(deps: GateDeps): Promise<GateResult> {
         "Use bun run --cwd apps/mobile verify:native-build to provision and boot it.";
       if (!isToolMissing(error.cause)) stdout += `\n  - ${error.message}`;
     }
-    try {
-      const serial = (await deps.runAdb()).match(/^(\S+)\s+device\s*$/m)?.[1];
-      if (serial) targets.push(serial);
-    } catch (error) {
-      if (!isToolMissing(error))
-        stdout += `\n  - adb devices probe failed: ${error instanceof Error ? error.message : String(error)}`;
-    }
   }
 
   let exitCode = 0;
+  let maestroInvoked = false;
   for (const device of targets) {
-    const isIos = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(device);
-    const exit = await deps.runMaestro(
-      device,
-      isIos ? flows : flows.filter((f) => f !== "patron-abilities.yaml"),
-    );
-    if (exitCode === 0) exitCode = typeof exit === "number" ? exit : 130;
+    const exit = await deps.runMaestro(device, flows);
+    maestroInvoked = true;
+    if (exitCode === 0) exitCode = exit;
   }
-  return { exitCode, stdout, stderr: "", maestroInvoked: targets.length > 0 };
+  if (!requestedUdid) {
+    const skip = `Maestro acceptance: skipped Android emulator ${AVD_NAME}. Start it with bun run android:emulator.`;
+    try {
+      const target = await deps.resolveAndroid();
+      const result = target
+        ? await deps.runAndroid(flows.filter((flow) => flow !== "patron-abilities.yaml"))
+        : undefined;
+      if (result === undefined) stdout = [stdout, skip].filter(Boolean).join("\n");
+      else {
+        maestroInvoked = true;
+        if (exitCode === 0) exitCode = result;
+      }
+    } catch (error) {
+      stdout = [stdout, skip, error instanceof Error ? error.message : String(error)]
+        .filter(Boolean)
+        .join("\n");
+      exitCode = exitCode || 1;
+    }
+  }
+  return { exitCode, stdout, stderr: "", maestroInvoked };
 }
 
-async function spawnText(command: string[]): Promise<string> {
-  const child = Bun.spawn(command, { stdout: "pipe", stderr: "pipe" });
-  const [stdout, stderr, exit] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  if (exit !== 0) throw new Error(`${command[0]} exited ${String(exit)}: ${stderr.trim()}`);
-  return stdout;
-}
-
-export async function listSimulatorDevices(): Promise<SimulatorDevice[]> {
-  return parseSimulatorDevices(await spawnText(["xcrun", "simctl", "list", "devices", "--json"]));
-}
-
-async function spawnInherit(command: string[], cwd: string): Promise<number> {
-  const child = Bun.spawn(command, { stdout: "inherit", stderr: "inherit", cwd });
+async function spawnInherit(
+  command: string[],
+  cwd: string,
+  env?: Record<string, string | undefined>,
+): Promise<number> {
+  const child = Bun.spawn(command, { stdout: "inherit", stderr: "inherit", cwd, env });
   const exit = await child.exited;
   return typeof exit === "number" ? exit : 130;
 }
 
 export function maestroCommand(
-  device: string,
+  deviceArguments: string[],
   flows: string[],
   maestroDir: string,
   appLaunchUrl = "divineruin://",
+  ownedAdbPort?: number,
 ): string[] {
   return [
-    "maestro",
-    `--device=${device}`,
+    ...maestroLaunch(undefined, ownedAdbPort),
+    ...deviceArguments,
     "test",
     "-e",
     `APP_LAUNCH_URL=${appLaunchUrl}`,
@@ -166,7 +152,22 @@ export function createRealGateDeps(
     env,
     resolveOwnedSimulator: (requested) => resolveOwnedSimulator(ownedDeps, requested),
     lookupOwnedSimulator: () => lookupOwnedSimulator(ownedDeps),
-    runAdb: () => spawnText(["adb", "devices"]),
+    resolveAndroid: () => findManualEmulator(repoRoot, env),
+    runAndroid: async (flows) => {
+      const target = await findManualEmulator(repoRoot, env);
+      if (!target) return undefined;
+      return spawnInherit(
+        maestroCommand(
+          androidMaestroArguments(target.port),
+          flows,
+          maestroDir,
+          env.MAESTRO_APP_LAUNCH_URL,
+          target.port + 1,
+        ),
+        mobileDir,
+        target.env,
+      );
+    },
     probeRequestedIos: async (udid) => requestedDeviceIsBooted(await listSimulatorDevices(), udid),
     runMaestro: (udid, flows) =>
       flows.includes("patron-abilities.yaml")
@@ -174,7 +175,7 @@ export function createRealGateDeps(
             scope.wait(
               scope.spawn(
                 maestroCommand(
-                  udid,
+                  [`--device=${udid}`],
                   flows.filter((f) => f !== "patron-abilities.yaml"),
                   maestroDir,
                   launch,
@@ -184,7 +185,7 @@ export function createRealGateDeps(
             ),
           )
         : spawnInherit(
-            maestroCommand(udid, flows, maestroDir, env.MAESTRO_APP_LAUNCH_URL),
+            maestroCommand([`--device=${udid}`], flows, maestroDir, env.MAESTRO_APP_LAUNCH_URL),
             mobileDir,
           ),
   };

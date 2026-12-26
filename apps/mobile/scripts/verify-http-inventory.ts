@@ -1,4 +1,5 @@
 import { expoStartEnv } from "./expo-start-env";
+import { maestroLaunch } from "./maestro-launch";
 import { SQL } from "bun";
 import { resolve } from "node:path";
 import { withOwnedProcesses, type OwnedProcesses } from "./native-transport-processes";
@@ -132,7 +133,7 @@ asyncio.run(main())`;
         let quantity = 2;
         let gets = 0;
         let hold = false;
-        const observed: number[] = [];
+        const observed: { quantity: number; runtime?: string }[] = [];
         let held: { snapshot: unknown; release: (response: Response) => void } | undefined;
         async function snapshot() {
           const res = await fetch(`${origin}/api/inventory`, {
@@ -148,7 +149,7 @@ asyncio.run(main())`;
         intercept = async (req) => {
           const path = new URL(req.url).pathname;
           if (path === "/observe") {
-            observed.push(((await req.json()) as { quantity: number }).quantity);
+            observed.push((await req.json()) as (typeof observed)[number]);
             return new Response("observed");
           }
           if (path === "/fixture") return Response.json(auth);
@@ -187,12 +188,16 @@ asyncio.run(main())`;
         try {
           const route = `divineruin://http-inventory-test?fixture=${encodeURIComponent(proxyOrigin)}`;
           let before = 0;
+          let resumeFrom = 0;
+          let initialRuntime: string | undefined;
           await maestro("http-inventory-refresh.yaml", route, async () => {
             await scope.wait(Bun.sleep(1000));
             before = gets;
             await scope.wait(Bun.sleep(7000));
             if (gets !== before) throw new Error("Background HUD continued authenticated polling");
             if (before < 1) throw new Error("Native HUD never requested a snapshot");
+            initialRuntime = observed.findLast(({ quantity }) => quantity === 2)?.runtime;
+            resumeFrom = observed.length;
             await advance();
             console.log(
               "Native HTTP acceptance: background pause passed; checking resume and stale GET refusal",
@@ -202,8 +207,21 @@ asyncio.run(main())`;
             await scope.wait(Bun.sleep(6000));
             if (held || gets < before + 2)
               throw new Error("Native stale GET was not exercised and refreshed");
-            const immediate = observed.indexOf(4);
-            if (immediate < 0 || observed.slice(immediate).some((q) => q !== 4))
+            const immediate = observed.findIndex(({ quantity }) => quantity === 4);
+            const resumedRuntime = observed
+              .slice(resumeFrom, immediate < 0 ? undefined : immediate)
+              .find(({ quantity }) => quantity === 3)?.runtime;
+            if (
+              typeof initialRuntime !== "string" ||
+              !initialRuntime.trim() ||
+              typeof resumedRuntime !== "string" ||
+              !resumedRuntime.trim() ||
+              initialRuntime !== resumedRuntime
+            )
+              throw new Error(
+                `Native HTTP inventory runtime changed or missing across Home (quantity 2: ${initialRuntime}, quantity 3: ${resumedRuntime})`,
+              );
+            if (immediate < 0 || observed.slice(immediate).some(({ quantity }) => quantity !== 4))
               throw new Error("Native stale GET replaced immediate inventory");
           });
         } finally {
@@ -257,7 +275,7 @@ if (import.meta.main)
           await command(
             scope,
             [
-              "maestro",
+              ...maestroLaunch(),
               `--device=${udid}`,
               "test",
               `--test-output-dir=${results}`,
