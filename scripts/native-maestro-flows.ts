@@ -97,9 +97,22 @@ export function nativeOptions(args: string[]) {
   return { platform, microphone };
 }
 
+const nativeTasks = {
+  "native-maestro": { platform: "ios", microphone: false },
+  "native-android": { platform: "android", microphone: false },
+  "native-microphone": { platform: "ios", microphone: true },
+} as const;
+
 export function nativeTask(platform: NativePlatform, microphone: boolean) {
-  if (platform === "android") return "native-android";
-  return microphone ? "native-microphone" : "native-maestro";
+  for (const [task, options] of Object.entries(nativeTasks)) {
+    if (options.platform === platform && options.microphone === microphone) return task;
+  }
+  throw new Error(`No native task for ${platform} with microphone=${microphone}`);
 }
 
-if (import.meta.main) console.log(JSON.stringify(await nativeRoster()));
+if (import.meta.main) {
+  const tasks = Object.fromEntries(
+    Object.entries(nativeTasks).map(([task, { platform }]) => [task, platform]),
+  );
+  console.log(JSON.stringify({ roster: await nativeRoster(), tasks }));
+}

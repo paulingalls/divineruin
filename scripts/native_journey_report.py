@@ -8,13 +8,15 @@ from pathlib import Path
 
 LOG_NAME = re.compile(r"super-(\d{8}-\d{6})-\d+\.log")
 PASS = re.compile(
-    r"(?:(native-maestro(?:\[android\])?|native-microphone|native-android): )?"
+    r"(?:(native-[^\s:]+): )?"
     r"([\w-]+\.yaml) PASS(?: (\S+))?"
 )
 OVERDUE_AFTER = 48 * 60 * 60
 
 
-def last_passes(directory: Path, platforms: dict[str, set[str]]) -> dict[tuple[str, str], float]:
+def last_passes(
+    directory: Path, platforms: dict[str, set[str]], task_platforms: dict[str, str]
+) -> dict[tuple[str, str], float]:
     passes: dict[tuple[str, str], float] = {}
     for path in directory.iterdir():
         name = LOG_NAME.fullmatch(path.name)
@@ -27,7 +29,14 @@ def last_passes(directory: Path, platforms: dict[str, set[str]]) -> dict[tuple[s
                 if not match:
                     continue
                 task, flow, stamp = match.groups()
-                platform = "Android" if task in {"native-android", "native-maestro[android]"} else "iOS"
+                if task is None:
+                    platform = "iOS"
+                elif task == "native-maestro[android]":
+                    platform = "Android"
+                elif task in task_platforms:
+                    platform = task_platforms[task]
+                else:
+                    raise ValueError(f"{path.name}: unknown native task {task}")
                 if platform not in platforms.get(flow, ()):
                     continue
                 completed = legacy_time
@@ -47,11 +56,14 @@ def last_passes(directory: Path, platforms: dict[str, set[str]]) -> dict[tuple[s
 
 
 def report(directory: Path, end: int) -> int:
-    roster = json.load(sys.stdin)
+    payload = json.load(sys.stdin)
+    roster = payload["roster"]
     if not roster:
         raise ValueError("Native journey roster is empty")
     platforms = {row["file"]: {"iOS", "Android"} if row["android"] else {"iOS"} for row in roster}
-    passes = last_passes(directory, platforms)
+    labels = {"ios": "iOS", "android": "Android"}
+    task_platforms = {task: labels[platform] for task, platform in payload["tasks"].items()}
+    passes = last_passes(directory, platforms, task_platforms)
     overdue = False
     for flow, supported in platforms.items():
         cells = []
