@@ -7,28 +7,30 @@ from datetime import datetime
 from pathlib import Path
 
 LOG_NAME = re.compile(r"super-(\d{8}-\d{6})-\d+\.log")
-PASS = re.compile(
+OUTCOME = re.compile(
     r"(?:(native-[^\s:]+): )?"
-    r"([\w-]+\.yaml) PASS(?: (\S+))?"
+    r"([\w-]+\.yaml) (PASS|FAIL|NOT RUN|SCHEDULED SKIP)(?: (\S+))?"
 )
 OVERDUE_AFTER = 48 * 60 * 60
 
 
-def last_passes(
+def journey_times(
     directory: Path, platforms: dict[str, set[str]], task_platforms: dict[str, str]
-) -> dict[tuple[str, str], float]:
+) -> tuple[dict[tuple[str, str], float], dict[tuple[str, str], float]]:
+    """Return when each journey was first listed on a platform and when it last passed there."""
+    listed: dict[tuple[str, str], float] = {}
     passes: dict[tuple[str, str], float] = {}
     for path in directory.iterdir():
         name = LOG_NAME.fullmatch(path.name)
         if not name:
             continue
-        legacy_time = datetime.strptime(name[1], "%Y%m%d-%H%M%S").timestamp()
+        started = datetime.strptime(name[1], "%Y%m%d-%H%M%S").timestamp()
         with path.open(encoding="utf-8", errors="replace") as log:
             for line in log:
-                match = PASS.fullmatch(line.rstrip("\n"))
+                match = OUTCOME.fullmatch(line.rstrip("\n"))
                 if not match:
                     continue
-                task, flow, stamp = match.groups()
+                task, flow, outcome, stamp = match.groups()
                 if task is None:
                     platform = "iOS"
                 elif task == "native-maestro[android]":
@@ -39,7 +41,11 @@ def last_passes(
                     raise ValueError(f"{path.name}: unknown native task {task}")
                 if platform not in platforms.get(flow, ()):
                     continue
-                completed = legacy_time
+                cell = (flow, platform)
+                listed[cell] = min(started, listed.get(cell, started))
+                if outcome != "PASS":
+                    continue
+                completed = started
                 if stamp:
                     try:
                         instant = datetime.fromisoformat(
@@ -50,9 +56,8 @@ def last_passes(
                     if instant.utcoffset() is None:
                         continue
                     completed = instant.timestamp()
-                cell = (flow, platform)
                 passes[cell] = max(completed, passes.get(cell, completed))
-    return passes
+    return listed, passes
 
 
 def report(directory: Path, end: int) -> int:
@@ -63,7 +68,7 @@ def report(directory: Path, end: int) -> int:
     platforms = {row["file"]: {"iOS", "Android"} if row["android"] else {"iOS"} for row in roster}
     labels = {"ios": "iOS", "android": "Android"}
     task_platforms = {task: labels[platform] for task, platform in payload["tasks"].items()}
-    passes = last_passes(directory, platforms, task_platforms)
+    listed, passes = journey_times(directory, platforms, task_platforms)
     overdue = False
     for flow, supported in platforms.items():
         cells = []
@@ -72,7 +77,9 @@ def report(directory: Path, end: int) -> int:
             if platform not in supported:
                 cells.append(f"{platform}: iOS only")
             elif completed is None:
-                cells.append(f"{platform}: no pass yet")
+                stale = end - listed.get((flow, platform), end) > OVERDUE_AFTER
+                overdue |= stale
+                cells.append(f"{platform}: no pass yet" + (" OVERDUE" if stale else ""))
             else:
                 stale = end - completed > OVERDUE_AFTER
                 overdue |= stale

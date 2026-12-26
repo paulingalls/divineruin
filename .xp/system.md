@@ -123,7 +123,8 @@ The scheduled super tier runs launch and auth-form on both platforms, splits
 the other eight Android-tagged flows and swaps them each local night. Inventory
 refresh and resume stay together. All journeys use the task-owned API, Metro,
 Postgres, Valkey and LiveKit. The super log reports the last pass per platform
-and fails the run for a pass older than 48 hours. Native
+and fails the run for a pass older than 48 hours, or none within 48 hours of
+the journey's first listing. Native
 transport alone captures a real microphone marker through BlackHole, so it is
 its own task, `native-microphone`. The other journeys run on any Mac with the
 simulator. The microphone task routes only its simulator input and restores it on exit, preserving Mac
