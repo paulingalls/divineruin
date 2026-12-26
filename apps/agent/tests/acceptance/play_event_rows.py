@@ -73,14 +73,19 @@ async def assert_death_event(
 async def refuse_ledger_insert(pool: asyncpg.Pool, player_id: str, kind: str) -> AsyncIterator[str]:
     # Parallel workers share one database, so each refusal needs its own constraint.
     constraint = f"injected_ledger_refusal_{uuid4().hex}"
-    predicate = await pool.fetchval(
-        "SELECT format('player_id <> %L OR kind <> %L', $1::text, $2::text)", player_id, kind
-    )
-    await pool.execute(f"ALTER TABLE play_events ADD CONSTRAINT {constraint} CHECK ({predicate}) NOT VALID")
+    if kind == "fight_members":
+        table = "fight_members"
+        predicate = await pool.fetchval("SELECT format('player_id <> %L', $1::text)", player_id)
+    else:
+        table = "play_events"
+        predicate = await pool.fetchval(
+            "SELECT format('player_id <> %L OR kind <> %L', $1::text, $2::text)", player_id, kind
+        )
+    await pool.execute(f"ALTER TABLE {table} ADD CONSTRAINT {constraint} CHECK ({predicate}) NOT VALID")
     try:
         yield constraint
     finally:
-        await pool.execute(f"ALTER TABLE play_events DROP CONSTRAINT {constraint}")
+        await pool.execute(f"ALTER TABLE {table} DROP CONSTRAINT {constraint}")
 
 
 async def poll_session_closures() -> None:

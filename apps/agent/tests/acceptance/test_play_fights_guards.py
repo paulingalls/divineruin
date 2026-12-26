@@ -105,7 +105,7 @@ async def critical_exit(fight: Fight, route: str, rolls):
 @pytest.mark.parametrize(
     "route,outcome", [("direct", "defeat"), ("phase", "victory"), ("held", "deescalated"), ("patron", "victory")]
 )
-async def test_each_settlement_rolls_back_after_ledger_insert(fight: Fight, route, outcome, rolls, monkeypatch) -> None:
+async def test_each_settlement_rolls_back_after_ledger_insert(fight: Fight, route, outcome, rolls) -> None:
     host, guest = fight.ids
     if route == "held":
         await patch_player(
@@ -125,15 +125,8 @@ async def test_each_settlement_rolls_back_after_ledger_insert(fight: Fight, rout
         assert len(starts) == 1
         final_command = await critical_exit(fight, route, rolls)
         image, players = await fight.row(), await profile(fight)
-        write = play_fights.end
-
-        async def fail_after_end(*args, **kwargs):
-            await write(*args, **kwargs)
-            raise RuntimeError("post-fight write failure")
-
-        with monkeypatch.context() as fault:
-            fault.setattr(play_fights, "end", fail_after_end)
-            with pytest.raises(RuntimeError, match="post-fight write failure"):
+        async with refuse_ledger_insert(fight.pool, host, "fight_members") as constraint:
+            with pytest.raises(CheckViolationError, match=constraint):
                 await final_command()
         assert await fight.row() == image
         assert await profile(fight) == players
@@ -183,31 +176,24 @@ async def test_session_close_serializes_against_combat_end(fight: Fight, close_f
     await favor(fight, guest, "thyra")
     async with registered_ledger_session(fight.pool, fight.session, guest):
         await fight.start()
-        waiting, resume = asyncio.Event(), asyncio.Event()
+        resume = asyncio.Event()
         lifetime = fight.session.lifetime
         assert lifetime is not None
         name = "interrupt" if close_first else "end"
         original = getattr(play_fights, name)
 
-        async def pause(*args, **kwargs):
-            waiting.set()
+        holder = asyncio.get_running_loop().create_future()
+
+        async def pause(conn, *args, **kwargs):
+            if not holder.done():
+                holder.set_result(conn.get_server_pid())
             try:
                 await resume.wait()
             finally:
                 resume.set()
-            await original(*args, **kwargs)
+            await original(conn, *args, **kwargs)
 
         monkeypatch.setattr(play_fights, name, pause)
-        lock_owner, lock_name = (play_fights, "lock_session") if close_first else (session_ledger, "_lock_open")
-        original_lock = getattr(lock_owner, lock_name)
-        lock_attempt = asyncio.get_running_loop().create_future()
-
-        async def observe_lock(conn, *args, **kwargs):
-            if not lock_attempt.done():
-                lock_attempt.set_result(conn.get_server_pid())
-            return await original_lock(conn, *args, **kwargs)
-
-        monkeypatch.setattr(lock_owner, lock_name, observe_lock)
         async with asyncio.timeout(10):
             async with asyncio.TaskGroup() as tasks:
 
@@ -223,10 +209,12 @@ async def test_session_close_serializes_against_combat_end(fight: Fight, close_f
                     (lifetime.close("disconnect"), end()) if close_first else (end(), lifetime.close("disconnect"))
                 )
                 tasks.create_task(first)
-                await waiting.wait()
+                backend = await holder
                 tasks.create_task(second)
-                backend = await lock_attempt
-                while not await fight.pool.fetchval("SELECT pg_blocking_pids($1)", backend):
+                while not await fight.pool.fetchval(
+                    "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid)))",
+                    backend,
+                ):
                     await asyncio.sleep(0.01)
                 resume.set()
         [(_, data)] = await ledger_rows(fight.pool, host, "fight_end")
@@ -238,18 +226,13 @@ async def test_session_close_serializes_against_combat_end(fight: Fight, close_f
 
 
 @pytest.mark.parametrize("lost", [False, True], ids=["live", "worker"])
-async def test_session_close_retries_after_end_insert(fight: Fight, lost, monkeypatch, caplog) -> None:
+async def test_session_close_retries_after_end_insert(fight: Fight, lost, caplog) -> None:
     host, guest = fight.ids
     async with registered_ledger_session(fight.pool, fight.session, guest) as sid:
         await fight.start()
         lifetime = fight.session.lifetime
         assert lifetime is not None
         image, players = await fight.row(), await profile(fight)
-        finish = play_fights._finish
-
-        async def fail_after_end(*args, **kwargs):
-            await finish(*args, **kwargs)
-            raise RuntimeError("post-interrupt write failure")
 
         async def close():
             if lost:
@@ -263,13 +246,12 @@ async def test_session_close_retries_after_end_insert(fight: Fight, lost, monkey
                 sid,
                 timedelta(minutes=5),
             )
-        with monkeypatch.context() as fault:
-            fault.setattr(play_fights, "_finish", fail_after_end)
+        async with refuse_ledger_insert(fight.pool, host, "fight_members") as constraint:
             if lost:
                 await close()
-                assert "post-interrupt write failure" in caplog.text
+                assert constraint in caplog.text
             else:
-                with pytest.raises(RuntimeError, match="post-interrupt write failure"):
+                with pytest.raises(CheckViolationError, match=constraint):
                     await close()
         assert await fight.row() == image
         assert await profile(fight) == players
