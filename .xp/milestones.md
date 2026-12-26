@@ -320,9 +320,9 @@ Measure: python3 -c 'from pathlib import Path; import re; f=sorted(Path("apps/mo
 `distance` counts journeys whose Maestro header has no `android` tag. The harness must choose Android journeys by that tag, so a tagged journey is one the nightly runs. Reading at creation (develop 4eccfead4, 2026-12-25): distance=11 journeys=11. Target: 0, or only exceptions the human accepted, each with a written reason. The Android screen port moved the reading to distance=2 journeys=11, and Choir to distance=1.
 The Measure cannot see the nightly rotation. Three checks close the milestone beside it:
 - [x] One run builds, installs and passes launch and auth-form on an emulator this checkout owns.
-- [ ] The nightly runs every journey once, about half on each platform, and swaps the next night. Launch and auth-form run on both.
-- [ ] The nightly report names each journey's last pass per platform and flags any older than 48 hours.
-Candidates: a nightly that passes on iOS first (issue #978); then the Android build, launch and auth-form; then the other journeys; then the split. Open: `native-transport.yaml` needs speech in the emulator's microphone. Injection through the emulator's gRPC `injectAudio` reached the app's track in 1 of 5 runs (2026-12-25). In the four failures the emulator's capture device looped on read errors from the start of recording. The human decides what happens to this journey.
+- [x] The nightly runs every journey once, about half on each platform, and swaps the next night. Launch and auth-form run on both.
+- [x] The nightly report names each journey's last pass per platform and flags any older than 48 hours.
+Accepted exception (human 2026-12-25): `native-transport.yaml` stays iOS-only and runs every night. Microphone injection through the Android emulator's gRPC `injectAudio` reached the app's track in 1 of 5 runs. In the other four runs the emulator's capture device looped on read errors from the start of recording.
 
 ## The warm build is given its facts
 

@@ -1,23 +1,84 @@
+import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { requireNativePlatform, type NativePlatform } from "../apps/mobile/scripts/native-device";
 
 // Only this journey needs a BlackHole 2ch device, so it is its own Proof task.
 export const microphoneFlow = "native-transport.yaml";
-const simulatorFlows = [
-  "launch.yaml",
-  "auth-form.yaml",
-  "session-gestures.yaml",
-  "choir-encounter.yaml",
-  "patron-abilities.yaml",
-  "iron-resolve-hud.yaml",
-  "http-inventory-refresh.yaml",
-  "http-inventory-resume.yaml",
-  "live-material-inventory.yaml",
-  "media-download.yaml",
+const simulatorGroups = [
+  { files: ["launch.yaml"] },
+  { files: ["auth-form.yaml"] },
+  { files: ["session-gestures.yaml"], rank: 0 },
+  { files: ["choir-encounter.yaml"], rank: 1 },
+  { files: ["patron-abilities.yaml"], rank: 2 },
+  { files: ["iron-resolve-hud.yaml"], rank: 3 },
+  { files: ["http-inventory-refresh.yaml", "http-inventory-resume.yaml"], rank: 5 },
+  { files: ["live-material-inventory.yaml"], rank: 4 },
+  { files: ["media-download.yaml"], rank: 6 },
 ] as const;
 
-export const allFlows = [...simulatorFlows, microphoneFlow] as const;
+type SimulatorFlow = (typeof simulatorGroups)[number]["files"][number];
+const allFlows = [...simulatorGroups.flatMap<SimulatorFlow>(({ files }) => files), microphoneFlow];
 export type Flow = (typeof allFlows)[number];
+const flowDir = join(import.meta.dir, "../apps/mobile/.maestro");
+
+export async function nativeRoster() {
+  const files = (await readdir(flowDir)).filter((name) => name.endsWith(".yaml")).sort();
+  if (JSON.stringify(files) !== JSON.stringify([...allFlows].sort()))
+    throw new Error(`Native Maestro journey list differs from ${flowDir}: ${files.join(", ")}`);
+
+  const roster = await Promise.all(
+    allFlows.map(async (file) => {
+      const text = await Bun.file(join(flowDir, file)).text();
+      const config = Bun.YAML.parse(text.split(/^---\s*$/m, 1)[0]!) as { tags?: string[] };
+      return { file, android: Array.isArray(config.tags) && config.tags.includes("android") };
+    }),
+  );
+  if (!roster.some(({ android }) => android)) throw new Error("No Maestro flows tagged android");
+  for (const { files } of simulatorGroups) {
+    const android = roster.filter((entry) => files.some((file) => file === entry.file));
+    if (android.some((entry) => entry.android) && android.some((entry) => !entry.android))
+      throw new Error(`Inconsistent Android tags for Maestro group: ${files.join(", ")}`);
+  }
+  return roster;
+}
+
+function calendarOrdinal(night: string) {
+  const midnight = new Date(`${night}T00:00:00Z`);
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(night) ||
+    !Number.isFinite(midnight.valueOf()) ||
+    midnight.toISOString().slice(0, 10) !== night
+  )
+    throw new Error(`Invalid NATIVE_NIGHT: ${night}`);
+  return midnight.valueOf() / 86_400_000 + 719_163;
+}
+
+export function nativeSelection(
+  roster: Awaited<ReturnType<typeof nativeRoster>>,
+  platform: NativePlatform,
+  microphone: boolean,
+  night: string | undefined,
+) {
+  if (microphone) {
+    const flows = [microphoneFlow];
+    return { candidates: flows, supported: flows, selected: flows };
+  }
+  const candidates =
+    platform === "android" ? allFlows : allFlows.filter((file) => file !== microphoneFlow);
+  const supported = candidates.filter(
+    (file) => platform === "ios" || roster.some((entry) => entry.file === file && entry.android),
+  );
+  if (night === undefined) return { candidates, supported, selected: supported };
+  const day = calendarOrdinal(night);
+  const selected = simulatorGroups.flatMap<Flow>((group) => {
+    const files = group.files.filter((file) => supported.includes(file));
+    const rotates = roster.some(({ file, android }) => android && file === group.files[0]);
+    if ("rank" in group && rotates && (day + group.rank) % 2 !== (platform === "ios" ? 0 : 1))
+      return [];
+    return files;
+  });
+  return { candidates, supported, selected };
+}
 
 export function nativeOptions(args: string[]) {
   let platform: string | undefined = "ios";
@@ -34,25 +95,9 @@ export function nativeOptions(args: string[]) {
   return { platform, microphone };
 }
 
-export async function androidFlows(flowDir: string): Promise<Flow[]> {
-  const selected: Flow[] = [];
-  for (const flow of allFlows) {
-    const text = await Bun.file(join(flowDir, flow)).text();
-    const header = text.split(/^---\s*$/m, 1)[0]!;
-    const config = Bun.YAML.parse(header) as { tags?: string[] };
-    if (Array.isArray(config.tags) && config.tags.includes("android")) selected.push(flow);
-  }
-  if (!selected.length) throw new Error("No Maestro flows tagged android");
-  return selected;
-}
-
-/** Android reports every journey, so an untagged one shows as NOT ON ANDROID. */
-export function journeyGroup(platform: NativePlatform, microphone: boolean): readonly Flow[] {
-  if (platform === "android") return allFlows;
-  return microphone ? [microphoneFlow] : simulatorFlows;
-}
-
 export function nativeTask(platform: NativePlatform, microphone: boolean) {
   if (platform === "android") return "native-android";
   return microphone ? "native-microphone" : "native-maestro";
 }
+
+if (import.meta.main) console.log(JSON.stringify(await nativeRoster()));

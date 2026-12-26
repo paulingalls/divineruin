@@ -16,22 +16,52 @@ for tool in bun uv docker node python3 git gh gitleaks; do
   TOOL_PATH="${TOOL_PATH:+$TOOL_PATH:}$(dirname "$location")"
 done
 TOOL_PATH="$TOOL_PATH:/usr/bin:/bin:/usr/sbin:/sbin"
+android_config="$(bun --no-env-file -e '
+import { access } from "node:fs/promises";
+import { constants } from "node:fs";
+import { dirname, join } from "node:path";
+import { androidEnvironment, sdkTools } from "./scripts/android-emulator";
+import { androidBuildTools } from "./apps/mobile/scripts/android-native-sdk";
+const env = await androidEnvironment(process.env);
+const { tools, java } = await androidBuildTools(env, join(process.cwd(), "apps/mobile"));
+const paths = { ...sdkTools(env.ANDROID_HOME), java,
+  aapt: join(tools, "aapt"), apksigner: join(tools, "apksigner") };
+for (const [name, path] of Object.entries(paths)) {
+  try {
+    await access(path, constants.X_OK);
+  } catch {
+    throw new Error(`Missing executable ${name}: ${path}`);
+  }
+}
+console.log(env.ANDROID_HOME);
+console.log(env.JAVA_HOME);
+console.log([...new Set(Object.values(paths).map(dirname))].join(":"));
+')"
+{
+  IFS= read -r SDK_HOME
+  IFS= read -r JDK_HOME
+  IFS= read -r ANDROID_TOOL_PATH
+} <<<"$android_config"
+TOOL_PATH="$ANDROID_TOOL_PATH:$TOOL_PATH"
 env -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN gh auth status
 mkdir -p "$(dirname "$RUNNER")"
 cp scripts/super-report.sh "$(dirname "$RUNNER")/"
 cp scripts/super-test.sh "$RUNNER"
 # The dedicated clone keeps the host session's repository untouched.
-python3 - "$PLIST" "$LABEL" "$RUNNER" "$REMOTE" "$HOME/.xp/super" "$LOGS" "$TOOL_PATH" <<'PY'
+python3 - "$PLIST" "$LABEL" "$RUNNER" "$REMOTE" "$HOME/.xp/super" "$LOGS" "$TOOL_PATH" "$SDK_HOME" "$JDK_HOME" <<'PY'
 import plistlib
 import sys
 
-path, label, runner, remote, working_dir, logs, tool_path = sys.argv[1:]
+path, label, runner, remote, working_dir, logs, tool_path, sdk, java = sys.argv[1:]
 with open(path, "wb") as output:
     plistlib.dump({
         "Label": label,
         "ProgramArguments": ["/bin/bash", runner],
         "WorkingDirectory": working_dir,
-        "EnvironmentVariables": {"PATH": tool_path, "SUPER_REMOTE": remote},
+        "EnvironmentVariables": {
+            "PATH": tool_path, "SUPER_REMOTE": remote,
+            "ANDROID_HOME": sdk, "ANDROID_SDK_ROOT": sdk, "JAVA_HOME": java,
+        },
         "StartCalendarInterval": {"Hour": 0, "Minute": 30},
         "StandardOutPath": logs + "/launchd.stdout.log",
         "StandardErrorPath": logs + "/launchd.stderr.log",
