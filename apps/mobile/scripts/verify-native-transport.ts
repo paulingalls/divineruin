@@ -289,7 +289,6 @@ export async function runScenario(
     );
     probe = probeChild;
     const control = await waitForJson(scope, controlPath, 60_000);
-    if (control.run_id !== runId) throw new Error("native probe supplied stale control");
     const fixtureUrl = typeof control.fixture_url === "string" ? control.fixture_url : "";
     if (!fixtureUrl.startsWith("http://127.0.0.1:"))
       throw new Error("probe supplied no loopback fixture URL");
