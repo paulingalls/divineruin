@@ -12,11 +12,11 @@ from _kismet_unravel_fixtures import fight as fight
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
 from acceptance.gnasher_harness import GnasherHarness
 from acceptance.play_event_rows import assert_death_event, ledger_rows, poll_session_closures, registered_ledger_session
-from acceptance.test_departed_member_leaves_fight_guards import leave_unravel_guest
 from acceptance.test_still_anchors import enter as enter_still
 from acceptance.test_still_anchors import still as still
 from combat._round_checkpoint_helpers import Fight
 from livekit import rtc
+from session_lifecycle._helpers import leave
 
 import db_queries
 from combat_down import is_terminally_down
@@ -198,8 +198,8 @@ async def test_fall_recovery_departure_and_rewind_keep_each_members_facts(fight:
         hp = fight.session.combat_state.get_participant(guest)
         assert hp.times_downed == 2 and hp.hp_current == 0
         level = hp.level
-        await leave_unravel_guest(fight, guest)
-        assert fight.lifecycle is not None
+        assert fight.lifecycle is not None and await fight.lifecycle.authorize(guest)
+        await leave(fight.session, guest)
         await fight.lifecycle.aclose()
         fight.session.room.remote_participants = {host: SimpleNamespace(identity=host)}
         fight.lifecycle = _setup_party_join(fight.session.room, fight.session)
