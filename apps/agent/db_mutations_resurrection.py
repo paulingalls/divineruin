@@ -11,6 +11,8 @@ All accept conn= for transaction participation, mirroring the sibling mutation m
 """
 
 import json
+from collections.abc import Mapping
+from dataclasses import dataclass
 
 import asyncpg
 
@@ -155,14 +157,20 @@ async def read_last_rested_settlement(
     return row["last_rested_settlement_id"]
 
 
+@dataclass(frozen=True)
+class DeathFight:
+    combat_id: str
+    encounter_id: str | None
+    levels: Mapping[str, int]
+
+
 async def record_play_death(
     conn: asyncpg.Connection,
     player_id: str,
     location_id: str | None,
     level: int,
     cost_waived: bool,
-    encounter_id: str | None,
-    combat_id: str | None,
+    fight: DeathFight | None,
 ) -> None:
     await play_events.append(
         conn,
@@ -170,9 +178,10 @@ async def record_play_death(
         "death",
         {
             "location_id": location_id,
-            "level": level,
+            # A primary who joined mid-fight has no participant level.
+            "level": fight.levels.get(player_id, level) if fight else level,
             "cost_waived": cost_waived,
-            "encounter_id": encounter_id,
-            "combat_id": combat_id,
+            "encounter_id": fight.encounter_id if fight else None,
+            "combat_id": fight.combat_id if fight else None,
         },
     )

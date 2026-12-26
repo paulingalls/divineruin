@@ -17,6 +17,7 @@ import db_mutations_resurrection
 from archetypes import get_archetype_chassis, is_known
 from catalog_parse import ATTRIBUTE_KEYS
 from content_retirement import is_retired
+from db_mutations_resurrection import DeathFight
 from db_transactions import write_transaction
 from death_cost import DeathCost, determine_death_cost
 from hollowed_progression import cleanse_hollowed
@@ -128,9 +129,7 @@ async def trigger_character_death(
     locations: dict[str, dict],
     *,
     combat_cleared: bool,
-    encounter_id: str | None = None,
-    combat_id: str | None = None,
-    fight_level: int | None = None,
+    fight: DeathFight | None = None,
     anchor: str | None = None,
     waive_cost: bool = False,
     death_mutations=db_mutations_death,
@@ -189,10 +188,9 @@ async def trigger_character_death(
             conn,
             player_id,
             player.get("location_id") or None,
-            level if fight_level is None else fight_level,
+            level,
             waive_cost,
-            encounter_id,
-            combat_id,
+            fight,
         )
         await mutations.revive_player(player_id, anchor, revive_hp, conn=conn)
 
@@ -219,9 +217,7 @@ async def resurrect_party_on_defeat(
     party: list[dict],
     *,
     combat_cleared: bool,
-    encounter_id: str | None = None,
-    combat_id: str | None = None,
-    fight_levels: dict[str, int] | None = None,
+    fight: DeathFight | None = None,
     conn=None,
     content_queries=db_content_queries,
     death_mutations=db_mutations_death,
@@ -257,10 +253,7 @@ async def resurrect_party_on_defeat(
                     member,
                     locations,
                     combat_cleared=combat_cleared,
-                    encounter_id=encounter_id,
-                    combat_id=combat_id,
-                    # A mid-fight joiner can be primary without being a participant. Their row holds the level.
-                    fight_level=(fight_levels or {}).get(member["player_id"]),
+                    fight=fight,
                     anchor=None,
                     waive_cost=waive,
                     death_mutations=death_mutations,
@@ -275,9 +268,7 @@ async def resurrect_on_defeat(
     player: dict,
     *,
     combat_cleared: bool,
-    encounter_id: str | None = None,
-    combat_id: str | None = None,
-    fight_levels: dict[str, int] | None = None,
+    fight: DeathFight | None = None,
     conn=None,
     content_queries=db_content_queries,
     death_mutations=db_mutations_death,
@@ -290,9 +281,7 @@ async def resurrect_on_defeat(
     contexts = await resurrect_party_on_defeat(
         [player],
         combat_cleared=combat_cleared,
-        encounter_id=encounter_id,
-        combat_id=combat_id,
-        fight_levels=fight_levels,
+        fight=fight,
         conn=conn,
         content_queries=content_queries,
         death_mutations=death_mutations,
