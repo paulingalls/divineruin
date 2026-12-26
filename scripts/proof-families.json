@@ -18,7 +18,7 @@
   {
     "name": "merchant-sales",
     "owns": [
-      "apps/agent/(?:market_prices|merchant_agent|merchant_tools|sale_pricing|sell_item|purchase_pricing|purchase_item|db_mutations_sink|merchant_purse|merchant_restock|db_mutations_merchant|consignment|traveling_merchant)\\.py"
+      "apps/agent/(?:market_prices|merchant_agent|merchant_tools|sale_pricing|sell_item|purchase_pricing|purchase_item|merchant_purse|merchant_restock|db_mutations_merchant|consignment|traveling_merchant)\\.py"
     ],
     "reads": [
       "games/divineruin/content/action_sounds.json",

@@ -15,6 +15,7 @@ import json
 import asyncpg
 
 import db
+import play_events
 from catalog_parse import ATTRIBUTE_KEYS
 from db_transactions import write_transaction
 from encounter_state_registry import resurrection_flag_prefixes
@@ -72,20 +73,22 @@ async def revive_player(
 ) -> None:
     """Place the returning character and clear encounter flags on resurrection. ``hp_current`` is the
     caller's already-clamped value (trigger_character_death clamps to the post-override effective max)."""
-    _conn = conn or await db.get_pool()
-    await _conn.execute(
-        """UPDATE players SET data = jsonb_set(
-               jsonb_set(jsonb_set(data, '{location_id}', $2::jsonb), '{hp,current}', $3::jsonb),
-               '{flags}', CASE WHEN jsonb_typeof(data->'flags') = 'object' THEN (data->'flags') - ARRAY(
-                   SELECT flag FROM jsonb_object_keys(data->'flags') AS flag
-                   WHERE EXISTS (SELECT FROM unnest($4::text[]) AS prefix WHERE starts_with(flag, prefix))
-               ) ELSE COALESCE(data->'flags', '{}'::jsonb) END, false)
-           WHERE player_id = $1""",
-        player_id,
-        json.dumps(location_id),
-        json.dumps(hp_current),
-        resurrection_flag_prefixes(),
-    )
+    async with write_transaction(conn or await db.get_pool(), join_existing=True) as connection:
+        old_location = await play_events.lock_location(connection, player_id)
+        await connection.execute(
+            """UPDATE players SET data = jsonb_set(
+                   jsonb_set(jsonb_set(data, '{location_id}', $2::jsonb), '{hp,current}', $3::jsonb),
+                   '{flags}', CASE WHEN jsonb_typeof(data->'flags') = 'object' THEN (data->'flags') - ARRAY(
+                       SELECT flag FROM jsonb_object_keys(data->'flags') AS flag
+                       WHERE EXISTS (SELECT FROM unnest($4::text[]) AS prefix WHERE starts_with(flag, prefix))
+                   ) ELSE COALESCE(data->'flags', '{}'::jsonb) END, false)
+               WHERE player_id = $1""",
+            player_id,
+            json.dumps(location_id),
+            json.dumps(hp_current),
+            resurrection_flag_prefixes(),
+        )
+        await play_events.location(connection, player_id, old_location, location_id)
 
 
 async def set_hollow_killed(
@@ -150,3 +153,26 @@ async def read_last_rested_settlement(
     if row is None:
         return None
     return row["last_rested_settlement_id"]
+
+
+async def record_play_death(
+    conn: asyncpg.Connection,
+    player_id: str,
+    location_id: str | None,
+    level: int,
+    cost_waived: bool,
+    encounter_id: str | None,
+    combat_id: str | None,
+) -> None:
+    await play_events.append(
+        conn,
+        player_id,
+        "death",
+        {
+            "location_id": location_id,
+            "level": level,
+            "cost_waived": cost_waived,
+            "encounter_id": encounter_id,
+            "combat_id": combat_id,
+        },
+    )

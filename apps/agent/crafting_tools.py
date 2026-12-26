@@ -39,6 +39,7 @@ import db_queries
 import db_relationship_queries
 import event_types as E
 import materials
+import play_events
 import preflight_pipeline
 import pricing_queries
 import recipe_validation
@@ -198,7 +199,7 @@ async def _rent_workspace_impl(
     expires_at = (now_fn or _default_now)() + timedelta(days=days)
 
     currency = None
-    async with db_mod.transaction() as conn:
+    async with db_mod.transaction() as conn, play_events.bind(context.userdata.lifetime):
         player = await queries_mod.get_player(player_id, conn=conn, for_update=True)
         if not player:
             raise ToolError(f"Unknown player: {player_id}")

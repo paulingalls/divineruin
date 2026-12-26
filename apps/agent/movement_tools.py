@@ -19,6 +19,7 @@ import db_relationship_queries
 import encounter_registry
 import event_triggers
 import event_types as E
+import play_events
 import quest_progress
 import ward_resolution
 from action_sound_content import publish_action_sound
@@ -128,6 +129,7 @@ async def apply_arrival(
     return previous_location_id
 
 
+@play_events.session_operation
 async def write_arrival(
     session: SessionData,
     destination_id: str,

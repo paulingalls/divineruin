@@ -4,7 +4,7 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from datetime import datetime
 from decimal import Decimal
 from unittest.mock import AsyncMock
@@ -14,6 +14,7 @@ import asyncpg
 import pytest
 from acceptance.first_episode_harness import EpisodeModel
 from acceptance.merchant_harness import SWORD
+from acceptance.play_event_rows import ledger_rows, refuse_ledger_insert
 from acceptance.seeds import seed_gold, seed_player
 from livekit.agents import Agent, AgentSession, llm
 from sample_fixtures import make_mock_room
@@ -25,12 +26,15 @@ import db_mutations
 import db_queries
 import durability
 import pricing_queries
+import session_ledger
 from activity_payloads import WorkspaceRental
 from activity_tools import begin_activity
 from db_mutations_inventory import credit_player_gold
 from party_state import PartyState
 from repair_item import repair_item
 from session_data import CombatParticipant, CombatState, SessionData
+from session_lifetime import SessionLifetime
+from session_versions import SessionVersions
 
 GAINED = "currency_gained"
 SPENT = "currency_spent"
@@ -150,6 +154,10 @@ async def gold_session(monkeypatch: pytest.MonkeyPatch, *balances: str, silver: 
         for pid, gold in zip(players, balances, strict=True):
             await seed_player(pool, player_id=pid, location_id=FORGE)
             await seed_gold(pool, pid, Decimal(gold))
+        await session_ledger.register(pool, run.data.session_id, players[0], SessionVersions())
+        run.data.lifetime = SessionLifetime(pool, run.data.session_id)
+        for pid in players[1:]:
+            await run.data.lifetime.member_joined(pid)
         await run.session.start(run.agent())
         yield run
     finally:
@@ -182,6 +190,10 @@ async def test_combat_rewards_accumulate_exactly(
             await run.victory(amount)
         for pid, start in zip(run.players, starts, strict=True):
             assert await run.gold(pid) == Decimal(start) + fights * amount
+            assert await ledger_rows(run.pool, pid, "gold") == [
+                (run.data.session_id, {"amount": amount, "source": "combat", "balance": Decimal(start) + i * amount})
+                for i in range(1, fights + 1)
+            ]
         previous = {pid: Decimal(start) for pid, start in zip(run.players, starts, strict=True)}
         for packet, (balance, *_) in run.packets:
             pid = packet["player_id"]
@@ -220,10 +232,16 @@ async def assert_service(
             datetime.fromisoformat(result["expires_at"]),
         )
     if not price_sp:
+        assert not await ledger_rows(run.pool, run.actor, "gold")
         assert not run.packets
         return
     source = "repair" if service == "repair" else "workspace_rental"
     assert run.packets == [(currency_packet(SPENT, run.actor, before - balance, source, balance), snapshot)]
+    assert [
+        entry
+        for entry in await ledger_rows(run.pool, run.actor, "gold")
+        if entry[1]["source"] in {"repair", "workspace_rental"}
+    ] == [(run.data.session_id, {"amount": balance - before, "source": source, "balance": balance})]
 
 
 @pytest.mark.parametrize(
@@ -271,6 +289,7 @@ async def test_insufficient_debit_changes_nothing(
         before = await run.snapshot(run.actor)
         receipt = await run.debit(service, days=days)
         assert await run.snapshot(run.actor) == before
+        assert not await ledger_rows(run.pool, run.actor, "gold")
         assert not run.packets
         assert receipt.is_error and "Not enough gold:" in receipt.output and refusal in receipt.output, receipt.output
 
@@ -294,16 +313,22 @@ async def test_concurrent_credit_is_preserved(
         monkeypatch.setattr(db_queries, "get_player", signal_read)
         async with asyncio.timeout(10), asyncio.TaskGroup() as tasks:
             async with db.transaction() as conn:
-                await credit_player_gold(run.actor, 0.2, source="fixture", conn=conn)
+                await credit_player_gold(run.actor, 0.2, source="sale", conn=conn)
                 credited = await run.gold(run.actor, conn=conn)
                 debit = tasks.create_task(run.debit(service))
                 await read_attempted.wait()
         await assert_service(run, debit.result(), service, 2, "0.1", credited)
 
 
+@pytest.mark.parametrize("failure", ["late", "ledger"])
 @pytest.mark.parametrize("service,starts", [("repair", ("7", "0.3")), ("rental", ("0.3",))])
 async def test_failed_debit_transaction_publishes_nothing(
-    reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, service: str, starts: tuple[str, ...]
+    reset_db_pool: str,
+    monkeypatch: pytest.MonkeyPatch,
+    service: str,
+    starts: tuple[str, ...],
+    failure: str,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     async with gold_session(monkeypatch, *starts) as run:
         await run.damaged_item()
@@ -316,11 +341,22 @@ async def test_failed_debit_transaction_publishes_nothing(
                 yield conn
                 raise RuntimeError("Forced rollback before commit")
 
-        monkeypatch.setattr(db, "transaction", roll_back)
-        receipt = await run.debit(service)
-        assert receipt.is_error
+        async with (
+            refuse_ledger_insert(run.pool, run.actor, "gold")
+            if failure == "ledger"
+            else nullcontext("Forced rollback before commit") as diagnostic
+        ):
+            with monkeypatch.context() as fault:
+                if failure == "late":
+                    fault.setattr(db, "transaction", roll_back)
+                receipt = await run.debit(service)
+                assert receipt.is_error
+        assert any(diagnostic in str(record.exc_info[1]) for record in caplog.records if record.exc_info)
         assert await run.snapshot(run.actor) == before
+        assert not await ledger_rows(run.pool, run.actor, "gold")
         assert not run.packets
+        retry = await run.debit(service)
+        await assert_service(run, retry, service, 2, "0.1", before[0])
 
 
 async def test_free_rental_publishes_no_spend(reset_db_pool: str, monkeypatch: pytest.MonkeyPatch) -> None:

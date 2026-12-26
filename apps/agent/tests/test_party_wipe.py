@@ -60,7 +60,7 @@ class TestTriggerCharacterDeathParams:
             anchor="camp_r1",
             death_mutations=death_mut,
             mutations=res_mut,
-            conn=object(),
+            conn=MagicMock(),
         )
         assert ctx["anchor"] == "camp_r1"
         assert res_mut.revive_player.call_args.args[1] == "camp_r1"
@@ -76,7 +76,7 @@ class TestTriggerCharacterDeathParams:
             waive_cost=True,
             death_mutations=death_mut,
             mutations=res_mut,
-            conn=object(),
+            conn=MagicMock(),
         )
         death_mut.record_death.assert_not_awaited()
         res_mut.apply_attribute_penalty.assert_not_awaited()
@@ -99,7 +99,7 @@ class TestResurrectPartyOnDefeat:
             content_queries=content,
             death_mutations=death_mut,
             mutations=res_mut,
-            conn=object(),
+            conn=MagicMock(),
         )
 
         assert [c["tier"] for c in contexts] == ["gentle", "severe"]
@@ -120,7 +120,7 @@ class TestResurrectPartyOnDefeat:
             content_queries=content,
             death_mutations=death_mut,
             mutations=res_mut,
-            conn=object(),
+            conn=MagicMock(),
         )
 
         mort, non = contexts
@@ -146,7 +146,7 @@ class TestResurrectOnDefeatDelegates:
             content_queries=content,
             death_mutations=death_mut,
             mutations=res_mut,
-            conn=object(),
+            conn=MagicMock(),
         )
 
         assert isinstance(ctx, dict)

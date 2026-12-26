@@ -16,6 +16,7 @@ from livekit.agents.__main__ import main as livekit_main
 import db
 import db_content_queries
 import db_queries
+import play_events
 import session_outcome
 import session_versions
 from error_line import install as install_error_lines
@@ -226,7 +227,8 @@ async def _start_dm_session(
 
         from session_hydration import admit_player_places, hydrate_session_state
 
-        player, relocation = await admit_player_places(player_id, player)
+        async with play_events.bind(predecessor.lifetime):
+            player, relocation = await admit_player_places(player_id, player)
         location_id = player.get("location_id") or get_starter_zone_id(await db_content_queries.get_all_locations())
 
         # Extract patron deity from player data

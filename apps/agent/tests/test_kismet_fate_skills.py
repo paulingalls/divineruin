@@ -1,6 +1,7 @@
 import json
 from contextlib import nullcontext
 
+import asyncpg
 import pytest
 from _kismet_fate_skills_fixtures import (
     DESTINATION,
@@ -22,8 +23,10 @@ from _kismet_fate_skills_fixtures import (
 )
 from _kismet_fate_skills_fixtures import party as party
 from _kismet_fate_skills_fixtures import travel_quest as travel_quest
+from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
+from acceptance.play_event_rows import ledger_rows, refuse_ledger_insert
 from authored_event_fixture import authored_event, install_events
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
@@ -280,7 +283,8 @@ async def test_ally_navigation_waits_before_party_writes(world, party, travel_qu
         assert agent._agent_type == "city"
 
 
-async def test_held_arrival_advances_the_quest_it_just_started(world, party, travel_quest, set_aethos_clock):
+@pytest.mark.parametrize("refused", [False, True], ids=["commit", "ledger-refusal"])
+async def test_held_arrival_advances_the_quest_it_just_started(world, party, travel_quest, set_aethos_clock, refused):
     call, _ = party
     host, _ = world.ids
     set_aethos_clock(10)
@@ -293,6 +297,17 @@ async def test_held_arrival_advances_the_quest_it_just_started(world, party, tra
         with world.rolls({20: [1, 20], 4: [1]}):
             offer = await call(1, "travel", destination_id=DESTINATION, mode="scenic", hours=4)
             assert "authored_events" not in offer
+            if refused:
+                before = await row(world)
+                prior_places = await ledger_rows(world.pool, host, "location")
+                async with refuse_ledger_insert(world.pool, host, "quest") as diagnostic:
+                    with pytest.raises(asyncpg.CheckViolationError, match=diagnostic):
+                        await keep(call, offer["fate_offer"])
+                assert await row(world) == before
+                assert not await ledger_rows(world.pool, host, "quest")
+                assert await ledger_rows(world.pool, host, "location") == prior_places
+                assert not await world.pool.fetchval("SELECT 1 FROM event_occurrences WHERE event_id=$1", event["id"])
+                return
             result = await keep(call, offer["fate_offer"])
         assert json.dumps(result).count(cue) == 1
         assert await quest_stage(host, travel_quest) == 1
@@ -427,3 +442,45 @@ async def test_held_operation_surfaces_changed_precondition(world, party, change
     assert await db_queries.get_player_inventory(guest) == []
     assert not session.attempted_discoveries
     assert "location_changed" not in event_types(session) and "dice_roll" not in event_types(session)
+
+
+@pytest.mark.parametrize("route", ["immediate", "sage", "held"])
+async def test_ledger_refusal_rolls_back_discovery_and_quest(world, party, route):
+    call, _ = party
+    host, guest = world.ids
+    session = world.ctx.userdata
+    quest_id = "greyvale_anomaly"
+    if route != "held":
+        await configure(world, "none", "warrior")
+    await prepare_discovery(world)
+    command = ("check", {"roll": DISCOVER})
+    if route != "immediate":
+        with world.rolls({20: 1, 4: 1}):
+            original = await call(1, "check", roll=DISCOVER)
+        if route == "sage":
+            assert original["outcome"] == "not_found"
+            command = ("activate", {"id": VEYTHAR_INSIGHT})
+        else:
+            choice = {"id": FATE, "offer_id": original["fate_offer"]["offer_id"]}
+            with world.rolls({20: 20, 4: 1}):
+                await call(0, "activate", **choice)
+            command = ("activate", {**choice, "keep": "reroll"})
+    actor = 0 if route == "held" else 1
+    before = await row(world)
+    prior_events = await ledger_rows(world.pool, host, "quest")
+    published = published_payloads(session.room)
+    name, args = command
+    async with refuse_ledger_insert(world.pool, host, "quest") as diagnostic:
+        with world.rolls({20: 20, 4: 1}), pytest.raises(asyncpg.CheckViolationError, match=diagnostic):
+            await call(actor, name, **args)
+    assert await quest_stage(host, quest_id) == 3
+    assert not await quantity(guest, JOURNAL)
+    assert not (await row(world))["flags"].get(f"{JOURNAL}.discovered")
+    assert await ledger_rows(world.pool, host, "quest") == prior_events
+    assert published_payloads(session.room) == published
+    if route == "sage":
+        assert (await row(world))["patron_gifts"][VEYTHAR_INSIGHT] == before["patron_gifts"][VEYTHAR_INSIGHT]
+    if route != "held":
+        with world.rolls({20: 20, 4: 1}):
+            assert (await call(actor, name, **args))["outcome"] == "discovered"
+        assert await quest_stage(host, quest_id) == 4

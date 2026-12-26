@@ -102,7 +102,9 @@ async def test_spoken_purchase_quotes_then_confirms(
         )
         assert (await merchant_row(EBB), await rows(run.player_id)) == before
         pool = await db.get_pool()
-        assert not await pool.fetchval("SELECT count(*) FROM sink_event_log WHERE player_id=$1", run.player_id)
+        assert not await pool.fetchval(
+            "SELECT count(*) FROM play_events WHERE player_id=$1 AND kind='gold'", run.player_id
+        )
         assert len(run.packets(E.CURRENCY_SPENT)) == gold_packets
         assert len(run.packets(E.INVENTORY_UPDATED)) == pack_packets
         assert CUE not in [packet["sound_name"] for packet in run.packets(E.PLAY_SOUND)]
@@ -126,7 +128,17 @@ async def test_spoken_purchase_quotes_then_confirms(
         after = await merchant_row(EBB)
         assert after is not None
         assert after[0] == {**before[0][0], "current_inventory": {SPEAR: 1}, "current_gold_sp": 601}
-        (sink,) = await pool.fetch("SELECT * FROM sink_event_log WHERE player_id=$1", run.player_id)
+        assert (
+            await pool.fetchval("SELECT count(*) FROM play_events WHERE player_id=$1 AND kind='gold'", run.player_id)
+            == 1
+        )
+        (sink,) = await sink_rows(run.player_id)
+        assert sink["session_id"] == await pool.fetchval(
+            "SELECT session_id FROM session_members WHERE player_id=$1 AND left_at IS NULL", run.player_id
+        )
+        assert sink["session_id"] is not None
+        assert sink["amount"] == Decimal("-0.1")
+        assert sink["balance"] == after_gold
         assert (sink["sink_category"], sink["sink_type"], sink["item_id"], sink["amount_sp"]) == (
             "progression",
             "merchant_purchase",
@@ -157,7 +169,15 @@ async def test_spoken_purchase_quotes_then_confirms(
 
 async def sink_rows(pid: str) -> list[dict]:
     pool = await db.get_pool()
-    return [dict(row) for row in await pool.fetch("SELECT * FROM sink_event_log WHERE player_id=$1 ORDER BY id", pid)]
+    rows = await pool.fetch(
+        "SELECT * FROM play_events WHERE player_id=$1 AND kind='gold' AND data->>'source'='merchant_purchase' ORDER BY id",
+        pid,
+    )
+    result = []
+    for row in rows:
+        data = json.loads(row["data"], parse_float=Decimal)
+        result.append({**dict(row), **data, "sink_type": data["source"], "context": json.dumps(data.get("context"))})
+    return result
 
 
 async def snapshot(session: SaleSession, npc: str = EBB) -> tuple:

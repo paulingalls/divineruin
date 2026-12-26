@@ -17,6 +17,7 @@ import db_queries
 import db_relationship_queries
 import durability
 import event_types as E
+import play_events
 import pricing_queries
 import rules_engine
 import workspace
@@ -79,7 +80,7 @@ async def _repair_item_impl(
     # pre-transaction so an absent smith never reaches the pricing and debit path.
     await require_npc_present(location_id, npc_id, queries=queries_mod, suffix=" to repair your gear")
 
-    async with db_mod.transaction() as conn:
+    async with db_mod.transaction() as conn, play_events.bind(context.userdata.lifetime):
         player = await queries_mod.get_player(player_id, conn=conn, for_update=True)
         if not player:
             raise ToolError(f"Unknown player: {player_id}")

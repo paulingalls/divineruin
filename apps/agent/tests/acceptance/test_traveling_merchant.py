@@ -28,7 +28,7 @@ from livekit.agents.llm import FunctionCallOutput
 
 import db
 import db_mutations
-import db_mutations_sink
+import play_events
 import traveling_merchant as traveler
 from aethos_clock import aethos_dawn
 from creation_rules import build_character_data
@@ -314,7 +314,7 @@ async def test_purchase_premium_funds_and_replay(
             raise asyncpg.CheckViolationError("injected traveling purchase sink failure")
 
         with monkeypatch.context() as fault:
-            fault.setattr(db_mutations_sink, "record_merchant_purchase", reject_sink)
+            fault.setattr(play_events, "gold", reject_sink)
             assert (await trade.purchase(OIL, TRAVELER, 5, quote["offer_id"])).is_error
         assert await snapshot(trade, TRAVELER) == before
 
@@ -339,13 +339,13 @@ async def test_checkout_closes_before_commit(
     async with merchant_session(location=TOWN, npc=TRAVELER, held=0) as trade:
         quote = result(await trade.purchase(OIL, TRAVELER, 5))
         before = await snapshot(trade, TRAVELER)
-        record_purchase = db_mutations_sink.record_merchant_purchase
+        record_purchase = play_events.gold
 
         async def close_during_purchase(*args, **kwargs) -> None:
             await record_purchase(*args, **kwargs)
             set_aethos_clock(opening + timedelta(hours=28))
 
-        monkeypatch.setattr(db_mutations_sink, "record_merchant_purchase", close_during_purchase)
+        monkeypatch.setattr(play_events, "gold", close_during_purchase)
         reply = await trade.purchase(OIL, TRAVELER, 5, quote["offer_id"])
         assert await snapshot(trade, TRAVELER) == before
         refusal(reply, "isn't here", LEAVES)

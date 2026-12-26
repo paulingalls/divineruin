@@ -16,21 +16,6 @@ class TestStateMutations:
     """Test state mutation functions."""
 
     @pytest.mark.asyncio
-    async def test_update_player_location_updates_jsonb(self):
-        """update_player_location should update location_id field."""
-        mock_pool = AsyncMock()
-        mock_pool.execute = AsyncMock()
-
-        with patch("db.get_pool", return_value=mock_pool):
-            await db_mutations.update_player_location("p1", "tavern")
-
-        mock_pool.execute.assert_awaited_once()
-        call_args = mock_pool.execute.call_args[0]
-        assert "jsonb_set" in call_args[0]
-        assert call_args[1] == "p1"
-        assert json.loads(call_args[2]) == "tavern"
-
-    @pytest.mark.asyncio
     async def test_remove_inventory_item_returns_false_on_miss(self):
         """remove_inventory_item should return False if item not found."""
         mock_pool = AsyncMock()

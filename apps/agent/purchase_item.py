@@ -10,7 +10,6 @@ from pydantic import Field
 import db_content_queries
 import db_mutations
 import db_mutations_merchant
-import db_mutations_sink
 import db_queries
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
 from content_retirement import is_retired
@@ -111,7 +110,6 @@ async def purchase_item(
             )
 
         await db_mutations_merchant.record_purchase(npc_id, merchant.state, item_id, quantity, quote, conn=conn)
-        balance = await visit.debit(Decimal(total_sp) / silver_per_gold, "merchant_purchase")
         await db_mutations.add_inventory_item(player_id, item_id, quantity, tainted=False, conn=conn)
         sink_context = {"npc_id": npc_id, "location_id": context.userdata.location_id, "quantity": quantity}
         sink_category = visit.pool["sink_category"]
@@ -122,13 +120,15 @@ async def purchase_item(
             exotic_ids = {entry["item_id"] for entry in (*exotics["tier_2_items"], *visit.pool["tier_3_items"])}
             if rumor is not None or item_id in exotic_ids:
                 sink_category = exotics["sink_category"]
-        await db_mutations_sink.record_merchant_purchase(
-            player_id,
-            sink_category,
-            item_id,
-            total_sp,
-            sink_context,
-            conn=conn,
+        balance = await visit.debit(
+            Decimal(total_sp) / silver_per_gold,
+            "merchant_purchase",
+            purchase={
+                "sink_category": sink_category,
+                "item_id": item_id,
+                "amount_sp": total_sp,
+                "context": sink_context,
+            },
         )
         stack = await db_queries.get_inventory_item(player_id, item_id, conn=conn)
         assert stack is not None

@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.divineruin.invalid/play_event.schema.json",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$(?![\\s\\S])"
+    },
+    "gold": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "enum": [
+            "sale",
+            "consignment",
+            "repair",
+            "workspace_rental",
+            "combat",
+            "crafting",
+            "creation"
+          ]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "balance": {
+          "type": "number"
+        }
+      },
+      "required": ["source", "amount", "balance"],
+      "additionalProperties": false
+    },
+    "purchase": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "const": "merchant_purchase"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "balance": {
+          "type": "number"
+        },
+        "item_id": {
+          "$ref": "#/$defs/id"
+        },
+        "sink_category": {
+          "$ref": "#/$defs/id"
+        },
+        "amount_sp": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "context": {
+          "type": "object",
+          "properties": {
+            "npc_id": {
+              "$ref": "#/$defs/id"
+            },
+            "location_id": {
+              "$ref": "#/$defs/id"
+            },
+            "quantity": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "premium_sp": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": ["npc_id", "location_id", "quantity"],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "source",
+        "amount",
+        "balance",
+        "item_id",
+        "sink_category",
+        "amount_sp",
+        "context"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "gold"
+        },
+        "data": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/gold"
+            },
+            {
+              "$ref": "#/$defs/purchase"
+            }
+          ]
+        }
+      },
+      "required": ["kind", "data"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "xp"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "$ref": "#/$defs/id"
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "level_before": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "level_after": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": ["source", "amount", "level_before", "level_after"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["kind", "data"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "location"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "old_location": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "new_location": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": ["old_location", "new_location"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["kind", "data"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "quest"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "quest_id": {
+              "$ref": "#/$defs/id"
+            },
+            "old_stage": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "new_stage": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["quest_id", "old_stage", "new_stage"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["kind", "data"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "death"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "encounter_id": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "combat_id": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "location_id": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "level": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "cost_waived": {
+              "type": "boolean"
+            }
+          },
+          "required": ["encounter_id", "combat_id", "location_id", "level", "cost_waived"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["kind", "data"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "historical_sink"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "sink_type": {
+              "type": "string"
+            },
+            "sink_category": {
+              "type": "string"
+            },
+            "item_id": {
+              "type": "string"
+            },
+            "amount_sp": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "context": {}
+          },
+          "required": ["sink_type", "sink_category", "item_id", "amount_sp", "context"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["kind", "data"],
+      "additionalProperties": false
+    }
+  ]
+}

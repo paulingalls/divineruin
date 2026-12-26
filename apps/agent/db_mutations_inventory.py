@@ -7,6 +7,7 @@ import asyncpg
 
 import db
 import db_mutations
+import play_events
 from db_content_queries import get_item
 
 
@@ -35,6 +36,7 @@ async def credit_player_gold(player_id: str, amount: Decimal | float, *, source:
     )
     if balance is None:
         raise ValueError(f"Player {player_id} is missing")
+    await play_events.gold(conn, player_id, amount, source, balance)
     return _gold_payload(player_id, amount, source, balance)
 
 
@@ -42,7 +44,9 @@ class InsufficientGold(ValueError):
     """The locked player balance cannot cover a charge."""
 
 
-async def debit_player_gold(player_id: str, amount: Decimal | float, *, source: str, conn: asyncpg.Connection) -> dict:
+async def debit_player_gold(
+    player_id: str, amount: Decimal | float, *, source: str, conn: asyncpg.Connection, purchase: dict | None = None
+) -> dict:
     """Charge a player already locked by the caller and return the currency payload with the resulting balance."""
     amount = Decimal(str(amount))
     balance = await conn.fetchval(
@@ -57,6 +61,7 @@ async def debit_player_gold(player_id: str, amount: Decimal | float, *, source: 
     )
     if balance is None:
         raise InsufficientGold(player_id)
+    await play_events.gold(conn, player_id, amount.copy_negate(), source, balance, purchase=purchase)
     return _gold_payload(player_id, amount, source, balance)
 
 

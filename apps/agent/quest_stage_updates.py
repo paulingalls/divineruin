@@ -6,6 +6,7 @@ import aethos_clock
 import db_quest_queries
 import event_types as E
 import npc_presence
+import play_events
 from content_retirement import is_retired
 from guidance_ladder import stage_target_location
 from quest_admission import require_quest_start
@@ -60,6 +61,7 @@ async def stage_packet(
     return result
 
 
+@play_events.session_operation
 async def start_event_quest(
     session: SessionData,
     quest_id: str,
@@ -95,6 +97,7 @@ async def start_event_quest(
             json.dumps(progress),
         )
         if inserted:
+            await play_events.quest(conn, pid, quest_id, None, stage["id"])
             own = await stage_for_member(quest, quest_id, stage["id"], pid, queries, conn)
             stages[pid] = own
             members[pid] = {"stage_id": stage["id"], "objective": own.get("objective", "")}

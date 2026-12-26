@@ -19,6 +19,7 @@ import db_queries
 import db_quest_queries
 import event_types as E
 import inventory_pools
+import play_events
 import pricing_queries
 import traveling_merchant
 from aethos_clock import spoken_time
@@ -69,8 +70,10 @@ class MerchantVisit:
         payload = await db_mutations_inventory.credit_player_gold(self.player_id, amount, source=source, conn=self.conn)
         self.currency = E.CURRENCY_GAINED, payload
 
-    async def debit(self, amount: Decimal, source: str) -> float:
-        payload = await db_mutations_inventory.debit_player_gold(self.player_id, amount, source=source, conn=self.conn)
+    async def debit(self, amount: Decimal, source: str, *, purchase: dict) -> float:
+        payload = await db_mutations_inventory.debit_player_gold(
+            self.player_id, amount, source=source, conn=self.conn, purchase=purchase
+        )
         self.currency = E.CURRENCY_SPENT, payload
         return payload["new_balance"]
 
@@ -105,7 +108,7 @@ async def merchant_visit(
             if not traveling_merchant.is_present(itinerary, slot, location_id, instant):
                 raise _merchant_absent(npc_id, slot)
 
-        async with db.transaction() as conn:
+        async with db.transaction() as conn, play_events.bind(session.lifetime):
             if npc is None:
                 raise ToolError(f"Unknown merchant: {npc_id}")
             pool_id = npc["inventory_pool"]

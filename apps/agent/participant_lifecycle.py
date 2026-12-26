@@ -29,6 +29,7 @@ import db_queries
 import db_session_queries
 import event_types as E
 import game_events
+import play_events
 import session_hydration
 from caster_state import ConcentrationState, ResonanceTrack
 from party_state import PartyMember
@@ -404,7 +405,8 @@ class PartyLifecycle:
         async with self._admission_lock:
             if self.userdata.party.contains(identity):
                 return
-            row, relocation = await session_hydration.admit_player_places(identity, row)
+            async with play_events.bind(self.userdata.lifetime):
+                row, relocation = await session_hydration.admit_player_places(identity, row)
             if self.userdata.lifetime is not None:
                 await self.userdata.lifetime.member_joined(identity)
             member = PartyMember(

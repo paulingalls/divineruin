@@ -5,6 +5,7 @@ import asyncio
 import json
 import os
 from contextlib import suppress
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -38,6 +39,7 @@ from acceptance._crafted_decision_fixtures import (
     world as world,
 )
 from acceptance.merchant_harness import catalog_override
+from acceptance.play_event_rows import ledger_rows
 from acceptance.test_common_bond_crafting import setup
 from livekit.agents import AgentSession
 from livekit.agents.llm import FunctionTool, ToolError
@@ -48,8 +50,11 @@ import db_activity_queries
 import db_queries
 import event_types as E
 import pricing_queries
+import session_ledger
 from background_process import BackgroundProcess
 from exploration_agent import ExplorationAgent
+from session_lifetime import SessionLifetime
+from session_versions import SessionVersions
 
 OPTIONS = {
     "boast": "Show off the craftsmanship",
@@ -120,8 +125,14 @@ async def test_sell_matches_http_and_shared_case(
     owner = bench.ids[0]
     await setup(bench, "none", "artificer", trained=True)
     async with catalog_override(CLUB, **case["item"]):
+        prior_events = await ledger_rows(bench.pool, owner, "gold")
         voice_id = await resolve_club(bench)
         app_id = await resolve_club(bench)
+        assert await ledger_rows(bench.pool, owner, "gold") == prior_events
+        session = bench.ctx.userdata
+        session_id = f"{session.session_id}-{case_id}"
+        await session_ledger.register(bench.pool, session_id, owner, SessionVersions(None, "dev"))
+        session.lifetime = SessionLifetime(bench.pool, session_id)
         before = await saved(bench, voice_id)
         app_before = await saved(bench, app_id)
         await bench.pool.execute(
@@ -171,6 +182,13 @@ async def test_sell_matches_http_and_shared_case(
         finally:
             await bench.pool.execute("UPDATE pricing SET data=$1 WHERE id='economy'", original)
             await redis.delete(cache_key)
+            session.lifetime = None
+            await session_ledger.close(bench.pool, session_id, "job_shutdown")
+        amount = Decimal(str(proceeds_gold))
+        assert (await ledger_rows(bench.pool, owner, "gold"))[len(prior_events) :] == [
+            (session_id, {"source": "crafting", "amount": amount, "balance": 12 + amount}),
+            (None, {"source": "crafting", "amount": amount, "balance": 12 + 2 * amount}),
+        ]
         for player, inventory in zip(bench.ids, inventories, strict=True):
             assert await db_queries.get_inventory_snapshot(player) == inventory
             assert (

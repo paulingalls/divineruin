@@ -1,7 +1,7 @@
 """Hollowed death records the cause and clears the condition."""
 
 import json
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -58,7 +58,7 @@ class TestHollowedOnDeathBranch:
             death_mutations=death_mut,
             mutations=res_mut,
             conditions_mutations=cond_mut,
-            conn=object(),
+            conn=MagicMock(),
         )
         res_mut.set_hollow_killed.assert_awaited_once()
         assert res_mut.set_hollow_killed.call_args.args[0] == "p1"
@@ -80,7 +80,7 @@ class TestHollowedOnDeathBranch:
             death_mutations=death_mut,
             mutations=res_mut,
             conditions_mutations=cond_mut,
-            conn=object(),
+            conn=MagicMock(),
         )
         res_mut.set_hollow_killed.assert_awaited_once()
         assert ctx["hollow_killed"] is True
@@ -100,7 +100,7 @@ class TestHollowedOnDeathBranch:
             death_mutations=death_mut,
             mutations=res_mut,
             conditions_mutations=cond_mut,
-            conn=object(),
+            conn=MagicMock(),
         )
         res_mut.set_hollow_killed.assert_not_awaited()
         cond_mut.save_player_conditions.assert_not_awaited()
@@ -120,7 +120,7 @@ class TestHollowedOnDeathBranch:
             death_mutations=death_mut,
             mutations=res_mut,
             conditions_mutations=cond_mut,
-            conn=object(),
+            conn=MagicMock(),
         )
         res_mut.set_hollow_killed.assert_not_awaited()
         cond_mut.save_player_conditions.assert_not_awaited()

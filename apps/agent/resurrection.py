@@ -9,6 +9,7 @@ story-007.
 """
 
 import creation_deities
+import db
 import db_content_queries
 import db_mutations_conditions
 import db_mutations_death
@@ -16,6 +17,7 @@ import db_mutations_resurrection
 from archetypes import get_archetype_chassis, is_known
 from catalog_parse import ATTRIBUTE_KEYS
 from content_retirement import is_retired
+from db_transactions import write_transaction
 from death_cost import DeathCost, determine_death_cost
 from hollowed_progression import cleanse_hollowed
 from patron_passives import effective_max_hp
@@ -126,6 +128,9 @@ async def trigger_character_death(
     locations: dict[str, dict],
     *,
     combat_cleared: bool,
+    encounter_id: str | None = None,
+    combat_id: str | None = None,
+    fight_level: int | None = None,
     anchor: str | None = None,
     waive_cost: bool = False,
     death_mutations=db_mutations_death,
@@ -151,59 +156,72 @@ async def trigger_character_death(
     the Hollowed condition, restoring Wisdom lost to it. Story-008's
     combat-engine path reaches this same branch when the Temporary Hollowed echo is destroyed.
     """
-    player_id = player["player_id"]
-    level = player.get("level", 1)
+    async with write_transaction(conn or await db.get_pool(), join_existing=True) as conn:
+        player_id = player["player_id"]
+        level = player.get("level", 1)
 
-    history = await death_mutations.read_death_history(player_id, conn=conn)
-    deltas = {"attribute": None, "attribute_delta": 0, "maxhp_override_delta": 0}
-    if waive_cost:
-        death_count = history["count"]  # unchanged — a waived death is not counted
-        tier = "waived"
-    else:
-        death_count = history["count"] + 1
-        cost = determine_death_cost(death_count, level)
-        await death_mutations.record_death(player_id, cost, conn=conn)
-        tier = cost.tier
-        deltas = apply_death_cost(player, cost)
-        if deltas["attribute"] is not None and deltas["attribute_delta"]:
-            await mutations.apply_attribute_penalty(
-                player_id, deltas["attribute"], deltas["attribute_delta"], conn=conn
+        history = await death_mutations.read_death_history(player_id, conn=conn)
+        deltas = {"attribute": None, "attribute_delta": 0, "maxhp_override_delta": 0}
+        if waive_cost:
+            death_count = history["count"]  # unchanged — a waived death is not counted
+            tier = "waived"
+        else:
+            death_count = history["count"] + 1
+            cost = determine_death_cost(death_count, level)
+            await death_mutations.record_death(player_id, cost, conn=conn)
+            tier = cost.tier
+            deltas = apply_death_cost(player, cost)
+            if deltas["attribute"] is not None and deltas["attribute_delta"]:
+                await mutations.apply_attribute_penalty(
+                    player_id, deltas["attribute"], deltas["attribute_delta"], conn=conn
+                )
+            if deltas["maxhp_override_delta"]:
+                await mutations.apply_maxhp_override_delta(player_id, deltas["maxhp_override_delta"], conn=conn)
+
+        if anchor is None:
+            anchor = resolve_resurrection_anchor(
+                player.get("location_id", ""), locations, player, combat_cleared=combat_cleared
             )
-        if deltas["maxhp_override_delta"]:
-            await mutations.apply_maxhp_override_delta(player_id, deltas["maxhp_override_delta"], conn=conn)
 
-    if anchor is None:
-        anchor = resolve_resurrection_anchor(
-            player.get("location_id", ""), locations, player, combat_cleared=combat_cleared
+        base_max = player.get("hp", {}).get("max", 1)
+        revive_hp = effective_max_hp(player, base_max, override_delta=deltas["maxhp_override_delta"])
+        await mutations.record_play_death(
+            conn,
+            player_id,
+            player.get("location_id") or None,
+            level if fight_level is None else fight_level,
+            waive_cost,
+            encounter_id,
+            combat_id,
         )
+        await mutations.revive_player(player_id, anchor, revive_hp, conn=conn)
 
-    base_max = player.get("hp", {}).get("max", 1)
-    revive_hp = effective_max_hp(player, base_max, override_delta=deltas["maxhp_override_delta"])
-    await mutations.revive_player(player_id, anchor, revive_hp, conn=conn)
+        hollow_killed = await cleanse_hollowed(
+            player_id, player, conn=conn, mutations=mutations, conditions_mutations=conditions_mutations
+        )
+        if hollow_killed:
+            await mutations.set_hollow_killed(player_id, conn=conn)
 
-    hollow_killed = await cleanse_hollowed(
-        player_id, player, conn=conn, mutations=mutations, conditions_mutations=conditions_mutations
-    )
-    if hollow_killed:
-        await mutations.set_hollow_killed(player_id, conn=conn)
-
-    return {
-        "death_count": death_count,
-        "tier": tier,
-        "attribute": deltas["attribute"],
-        "attribute_delta": deltas["attribute_delta"],
-        "maxhp_override_delta": deltas["maxhp_override_delta"],
-        "anchor": anchor,
-        "revive_hp": revive_hp,
-        "hollow_killed": hollow_killed,
-        "hollowed_cleared": hollow_killed,
-    }
+        return {
+            "death_count": death_count,
+            "tier": tier,
+            "attribute": deltas["attribute"],
+            "attribute_delta": deltas["attribute_delta"],
+            "maxhp_override_delta": deltas["maxhp_override_delta"],
+            "anchor": anchor,
+            "revive_hp": revive_hp,
+            "hollow_killed": hollow_killed,
+            "hollowed_cleared": hollow_killed,
+        }
 
 
 async def resurrect_party_on_defeat(
     party: list[dict],
     *,
     combat_cleared: bool,
+    encounter_id: str | None = None,
+    combat_id: str | None = None,
+    fight_levels: dict[str, int] | None = None,
     conn=None,
     content_queries=db_content_queries,
     death_mutations=db_mutations_death,
@@ -226,32 +244,40 @@ async def resurrect_party_on_defeat(
     if not party:
         return []
 
-    locations = await content_queries.get_all_locations(conn=conn)
+    async with write_transaction(conn or await db.get_pool(), join_existing=True) as conn:
+        locations = await content_queries.get_all_locations(conn=conn)
 
-    contexts: list[dict] = []
-    for member in party:
-        patron = member.get("divine_favor", {}).get("patron", "none")
-        prior_count = (await death_mutations.read_death_history(member["player_id"], conn=conn))["count"]
-        waive = creation_deities.patron_waives_first_death(patron, prior_count)
-        contexts.append(
-            await trigger_character_death(
-                member,
-                locations,
-                combat_cleared=combat_cleared,
-                anchor=None,
-                waive_cost=waive,
-                death_mutations=death_mutations,
-                mutations=mutations,
-                conn=conn,
+        contexts: list[dict] = []
+        for member in party:
+            patron = member.get("divine_favor", {}).get("patron", "none")
+            prior_count = (await death_mutations.read_death_history(member["player_id"], conn=conn))["count"]
+            waive = creation_deities.patron_waives_first_death(patron, prior_count)
+            contexts.append(
+                await trigger_character_death(
+                    member,
+                    locations,
+                    combat_cleared=combat_cleared,
+                    encounter_id=encounter_id,
+                    combat_id=combat_id,
+                    # A mid-fight joiner can be primary without being a participant. Their row holds the level.
+                    fight_level=(fight_levels or {}).get(member["player_id"]),
+                    anchor=None,
+                    waive_cost=waive,
+                    death_mutations=death_mutations,
+                    mutations=mutations,
+                    conn=conn,
+                )
             )
-        )
-    return contexts
+        return contexts
 
 
 async def resurrect_on_defeat(
     player: dict,
     *,
     combat_cleared: bool,
+    encounter_id: str | None = None,
+    combat_id: str | None = None,
+    fight_levels: dict[str, int] | None = None,
     conn=None,
     content_queries=db_content_queries,
     death_mutations=db_mutations_death,
@@ -264,6 +290,9 @@ async def resurrect_on_defeat(
     contexts = await resurrect_party_on_defeat(
         [player],
         combat_cleared=combat_cleared,
+        encounter_id=encounter_id,
+        combat_id=combat_id,
+        fight_levels=fight_levels,
         conn=conn,
         content_queries=content_queries,
         death_mutations=death_mutations,

@@ -13,6 +13,7 @@ from _kismet_fate_fixtures import game_tools
 from acceptance._gate_party import connect_gate_party
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.gnasher_harness import GnasherHarness
+from acceptance.play_event_rows import ledger_rows, registered_ledger_session
 from acceptance.release_snapshot_fixtures import authored_release as authored_release
 from acceptance.seeds import seed_player
 from authored_event_fixture import authored_event, install_events
@@ -154,39 +155,50 @@ async def test_quest_event_starts_only_present_recipients_and_never_replays_for_
     host, guest = players
     try:
         sd = make_context(host, location_id="fixture_quay", room=make_mock_room()).userdata
-        await connect_gate_party(sd, host, guest, monkeypatch)
-        call = game_tools(sd, update_quest, move_player)
-        await call("update_quest", quest_id="fixture_bell", new_stage_id=0)
-        await call("move_player", destination_id="fixture_path")
-        await call("move_player", destination_id="fixture_cave")
-        progress = await db_quest_queries.get_player_quest(guest, "fixture_bell")
-        assert progress is not None and progress["stage_id"] == "fixture_clear_bell"
-        resumed = make_context(guest, location_id="fixture_cave", room=make_mock_room()).userdata
-        guest_call = game_tools(resumed, move_player)
-        await guest_call("move_player", destination_id="fixture_path")
-        repeat = await guest_call("move_player", destination_id="fixture_cave")
-        assert "authored_events" not in repeat
-        receipt = await call("update_quest", quest_id="fixture_bell", new_stage_id=2)
-        assert json.dumps(receipt).count("Two faint knocks answer from the water.") == 1
-        for pid in players:
-            row = await db_queries.get_player(pid)
-            assert row is not None and row["flags"]["fixture_bell_heard"] is True
-            quest = await db_quest_queries.get_player_quest(pid, "fixture_beacon_watch")
-            assert quest and quest["stage_id"] == "fixture_take_watch"
-        (packet,) = [
-            event
-            for event in published_payloads(sd.room)
-            if event["type"] == E.QUEST_UPDATED and event["quest_id"] == "fixture_beacon_watch"
-        ]
-        assert set(packet["members"]) == {host, guest}
-        assert {
-            rec["player_id"]
-            for rec in await pool.fetch(
-                "SELECT player_id FROM public.event_occurrences WHERE player_id = ANY($1) "
-                "AND event_id = 'fixture_bell_choice_event'",
-                players,
-            )
-        } == {host, guest}
+        async with registered_ledger_session(pool, sd):
+            await connect_gate_party(sd, host, guest, monkeypatch)
+            call = game_tools(sd, update_quest, move_player)
+            await call("update_quest", quest_id="fixture_bell", new_stage_id=0)
+            await call("move_player", destination_id="fixture_path")
+            await call("move_player", destination_id="fixture_cave")
+            progress = await db_quest_queries.get_player_quest(guest, "fixture_bell")
+            assert progress is not None and progress["stage_id"] == "fixture_clear_bell"
+            resumed = make_context(guest, location_id="fixture_cave", room=make_mock_room()).userdata
+            guest_call = game_tools(resumed, move_player)
+            await guest_call("move_player", destination_id="fixture_path")
+            repeat = await guest_call("move_player", destination_id="fixture_cave")
+            assert "authored_events" not in repeat
+            receipt = await call("update_quest", quest_id="fixture_bell", new_stage_id=2)
+            assert json.dumps(receipt).count("Two faint knocks answer from the water.") == 1
+            for pid in players:
+                row = await db_queries.get_player(pid)
+                assert row is not None and row["flags"]["fixture_bell_heard"] is True
+                quest = await db_quest_queries.get_player_quest(pid, "fixture_beacon_watch")
+                assert quest and quest["stage_id"] == "fixture_take_watch"
+                assert [
+                    (sid, row)
+                    for sid, row in await ledger_rows(pool, pid, "quest")
+                    if row["quest_id"] == "fixture_beacon_watch"
+                ] == [
+                    (
+                        sd.session_id,
+                        {"quest_id": "fixture_beacon_watch", "old_stage": None, "new_stage": "fixture_take_watch"},
+                    )
+                ]
+            (packet,) = [
+                event
+                for event in published_payloads(sd.room)
+                if event["type"] == E.QUEST_UPDATED and event["quest_id"] == "fixture_beacon_watch"
+            ]
+            assert set(packet["members"]) == {host, guest}
+            assert {
+                rec["player_id"]
+                for rec in await pool.fetch(
+                    "SELECT player_id FROM public.event_occurrences WHERE player_id = ANY($1) "
+                    "AND event_id = 'fixture_bell_choice_event'",
+                    players,
+                )
+            } == {host, guest}
     finally:
         await pool.execute("DELETE FROM public.players WHERE player_id = ANY($1)", players)
 
@@ -433,12 +445,14 @@ async def test_quest_transition_rolls_back_event_and_quest_start_together(reset_
         await call("move_player", destination_id="fixture_path")
         await call("move_player", destination_id="fixture_cave")
         before = published_payloads(sd.room)
+        before_events = await ledger_rows(pool, player, "quest")
         with monkeypatch.context() as patch:
             patch.setattr(db, "transaction", fail_before_commit)
             with pytest.raises(ToolError, match="Injected late quest failure"):
                 await call("update_quest", quest_id="fixture_bell", new_stage_id=2)
         assert published_payloads(sd.room) == before
         assert await db_quest_queries.get_player_quest(player, "fixture_beacon_watch") is None
+        assert await ledger_rows(pool, player, "quest") == before_events
         original = await db_quest_queries.get_player_quest(player, "fixture_bell")
         assert original is not None and original["stage_id"] == "fixture_clear_bell"
         assert not await pool.fetchval(

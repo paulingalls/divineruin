@@ -27,6 +27,7 @@ import event_triggers
 import event_types as E
 import oath_timed
 import patron_deeds
+import play_events
 import pricing_queries
 import quest_progress
 from combat_conditions_persist import reconcile_member_conditions
@@ -154,6 +155,7 @@ async def _end_combat_locked(
     return result
 
 
+@play_events.session_operation
 async def _end_combat_db(
     session: SessionData,
     cs: CombatState,
