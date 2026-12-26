@@ -258,10 +258,10 @@ async def run_probe(
     marker: dict[str, str | int] | None = None
     try:
         room = await connect_room(server.ws_url, publisher_token)
-        if require_marker:
-            async with asyncio.timeout(120):
-                while not state.fixture_requested.is_set():
-                    await asyncio.sleep(0.1)
+        # Maestro and the app start after this probe, so the peer deadline waits for the opened route.
+        async with asyncio.timeout(120):
+            while not state.fixture_requested.is_set():
+                await asyncio.sleep(0.1)
         await wait_for_peer(room, identity=mobile_identity, timeout=30)
 
         async def receive_microphone() -> int:
