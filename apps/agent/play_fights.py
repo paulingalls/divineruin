@@ -10,6 +10,8 @@ import play_events
 from combat_down import is_truly_dead
 from combat_participant import CombatParticipant
 
+_FIGHTER_TYPES = frozenset(("player", "temporary_hollowed"))
+
 
 @dataclass(frozen=True)
 class FightSession:
@@ -59,7 +61,7 @@ def member_facts(participants: Iterable[CombatParticipant]) -> list[FightMember]
     return [
         FightMember(p.id, p.level, p.hp_current if p.type == "player" else 0, p.times_downed, is_truly_dead(p))
         for p in participants
-        if p.type in {"player", "temporary_hollowed"}
+        if p.type in _FIGHTER_TYPES
     ]
 
 
@@ -152,7 +154,7 @@ async def interrupt(conn: asyncpg.Connection, session_id: str) -> None:
     for row in starts:
         combat_id = row["combat_id"]
         image = await _read_image(conn, combat_id)
-        player_ids = [p["id"] for p in image["participants"] if p["type"] in {"player", "temporary_hollowed"}]
+        player_ids = [p["id"] for p in image["participants"] if p["type"] in _FIGHTER_TYPES]
         players = await conn.fetch(
             "SELECT player_id FROM players WHERE player_id=ANY($1::text[]) ORDER BY player_id FOR KEY SHARE",
             player_ids,
