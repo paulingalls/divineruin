@@ -176,30 +176,13 @@ export function createRealOwnedSimulatorDeps(
   };
 }
 
-export interface SimulatorDevice {
-  udid?: string;
-  name?: string;
-  state?: string;
-  isAvailable?: boolean;
-}
-
-export function parseSimulatorDevices(raw: string): SimulatorDevice[] {
-  const payload = JSON.parse(raw) as { devices?: Record<string, SimulatorDevice[]> };
-  const devices = Object.values(payload.devices ?? {}).flat();
-  if (devices.length === 0) throw new Error("simctl returned no simulator devices");
-  return devices;
-}
-
-export function requestedDeviceIsBooted(devices: SimulatorDevice[], udid: string): boolean {
+export function requestedDeviceIsBooted(devices: Device[], udid: string): boolean {
   return devices.some(
     (device) => device.udid === udid && device.state === "Booted" && device.isAvailable !== false,
   );
 }
 
-export function requiredSimulatorAction(
-  devices: SimulatorDevice[],
-  udid: string,
-): "ready" | "boot" {
+export function requiredSimulatorAction(devices: Device[], udid: string): "ready" | "boot" {
   const device = devices.find((candidate) => candidate.udid === udid);
   if (!device) throw new Error(`requested simulator is unknown: ${udid}`);
   if (device.isAvailable === false) throw new Error(`requested simulator is unavailable: ${udid}`);
@@ -208,8 +191,8 @@ export function requiredSimulatorAction(
   throw new Error(`requested simulator has unsupported state ${device.state}: ${udid}`);
 }
 
-export async function listSimulatorDevices(): Promise<SimulatorDevice[]> {
-  return parseSimulatorDevices(
+export async function listSimulatorDevices(): Promise<Device[]> {
+  return parseDevices(
     await capture(["xcrun", "simctl", "list", "devices", "--json"], process.cwd()),
   );
 }
@@ -223,7 +206,7 @@ export function createSimulatorDevice(
 ): NativeDevice {
   const command = (action: string, ...args: string[]) => ["xcrun", "simctl", action, udid, ...args];
   const devices = (execute: typeof run) =>
-    execute(["xcrun", "simctl", "list", "devices", "--json"]).then(parseSimulatorDevices);
+    execute(["xcrun", "simctl", "list", "devices", "--json"]).then(parseDevices);
   return {
     platform: "ios",
     id: udid,
