@@ -14,6 +14,7 @@ from redis.asyncio import Redis
 import db
 import db_quest_queries
 import session_ledger
+import session_room_ownership
 from session_ledger import LiveEndReason
 from session_lifetime import SessionLifetime
 from session_versions import SessionVersions
@@ -156,14 +157,6 @@ async def invalidate_departure(player_id: str, session_id: str, *, guest_complet
             return
 
 
-async def _taken_over(player_id: str, room_name: str) -> bool:
-    redis = await db.get_redis()
-    room = await redis.get(_PLAYER_PREFIX + player_id)
-    if isinstance(room, bytes):
-        room = room.decode()
-    return room is not None and room != room_name
-
-
 @asynccontextmanager
 async def startup(
     player_id: str, room_name: str, versions: SessionVersions
@@ -172,7 +165,7 @@ async def startup(
     try:
         predecessor = await resolve_predecessor(player_id)
     except RuntimeError:
-        if await _taken_over(player_id, room_name):
+        if await session_room_ownership.taken_over(player_id, room_name):
             logger.info("Dispatch for %s in %s was taken over while waiting; abandoning", player_id, room_name)
             yield None, None, None
             return
@@ -236,11 +229,8 @@ async def finalize(
     finally:
         if lifetime is not None:
             try:
-                if takeover_room is not None:
-                    from session_room_ownership import replaced_room
-
-                    if await replaced_room(player_id, takeover_room):
-                        reason = "takeover"
+                if takeover_room is not None and await session_room_ownership.replaced_room(player_id, takeover_room):
+                    reason = "takeover"
             except Exception:
                 logger.exception("Failed to check takeover of session %s", session_id)
             finally:

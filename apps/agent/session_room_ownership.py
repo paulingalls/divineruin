@@ -57,14 +57,23 @@ async def transfer_room(room: str, departed: str, successor: str) -> None:
             await asyncio.sleep(0.025)
 
 
+def _mapped_to_another_room(mapped: bytes | str | None, room: str) -> bool:
+    if isinstance(mapped, bytes):
+        mapped = mapped.decode()
+    return mapped is not None and mapped != room
+
+
+async def taken_over(player_id: str, room: str) -> bool:
+    redis = await db.get_redis()
+    return _mapped_to_another_room(await redis.get(_PLAYER_PREFIX + player_id), room)
+
+
 async def replaced_room(player_id: str, room: str) -> bool:
     """Only a newer player mapping establishes takeover, after any deletion fence settles."""
     redis = await db.get_redis()
     async with asyncio.timeout(20):
         while True:
             mapped, room_lock = await redis.mget(_PLAYER_PREFIX + player_id, _ROOM_LOCK_PREFIX + room)
-            if isinstance(mapped, bytes):
-                mapped = mapped.decode()
             if room_lock is None:
-                return mapped is not None and mapped != room
+                return _mapped_to_another_room(mapped, room)
             await asyncio.sleep(0.05)
