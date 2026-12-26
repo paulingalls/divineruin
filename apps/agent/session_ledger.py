@@ -51,8 +51,10 @@ async def register(pool: asyncpg.Pool, session_id: str, player_id: str, versions
 
 
 async def _lock_open(conn: asyncpg.Connection, session_id: str) -> asyncpg.Record | None:
+    # Ledger inserts take KEY SHARE on this row through their foreign key. FOR UPDATE would block them
+    # while they hold the fighters that close needs next.
     return await conn.fetchrow(
-        "SELECT last_alive_at FROM sessions WHERE session_id = $1 AND ended_at IS NULL FOR UPDATE", session_id
+        "SELECT last_alive_at FROM sessions WHERE session_id = $1 AND ended_at IS NULL FOR NO KEY UPDATE", session_id
     )
 
 

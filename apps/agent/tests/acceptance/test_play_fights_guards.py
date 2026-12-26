@@ -23,6 +23,8 @@ from combat._round_checkpoint_helpers import Fight
 from session_lifecycle._helpers import leave
 
 import db_mutations
+import db_mutations_inventory
+import play_events
 import play_fights
 import session_ledger
 from combat_spatial import require_spatial
@@ -367,3 +369,27 @@ async def test_departure_after_close_does_not_restore_the_settled_image(fight: F
         assert fight.session.combat_state.get_participant(guest) is None
         assert not await fight.pool.fetchval("SELECT 1 FROM combat_instances WHERE combat_id=$1", entered["combat_id"])
         assert await fight.pool.fetchval("SELECT count(*) FROM fight_members WHERE player_id=$1", guest) == 1
+
+
+async def test_close_waits_for_a_reward_already_holding_the_fighter(fight: Fight, monkeypatch) -> None:
+    host, guest = fight.ids
+    needs_fighters = asyncio.Event()
+    interrupt = play_fights.interrupt
+
+    async def interrupting(*args):
+        needs_fighters.set()
+        await interrupt(*args)
+
+    monkeypatch.setattr(play_fights, "interrupt", interrupting)
+    async with registered_ledger_session(fight.pool, fight.session, guest):
+        await fight.start()
+        lifetime = fight.session.lifetime
+        assert lifetime is not None
+        async with fight.pool.acquire() as conn, conn.transaction():
+            await conn.execute("SELECT 1 FROM players WHERE player_id=$1 FOR UPDATE", host)
+            closing = asyncio.create_task(session_ledger.close(fight.pool, lifetime.session_id, "player_leave"))
+            await needs_fighters.wait()
+            async with play_events.bind(lifetime):
+                await db_mutations_inventory.credit_player_gold(host, 1, source="combat", conn=conn)
+        closed = await closing
+        assert closed is not None and closed["end_reason"] == "player_leave"

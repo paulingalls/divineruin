@@ -33,7 +33,7 @@ async def lock_session(
         return None
     # Close locks the session before it needs any fighter's player row.
     host = await conn.fetchval(
-        "SELECT host_player_id FROM sessions WHERE session_id=$1 AND ended_at IS NULL FOR KEY SHARE",
+        "SELECT host_player_id FROM sessions WHERE session_id=$1 AND ended_at IS NULL FOR SHARE",
         lifetime.session_id,
     )
     if host is not None:
