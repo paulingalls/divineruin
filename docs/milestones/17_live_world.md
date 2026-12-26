@@ -165,6 +165,7 @@ The first-share offers, default race and calling patrons come from the seeded cr
 - [x] Per-turn latency is stored. The share of turns over the 1500 ms budget is one query.
   The latency report counts measured spoken replies strictly above 1500 ms and shows unmeasured replies and interruptions separately.
 - [ ] Transcripts are durable, keyed by session and player, with a stated retention period and a delete-on-request path.
+  Retention is 90 days (human 2026-12-26). [M18.1](18_player_data.md#milestone-181--every-place-is-known-and-expires) and [M18.3](18_player_data.md#milestone-183--delete-me) hold the detail.
 - [ ] Committed queries answer: what happened in this session, what did this player cost this week, which encounters kill at which level, where do players stall, how fast do players level, where is gold made and spent.
   Nine reports are available below. Weekly player cost remains open.
 - [ ] Silence and confusion are recorded (idle check-ins, guidance escalations, "repeat that"), since in a voice game that is where content fails.

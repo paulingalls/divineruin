@@ -47,6 +47,12 @@ Goal: "figure out how to run and manage the game world, before more of the conte
 Measure: python3 -c 'import re; print("distance=%d" % len(re.findall(r"^- \[ \] ",open("docs/milestones/17_live_world.md").read(),re.M)))'
 Candidates: M17.1 content contract first (one schema per kind, `content check`, the `games/divineruin/` pack folder), then M17.2 releases, M17.3 sound and voice from object storage, M17.4 a fixture region as data. Decisions and the per-milestone Measures are in the phase doc. Creating the billed Spaces bucket needs the human's go.
 
+## Player data
+
+Goal: "we should keep the transcripts for 90. we will need to build GDPR compliant data request and delete functionality" (human 2026-12-26). A player can get a copy of their data and delete it from the app, and data past its period is deleted: every box in `docs/milestones/18_player_data.md`.
+Measure: python3 -c 'import re; print("distance=%d" % len(re.findall(r"^- \[ \] ",open("docs/milestones/18_player_data.md").read(),re.M)))'
+Candidates: transcripts stored by speaker with the 90-day deletion (shared with Live world M17.5); the inventory and its check; deletion, including the host cascade that removes guests' records; export; policy, provider records and minimum age. Finish before the game opens to the public.
+
 ## Archetype synergies and the Unbound Path (Phase 8 M8.3)
 Goal: Layer 4 archetype synergy bonuses work, and the Unbound Path is a mechanically complete alternative to a patron: `docs/milestones/08_patrons.md` Milestone 8.3 ACs.
 Measure: python3 -c 'import re,json; from scripts.game_pack import pack_file; s=open("docs/milestones/08_patrons.md").read(); b=re.search(r"^### Milestone 8.3 .*?(?=^### |\Z)",s,re.M|re.S).group(0); p=sum(c["status"]=="pending" for g in json.load(pack_file("gods.json").open()) for r in (g["layer_4_synergy_matrix"] or {}).values() for c in r["clauses"]); print("distance=%d" % (len(re.findall(r"^- \[ \] ",b,re.M))+p))'
