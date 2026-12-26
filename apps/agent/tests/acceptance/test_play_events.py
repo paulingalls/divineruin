@@ -12,6 +12,7 @@ from acceptance.seeds import seed_player
 from sample_fixtures import make_context, make_mock_room
 
 import db
+import play_events
 from db_mutations import update_player_location
 from movement_tools import move_player
 from travel_tools import travel
@@ -74,10 +75,21 @@ async def test_live_sessions_keep_their_own_party_arrivals(reset_db_pool, monkey
             assert not lost["arrived"]
             assert not await ledger_rows(pool, host, "location")
             assert not await ledger_rows(pool, guest, "location")
-            arrived, moved = await asyncio.gather(
-                journey("travel", destination_id=road, mode="compressed", hours=4),
-                walk("move_player", destination_id=path),
-            )
+            both_arrived = asyncio.Barrier(2)
+            record_location = play_events.location
+
+            async def overlap(conn, player, old, new):
+                if player in (host, other):
+                    await both_arrived.wait()
+                await record_location(conn, player, old, new)
+
+            with monkeypatch.context() as overlap_scope:
+                overlap_scope.setattr(play_events, "location", overlap)
+                async with asyncio.timeout(10):
+                    arrived, moved = await asyncio.gather(
+                        journey("travel", destination_id=road, mode="compressed", hours=4),
+                        walk("move_player", destination_id=path),
+                    )
             assert arrived["arrived"] and moved["moved"]
             for player, session, origin, target in [
                 (host, party, cave, road),
