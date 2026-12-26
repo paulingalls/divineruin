@@ -332,11 +332,17 @@ async def test_solo_microphone_uses_sdk_end_of_speech(latency_player):
         async with local_session(userdata, playback, stt=LocalSTT(), microphone=microphone) as session:
             source_end = await microphone.speak()
             await until(lambda: playback.starts and session.current_speech is None)
+            [user] = [
+                item for item in session.history.items if isinstance(item, llm.ChatMessage) and item.role == "user"
+            ]
+            stopped_at = user.metrics.get("stopped_speaking_at")
+            assert stopped_at is not None
 
     [(link, event)] = await ledger_rows(pool, player, "latency")
     assert link == session_id
     assert event["outcome"] == "spoken"
-    assert float(event["duration_ms"]) == pytest.approx((playback.starts[0] - source_end) * 1000, abs=225)
+    assert source_end < playback.starts[0]
+    assert float(event["duration_ms"]) == pytest.approx((playback.starts[0] - stopped_at) * 1000, abs=10)
 
 
 class DelayedTurnAgent(Agent):
