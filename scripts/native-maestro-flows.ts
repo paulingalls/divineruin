@@ -33,6 +33,8 @@ export async function nativeRoster() {
       return { file, android: Array.isArray(config.tags) && config.tags.includes("android") };
     }),
   );
+  if (roster.some(({ file, android }) => file === microphoneFlow && android))
+    throw new Error(`Cannot tag ${microphoneFlow} for Android: no Android task runs it`);
   if (!roster.some(({ android }) => android)) throw new Error("No Maestro flows tagged android");
   for (const { files } of simulatorGroups) {
     const android = roster.filter((entry) => files.some((file) => file === entry.file));
