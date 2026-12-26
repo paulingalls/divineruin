@@ -25,7 +25,6 @@ from content_release import ContentRelease, selected_release
 from content_world_rows import WORLD_CATALOGS
 from game_pack import game_pack_dir
 from operator_database import admitted_database, database_mode
-from operator_database import database_target as database_target
 
 from _gods_content import install_gods, parse_engine_implementations
 from content_retirement import is_retired

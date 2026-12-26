@@ -9,11 +9,11 @@ from content_check import Snapshot
 from content_holdings import Impact, Target, player_impacts
 from content_release import ContentRelease
 from content_removal import compares_omissions, evaluate_removals
+from operator_database import database_target
 from release_snapshot import base_refusal
 from seed_catalogs import validate_runtime_rows
 from seed_content import (
     checked_snapshot,
-    database_target,
     seed_refusals,
     validate_world_rows,
 )
