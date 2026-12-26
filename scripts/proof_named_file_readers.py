@@ -76,7 +76,7 @@ def select_named(inventory, readers):
     for source, (direct, helpers) in readers.items():
         selected = set(direct)
         for helper, reaching in helpers.items():
-            representatives = select_readers(inventory, helper, reaching, 1)
+            representatives = select_readers(inventory, helper, reaching)
             selected.update(representatives)
         for task in selected:
             assignments[task].add(source)

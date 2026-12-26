@@ -277,18 +277,14 @@ def harness_source(source):
     return source.startswith("apps/agent/tests/") or source in NON_PYTHON
 
 
-def select_readers(inventory, source, readers, budget):
+def select_readers(inventory, source, readers):
     if sum(task.startswith("agent-acceptance:") for task in readers) <= 10:
         return set(readers)
     selected = set()
     for family in {inventory[t]["family"] for t in readers}:
         reaching = {t for t in readers if inventory[t]["family"] == family}
-        preferred = {t for t in reaching if source in inventory[t]["preferred"]}
-        candidates = sorted(
-            preferred or reaching,
-            key=lambda t: (len(inventory[t]["closure"]), inventory[t]["path"], t),
-        )
-        selected.update(candidates[:budget])
+        own = {t for t in reaching if inventory[t]["path"] == source}
+        selected.add(first_reader(inventory, own or ordinary_candidates(inventory, source, reaching)))
     return selected
 
 
@@ -304,7 +300,7 @@ def select_sources(inventory, families, sources, coverage):
     for source in sorted(sources):
         readers, owners, selected = source_readers(inventory, families, source)
         if harness_source(source):
-            selected |= select_readers(inventory, source, readers, 1)
+            selected |= select_readers(inventory, source, readers)
             selected.update(t for t, m in inventory.items() if m["family"] in owners)
         else:
             direct = {t for t, m in inventory.items() if source in m["direct"]}
