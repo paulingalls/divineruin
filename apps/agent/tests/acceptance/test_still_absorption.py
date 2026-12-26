@@ -442,19 +442,14 @@ async def test_refused_lethal_drain_preserves_the_guest_until_retry(paradise, cl
     guest = walk.players[1]
     await set_attributes(walk, guest, strength=3, wisdom=2)
     await arrive(walk, "move_player", zone)
-    async with registered_ledger_session(walk.pool, walk.sd, guest):
-        async with refuse_ledger_insert(walk.pool, guest, "death") as diagnostic:
-            with rolls({4: 4}):
-                async with background(walk) as tick:
-                    await advance(clock, tick, DAY - 1)
-                    before = await player_row(guest)
-                    await advance(clock, tick, 1)
-        assert any(diagnostic in str(record.exc_info[1]) for record in caplog.records if record.exc_info)
-        assert await player_row(guest) == before
-        assert not await ledger_rows(walk.pool, guest, "death")
-        clock.now -= 1
-        await exploration(walk)
-        with rolls({4: 4}):
-            async with background(walk) as tick:
+    with rolls({4: 4}):
+        async with registered_ledger_session(walk.pool, walk.sd, guest), background(walk) as tick:
+            await advance(clock, tick, DAY - 1)
+            before = await player_row(guest)
+            async with refuse_ledger_insert(walk.pool, guest, "death") as diagnostic:
                 await advance(clock, tick, 1)
-        await assert_death_event(walk.pool, guest, before["level"], zone, session_id=walk.sd.session_id)
+            assert any(diagnostic in str(record.exc_info[1]) for record in caplog.records if record.exc_info)
+            assert await player_row(guest) == before
+            assert not await ledger_rows(walk.pool, guest, "death")
+            await tick()
+            await assert_death_event(walk.pool, guest, before["level"], zone, session_id=walk.sd.session_id)
