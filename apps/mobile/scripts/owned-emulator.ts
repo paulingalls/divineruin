@@ -8,6 +8,7 @@ import {
   type AndroidEnv,
 } from "../../../scripts/android-emulator";
 import { androidMaestroArguments, readyEmulator } from "../../../scripts/android-maestro-device";
+import { maestroLaunch } from "./maestro-launch";
 import { createAndroidMediaCache } from "./native-device-media-cache";
 import type { NativeDevice } from "./native-device";
 
@@ -241,13 +242,13 @@ export async function resolveOwnedEmulator(opts: EmulatorOptions): Promise<Nativ
         reversed.push(binding);
       }
     },
-    async maestroArguments() {
+    async maestroCommand(executable) {
       const target = assertSerial();
       if (!(await request("verify")).ok)
         throw new Error(`Ownership verification failed for ${target}`);
       const args = androidMaestroArguments(port!);
       await log(`maestro ${args.join(" ")}`);
-      return args;
+      return [...maestroLaunch(executable, port! + 1), ...args];
     },
     shutdown,
   };

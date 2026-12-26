@@ -1,3 +1,4 @@
+import { maestroLaunch } from "./maestro-launch";
 import { createSimulatorMediaCache } from "./native-device-media-cache";
 import type { NativeDevice } from "./native-device";
 
@@ -255,6 +256,7 @@ export function createSimulatorDevice(
         await cleanup(command("shutdown"));
     },
     connect: () => Promise.resolve(),
-    maestroArguments: () => Promise.resolve([`--device=${udid}`]),
+    maestroCommand: (executable) =>
+      Promise.resolve([...maestroLaunch(executable), `--device=${udid}`]),
   };
 }

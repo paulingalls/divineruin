@@ -18,7 +18,7 @@ interface NativeDeviceOperations {
   stopApp(): Promise<void>;
   shutdown(): Promise<void>;
   connect(ports: number[]): Promise<void>;
-  maestroArguments(): Promise<string[]>;
+  maestroCommand(executable: string): Promise<string[]>;
 }
 
 export type NativeDevice = NativeDeviceOperations &

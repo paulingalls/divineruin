@@ -7,7 +7,6 @@ import {
   withOwnedProcesses,
   type OwnedProcesses,
 } from "../apps/mobile/scripts/native-transport-processes";
-import { maestroLaunch } from "../apps/mobile/scripts/maestro-launch";
 import {
   connectFixture,
   connectLiveKit,
@@ -143,8 +142,7 @@ async function runJourneys(
   ) =>
     scope.spawn(
       [
-        ...maestroLaunch(executable),
-        ...(await device.maestroArguments()),
+        ...(await device.maestroCommand(executable)),
         "test",
         "--format",
         "junit",

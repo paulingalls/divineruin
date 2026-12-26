@@ -129,9 +129,10 @@ export function maestroCommand(
   flows: string[],
   maestroDir: string,
   appLaunchUrl = "divineruin://",
+  ownedAdbPort?: number,
 ): string[] {
   return [
-    ...maestroLaunch(),
+    ...maestroLaunch(undefined, ownedAdbPort),
     ...deviceArguments,
     "test",
     "-e",
@@ -161,6 +162,7 @@ export function createRealGateDeps(
           flows,
           maestroDir,
           env.MAESTRO_APP_LAUNCH_URL,
+          target.port + 1,
         ),
         mobileDir,
         target.env,
