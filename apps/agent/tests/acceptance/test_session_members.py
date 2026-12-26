@@ -218,7 +218,7 @@ async def test_rejected_place_admission_leaves_no_interval(livekit_server, reset
                 await aclose_room(room)
 
 
-@pytest.mark.parametrize("second", ["waits", "disconnects", "returns"])
+@pytest.mark.parametrize("second", ["waits", "disconnects", "returns", "farewell-interrupted"])
 async def test_leave_during_another_departure_is_honored(livekit_server, reset_db_pool, monkeypatch, second):
     for key, value in (("URL", "ws_url"), ("API_KEY", "api_key"), ("API_SECRET", "api_secret")):
         monkeypatch.setenv(f"LIVEKIT_{key}", livekit_server[value])
@@ -241,6 +241,23 @@ async def test_leave_during_another_departure_is_honored(livekit_server, reset_d
             await remove(name, player_id)
 
         try:
+            if second == "farewell-interrupted":
+                sd.departing_player_id = guest
+                await send(job.player)
+                async with asyncio.timeout(15):
+                    await received.get()
+                pending = sd.departure_task
+                assert pending is None
+                generation = lifecycle.current_generation(guest)
+                assert generation is not None
+                # An interrupted farewell settles from its speaker's playout callback.
+                with sd._bind_authenticated_actor(guest, generation, lifecycle.require_authorized):
+                    sd.settle_departure()
+                assert sd.departure_task is not None
+                await sd.departure_task
+                assert sd.primary_player_id == guest and sd.party.member_ids == [guest]
+                assert (await intervals(sd.session_id))[0]["left_at"] is not None
+                return
             with patch("room_admin.remove_player", side_effect=held):
                 async with asyncio.timeout(15):
                     await send(room)
