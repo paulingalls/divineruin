@@ -25,6 +25,7 @@ import db
 import db_mutations
 import db_queries
 import durability
+import play_fights
 import pricing_queries
 import session_ledger
 from activity_payloads import WorkspaceRental
@@ -107,10 +108,14 @@ class GoldSession:
                 id="enemy", name="Enemy", type="enemy", initiative=1, hp_current=0, hp_max=10, ac=10, is_fallen=True
             )
         )
-        combat_id = self.players[0]
+        combat_id = f"{self.players[0]}_{uuid4().hex}"
         state = CombatState(combat_id, parts, [p.id for p in parts], location_id=FORGE)
         self.data.combat_state = state
         await db_mutations.save_combat_state(combat_id, state.to_dict())
+        async with db.transaction() as conn:
+            ledger = await play_fights.lock_session(conn, self.data.lifetime)
+            assert ledger is not None
+            await play_fights.start(conn, ledger, combat_id, state.round_number, {"encounter_id": "fixture"})
         receipt = await self.command("end_combat", {"outcome": "victory"})
         assert not receipt.is_error, receipt.output
         assert self.data.combat_state is None
@@ -162,7 +167,8 @@ async def gold_session(monkeypatch: pytest.MonkeyPatch, *balances: str, silver: 
         yield run
     finally:
         await run.session.aclose()
-        await db_mutations.delete_combat_state(players[0])
+        if run.data.combat_state is not None:
+            await db_mutations.delete_combat_state(run.data.combat_state.combat_id)
         await pool.execute("DELETE FROM players WHERE player_id=ANY($1)", players)
 
 
