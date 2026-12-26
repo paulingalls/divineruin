@@ -57,7 +57,7 @@ CI uses separate Ubuntu runners; its step timestamps have one-second precision
 | Story land / free-patch Acceptance | Standalone agent imports (`agent-standalone-imports`, 573 modules, ten workers) | 51.60 fresh (2026-12-16) | Also in super; keyed on the imported agent closure and its Python pins, so unchanged agent trees reuse the proof. Pytest cannot own it: one process per run masks import-order cycles (#969) |
 | Sprint close / free-patch Acceptance | Deterministic acceptance (Proof `agent-acceptance`) | 657.676 local | Proof `sprint` selection; keyed proofs reused |
 | Sprint close / free-patch Acceptance | Playwright | 160.286 local | Proof `sprint` selection; keyed proofs reused |
-| Scheduled fresh super | `scripts/super-test.sh`: `proof run --fresh --set super` | About 22 min (195 tasks, Mac Mini, 2026-11-24). Deployment smokes: server 162s, agent 421s, migrate 388s, media 285s, config 150s, about 7m 5s elapsed together (Mac Mini arm64, warm Docker cache, with non-native super tasks, `bfb1201a8`) | Generated tasks and five deployment smokes on a dedicated clone of develop with paid approvals empty. The installer runs it nightly at 00:30, clear of the legacy 02:00 run; installed on the Mac Mini. |
+| Scheduled fresh super | `scripts/super-test.sh`: `proof run --fresh --set super` | About 22 min (195 tasks, Mac Mini, 2026-11-24). Deployment smokes: server 162s, agent 421s, migrate 388s, media 285s, config 150s, about 7m 5s elapsed together (Mac Mini arm64, warm Docker cache, with non-native super tasks, `bfb1201a8`) | Generated tasks and five deployment smokes on a dedicated clone of develop with paid approvals empty. The installer runs it nightly at 00:30, clear of the legacy 02:00 run; installed as Interactive on the Mac Mini. |
 | Manual acceptance coverage | `proof_coverage_refresh.py refresh` | 707.39 local | 211 deterministic agent acceptance tasks on the free-patch worktree, with coverage.py. The measured cap is 5 cover additions per shared source and family. Nightly fresh super collects every run and updates one map-only PR from green receipts when at least 80% of tasks report, rounded up. Missing tasks retain fallback keys. Super retains its test exit status. Manual refresh requires all receipts. |
 | Explicit approval | Paid acceptance / speech recognition | Not measured; approval empty | No automatic tier enables it |
 | Setup | Root/e2e frozen Bun graphs, cached browser | 1.470 / 0.441 / 0.505 | Local setup installs both graphs; CI lint installs root/e2e |
@@ -378,15 +378,10 @@ without certifying paid speech-recognition accuracy.
   because it runs on the shipped pack alone (lesson #939, L75: loot
   `stolen_from` shipped with no validator in fence; errand-frame coverage lived
   only in a shipped walk in escalating-guidance).
-  When a card adds a schema that refuses stored-row state at read or publish
-  time, the writer column also lists every test site that writes that table.
-  Find them by grepping every write to the table under `apps/agent/tests`:
-  `INSERT INTO <table>`, `UPDATE <table>`, `data = data ||` and `jsonb_set` on
-  it. A search for the event constant or the shared helpers is not enough. The
-  card's Acceptance names each acceptance file's task the grep finds (lessons
-  #982 and #984, L141 and L35; session-init: test_m44_death_system_capstone's own
-  `INSERT INTO players` seeded a partial row that no other inventory found, and
-  only the sprint hook caught it).
+  After landing a card that changes a shared writer's signature or adds
+  a refusal on stored state, the lead runs `bunx proof run --set sprint`
+  on the sprint branch in the background and fixes its reds before sprint
+  close (lesson #1058).
   For each path that takes the value's owner off the clock that
   would clear it, the plan names one case. These paths include settlement exits
   (hesitation, miss, concealment, a fallen target, a second reactor), departure,

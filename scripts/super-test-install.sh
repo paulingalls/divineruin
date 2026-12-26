@@ -55,6 +55,8 @@ path, label, runner, remote, working_dir, logs, tool_path, sdk, java = sys.argv[
 with open(path, "wb") as output:
     plistlib.dump({
         "Label": label,
+        # launchd throttles unspecified jobs, so competing builds can starve tests into timeouts.
+        "ProcessType": "Interactive",
         "ProgramArguments": ["/bin/bash", runner],
         "WorkingDirectory": working_dir,
         "EnvironmentVariables": {
