@@ -69,6 +69,14 @@ async def test_volunteered_creation(livekit_server, reset_db_pool, tmp_path):
         assert (saved["race"], saved["class"], saved["deity"]) == ("elari", "rogue", "kaelen")
         assert saved["divine_favor"]["patron"] == "kaelen"
         assert saved["backstory"] == "A wanderer."
+        assert (
+            await (await db.get_pool()).fetchval(
+                "SELECT count(*) FROM session_members WHERE session_id=$1 AND player_id=$2",
+                run.session.userdata.session_id,
+                run.player_id,
+            )
+            == 1
+        )
         snapshot = run.packets(E.SESSION_INIT)[0]
         assert snapshot["character"]["name"] == "Vale"
         assert snapshot["character"]["player_id"] == run.player_id
@@ -175,7 +183,7 @@ async def test_calling_and_name_finalize(
         assert set(_companion_profiles) == {"companion_kael", "companion_lira", "companion_tam", "companion_sable"}
         receipt = await run.turn("finalize_character")
         assert receipt.is_error and "class, name" in receipt.output
-        assert await db_queries.get_player(run.player_id) is None
+        assert await db_queries.get_player(run.player_id) == {}
         choices = [("class", calling), ("name", "Vale")]
         if calling == "rogue":
             choices.reverse()
@@ -188,7 +196,7 @@ async def test_calling_and_name_finalize(
                 assert progress["progress"]["phase"] == ("identity" if category == "class" else "calling")
                 receipt = await run.turn("finalize_character")
                 assert receipt.is_error and choices[1][0] in receipt.output
-                assert await db_queries.get_player(run.player_id) is None
+                assert await db_queries.get_player(run.player_id) == {}
             else:
                 assert progress["guidance"] == "All choices made. Call finalize_character."
                 assert progress["progress"]["race"] is None

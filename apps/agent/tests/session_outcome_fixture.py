@@ -13,9 +13,9 @@ from session_versions import SessionVersions
 @pytest.fixture(autouse=True)
 def isolated_outcome_startup():
     @asynccontextmanager
-    async def startup(_player_id, _room_name):
+    async def startup(_player_id, _room_name, _versions):
         summary = await db_quest_queries.get_last_session_summary(_player_id)
-        yield "isolated-session", Predecessor(None, summary, summary)
+        yield "isolated-session", Predecessor(None, summary, summary), None
 
     with (
         patch("session_outcome.startup", startup),

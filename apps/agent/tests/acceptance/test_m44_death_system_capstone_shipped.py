@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import pytest
+from acceptance.play_event_rows import ledger_rows
 from acceptance.test_m44_death_system_capstone import _STARTER_ZONE, overkill_resolver, seed_player
 from sample_fixtures import make_context, make_mock_room
 
@@ -32,6 +33,22 @@ async def test_party_wipe_waives_patron_first_death_others_pay(reset_db_pool: st
 
     contexts = await resurrection.resurrect_party_on_defeat([m1, m2], combat_cleared=False, conn=pool)
     by_id = {patron_id: contexts[0], payer_id: contexts[1]}
+    for player, waived in [(m1, True), (m2, False)]:
+        assert await ledger_rows(pool, player["player_id"], "death") == [
+            (
+                None,
+                {
+                    "encounter_id": None,
+                    "combat_id": None,
+                    "location_id": player["location_id"],
+                    "level": player["level"],
+                    "cost_waived": waived,
+                },
+            )
+        ]
+        assert await ledger_rows(pool, player["player_id"], "location") == [
+            (None, {"old_location": player["location_id"], "new_location": _STARTER_ZONE})
+        ]
 
     # The Mortaen patron's first-ever death is waived: not counted, no cost — still revived.
     assert by_id[patron_id]["tier"] == "waived" and by_id[patron_id]["attribute_delta"] == 0

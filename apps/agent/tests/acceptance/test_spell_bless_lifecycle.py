@@ -3,8 +3,6 @@
 
 import json
 from pathlib import Path
-from types import SimpleNamespace
-from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
@@ -19,7 +17,7 @@ from combat.test_spell_damage_lands import saved_player
 from combat.test_spell_damage_lands import spell_fight as spell_fight
 from pack_files import town_location
 from sample_fixtures import make_context, make_mock_room
-from session_summary_fixture import recap
+from session_lifecycle._helpers import leave as leave
 from test_kindra_gift import _live_party
 from voice_condition_fixtures import participant
 from weapon_fixtures import DAGGER
@@ -31,7 +29,6 @@ from activate_tools import activate
 from check_payloads import SaveCheck
 from check_tools import check
 from dice import scripted_rolls
-from session_end import run_guest_departure
 
 LOCATION = town_location()
 
@@ -95,16 +92,6 @@ async def test_bless_ends_when_its_caster_leaves_the_party(dev_db_pool, caster_i
         assert await save_total(ally) == baseline
     finally:
         await lifecycle.aclose()
-
-
-async def leave(sd, caster, room_io=None):
-    sd.departing_player_id = caster
-    with (
-        patch("session_end.generate_session_summary", return_value=recap("Farewell")),
-        patch("session_end.room_admin.remove_player"),
-        patch("host_handoff.transfer_room"),
-    ):
-        await run_guest_departure(sd, caster, SimpleNamespace(room_io=room_io))
 
 
 async def blessed_fight_without_caster(fight: Fight, *, legacy: bool = False) -> int:

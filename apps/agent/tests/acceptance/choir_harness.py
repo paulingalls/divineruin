@@ -102,6 +102,7 @@ class ChoirFight(GnasherHarness):
                     player_id=pid,
                     player=row,
                     amount=XP_FOR_LEVEL[16],
+                    source="fixture",
                     reason="Choir challenger",
                     conn=conn,
                     pending_events=[],

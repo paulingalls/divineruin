@@ -163,9 +163,6 @@ class ExplorationAgent(BaseGameAgent):
     async def on_user_turn_completed(
         self, turn_ctx: agents.llm.ChatContext, new_message: agents.llm.ChatMessage
     ) -> None:
-        self._turn_timer.start()
-        self._turn_timer.mark("user_turn_end")
-
         sd: SessionData = self.session.userdata
         sd.last_player_speech_time = time.time()
 

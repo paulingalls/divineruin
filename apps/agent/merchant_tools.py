@@ -69,8 +69,10 @@ class MerchantVisit:
         payload = await db_mutations_inventory.credit_player_gold(self.player_id, amount, source=source, conn=self.conn)
         self.currency = E.CURRENCY_GAINED, payload
 
-    async def debit(self, amount: Decimal, source: str) -> float:
-        payload = await db_mutations_inventory.debit_player_gold(self.player_id, amount, source=source, conn=self.conn)
+    async def debit(self, amount: Decimal, source: str, *, purchase: dict) -> float:
+        payload = await db_mutations_inventory.debit_player_gold(
+            self.player_id, amount, source=source, conn=self.conn, purchase=purchase
+        )
         self.currency = E.CURRENCY_SPENT, payload
         return payload["new_balance"]
 

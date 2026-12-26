@@ -23,6 +23,7 @@ from acceptance._livekit_client import (
 )
 from livekit import rtc
 from livekit.agents import Agent, AgentSession, room_io, utils
+from livekit.agents.stt import STT
 from livekit.plugins import deepgram
 
 from multiplayer_transcription import (
@@ -137,7 +138,7 @@ class MultiplayerVoiceHarness:
         transcribe: bool = True,
         third_player: bool = False,
         stt: Any = None,
-        recognizer_factory: Callable[[], deepgram.STT] | None = None,
+        recognizer_factory: Callable[[], STT] | None = None,
     ) -> None:
         self._http_context = utils.http_context.open()
         await self._http_context.__aenter__()

@@ -408,7 +408,7 @@ Worktree bootstrap design brief and measured implementation outcome.
 
 ---
 
-## world_data_simulation.md (1077 lines)
+## world_data_simulation.md (1081 lines)
 
 DB schemas, JSON entity formats, world sim rules, content style guide.
 
@@ -420,9 +420,9 @@ Additional topics: Authoring a Location: required fields, terrain/region_type ru
 | Content Authoring Format | 11-540 | JSON schemas, Tier 1 (authored) vs Tier 2 (generated) |
 | Content Style Guide | 541-720 | Write for the ear, description limits, NPC content, Hollow wrongness |
 | World Simulation Rules | 721-941 | 48-real-hour Aethos calendar, 4 simulation layers (computed on read through event-driven) |
-| Data Model | 942-1036 | PostgreSQL + Redis: 10 content tables, 13 state tables, 5 Redis patterns |
-| MVP Content Scope | 1037-1065 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
-| Cross-References | 1066-1077 | Where these schemas and rules connect to the other design docs |
+| Data Model | 942-1040 | PostgreSQL + Redis: 10 content tables, 13 state tables, 5 Redis patterns |
+| MVP Content Scope | 1041-1069 | ~20 locations, ~25 NPCs, ~40 items, ~5 quests, ~18 events |
+| Cross-References | 1070-1081 | Where these schemas and rules connect to the other design docs |
 
 ---
 
@@ -1000,7 +1000,7 @@ Operate the world scheduler using Compose logs, Postgres watermarks and targeted
 
 ---
 
-## milestones/17_live_world.md (230 lines)
+## milestones/17_live_world.md (252 lines)
 
 ---
 

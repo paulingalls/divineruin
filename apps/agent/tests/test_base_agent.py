@@ -86,10 +86,6 @@ class TestBaseGameAgentInit:
         assert agent.instructions == "Test prompt"
         assert agent.tools == []
 
-    def test_init_creates_turn_timer(self):
-        agent = BaseGameAgent(instructions="prompt")
-        assert agent._turn_timer is not None
-
     def test_init_creates_affect_analyzer(self):
         agent = BaseGameAgent(instructions="prompt")
         assert agent._affect_analyzer is not None

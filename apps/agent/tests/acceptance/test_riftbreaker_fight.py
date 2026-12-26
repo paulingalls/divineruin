@@ -49,6 +49,7 @@ async def legal_party(h, level):
                 player_id=pid,
                 player=row,
                 amount=XP_FOR_LEVEL[level],
+                source="fixture",
                 reason="Riftbreaker certification",
                 conn=conn,
                 pending_events=[],

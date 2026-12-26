@@ -119,6 +119,14 @@
       ]
     }
   ],
+  "apps/agent/tests/acceptance/test_play_queries.py": [
+    {
+      "call": "subprocess.run([sys.executable, 'scripts/play_query.py', *args], cwd=root, env=env, capture_output=True, text=True, timeout=15)",
+      "roots": ["scripts/play_query.py"],
+      "reason": "Play ledger query CLI import closure, including the isolated read-only probe.",
+      "bindings": []
+    }
+  ],
   "apps/agent/tests/acceptance/test_content_release.py": [
     {
       "call": "subprocess.run([sys.executable, 'scripts/content_release.py', 'build', '--out', str(output_path)], cwd=ROOT, capture_output=True, text=True)",
@@ -171,6 +179,44 @@
         "room = await join(job, guest)",
         "root = Path(__file__).resolve().parents[4]",
         "script = f\"\\n        const {{installSeam, Recording, request}} = await import({json.dumps(str(fixture))});\\n        const recording = new Recording();\\n        await installSeam(call => recording.invoke(call));\\n        const result = await request({json.dumps(player)}, {json.dumps(operation)}, {{room_name: {json.dumps(room)}}});\\n        console.log('BOUNDARY:' + JSON.stringify({{...result, calls: recording.calls}}));\\n        Bun.redis.close();\\n    \""
+      ]
+    }
+  ],
+  "apps/agent/tests/acceptance/test_session_rows.py": [
+    {
+      "call": "asyncio.create_subprocess_exec('bun', '--env-file=.env', '--eval', script, cwd=root, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)",
+      "roots": ["apps/server/src/session-room-process.fixture.ts"],
+      "reason": "Drive the real server boundary from the registered room harness.",
+      "bindings": [
+        "auth_module = root / 'apps/server/src/auth.ts'",
+        "email = f'session-{uuid4().hex}@example.test'",
+        "fixture = root / 'apps/server/src/session-room-process.fixture.ts'",
+        "pid = await harness.player()",
+        "pid = await harness.player(create=False)",
+        "pid = await harness.player(create=mode != 'creation', beat=1 if mode == 'guided' else 'complete')",
+        "pid = await verify_account(email)",
+        "replacement_room = f'replacement-{pid}'",
+        "root = Path(__file__).resolve().parents[4]",
+        "script = f\"\"\"\\n        process.env.JWT_SECRET = \"ab\".repeat(32);\\n        const {{ handleVerifyCode }} = await import({json.dumps(str(auth_module))});\\n        const response = await handleVerifyCode(new Request(\"http://localhost/api/auth/verify-code\", {{\\n            method: \"POST\",\\n            headers: {{ \"Content-Type\": \"application/json\" }},\\n            body: JSON.stringify({{ email: {json.dumps(email)}, code: \"123456\" }}),\\n        }}));\\n        const body = await response.json();\\n        console.log(JSON.stringify({{ status: response.status, id: body.player_id }}));\\n        const {{ sql }} = await import({json.dumps(str(root / 'apps/server/src/db.ts'))});\\n        await sql.close();\\n    \"\"\"",
+        "script = f'\\n            const emit = console.log;\\n            console.log = console.error;\\n            const {{installSeam, request}} = await import({json.dumps(str(fixture))});\\n            await installSeam(async call => {{\\n                if (call.operation === \"delete\") {{\\n                    emit(\"DELETE:\" + call.room);\\n                    await Bun.stdin.text();\\n                }}\\n            }});\\n            const result = await request({json.dumps(pid)}, \"token\", {{room_name: {json.dumps(replacement_room)}}});\\n            emit(\"RESULT:\" + JSON.stringify(result.status));\\n            Bun.redis.close();\\n        '"
+      ]
+    },
+    {
+      "call": "asyncio.create_subprocess_exec('bun', '--no-env-file', '--eval', script, cwd=root, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)",
+      "roots": ["apps/server/src/auth.ts", "apps/server/src/db.ts"],
+      "reason": "Drive the real server boundary from the registered room harness.",
+      "bindings": [
+        "auth_module = root / 'apps/server/src/auth.ts'",
+        "email = f'session-{uuid4().hex}@example.test'",
+        "fixture = root / 'apps/server/src/session-room-process.fixture.ts'",
+        "pid = await harness.player()",
+        "pid = await harness.player(create=False)",
+        "pid = await harness.player(create=mode != 'creation', beat=1 if mode == 'guided' else 'complete')",
+        "pid = await verify_account(email)",
+        "replacement_room = f'replacement-{pid}'",
+        "root = Path(__file__).resolve().parents[4]",
+        "script = f\"\"\"\\n        process.env.JWT_SECRET = \"ab\".repeat(32);\\n        const {{ handleVerifyCode }} = await import({json.dumps(str(auth_module))});\\n        const response = await handleVerifyCode(new Request(\"http://localhost/api/auth/verify-code\", {{\\n            method: \"POST\",\\n            headers: {{ \"Content-Type\": \"application/json\" }},\\n            body: JSON.stringify({{ email: {json.dumps(email)}, code: \"123456\" }}),\\n        }}));\\n        const body = await response.json();\\n        console.log(JSON.stringify({{ status: response.status, id: body.player_id }}));\\n        const {{ sql }} = await import({json.dumps(str(root / 'apps/server/src/db.ts'))});\\n        await sql.close();\\n    \"\"\"",
+        "script = f'\\n            const emit = console.log;\\n            console.log = console.error;\\n            const {{installSeam, request}} = await import({json.dumps(str(fixture))});\\n            await installSeam(async call => {{\\n                if (call.operation === \"delete\") {{\\n                    emit(\"DELETE:\" + call.room);\\n                    await Bun.stdin.text();\\n                }}\\n            }});\\n            const result = await request({json.dumps(pid)}, \"token\", {{room_name: {json.dumps(replacement_room)}}});\\n            emit(\"RESULT:\" + JSON.stringify(result.status));\\n            Bun.redis.close();\\n        '"
       ]
     }
   ],
@@ -358,7 +404,7 @@
   ],
   "apps/agent/tests/acceptance/release_session_peer.py": [
     {
-      "call": "asyncio.create_subprocess_exec(sys.executable, str(Path(__file__).resolve()), json.dumps(server), str(folder), json.dumps({'location': location, 'preserve': preserve, 'player_id': player_id, 'record': record}), env={**os.environ, 'AGENT_ENV': 'development'}, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=stderr)",
+      "call": "asyncio.create_subprocess_exec(sys.executable, str(Path(__file__).resolve()), json.dumps(server), str(folder), json.dumps({'location': location, 'preserve': preserve, 'player_id': player_id, 'record': record, 'heartbeat': heartbeat}), env={**os.environ, 'AGENT_ENV': 'development'}, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=stderr)",
       "roots": [],
       "reason": "Starts an isolated DM job using the Python harness already in the task closure.",
       "bindings": [

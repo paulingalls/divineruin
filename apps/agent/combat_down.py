@@ -14,6 +14,11 @@ def is_terminally_down(p) -> bool:
     return p.is_dead or p.death_save_failures >= DEATH_SAVE_LIMIT
 
 
+def is_truly_dead(p) -> bool:
+    # A risen Hollowed echo is already dead even when it still has HP.
+    return (p.type == "player" and is_terminally_down(p)) or p.type == "temporary_hollowed"
+
+
 def revive(participant, hp: int) -> None:
     participant.hp_current = hp
     participant.is_fallen = False

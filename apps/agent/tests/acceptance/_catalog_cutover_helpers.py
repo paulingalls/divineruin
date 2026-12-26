@@ -136,6 +136,7 @@ async def started(reset_db_pool, monkeypatch):
                 player_id=pid,
                 player=stamped,
                 amount=XP_FOR_LEVEL[level],
+                source="fixture",
                 reason="strength reference",
                 conn=cast(asyncpg.Connection, conn),
                 pending_events=pending_events,

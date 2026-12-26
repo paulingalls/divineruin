@@ -26,6 +26,7 @@ class CombatParticipant:
     ac: int
     attributes: dict = field(default_factory=lambda: {"strength": 10, "dexterity": 10})
     level: int = 1
+    times_downed: int = 0
     archetype_id: str | None = None
     sneak_attack_round: int | None = None
     iron_resolve_spent: bool = False

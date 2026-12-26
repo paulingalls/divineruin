@@ -77,6 +77,7 @@ class KnightFight(GnasherHarness):
                     player_id=pid,
                     player=row,
                     amount=XP_FOR_LEVEL[level],
+                    source="fixture",
                     reason="Knight fight",
                     conn=cast(asyncpg.Connection, conn),
                     pending_events=[],

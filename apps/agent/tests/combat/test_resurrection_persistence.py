@@ -28,15 +28,6 @@ class TestApplyAttributePenalty:
             pass
 
 
-class TestRevivePlayer:
-    async def test_sets_hp_and_location(self):
-        conn = AsyncMock()
-        await dmr.revive_player("p1", "fixture_quay", 1, conn=conn)
-        calls = [c.args[0] for c in conn.execute.call_args_list]
-        joined = " ".join(calls)
-        assert "location_id" in joined and "hp" in joined
-
-
 class TestLastRested:
     async def test_set_and_read(self):
         conn = AsyncMock()

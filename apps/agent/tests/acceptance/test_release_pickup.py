@@ -164,7 +164,7 @@ async def test_operator_apply_reaches_http_poll_and_registered_sessions(
                 )
                 assert training is not None and tuple(training) == ("complete", "3")
                 summary = await conn.fetchrow(
-                    "SELECT content_release_id, content_release_end_id FROM session_summaries WHERE session_id=$1",
+                    "SELECT content_release_start_id, content_release_end_id FROM sessions WHERE session_id=$1",
                     session_a["session_id"],
                 )
                 assert summary is not None and tuple(summary) == (first, second)

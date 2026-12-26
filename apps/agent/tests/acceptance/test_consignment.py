@@ -20,6 +20,7 @@ from acceptance.merchant_harness import (
     stock,
     wait_for_merchant_readers,
 )
+from acceptance.play_event_rows import ledger_rows
 from acceptance.seeds import seed_gold
 from livekit.agents import llm
 
@@ -93,7 +94,9 @@ async def test_wait_for_sale_dawn_and_collect_exactly_once(
     day = 8
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
     monkeypatch.setattr(consignment, "roll", partial(dice.roll, rng=Random(seed)))
-    async with merchant_session(npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=1, guest=True) as sale:
+    async with merchant_session(
+        npc=PIP, location=SUPPLY_LANE, disposition="friendly", held=1, guest=True, register_session=True
+    ) as sale:
         pool = await db.get_pool()
         await seed_gold(pool, sale.player_id, 7.6)
         await fund_merchant(PIP, 13, current_inventory={"healers_kit": 2})
@@ -125,6 +128,9 @@ async def test_wait_for_sale_dawn_and_collect_exactly_once(
         assert (await sale.collect(PIP, entry_id)).is_error
         after_gold = await merchant_player_gold(sale.player_id)
         assert str(after_gold) == "12.55"
+        assert await ledger_rows(await db.get_pool(), sale.player_id, "gold") == [
+            (sale.data.session_id, {"source": "consignment", "amount": after_gold - before_gold, "balance": after_gold})
+        ]
         assert (await rows(sale.primary_id))[0]["gold"] == 7
         state, *_ = await merchant_row(PIP) or ({},)
         assert state["consigned_items"] == []

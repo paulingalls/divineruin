@@ -7,7 +7,6 @@ from decimal import Decimal
 from itertools import combinations, pairwise
 from pathlib import Path
 
-import asyncpg
 import pytest
 from acceptance.first_episode_harness import episode
 from acceptance.merchant_harness import (
@@ -22,13 +21,14 @@ from acceptance.merchant_harness import (
     stock,
     wait_for_merchant_readers,
 )
+from acceptance.play_event_rows import refuse_ledger_insert
 from acceptance.test_buy_from_merchant import result, sink_rows, snapshot
 from acceptance.test_merchant_restock import merchant_state
 from livekit.agents.llm import FunctionCallOutput
 
 import db
 import db_mutations
-import db_mutations_sink
+import play_events
 import traveling_merchant as traveler
 from aethos_clock import aethos_dawn
 from creation_rules import build_character_data
@@ -293,7 +293,7 @@ async def test_contending_first_reads_write_one_cart(
 
 @pytest.mark.parametrize("gold", ["0.5", "0.6"])
 async def test_purchase_premium_funds_and_replay(
-    reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, set_aethos_clock: Callable[[int | datetime], None], gold: str
+    reset_db_pool: str, set_aethos_clock: Callable[[int | datetime], None], gold: str, caplog
 ) -> None:
     set_aethos_clock(visit_morning(FIRST_DAY))
     async with merchant_session(
@@ -310,12 +310,10 @@ async def test_purchase_premium_funds_and_replay(
             return
         assert quote["total_price_sp"] == 6
 
-        async def reject_sink(*_args: object, **_kwargs: object) -> None:
-            raise asyncpg.CheckViolationError("injected traveling purchase sink failure")
-
-        with monkeypatch.context() as fault:
-            fault.setattr(db_mutations_sink, "record_merchant_purchase", reject_sink)
+        pool = await db.get_pool()
+        async with refuse_ledger_insert(pool, trade.player_id, "gold") as constraint:
             assert (await trade.purchase(OIL, TRAVELER, 5, quote["offer_id"])).is_error
+            assert constraint in caplog.text
         assert await snapshot(trade, TRAVELER) == before
 
         bought = result(await trade.purchase(OIL, TRAVELER, 5, quote["offer_id"]))
@@ -339,13 +337,13 @@ async def test_checkout_closes_before_commit(
     async with merchant_session(location=TOWN, npc=TRAVELER, held=0) as trade:
         quote = result(await trade.purchase(OIL, TRAVELER, 5))
         before = await snapshot(trade, TRAVELER)
-        record_purchase = db_mutations_sink.record_merchant_purchase
+        record_purchase = play_events.gold
 
         async def close_during_purchase(*args, **kwargs) -> None:
             await record_purchase(*args, **kwargs)
             set_aethos_clock(opening + timedelta(hours=28))
 
-        monkeypatch.setattr(db_mutations_sink, "record_merchant_purchase", close_during_purchase)
+        monkeypatch.setattr(play_events, "gold", close_during_purchase)
         reply = await trade.purchase(OIL, TRAVELER, 5, quote["offer_id"])
         assert await snapshot(trade, TRAVELER) == before
         refusal(reply, "isn't here", LEAVES)

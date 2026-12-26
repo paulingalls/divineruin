@@ -100,6 +100,7 @@ async def award_levels(ctx: RunContext[SessionData], player: dict) -> None:
             player_id=pid,
             player=player,
             amount=XP_FOR_LEVEL[20],
+            source="fixture",
             reason="Balance reference",
             conn=conn,
             pending_events=[],

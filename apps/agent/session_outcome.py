@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Literal, cast
@@ -12,6 +13,11 @@ from redis.asyncio import Redis
 
 import db
 import db_quest_queries
+import session_ledger
+import session_room_ownership
+from session_ledger import LiveEndReason
+from session_lifetime import SessionLifetime
+from session_versions import SessionVersions
 from world_schema import schema_const, validate_wire
 
 logger = logging.getLogger("divineruin.session_outcome")
@@ -151,23 +157,17 @@ async def invalidate_departure(player_id: str, session_id: str, *, guest_complet
             return
 
 
-async def _taken_over(player_id: str, room_name: str) -> bool:
-    redis = await db.get_redis()
-    room = await redis.get(_PLAYER_PREFIX + player_id)
-    if isinstance(room, bytes):
-        room = room.decode()
-    return room is not None and room != room_name
-
-
 @asynccontextmanager
-async def startup(player_id: str, room_name: str):
-    """Yield (session_id, predecessor), or (None, None) when a newer dispatch took the player over."""
+async def startup(
+    player_id: str, room_name: str, versions: SessionVersions
+) -> AsyncIterator[tuple[str, Predecessor, SessionLifetime] | tuple[None, None, None]]:
+    """Yield the current registration and prior outcome, or an empty triple after takeover."""
     try:
         predecessor = await resolve_predecessor(player_id)
     except RuntimeError:
-        if await _taken_over(player_id, room_name):
+        if await session_room_ownership.taken_over(player_id, room_name):
             logger.info("Dispatch for %s in %s was taken over while waiting; abandoning", player_id, room_name)
-            yield None, None
+            yield None, None, None
             return
         raise
     session_id = uuid4().hex
@@ -184,30 +184,65 @@ async def startup(player_id: str, room_name: str):
     )
     if registered == -1:
         logger.info("Dispatch for %s in %s was taken over while waiting; abandoning", player_id, room_name)
-        yield None, None
+        yield None, None, None
         return
     if not registered:
         raise RuntimeError(f"Session outcome owner changed during startup for {player_id}")
+    lifetime = None
     try:
-        yield session_id, predecessor
-    except BaseException:
+        pool = await db.get_pool()
+        lifetime = SessionLifetime(pool, session_id)
+        # A commit acknowledgement can be interrupted after PostgreSQL has committed the row.
+        await session_ledger.register(pool, session_id, player_id, versions)
+        lifetime.start()
+        yield session_id, predecessor, lifetime
+    except BaseException as exc:
+        if isinstance(exc, asyncio.CancelledError) and lifetime and lifetime.session_running:
+            # LiveKit cancels an entrypoint still speaking its greeting at shutdown, then closes the
+            # session. That close owns the recap and the reason.
+            lifetime.started = True
+            raise
         try:
-            await complete(player_id, session_id, "failed")
+            await finalize(player_id, session_id, "failed", lifetime, reason="startup_failed")
         except Exception:
             logger.exception("Failed to record interrupted startup for player %s session %s", player_id, session_id)
         raise
+    else:
+        lifetime.started = True
+    finally:
+        if lifetime is not None:
+            lifetime.startup_finished.set()
+
+
+async def finalize(
+    player_id: str,
+    session_id: str,
+    state: State | None,
+    lifetime: SessionLifetime | None,
+    *,
+    reason: LiveEndReason,
+    takeover_room: str | None = None,
+) -> None:
+    try:
+        if state is not None:
+            await complete(player_id, session_id, state)
+    finally:
+        if lifetime is not None:
+            try:
+                if takeover_room is not None and await session_room_ownership.replaced_room(player_id, takeover_room):
+                    reason = "takeover"
+            except Exception:
+                logger.exception("Failed to check takeover of session %s", session_id)
+            finally:
+                await lifetime.close(reason)
 
 
 def watch_close(session, sd) -> None:
     sd.outcome_player_id = sd.primary_player_id
 
-    def closed(_event):
-        if sd.session_end_task is None:
-            if sd.background is None:
-                sd.session_end_task = asyncio.create_task(complete(sd.primary_player_id, sd.session_id, "failed"))
-            else:
-                from session_end import ensure_session_end
+    def closed(event):
+        from session_end import ensure_session_end
 
-                ensure_session_end(sd)
+        ensure_session_end(sd, event=event)
 
     session.on("close", closed)

@@ -357,13 +357,13 @@ What does NOT ship: 0 of 15 economic events; 0 phase transitions; 0 multiplier-s
 
 ### Milestone 9.8 — Gold Sink Ledger (NEW)
 
-**Goal:** Implement the 8-category sink framework + sink_event_log infrastructure + 5 gap-analysis additions (companion equipment, bribery, travel tolls, NPC gifts; property deferred to Phase 2+) + magnitude analysis telemetry.
+**Goal:** Implement the 8-category sink framework + play_events ledger + 5 gap-analysis additions (companion equipment, bribery, travel tolls, NPC gifts; property deferred to Phase 2+) + magnitude analysis telemetry.
 
 **Inputs:** M9.1 (gold field on player), M9.2 (pricing engine — most sinks consume merchant prices), M9.5 (faction donation sink), M9.6 (consignment + traveling merchant + buyback-limit sinks), M9.7 (supply/demand event modifiers feed into sink magnitudes), M9.9 (faucet event logging — symmetric infrastructure).
 
 **Deliverables:**
 - 8-category sink framework as code constants (Maintenance / Subsistence / Combat / Progression / Crafting / Service / Lifestyle / Endgame)
-- `sink_event_log` table: `{id, player_id, sink_category, sink_type, item_id, amount_sp, context, timestamp}`
+- `play_events` records signed gold changes. Merchant purchases retain the sink category, item, silver quote and context. Historical purchases retain their original silver amounts.
 - `add_gold` / `consume_gold` / `attempt_charge` mutation surface on player.gold (currently one-write-no-read)
 - `consume_item` agent tool that decrements inventory + emits sink_event when player uses a consumable
 - `apply_rest(rest_type, lodging_quality)` extension: gates +1 quality bonus on payment + emits sink_event for 1sp/5sp/15sp lodging tiers
@@ -378,7 +378,7 @@ What does NOT ship: 0 of 15 economic events; 0 phase transitions; 0 multiplier-s
 - Faucet/sink balance check (cross-ref M9.9): quest tier rewards vs typical sink drain → expected ~net +50-150 sp per session
 
 **Acceptance criteria:**
-- [ ] `sink_event_log` table writes occur on every gold-removal path; reads aggregate by category
+- [ ] Sink entries in `play_events` occur on every gold-removal path; reads aggregate by category
 - [ ] `player.gold` correctly debits on every spec sink (consume potion → 25 sp; pay for fine room → 15 sp; commission repair → 50 sp; etc.)
 - [ ] All 8 sink categories enumerated as constants; per-category aggregator returns correct totals
 - [ ] `consume_item` decrements inventory + emits sink_event matching item.value_base
@@ -398,7 +398,7 @@ What does NOT ship: 0 of 15 economic events; 0 phase transitions; 0 multiplier-s
 
 <!-- see audit/phase-9-gold-sink.md -->
 
-**Status: Partial.** Migration 072 adds `sink_event_log`. Merchant purchases write one row in the settlement transaction. Other sinks and category aggregation remain.
+**Status: Partial.** Migration 129 moves historical purchases to `play_events`. New purchases write one gold entry in the settlement transaction. Other sinks and category aggregation remain.
 
 Character creation sets `player.gold` and merchant settlement debits it. `apps/agent/rest_mechanics.py` ships pure-function `apply_short_rest` / `apply_long_rest` / `apply_rest` — rest itself BUILT — but **lodging-cost gating NOT_SHIPPED**: rest takes no `lodging_quality` parameter and emits no sink event. 6 consumable items in `games/divineruin/content/items.json` (healing_potion, antidote_basic, holy_water, rations_basic, millhaven_provisions, restoration_salve) — content exists but **no `consume_item` hook fires sink emission** when one is used.
 
@@ -410,12 +410,12 @@ What does NOT ship: 0 of 8 category constants; 0 magnitude analysis aggregator; 
 
 > **Phase scope:** This milestone defines targets and controls for both Phase 1 (single-player) and Phase 2+ (multiplayer/MMO). **Phase 1 needs only the per-character balance framework and analytics infrastructure**; Phase 2+ adds global economy controls, god-agent economic intervention, and seasonal event systems.
 
-**Goal:** Implement faucet_event_log + aggregate metrics + 8-band wealth-by-level curve + god-agent economic intervention substrate (heartbeat hook) + 1-2 seasonal events as proof-of-concept + parameter tuning capability.
+**Goal:** Record faucets in `play_events` and implement aggregate metrics + 8-band wealth-by-level curve + god-agent economic intervention substrate (heartbeat hook) + 1-2 seasonal events as proof-of-concept + parameter tuning capability.
 
-**Inputs:** M9.1 (currency), M9.3 (quest rewards = primary faucet), M9.4 (currency drops = secondary faucet), M9.6 (loot/material sales = tertiary faucet), M9.8 (sink_event_log — symmetric infrastructure), Phase 8 patron heartbeat system.
+**Inputs:** M9.1 (currency), M9.3 (quest rewards = primary faucet), M9.4 (currency drops = secondary faucet), M9.6 (loot/material sales = tertiary faucet), M9.8 (shared play ledger), Phase 8 patron heartbeat system.
 
 **Deliverables (Phase 1 — required):**
-- `faucet_event_log` table: `{id, player_id, faucet_category, faucet_type, quest_id?, item_id?, amount_sp, context, timestamp}`
+- `play_events` records player, source, amount and resulting balance. Exclude the character creation opening balance from faucet totals.
 - 8 faucet categories enumerated (quest_reward, loot_sale, material_sale, crafted_sale, faction_bounty, service_income, currency_drop, consignment_payout)
 - Faucet-event emission hooked into shipped surfaces: quest reward handler (`apps/agent/quest_tools.py`), sale/transfer paths (`apps/agent/inventory_tools.py`), currency drop resolver (M9.4)
 - 8-band wealth-by-level curve constants table (L1: 10sp → L19-20: 6,000-15,000sp)
@@ -431,7 +431,7 @@ What does NOT ship: 0 of 8 category constants; 0 magnitude analysis aggregator; 
 - 6-step inflation control loop (data ingestion → aggregation → drift detection → escalation by window → effect propagation → narration)
 
 **Acceptance criteria (Phase 1):**
-- [ ] `faucet_event_log` table writes occur on every gold-source path
+- [ ] Faucet entries in `play_events` occur on every gold-source path
 - [ ] All 8 faucet categories enumerated as constants
 - [ ] 8-band wealth curve encoded as a config table (JSON or DB) so it's tunable without code change
 - [ ] Per-session balance tracker returns correct net for at least 5 simulated sessions
@@ -455,7 +455,7 @@ Substrate BUILT for god-whisper generation (not inflation): `games/divineruin/co
 
 **God roster divergence:** spec names **Alindra** (Preservation/Memory/Value) as an economic-intervention god. **Alindra is NOT in the shipped god roster** — closest analogue is `kindra` (Civilization/commerce/crafting/community). Faction `alindra_diaspora` exists separately. Capstone follow-up: rename `kindra` → `alindra` OR update spec to use shipped `kindra`.
 
-What does NOT ship: 0 faucet_event_log; 0 wealth_curve constants; 0 aggregate metrics; 0 ratio-window enforcement; 0 of 6 seasonal events (Brannock faction also missing from `games/divineruin/content/factions.json` — Forge Day has no cultural backing); 0 parameter tuning config; 0 of 8 decisions 114-121 encoded.
+Remaining work includes wealth curve constants; 0 aggregate metrics; 0 ratio-window enforcement; 0 of 6 seasonal events (Brannock faction also missing from `games/divineruin/content/factions.json` — Forge Day has no cultural backing); 0 parameter tuning config; 0 of 8 decisions 114-121 encoded.
 
 ---
 
@@ -465,7 +465,7 @@ What does NOT ship: 0 faucet_event_log; 0 wealth_curve constants; 0 aggregate me
 
 **Goal (Phase 1 only):** Ship 4 supporting-infrastructure items so Phase 2+ trade design has the substrate ready. (The Coverage Summary tally of 0/3/41 for M9.10 covers the **full audit** including Phase 2+ deferred trade flows; the Phase 1 ship-scope is the 4 items listed under "Deliverables (Phase 1)" below — 2 DESIGNED↔aspirational, 2 NOT_SHIPPED per audit honesty notes.)
 
-**Inputs:** M9.1 (currency), M9.8 (sink_event_log — transfer is a special event type), M9.9 (faucet_event_log), Phase 6 M6.1 (NPC schema + Location schema for settlement-aware queries).
+**Inputs:** M9.1 (currency), M9.8 (shared play ledger), M9.9 (faucet totals), Phase 6 M6.1 (NPC schema + Location schema for settlement-aware queries).
 
 **Deliverables (Phase 1):**
 - **Item provenance:** typed `provenance: ProvenanceEvent[]` field on Item (or sibling `item_history` table keyed on per-instance UUID). Replaces the free-text `source: str` parameter on `transact`. Each event captures `{actor_type, actor_id, action, timestamp, context?}`. Migration converts existing source strings into 1-event seed histories. The current DM verb is `transact`.

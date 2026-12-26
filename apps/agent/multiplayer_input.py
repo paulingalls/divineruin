@@ -65,6 +65,7 @@ class MultiplayerInput:
                     transcript.text,
                     logger,
                     f"DM turn for {identity!r}",
+                    speech_metrics=transcript.metrics,
                     revoked=lambda identity=identity, generation=generation: self.lifecycle.wait_until_revoked(
                         identity, generation
                     ),

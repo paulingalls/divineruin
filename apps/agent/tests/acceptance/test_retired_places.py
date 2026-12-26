@@ -7,6 +7,7 @@ from functools import partial
 import asyncpg
 import pytest
 from acceptance.first_episode_harness import episode, prepare_persisted_player, until
+from acceptance.play_event_rows import ledger_rows, refuse_ledger_insert
 from acceptance.release_snapshot_fixtures import apply
 from acceptance.release_snapshot_fixtures import authored_release as authored_release
 from acceptance.test_content_retirement import retire_destination
@@ -79,6 +80,9 @@ async def test_pinned_reconnect_and_next_session(
             assert db.pinned_content_release() == second
             assert run.session.userdata.location_id == NEW
             assert (await saved_player(player_id))["location_id"] == NEW
+            if resumed:
+                relocations = await ledger_rows(await db.get_pool(), player_id, "location")
+                assert relocations[-1] == (run.session.userdata.session_id, {"old_location": OLD, "new_location": NEW})
             packet = run.packets("session_init")[-1]
             assert packet["location"]["name"] == "Lime Road"
             assert packet["map_locations"] and packet["map_progress"]
@@ -137,6 +141,9 @@ async def test_guest_admission_moves_only_guest_and_rolls_back_all_fields(
         assert await saved_player(run.player_id) == host
         repaired = await saved_player(guest)
         assert repaired["location_id"] == repaired["last_rested_settlement_id"] == NEW
+        assert await ledger_rows(await db.get_pool(), guest, "location") == [
+            (run.session.userdata.session_id, {"old_location": OLD, "new_location": NEW})
+        ]
         assert repaired["travel_state"] == {**journey, "destination": NEW}
         assert repaired["attributes"] == original["attributes"]
         await until(lambda: bool(speeches))
@@ -160,6 +167,13 @@ async def test_guest_admission_moves_only_guest_and_rolls_back_all_fields(
         await db_mutations_resurrection.set_last_rested_settlement(guest, OLD)
         await db_mutations_travel.update_player_travel_state(guest, journey)
         before = await saved_player(guest)
+        pool = await db.get_pool()
+        before_events = await ledger_rows(pool, guest, "location")
+        async with refuse_ledger_insert(pool, guest, "location") as diagnostic:
+            with pytest.raises(asyncpg.CheckViolationError, match=diagnostic):
+                await session_hydration.admit_player_places(guest, before)
+        assert await saved_player(guest) == before
+        assert await ledger_rows(pool, guest, "location") == before_events
 
         async def fail_final_write(*args, **kwargs):
             raise RuntimeError("injected travel write failure")
@@ -171,6 +185,7 @@ async def test_guest_admission_moves_only_guest_and_rolls_back_all_fields(
         observer = await asyncpg.connect(fresh_migrated_db)
         try:
             assert await db_queries.get_player(guest, conn=observer) == before
+            assert await ledger_rows(pool, guest, "location") == before_events
         finally:
             await observer.close()
 

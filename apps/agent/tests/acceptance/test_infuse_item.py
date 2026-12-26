@@ -45,7 +45,9 @@ async def test_active_infusion_scales_after_level_up(walk: InfusionWalk) -> None
     await walk.equip(SHORTSWORD, acquire=True)
     await walk.infuse(SHORTSWORD, 1)
     async with db.transaction() as conn:
-        await update_player_xp(walk.actor, XP_FOR_LEVEL[10], 10, conn=conn)
+        await update_player_xp(
+            walk.actor, XP_FOR_LEVEL[10], 10, conn=conn, award=("fixture", XP_FOR_LEVEL[10] - XP_FOR_LEVEL[9], 9)
+        )
     await walk.strike(2)
     infusion = await walk.lookup()
     assert infusion["attack_bonus"] == infusion["damage_bonus"] == 2

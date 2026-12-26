@@ -11,6 +11,7 @@ from livekit.plugins import deepgram
 from base_agent import BaseGameAgent, _make_tts
 from error_line import report
 from gameplay_llm import create_gameplay_llm
+from latency import observe_reply_latency
 from multiplayer_input import MultiplayerInput
 from multiplayer_transcription import MultiParticipantTranscriber
 from participant_lifecycle import PartyLifecycle, _setup_party_join
@@ -130,11 +131,15 @@ async def start_session(room, session, agent, userdata, options=None) -> None:
         session.on("close", owner.close)
 
         owner.start()
+    if userdata.lifetime is not None:
+        observe_reply_latency(session, userdata, userdata.lifetime.play_event_writer)
     try:
         await session.start(room=room, agent=agent, room_options=options or solo_room_options(userdata))
     except BaseException:
         await userdata.limits.aclose()
         raise
+    if userdata.lifetime is not None:
+        userdata.lifetime.session_running = True
 
 
 def _register_speech_end_tracking(session: AgentSession) -> None:

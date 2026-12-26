@@ -982,6 +982,10 @@ These hold the current game state. Written by mutation tools (async), simulation
 | `region_state` | `region_id` | Regional `data.corruption` level. Later milestones add god influence and tension. |
 | `combat_instances` | `combat_id` | Active combats, turn order, participant HP/status |
 | `world_events_log` | `event_id, timestamp` | Fired events history (cascade tracking, debugging) |
+| `sessions` | `session_id` | Original host, pack title, release and code stamps, liveness, and terminal reason |
+| `session_members` | `interval_id` | Player presence from admission to departure or session close |
+| `play_events` | `id` | Player gold, XP, location, quest and death facts, plus session-linked tool calls and fight starts and ends |
+| `fight_members` | `start_event_id, player_id` | A fighter’s level, HP, falls and death at departure or fight exit |
 | `session_summaries` | `player_id, session_id` | Compressed recaps for cross-session continuity |
 | `god_agent_state` | `god_id` | Runtime focus, recent decisions, and influence map. M11.6 creates this table. |
 | `world_flags` | `flag_name` | Global boolean/numeric flags set by world_effects |

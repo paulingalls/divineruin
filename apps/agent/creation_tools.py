@@ -32,6 +32,7 @@ from creation_deities import get_deities
 from creation_portrait import generate_player_portrait
 from creation_rules import build_character_data, infer_culture, select_starting_spells
 from creation_subset import creation_offer, remaining_choices
+from db_errors import DatabaseToolError
 from game_events import publish_game_event
 from guided_scene import opening_scene
 from guided_scene_tools import meet_assigned_companion, open_exploration
@@ -280,7 +281,9 @@ async def finalize_character(context: RunContext) -> str | tuple:
     companion = None
     try:
         async with db.transaction() as conn:
-            character_data = await db_mutations.create_player(sd.player_id, None, character_data, conn=conn)
+            character_data = await db_mutations.create_player(
+                sd.player_id, None, character_data, conn=conn, record_opening=True
+            )
             if scene is not None:
                 await scene_state.transition(
                     sd.player_id, scene["id"], scene_state.SceneState(), outcome=beat_id, close=False, conn=conn
@@ -289,7 +292,7 @@ async def finalize_character(context: RunContext) -> str | tuple:
                 companion = await meet_assigned_companion(sd.player_id, character_data, conn=conn)
     except Exception as e:
         logger.exception("Failed to create player %s", sd.player_id)
-        raise ToolError("Failed to save character. Please try again.") from e
+        raise DatabaseToolError("Failed to save character. Please try again.") from e
     sd.companion = companion
     cs.race, cs.deity = race_id, deity_id
 

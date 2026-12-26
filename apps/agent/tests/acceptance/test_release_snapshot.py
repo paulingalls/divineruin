@@ -305,7 +305,7 @@ async def test_live_sessions_observe_their_own_catalogs_and_keep_writing(
                 == "fixture_clear_bell"
             )
             summary = await admin.fetchrow(
-                "SELECT content_release_id, content_release_end_id FROM session_summaries WHERE session_id=$1",
+                "SELECT content_release_start_id, content_release_end_id FROM sessions WHERE session_id=$1",
                 session_a["session_id"],
             )
             assert tuple(summary) == (first, second)

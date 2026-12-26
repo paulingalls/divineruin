@@ -98,8 +98,9 @@ def test_discovery_spend_rewards_and_session_effects_roll_back(harness):
         original = db_mutations.set_player_quest
         reached = []
 
-        async def fail_after_rewards(player, quest, data, *, conn=None):
-            await original(player, quest, data, conn=conn)
+        async def fail_after_rewards(player, quest, data, **kwargs):
+            await original(player, quest, data, **kwargs)
+            conn = kwargs["conn"]
             if quest == QUEST and data["stage_id"] == "stage_ruins_fight":
                 row = await db_queries.get_player(player, conn=conn)
                 assert row is not None

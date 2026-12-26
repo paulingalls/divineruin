@@ -1,6 +1,6 @@
 # proof-family: merchant-sales
+import asyncio
 import json
-import logging
 from contextlib import nullcontext
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -24,7 +24,9 @@ from acceptance.merchant_harness import (
     pool_override,
     rows,
 )
-from livekit.agents import llm
+from acceptance.play_event_rows import ledger_rows
+from livekit.agents import SpeechCreatedEvent, llm
+from livekit.agents.voice import SpeechHandle
 
 import db
 import db_mutations
@@ -49,10 +51,8 @@ async def test_spoken_purchase_quotes_then_confirms(
     reset_db_pool: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
 ) -> None:
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: 42)
-    caplog.set_level(logging.INFO, logger="divineruin.latency")
 
     async def prepare(pid: str) -> None:
         data = build_character_data("Vale", "human", "warrior", "kaelen", "", created_at=datetime.now(UTC))
@@ -82,8 +82,16 @@ async def test_spoken_purchase_quotes_then_confirms(
         args = {"npc_id": npc["id"], "item_id": inquiry["item_id"], "quantity": 1}
         await until(lambda: run.session.current_speech is None)
         start = len(run.requests)
-        first_log = len(caplog.records)
-        quoted = await run.turn("purchase_item", **args, offer_id="")
+        speeches: list[SpeechHandle] = []
+
+        def capture(event: SpeechCreatedEvent) -> None:
+            speeches.append(event.speech_handle)
+
+        run.session.on("speech_created", capture)
+        try:
+            quoted = await run.turn("purchase_item", **args, offer_id="")
+        finally:
+            run.session.off("speech_created", capture)
         offer = result(quoted)
         assert offer["status"] == "offer" and offer["total_price_sp"] == 1 and offer["offer_id"]
         assert any(
@@ -93,16 +101,24 @@ async def test_spoken_purchase_quotes_then_confirms(
             )
             for request in run.requests[start:]
         )
-        await until(
-            lambda: any(
-                "tts_start->tts_first_byte" in record.getMessage()
-                for record in caplog.records[first_log:]
-                if record.name == "divineruin.latency"
+        (quote_reply,) = [
+            handle
+            for handle in speeches
+            if any(
+                isinstance(item, llm.FunctionCallOutput) and item.call_id == quoted.call_id
+                for item in handle.chat_items
             )
+        ]
+        await asyncio.wait_for(quote_reply, 25)
+        assert any(
+            isinstance(item, llm.ChatMessage) and item.role == "assistant" and "started_speaking_at" in item.metrics
+            for item in quote_reply.chat_items
         )
         assert (await merchant_row(EBB), await rows(run.player_id)) == before
         pool = await db.get_pool()
-        assert not await pool.fetchval("SELECT count(*) FROM sink_event_log WHERE player_id=$1", run.player_id)
+        assert not await pool.fetchval(
+            "SELECT count(*) FROM play_events WHERE player_id=$1 AND kind='gold'", run.player_id
+        )
         assert len(run.packets(E.CURRENCY_SPENT)) == gold_packets
         assert len(run.packets(E.INVENTORY_UPDATED)) == pack_packets
         assert CUE not in [packet["sound_name"] for packet in run.packets(E.PLAY_SOUND)]
@@ -126,7 +142,17 @@ async def test_spoken_purchase_quotes_then_confirms(
         after = await merchant_row(EBB)
         assert after is not None
         assert after[0] == {**before[0][0], "current_inventory": {SPEAR: 1}, "current_gold_sp": 601}
-        (sink,) = await pool.fetch("SELECT * FROM sink_event_log WHERE player_id=$1", run.player_id)
+        assert (
+            await pool.fetchval("SELECT count(*) FROM play_events WHERE player_id=$1 AND kind='gold'", run.player_id)
+            == 1
+        )
+        (sink,) = await sink_rows(run.player_id)
+        assert sink["session_id"] == await pool.fetchval(
+            "SELECT session_id FROM session_members WHERE player_id=$1 AND left_at IS NULL", run.player_id
+        )
+        assert sink["session_id"] is not None
+        assert sink["amount"] == Decimal("-0.1")
+        assert sink["balance"] == after_gold
         assert (sink["sink_category"], sink["sink_type"], sink["item_id"], sink["amount_sp"]) == (
             "progression",
             "merchant_purchase",
@@ -157,7 +183,15 @@ async def test_spoken_purchase_quotes_then_confirms(
 
 async def sink_rows(pid: str) -> list[dict]:
     pool = await db.get_pool()
-    return [dict(row) for row in await pool.fetch("SELECT * FROM sink_event_log WHERE player_id=$1 ORDER BY id", pid)]
+    rows = await pool.fetch(
+        "SELECT * FROM play_events WHERE player_id=$1 AND kind='gold' AND data->>'source'='merchant_purchase' ORDER BY id",
+        pid,
+    )
+    result = []
+    for row in rows:
+        data = json.loads(row["data"], parse_float=Decimal)
+        result.append({**dict(row), **data, "sink_type": data["source"], "context": json.dumps(data.get("context"))})
+    return result
 
 
 async def snapshot(session: SaleSession, npc: str = EBB) -> tuple:
@@ -181,7 +215,9 @@ async def snapshot(session: SaleSession, npc: str = EBB) -> tuple:
 async def test_business_refusals_preserve_state(
     reset_db_pool: str, item: str, shelf: dict[str, int], quantity: int, balance: str, reason: str
 ) -> None:
-    async with merchant_session(npc=EBB, location=EXCHANGE, held=0, gold=Decimal(balance)) as session:
+    async with merchant_session(
+        npc=EBB, location=EXCHANGE, held=0, gold=Decimal(balance), register_session=True
+    ) as session:
         await fund_merchant(EBB, 600, current_inventory=shelf)
         before = await snapshot(session)
         refusal = result(await session.purchase(item, EBB, quantity))
@@ -193,6 +229,17 @@ async def test_business_refusals_preserve_state(
             "reason": reason,
         }
         assert await snapshot(session) == before
+        quote = result(await session.browse(EBB, "Spear"))
+        assert quote["item_id"] == SPEAR and quote["in_stock"] == bool(shelf)
+
+        pool = await db.get_pool()
+        async with asyncio.timeout(1):
+            while len(events := await ledger_rows(pool, session.player_id, "tool")) < 2:
+                await asyncio.sleep(0.01)
+        assert [(link, event["name"], event["outcome"]) for link, event in events] == [
+            (session.data.session_id, "purchase_item", "refused"),
+            (session.data.session_id, "query_merchant_inventory", "ok"),
+        ]
 
 
 @pytest.mark.parametrize(

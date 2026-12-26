@@ -53,37 +53,25 @@ class TestTranscriptLogger:
             assert "[GUILDMASTER_TORIN, stern]: You're the new one, then." in lines[0]
             assert TIMESTAMP_RE.match(lines[0])
 
-    async def test_log_tool(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            logger, path = self._make_logger(tmp)
-            await logger.log_tool("roll_dice", "d20", "rolled 17")
-            lines = self._read_lines(path)
-            assert len(lines) == 1
-            assert "TOOL(roll_dice): d20 -> rolled 17" in lines[0]
-            assert TIMESTAMP_RE.match(lines[0])
-
     async def test_multiple_entries(self):
         with tempfile.TemporaryDirectory() as tmp:
             logger, path = self._make_logger(tmp)
             await logger.log_player("Hello")
             await logger.log_dm(DEFAULT_CHARACTER, "neutral", "Welcome, traveler.")
             await logger.log_dm("BARKEEP", "friendly", "What'll it be?")
-            await logger.log_tool("query_location", "tavern", "The Rusty Mug")
             lines = self._read_lines(path)
-            assert len(lines) == 4
+            assert len(lines) == 3
             assert "PLAYER:" in lines[0]
             assert "DM:" in lines[1]
             assert "[BARKEEP, friendly]:" in lines[2]
-            assert "TOOL(query_location):" in lines[3]
 
     async def test_no_room_does_not_crash(self):
         with tempfile.TemporaryDirectory() as tmp:
             logger, path = self._make_logger(tmp)
             await logger.log_player("test")
             await logger.log_dm(DEFAULT_CHARACTER, "neutral", "test")
-            await logger.log_tool("test", "a", "b")
             lines = self._read_lines(path)
-            assert len(lines) == 3
+            assert len(lines) == 2
 
     async def test_close_removes_handlers(self):
         with tempfile.TemporaryDirectory() as tmp:

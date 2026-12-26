@@ -59,7 +59,7 @@ class TestPerMemberAnchor:
             content_queries=content,
             death_mutations=death_mut,
             mutations=res_mut,
-            conn=object(),
+            conn=MagicMock(),
         )
 
         assert [c["anchor"] for c in contexts] == ["home_a", "home_b"]
@@ -78,7 +78,7 @@ class TestPerMemberAnchor:
             content_queries=content,
             death_mutations=death_mut,
             mutations=res_mut,
-            conn=object(),
+            conn=MagicMock(),
         )
 
         assert [c["tier"] for c in contexts] == ["gentle", "severe"]
@@ -99,7 +99,7 @@ class TestSoloPartyParity:
             content_queries=content,
             death_mutations=death_mut,
             mutations=res_mut,
-            conn=object(),
+            conn=MagicMock(),
         )
 
         assert ctx["anchor"] == "home_a"

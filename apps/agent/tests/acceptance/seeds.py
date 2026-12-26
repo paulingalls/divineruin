@@ -103,6 +103,7 @@ async def award_xp(
             player_id=pid,
             player=player,
             amount=amount,
+            source="fixture",
             reason=reason,
             conn=conn,
             pending_events=pending_events,

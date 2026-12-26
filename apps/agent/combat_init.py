@@ -25,6 +25,7 @@ import encounter_registry
 import encounter_testimony
 import event_triggers
 import event_types as E
+import play_fights
 from combat_entry import generated_encounter, load_party_players, validate_entry_form
 from combat_init_participants import assemble_participants, collect_initiative_awards, finalize_initiative
 from combat_init_participants import class_reaction_ids as class_reaction_ids
@@ -198,7 +199,7 @@ async def _start_combat_locked(
 
     if terrain is None:
         terrain = await resolve_terrain(session, content_mod=content)
-    combat_id = f"combat_{uuid.uuid4().hex[:8]}"
+    combat_id = f"combat_{uuid.uuid4().hex}"
     combat_state = CombatState(
         encounter_id=encounter_id,
         combat_id=combat_id,
@@ -223,7 +224,14 @@ async def _start_combat_locked(
 
     entry.initialize(combat_state)
     started = await start_encounter(
-        session, combat_state, entry, mutations=mutations, queries=queries, db_mod=db_mod, content=content
+        session,
+        combat_state,
+        entry,
+        generated_family=f"generated_{difficulty}" if difficulty else None,
+        mutations=mutations,
+        queries=queries,
+        db_mod=db_mod,
+        content=content,
     )
     concentration_lifetime.adopt(session, concentration_lifetime.combat_entry(session, combat_state))
     session.combat_state = combat_state
@@ -314,6 +322,7 @@ async def start_encounter(
     state: CombatState,
     entry: encounter_registry.EncounterEntry,
     *,
+    generated_family: str | None,
     mutations,
     queries,
     db_mod,
@@ -323,6 +332,7 @@ async def start_encounter(
 
     started: encounter_registry.Receipt = {}
     async with db_mod.transaction() as conn:
+        ledger = await play_fights.lock_session(conn, session.lifetime)
         if family is not None:
             started[family.key] = await family.start(
                 session, state, entry.retained[family], mutations=mutations, queries=queries, conn=conn
@@ -340,4 +350,9 @@ async def start_encounter(
         await combat_round_checkpoint.capture(
             session, state, conn=conn, mutations=mutations, entry=True, queries=queries, content=content
         )
+        if ledger is not None:
+            source = (
+                {"generated_family": generated_family} if generated_family else {"encounter_id": state.encounter_id}
+            )
+            await play_fights.start(conn, ledger, state.combat_id, state.round_number, source)
     return started

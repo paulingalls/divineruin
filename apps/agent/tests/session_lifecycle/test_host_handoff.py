@@ -60,9 +60,7 @@ async def test_host_departure_saves_host_then_promotes_p2_and_switches_room():
     ):
         await run_guest_departure(sd, "host", session)
     remove.assert_awaited_once_with("table", "host")
-    save.assert_awaited_once_with(
-        "host", sd.session_id, {**recap("host recap"), "player_id": "host"}, versions=sd.versions
-    )
+    save.assert_awaited_once_with("host", sd.session_id, {**recap("host recap"), "player_id": "host"})
     room_io.set_participant.assert_called_once_with("p2")
     assert sd.primary_player_id == "p2"
     assert sd.party.member_ids == ["p2", "p3"]
@@ -95,7 +93,7 @@ async def test_guest_gets_grace_and_timeout_removes_only_guest():
         async with asyncio.timeout(1):
             while sd.party.contains("p2") or sd.departing_player_id is not None:
                 await asyncio.sleep(0)
-    save.assert_awaited_once_with("p2", sd.session_id, {**recap("p2 recap"), "player_id": "p2"}, versions=sd.versions)
+    save.assert_awaited_once_with("p2", sd.session_id, {**recap("p2 recap"), "player_id": "p2"})
     session.aclose.assert_not_awaited()
     assert sd.party.member_ids == ["host", "p3"]
     await owner.aclose()

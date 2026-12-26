@@ -8,7 +8,6 @@ import pytest
 from acceptance import patrons_playable_walk as walk
 from acceptance.first_episode_harness import Episode, episode, until
 
-import db_mutations
 import event_types as E
 from _gods_content import load_god_catalog, load_gods
 
@@ -71,27 +70,23 @@ async def test_created_patron_plays(
         assert saved["flags"]["companion_met"] is True
         assert run.session.userdata.companion_can_act
 
-        try:
-            if choice == "none":
-                await walk.enter_combat(run)
-            patron = await walk.query_patron(run)
-            if choice == "none":
-                await exercise(run, patron)
-            else:
-                god = gods[choice]
-                assert patron["patron_id"] == choice and patron["level"] == 0
-                gift = patron["layer_1_gift"]
-                for key in ("id", "name", "status"):
-                    assert gift[key] == god["layer_1_gift"][key]
-                assert gift["status"] == "active"
-                assert patron["layer_2_resonance"] == god["layer_2_resonance"]
-                assert {(ability["id"], ability["name"], ability["eligible"]) for ability in patron["abilities"]} == {
-                    (ability["id"], ability["name"], tier == "acknowledged")
-                    for tier, ability in god["layer_3_tier_abilities"].items()
-                }
-                assert patron["synergy"] == god["layer_4_synergy_matrix"]["mage"]
-                assert all(clause["status"] == "active" for clause in patron["synergy"]["clauses"])
-                await exercise(run, patron if choice in ("mortaen", "nythera") else gift)
-        finally:
-            if state := run.session.userdata.combat_state:
-                await db_mutations.delete_combat_state(state.combat_id)
+        if choice == "none":
+            await walk.enter_combat(run)
+        patron = await walk.query_patron(run)
+        if choice == "none":
+            await exercise(run, patron)
+        else:
+            god = gods[choice]
+            assert patron["patron_id"] == choice and patron["level"] == 0
+            gift = patron["layer_1_gift"]
+            for key in ("id", "name", "status"):
+                assert gift[key] == god["layer_1_gift"][key]
+            assert gift["status"] == "active"
+            assert patron["layer_2_resonance"] == god["layer_2_resonance"]
+            assert {(ability["id"], ability["name"], ability["eligible"]) for ability in patron["abilities"]} == {
+                (ability["id"], ability["name"], tier == "acknowledged")
+                for tier, ability in god["layer_3_tier_abilities"].items()
+            }
+            assert patron["synergy"] == god["layer_4_synergy_matrix"]["mage"]
+            assert all(clause["status"] == "active" for clause in patron["synergy"]["clauses"])
+            await exercise(run, patron if choice in ("mortaen", "nythera") else gift)

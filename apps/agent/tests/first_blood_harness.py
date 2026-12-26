@@ -78,6 +78,7 @@ async def _create_player(pool: Pool, pid: str, archetype: str, location: str, le
                 player_id=pid,
                 player=player,
                 amount=XP_FOR_LEVEL[level],
+                source="fixture",
                 reason="balance reference",
                 conn=cast(Connection, conn),
                 pending_events=[],

@@ -169,14 +169,27 @@ export async function handleActivityDecision(
           }
 
           const { price_sp, gold } = quote;
-          const credited = await tx<{ player_id: string }[]>`
+          const credited = await tx<{ balance: string }[]>`
             UPDATE players
             SET data = jsonb_set(data, '{gold}',
               to_jsonb(COALESCE((data->>'gold')::numeric, 0) + ${gold}::numeric))
             WHERE player_id = ${playerId}
-            RETURNING player_id
+            RETURNING data->>'gold' AS balance
           `;
           if (credited.length === 0) throw new Error(`Player ${playerId} is missing`);
+          const balance = credited[0]!.balance;
+          const event = {
+            kind: "gold",
+            data: { source: "crafting", amount: gold, balance: Number(balance) },
+          };
+          await validateContentRow("play_event", "play_events", playerId, event);
+          await tx`
+            INSERT INTO play_events (player_id, kind, data)
+            VALUES (
+              ${playerId}, ${event.kind},
+              ${JSON.stringify(event.data)}::text::jsonb || jsonb_build_object('balance', ${balance}::numeric)
+            )
+          `;
           proceeds = { price_sp, gold };
         } else if (chosen.id === "keep" && outcome?.crafted_item_id) {
           const craftedItemId = outcome.crafted_item_id as string;

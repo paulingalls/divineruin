@@ -152,7 +152,7 @@ async def end_session(context: RunContext[SessionData], reason: str) -> str:
         if handle.interrupted or handle.exception() is not None:
             disconnected = sd.reconnection_owner is not None and sd.reconnection_owner.is_disconnected(actor_id)
             if not disconnected:
-                sd.departing_player_id = None
+                sd.settle_departure()
                 session.generate_reply(
                     instructions=f"Tell {actor_id} their farewell was interrupted and they can say goodbye again."
                 )
@@ -167,6 +167,7 @@ async def end_session(context: RunContext[SessionData], reason: str) -> str:
                 partial(log_task_failure, logger=logger, message="Member departure failed")
             )
         else:
+            sd.close_reason = sd.close_reason or "player_leave"
             task = asyncio.create_task(session.aclose())
             task.add_done_callback(partial(log_task_failure, logger=logger, message="Session close failed"))
 

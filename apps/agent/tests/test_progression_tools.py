@@ -31,6 +31,7 @@ async def _award_crossing_threshold(player):
         player_id="player_1",
         player={**player, "xp": 250},
         amount=100,
+        source="fixture",
         reason="quest done",
         conn=mock_conn,
         pending_events=pending_events,
@@ -140,6 +141,7 @@ async def _core_for_levels(from_level, from_xp, amount, *, archetype="warrior", 
         player_id="player_1",
         player=player,
         amount=amount,
+        source="fixture",
         reason="milestone reached",
         conn=mock_conn,
         pending_events=pending_events,
@@ -242,7 +244,7 @@ async def test_core_writes_the_new_xp_total():
     _, mutations, conn, result = await _core_for_levels(from_level=1, from_xp=0, amount=50)
     assert result.result.new_xp == 50
     assert result.result.leveled_up is False
-    mutations.update_player_xp.assert_awaited_once_with("player_1", 50, 1, conn=conn)
+    mutations.update_player_xp.assert_awaited_once_with("player_1", 50, 1, conn=conn, award=("fixture", 50, 1))
 
 
 @pytest.mark.asyncio

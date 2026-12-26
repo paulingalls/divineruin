@@ -7,7 +7,7 @@ import logging
 from collections.abc import AsyncIterator, Iterator
 from functools import partial
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
@@ -77,14 +77,16 @@ async def apply_release(dsn: str) -> tuple[int, str]:
 async def saved_versions(player_id: str, session_id: str) -> tuple[int | None, int | None, str | None]:
     row = await (await db.get_pool()).fetchrow(
         """
-        SELECT content_release_id, content_release_end_id, code_version
-        FROM session_summaries WHERE player_id=$1 AND session_id=$2
+        SELECT s.content_release_start_id, s.content_release_end_id, s.code_version
+        FROM sessions s JOIN session_members m USING (session_id)
+        WHERE m.player_id=$1 AND s.session_id=$2
+        ORDER BY m.interval_id LIMIT 1
         """,
         player_id,
         session_id,
     )
     assert row is not None
-    return row["content_release_id"], row["content_release_end_id"], row["code_version"]
+    return row["content_release_start_id"], row["content_release_end_id"], row["code_version"]
 
 
 async def test_reconnected_session_keeps_start_release_and_code(
@@ -99,12 +101,17 @@ async def test_reconnected_session_keeps_start_release_and_code(
         monkeypatch.setenv("RELEASE_VERSION", NEXT_CODE)
         await run.reconnect()
         await until(lambda: run.instructed("The player reconnected after a brief drop."))
-        with patch("session_summary._call_llm_summary", new_callable=AsyncMock, return_value=None) as summarize:
+        with patch("session_summary._call_llm_summary", side_effect=RuntimeError("recap unavailable")) as summarize:
             await send(run.player)
             sd = run.session.userdata
             await wait_until(lambda: sd.session_end_task is not None)
-            await join_end(sd)
+            with pytest.raises(RuntimeError, match="recap unavailable"):
+                await join_end(sd)
         assert await saved_versions(run.player_id, sd.session_id) == (start, end, CODE)
+        assert (
+            await (await db.get_pool()).fetchval("SELECT end_reason FROM sessions WHERE session_id=$1", sd.session_id)
+            == "player_leave"
+        )
         summarize.assert_awaited_once()
         for marker in (release_a, release_b, CODE, NEXT_CODE):
             assert not run.instructed(marker)
@@ -156,6 +163,8 @@ async def test_guest_and_host_share_start_stamp_after_a_release(
             assert packet["player_id"] == guest
             assert sd.departure_task is not None
             await sd.departure_task
+            assert await saved_versions(guest, sd.session_id) == (start, None, CODE)
+            end, release_c = await apply_release(release_db)
 
             await send(job.player)
             await wait_until(lambda: sd.session_end_task is not None)
@@ -163,51 +172,51 @@ async def test_guest_and_host_share_start_stamp_after_a_release(
             assert await saved_versions(guest, sd.session_id) == (start, end, CODE)
             assert await saved_versions(host, sd.session_id) == (start, end, CODE)
             body = json.dumps(packet)
-            for marker in (release_a, release_b, CODE, NEXT_CODE):
+            for marker in (release_a, release_b, release_c, CODE, NEXT_CODE):
                 assert marker not in body
             assert {"content_release_id", "content_release_end_id", "code_version"}.isdisjoint(packet)
         finally:
             await aclose_room(room)
 
 
-@pytest.mark.parametrize("legacy", [False, True], ids=["recorded", "legacy"])
-async def test_summary_replacement_preserves_start_columns(
-    release_db: str, monkeypatch: pytest.MonkeyPatch, legacy: bool
+async def test_resave_preserves_session_and_historical_stamps(
+    release_db: str, livekit_server: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from session_versions import SessionVersions, capture
-
     start, _ = await apply_release(release_db)
     monkeypatch.setenv("RELEASE_VERSION", CODE)
-    first = await capture()
-    assert first == SessionVersions(start, CODE)
-    pool = await db.get_pool()
-    pid, sid = f"resave-{uuid4().hex}", "same-session"
-    await db_mutations.create_player(pid, None, {})
-    try:
-        if legacy:
-            await pool.execute(
-                "INSERT INTO session_summaries (player_id, session_id, data) VALUES ($1, $2, $3::jsonb)",
-                pid,
-                sid,
-                '{"summary":"first"}',
-            )
-        else:
-            await db_mutations.save_session_summary(pid, sid, {"summary": "first"}, versions=first)
-
-        end, _ = await apply_release(release_db)
-        monkeypatch.setenv("RELEASE_VERSION", NEXT_CODE)
-        await db.close_all()
-        second = await capture()
+    async with RecapHarness(livekit_server, location=LOCATION) as harness:
+        pid = await harness.player()
+        job = await harness.start(pid)
+        sd = await job.wait()
+        await send(job.player)
+        await wait_until(lambda: sd.session_end_task is not None)
+        await join_end(sd)
         pool = await db.get_pool()
-        assert second == SessionVersions(end, NEXT_CODE)
+        await pool.execute(
+            """
+            INSERT INTO session_summaries (player_id, session_id, data, content_release_id, content_release_end_id, code_version)
+            VALUES ($1, 'historical', '{}', $2, $2, $3)
+            """,
+            pid,
+            start,
+            CODE,
+        )
+        await apply_release(release_db)
         async with db.transaction() as conn:
-            await db_mutations.save_session_summary(pid, sid, {"summary": "last"}, versions=second, conn=conn)
-        rows = await pool.fetch("SELECT data::text FROM session_summaries WHERE player_id=$1", pid)
-        assert [json.loads(row["data"]) for row in rows] == [{"summary": "last"}]
-        expected = (None, end, None) if legacy else (start, end, CODE)
-        assert await saved_versions(pid, sid) == expected
-    finally:
-        await pool.execute("DELETE FROM players WHERE player_id=$1", pid)
+            for sid in (sd.session_id, "historical"):
+                await db_mutations.save_session_summary(pid, sid, {"summary": "last"}, conn=conn)
+        assert await saved_versions(pid, sd.session_id) == (start, start, CODE)
+        rows = await pool.fetch(
+            """
+            SELECT session_id, data, content_release_id, content_release_end_id, code_version
+            FROM session_summaries WHERE player_id=$1
+            """,
+            pid,
+        )
+        assert {row["session_id"]: tuple(row)[1:] for row in rows} == {
+            sd.session_id: ('{"summary": "last"}', None, None, None),
+            "historical": ('{"summary": "last"}', start, start, CODE),
+        }
 
 
 @pytest.mark.parametrize("command", ["agent", "worker"])

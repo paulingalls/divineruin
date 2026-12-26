@@ -1,7 +1,8 @@
 """Death, resurrection, and stabilization during combat settlement."""
 
 import resurrection
-from combat_down import is_terminally_down
+from combat_down import is_terminally_down, is_truly_dead
+from db_mutations_resurrection import DeathFight
 from session_data import CombatState
 
 
@@ -18,11 +19,6 @@ async def settle_lives(
 ) -> tuple[dict | None, list[dict], dict[str, tuple[int, int]]]:
     """Settle lives and return the primary context, all player revivals, and HUD HP changes."""
 
-    # A destroyed Hollowed echo is already dead and must return through Mortaen on ANY outcome;
-    # scoping this to victory/defeat would strand an echo on a fled or deescalated end.
-    def _is_truly_dead(p) -> bool:
-        return (p.type == "player" and is_terminally_down(p)) or p.type == "temporary_hollowed"
-
     def _fallen_savable(p) -> bool:
         return p.type == "player" and p.is_fallen and not is_terminally_down(p)
 
@@ -31,8 +27,13 @@ async def settle_lives(
     settled_hp: dict[str, tuple[int, int]] = {}
     # On defeat and fled nobody is left to drag the merely-fallen clear (M15 decision 498f0df12b14).
     dead_lives = [
-        p for p in cs.participants if _is_truly_dead(p) or (outcome in ("defeat", "fled") and _fallen_savable(p))
+        p for p in cs.participants if is_truly_dead(p) or (outcome in ("defeat", "fled") and _fallen_savable(p))
     ]
+    fight = DeathFight(
+        combat_id=cs.combat_id,
+        encounter_id=cs.encounter_id or None,
+        levels={p.id: p.level for p in cs.participants},
+    )
     if dead_lives:
         # A missing row is corruption, not a skip: skipping would strand the character (concern 2a646ecf0b4b).
         rows = [(p.id, await queries.get_player(p.id, conn=conn)) for p in dead_lives]
@@ -40,7 +41,7 @@ async def settle_lives(
         if missing:
             raise RuntimeError(f"Dead player participant(s) {missing} have no players.data row")
         contexts = await resurrection.resurrect_party_on_defeat(
-            [{**row, "player_id": pid} for pid, row in rows], combat_cleared=combat_cleared, conn=conn
+            [{**row, "player_id": pid} for pid, row in rows], combat_cleared=combat_cleared, conn=conn, fight=fight
         )
         for participant, context in zip(dead_lives, contexts, strict=True):
             # Only players and destroyed echoes (player ids) reach here; a settled echo is a revived player again.
@@ -57,7 +58,7 @@ async def settle_lives(
         if primary_row is None:
             raise RuntimeError(f"Primary player {primary_id!r} has no players.data row on defeat")
         death_context = await resurrection.resurrect_on_defeat(
-            {**primary_row, "player_id": primary_id}, combat_cleared=combat_cleared, conn=conn
+            {**primary_row, "player_id": primary_id}, combat_cleared=combat_cleared, conn=conn, fight=fight
         )
         death_contexts.append({"player_id": primary_id, **death_context})
         maximum = death_context["revive_hp"]

@@ -177187,22 +177187,6 @@
       "agent-acceptance:test_veythar_gift"
     ]
   },
-  "apps/agent/db_mutations_sink.py": {
-    "<defined-functions>": [
-      "record_merchant_purchase"
-    ],
-    "record_merchant_purchase": [
-      "agent-acceptance:test_buy_from_merchant",
-      "agent-acceptance:test_buy_from_merchant_guards",
-      "agent-acceptance:test_long_day_migration",
-      "agent-acceptance:test_market_prices",
-      "agent-acceptance:test_merchant_stock_reseed",
-      "agent-acceptance:test_npc_hours",
-      "agent-acceptance:test_traveling_merchant",
-      "agent-acceptance:test_traveling_merchant_rumors",
-      "agent-acceptance:test_traveling_merchant_seed"
-    ]
-  },
   "apps/agent/db_mutations_skill_advancement.py": {
     "<defined-functions>": [
       "clear_narrative_moment",

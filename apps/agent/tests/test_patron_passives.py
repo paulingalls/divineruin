@@ -165,7 +165,13 @@ async def endurance(world):
             locked = await db_queries.get_player(guest, conn=conn, for_update=True)
             assert locked is not None
             await _award_xp_core(
-                player_id=guest, player=locked, amount=amount, reason="earned", conn=conn, pending_events=[]
+                player_id=guest,
+                player=locked,
+                amount=amount,
+                source="fixture",
+                reason="earned",
+                conn=conn,
+                pending_events=[],
             )
         initial = await get_session_init_payload(guest)
         assert initial["character"]["level"] == level

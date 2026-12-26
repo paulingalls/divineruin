@@ -62,6 +62,7 @@ async def _award_xp_core(
     player: dict,
     amount: int,
     reason: str,
+    source: str,
     conn: asyncpg.Connection,
     pending_events: list[tuple[str, dict]],
     mutations=db_mutations,
@@ -93,7 +94,9 @@ async def _award_xp_core(
     if result.leveled_up:
         patch, increases, hp_gains = attribute_increases.advance(player_id, player, result.new_level)
         await attribute_increase_persistence.patch_player(player_id, patch, conn=conn)
-    await mutations.update_player_xp(player_id, result.new_xp, result.new_level, conn=conn)
+    await mutations.update_player_xp(
+        player_id, result.new_xp, result.new_level, conn=conn, award=(source, amount, current_level)
+    )
     logger.info(
         "xp awarded: %s +%d XP → %d total, level %d (leveled_up=%s)",
         player_id,

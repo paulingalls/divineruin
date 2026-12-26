@@ -8,8 +8,10 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 from uuid import uuid4
 
+import asyncpg
 import pytest
 from acceptance.catalog_row_corruption import corrupt_row
+from acceptance.play_event_rows import ledger_rows, refuse_ledger_insert
 from acceptance.seeds import seed_off_catalog_wilds
 from pack_files import selected_combat_world
 from sample_fixtures import make_context, make_mock_room
@@ -30,6 +32,7 @@ from check_resolution_attack import AttackResult
 from combat_events import EventSink
 from kindra_hearthfire_registration import GIFT as HEARTHFIRE
 from participant_lifecycle import PartyLifecycle
+from rules_engine import XP_FOR_LEVEL
 from session_data import CombatParticipant, CombatState
 from session_hydration import hydrate_session_state
 
@@ -127,9 +130,10 @@ def handoff_factory(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     return factory
 
 
-async def test_guest_returns_at_own_anchor(reset_db_pool: str, handoff_factory: MagicMock) -> None:
+@pytest.mark.parametrize("outcome", ["fled", "victory"])
+async def test_guest_returns_at_own_anchor(reset_db_pool: str, handoff_factory: MagicMock, outcome: str) -> None:
     pool = await db.get_pool()
-    host_id, guest_id = "cap_m44_host", "cap_m44_guest"
+    host_id, guest_id = f"cap_m44_host_{outcome}", f"cap_m44_guest_{outcome}"
     await seed_player(pool, host_id, hp={"current": 40, "max": 40})
     await seed_player(
         pool,
@@ -138,6 +142,7 @@ async def test_guest_returns_at_own_anchor(reset_db_pool: str, handoff_factory: 
         hp={"current": 40, "max": 40},
         death_history={"count": 1, "costs": []},
         last_rested_settlement_id="fixture_inn",
+        xp=XP_FOR_LEVEL[6] - 1,
     )
     room = make_mock_room()
     room.remote_participants = {pid: SimpleNamespace(identity=pid) for pid in (host_id, guest_id)}
@@ -175,39 +180,75 @@ async def test_guest_returns_at_own_anchor(reset_db_pool: str, handoff_factory: 
                 sink=EventSink(),
             )
         assert guest.is_dead
-
-        result = await combat_end.end_combat(ctx, "fled")
+        if outcome == "victory":
+            enemy.hp_current = 0
+            enemy.is_fallen = True
+        before_death = await db_queries.get_player(guest_id, conn=pool)
+        for kind in ("death", "location"):
+            async with refuse_ledger_insert(pool, guest_id, kind) as diagnostic:
+                with pytest.raises(asyncpg.CheckViolationError, match=diagnostic):
+                    await combat_end.end_combat(ctx, outcome)
+            assert await db_queries.get_player(guest_id, conn=pool) == before_death
+            assert await db_mutations.load_combat_state(cs.combat_id) is not None
+            assert not await ledger_rows(pool, guest_id, "death")
+        result = await combat_end.end_combat(ctx, outcome)
         assert isinstance(result, tuple)
+        assert await ledger_rows(pool, guest_id, "death") == [
+            (
+                None,
+                {
+                    "encounter_id": "hollow_wisp",
+                    "combat_id": cs.combat_id,
+                    "location_id": "off_catalog_wilds",
+                    "level": guest.level,
+                    "cost_waived": False,
+                },
+            )
+        ]
         summary = handoff_factory.call_args.kwargs["chat_ctx"].messages()[0].text_content
         response = json.loads(result[1])
         revived = await db_queries.get_player(guest_id, conn=pool)
         assert revived is not None
         assert revived["location_id"] == "fixture_inn"
-        assert revived["hp"]["current"] == 40
+        if outcome == "victory":
+            ((_, award),) = await ledger_rows(pool, guest_id, "xp")
+            assert award == {
+                "source": "combat",
+                "amount": revived["xp"] - (XP_FOR_LEVEL[6] - 1),
+                "level_before": 5,
+                "level_after": 6,
+            }
+            assert revived["level"] == 6
+        else:
+            assert revived["hp"]["current"] == 40
         assert revived["death_history"]["count"] == 2
         assert revived["attributes"]["charisma"] == 7
         host = await db_queries.get_player(host_id, conn=pool)
         assert host is not None and host["death_history"]["count"] == 0
         assert session.location_id == host["location_id"] == "off_catalog_wilds"
         assert handoff_factory.call_args.args[1] == "off_catalog_wilds"
-        assert (response.get("death_contexts"), summary) == (
-            [
-                {
-                    "player_id": guest_id,
-                    "anchor": "fixture_inn",
-                    "revive_hp": 40,
-                    "death_count": 2,
-                    "tier": "moderate",
-                    "attribute": "charisma",
-                    "attribute_delta": -1,
-                    "maxhp_override_delta": 0,
-                    "hollow_killed": False,
-                    "hollowed_cleared": False,
-                }
-            ],
-            "Combat resolved: fled. Bren (cap_m44_guest) died. Mortaen returned them at fixture_inn with 40 HP. "
-            "Death count 2. Cost tier moderate.",
+        assert response.get("death_contexts") == [
+            {
+                "player_id": guest_id,
+                "anchor": "fixture_inn",
+                "revive_hp": revived["hp"]["current"],
+                "death_count": 2,
+                "tier": "moderate",
+                "attribute": "charisma",
+                "attribute_delta": -1,
+                "maxhp_override_delta": 0,
+                "hollow_killed": False,
+                "hollowed_cleared": False,
+            }
+        ]
+        death_fact = (
+            f"Bren ({guest_id}) died. Mortaen returned them at fixture_inn with {revived['hp']['current']} HP. "
+            "Death count 2. Cost tier moderate."
         )
+        assert summary is not None and summary.startswith(f"Combat resolved: {outcome}. ")
+        assert summary.endswith(death_fact)
+        if outcome == "fled":
+            assert summary == f"Combat resolved: fled. {death_fact}"
     finally:
         await lifecycle.aclose()
 

@@ -17,6 +17,7 @@ import db_relationship_queries
 import event_triggers
 import event_types as E
 import milestones
+import play_events
 import progression_tools
 from authored_item_grant import grant_authored_item
 from combat_events import EventSink
@@ -177,6 +178,7 @@ async def _advance_one(
                 eligible_ids,
                 recipient_id=actor_id,
                 summary_player_id=primary_id,
+                source=quest_id,
                 reason=f"Quest '{quest.get('name', quest_id)}' stage completed",
                 mutations=mutations,
                 queries=queries,
@@ -274,10 +276,13 @@ async def _advance_one(
         )
         if selection is not None and pid in eligible_ids:
             data["decisions"] = {**data.get("decisions", {}), condition["decision"]: option_id}
-        if data != previous:
-            await mutations.set_player_quest(pid, quest_id, data, conn=conn)
         place = data.get("stage_id")
-        if previous is not None and place == previous.get("stage_id"):
+        old_stage = previous.get("stage_id") if previous is not None else None
+        changed_stage = previous is None or place != old_stage
+        if data != previous:
+            transition = (old_stage, place) if changed_stage else None
+            await mutations.set_player_quest(pid, quest_id, data, conn=conn, transition=transition)
+        if not changed_stage:
             continue
         if place is None:
             members[pid] = {"completed": True}
@@ -358,6 +363,7 @@ async def item_condition_satisfied(condition: dict, party_ids: Iterable[str], *,
     return False
 
 
+@play_events.session_operation
 async def advance_quest_db(
     session: SessionData,
     quest_id: str,

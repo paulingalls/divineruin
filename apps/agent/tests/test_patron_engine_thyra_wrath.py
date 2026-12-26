@@ -2,13 +2,27 @@ import json
 from dataclasses import replace
 from unittest.mock import AsyncMock, Mock, patch
 
+import asyncpg
 import pytest
 from _kismet_fate_fixtures import game_tools
 from _patron_engine_fixtures import configure
-from _thyra_wrath_fixtures import GIFT, OTHER_GIFTS, add_foe, checkpoint, declare, fight, fighter, refuse, rolls, saved
+from _thyra_wrath_fixtures import (
+    GIFT,
+    OTHER_GIFTS,
+    add_foe,
+    checkpoint,
+    declare,
+    fight,
+    fighter,
+    refuse,
+    rolls,
+    saved,
+    snapshot,
+)
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
 from acceptance._encounter_registry_helpers import replace_family
+from acceptance.play_event_rows import ledger_rows, refuse_ledger_insert
 from sample_fixtures import published_payloads
 from voice_condition_fixtures import participant
 
@@ -202,10 +216,18 @@ async def test_wrath_reports_worthy_foe_payout(world):
 
 
 async def test_wrath_ends_combat_before_any_declaration(world):
-    async with fight(world, fighter("foe", hp=5)) as call:
+    async with fight(world, fighter("foe", hp=5, xp_value=100)) as call:
         session = world.ctx.userdata
         state = session.combat_state
         assert state.beat == "declaration" and not state.pending_declarations
+        player = world.ids[0]
+        before = await snapshot(world)
+        prior = await ledger_rows(world.pool, player, "xp")
+        async with refuse_ledger_insert(world.pool, player, "xp") as diagnostic:
+            with world.rolls({8: 5}), pytest.raises(asyncpg.CheckViolationError, match=diagnostic):
+                await call("activate", id=GIFT)
+        assert await snapshot(world) == before
+        assert await ledger_rows(world.pool, player, "xp") == prior
         with rolls() as dice:
             activation = await call("activate", id=GIFT)
         dice.assert_called_once_with("3d8")

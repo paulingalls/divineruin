@@ -118,8 +118,8 @@ The first-share offers, default race and calling patrons come from the seeded cr
   Reseeding prunes shelf entries removed from the active stock pool and preserves retained quantities and the merchant purse. Local fixture seeds reset NPC and gathering-node state.
   The seeder writes authored god data to `gods`. M11.6 will create the runtime `god_agent_state` table outside the seeder's tables.
 - [x] Every session record carries the content version and code version it ran on.
-  Summary rows record the content release at session start and at save, along with the agent's code version.
-  A session that dies before its summary or is left during creation or onboarding has no row. M17.5's play ledger will give every session a row and carry these columns.
+  The session ledger records the pinned content release and agent code version at registration, then records the content release in effect at the session's end.
+  Earlier summary rows retain their original stamps.
 - [x] The previous release can be re-applied as a rollback, exercised against a world with live player state.
 
 **Measure:** unchecked boxes in this milestone.
@@ -158,14 +158,36 @@ The first-share offers, default race and calling patrons come from the seeded cr
 **Goal:** Everything an operator or a balancer needs to know is a row.
 
 - [ ] A `sessions` table records start, end, end reason, duration, party, world, content version, code version and cost.
-- [ ] A gameplay event log records tool calls, quest stage changes, location moves, combat outcomes by encounter id with rounds and HP remaining, deaths with encounter and location, XP, and every currency faucet and sink.
+  Session and member rows now cover registration, handoff and terminal paths, including lost-process recovery. Duration is derived from the stored timestamps. The session timeline and ending counts are queryable. World and cost reporting remain open.
+- [x] A gameplay event log records tool calls, quest stage changes, location moves, combat outcomes by encounter id with rounds and HP remaining, deaths with encounter and location, XP, and every currency faucet and sink.
+  `play_events` records gold, XP, quest stage changes, location moves and deaths. Tool events store the acting player, elapsed time and outcome. Fight starts and ends pair by combat ID, and `fight_members` stores each fighter’s exit facts. Historical merchant purchases retain their original silver amounts.
 - [ ] Cost is recorded per session across gameplay LLM, background LLM, STT, TTS, LiveKit minutes and image generation, in dollars from one rate table.
-- [ ] Per-turn latency is stored. The share of turns over the 1500 ms budget is one query.
+- [x] Per-turn latency is stored. The share of turns over the 1500 ms budget is one query.
+  The latency report counts measured spoken replies strictly above 1500 ms and shows unmeasured replies and interruptions separately.
 - [ ] Transcripts are durable, keyed by session and player, with a stated retention period and a delete-on-request path.
 - [ ] Committed queries answer: what happened in this session, what did this player cost this week, which encounters kill at which level, where do players stall, how fast do players level, where is gold made and spent.
+  Nine reports are available below. Weekly player cost remains open.
 - [ ] Silence and confusion are recorded (idle check-ins, guidance escalations, "repeat that"), since in a voice game that is where content fails.
 
-**Measure:** operator questions from a fixed list of ten with no committed query. Reads 9 today.
+**Measure:** operator questions from a fixed list of ten with no committed query. One remains unanswered.
+
+### Operator questions
+
+Run `bun run play:query` to list the reports. Pass a report name and its
+parameter, if listed, to print a tab-separated table.
+
+| Name | Parameter | Question | SQL |
+| --- | --- | --- | --- |
+| session | session_id | What happened in this session? | scripts/play_queries/session.sql |
+| encounters | | Which encounters kill at which level? | scripts/play_queries/encounters.sql |
+| stalls | | Where do players stall? | scripts/play_queries/stalls.sql |
+| leveling | | How fast do players level? | scripts/play_queries/leveling.sql |
+| gold | | Where is gold made and spent? | scripts/play_queries/gold.sql |
+| latency | | What share of replies missed 1500 ms? | scripts/play_queries/latency.sql |
+| endings | | How do sessions end? | scripts/play_queries/endings.sql |
+| tools | | Which tools are refused or raise? | scripts/play_queries/tools.sql |
+| locations | | Which locations do players enter most often? | scripts/play_queries/locations.sql |
+| cost | | What did this player cost this week? | Unanswered until the cost sprint |
 
 ### Milestone 17.6 — Operator's hands
 

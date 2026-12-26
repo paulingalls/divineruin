@@ -11,6 +11,7 @@ import db_mutations
 import db_mutations_resurrection
 import db_queries
 import dice
+import play_events
 import resurrection
 import still_charm
 from attribute_increase_events import publish_snapshots
@@ -58,7 +59,7 @@ async def _advance_member(
     if not candidate or still_charm.key(candidate.get("location_id", "")) not in candidate.get("flags", {}):
         return None
 
-    async with db.transaction() as conn:
+    async with db.transaction() as conn, play_events.bind(sd.lifetime):
         player = await db_queries.get_player(player_id, for_update=True, conn=conn)
         if player is None:
             return None

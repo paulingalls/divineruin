@@ -167,7 +167,13 @@ async def test_location_dependency_keeps_place_and_return_exit(
     async with episode(
         livekit_server, tmp_path, player_id=player["player_id"], preserve=True, initial_agent="ExplorationAgent"
     ) as run:
-        assert run.session.userdata.versions.content_release_id == rollback_id
+        pool = await db.get_pool()
+        assert (
+            await pool.fetchval(
+                "SELECT content_release_start_id FROM sessions WHERE session_id=$1", run.session.userdata.session_id
+            )
+            == rollback_id
+        )
         assert run.packets("session_init")[-1]["location"]["name"] == "Bell Annex"
         await until(lambda: run.instructed("Call enter_location"))
         assert not run.instructed("no longer reachable")
@@ -376,7 +382,10 @@ async def test_rollback_preserves_the_world_and_replays_the_original_release(
         await owner.request("end")
 
     path = tmp_path / "rollback.json"
-    async with release_session(livekit_server, tmp_path, "stays-pinned", location=STORE) as (pinned, session):
+    async with release_session(livekit_server, tmp_path, "stays-pinned", location=STORE, preserve=True) as (
+        pinned,
+        session,
+    ):
         async with observe_world(fresh_migrated_db) as conn:
             await deplete_node_quantity("fixture_path_brush", 1, conn=conn)
             await conn.execute("""UPDATE npc_state SET data=data || '{"location": "fixture_path"}'::jsonb""")
@@ -414,10 +423,11 @@ async def test_rollback_preserves_the_world_and_replays_the_original_release(
             assert any(row["name"] == "Spear of B" for row in inventory["items"])
             await pinned.request("end")
             summary = await conn.fetchrow(
-                "SELECT content_release_id, content_release_end_id FROM session_summaries WHERE session_id=$1",
+                "SELECT content_release_start_id, content_release_end_id FROM sessions WHERE session_id=$1",
                 session["session_id"],
             )
             assert summary is not None and tuple(summary) == (second, rollback_id)
+            await conn.execute("DELETE FROM players WHERE player_id = $1", session["player_id"])
 
     async with release_session(
         livekit_server, tmp_path, "rollback-store", location=STORE, player_id=buyer["player_id"], preserve=True

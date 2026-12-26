@@ -245,8 +245,11 @@ async def merchant_session(
     tainted: int = 0,
     guest: bool = False,
     own_merchant: bool = True,
+    register_session: bool = False,
     gold: Decimal | int = 7,
 ) -> AsyncIterator[SaleSession]:
+    from acceptance.play_event_rows import registered_ledger_session
+
     from merchant_agent import MerchantAgent
 
     pool = await db.get_pool()
@@ -263,7 +266,11 @@ async def merchant_session(
         if tainted:
             await stock(pid, item, tainted, tainted=True)
         sale = SaleSession(pid, primary, location)
-        async with merchant_scope(npc) if own_merchant else nullcontext():
+        guests = (pid,) if guest else ()
+        async with (
+            merchant_scope(npc) if own_merchant else nullcontext(),
+            registered_ledger_session(pool, sale.data, *guests) if register_session else nullcontext(),
+        ):
             try:
                 await sale.session.start(MerchantAgent())
                 yield sale

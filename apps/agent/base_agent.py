@@ -16,7 +16,6 @@ from livekit.plugins import inworld
 from affect_analyzer import PlayerAffectAnalyzer
 from dialogue_parser import parse_dialogue_stream
 from gameplay_llm import is_luna
-from latency import TurnTimer
 from prompt_world import prompts
 from session_data import SessionData
 from task_logging import log_task_failure
@@ -113,7 +112,6 @@ class BaseGameAgent(ReportingEntry):
         super().__init__(**init_kwargs)
 
         self._static_instructions = instructions
-        self._turn_timer = TurnTimer()
         self._affect_analyzer = PlayerAffectAnalyzer()
         self._transcript: TranscriptLogger | None = None
         self._bg_tasks: set[asyncio.Future[None]] = set()
@@ -285,8 +283,6 @@ class BaseGameAgent(ReportingEntry):
     async def tts_node(
         self, text: AsyncIterable[str], model_settings: ModelSettings
     ) -> AsyncGenerator[rtc.AudioFrame, None]:
-        self._turn_timer.mark("tts_start")
-        first_frame = True
 
         buffered_text = ""
         buffered_character = ""
@@ -297,7 +293,7 @@ class BaseGameAgent(ReportingEntry):
         cached_voice_key: tuple[str, float] = ("", 1.0)
 
         async def synthesize_chunk(chunk: str) -> AsyncGenerator[rtc.AudioFrame, None]:
-            nonlocal first_frame, cached_tts, cached_voice_key
+            nonlocal cached_tts, cached_voice_key
             cfg = get_voice_config(buffered_character, buffered_emotion)
             voice_key = (cfg.voice, cfg.speaking_rate)
             if cached_tts is None or voice_key != cached_voice_key:
@@ -308,9 +304,6 @@ class BaseGameAgent(ReportingEntry):
             marked_up = apply_markup(chunk, cfg.inworld_markup)
             async with cached_tts.synthesize(prompts().pronounce(marked_up)) as stream:
                 async for ev in stream:
-                    if first_frame:
-                        self._turn_timer.mark("tts_first_byte")
-                        first_frame = False
                     yield ev.frame
 
         # Transcript accumulation — collect full text per character before logging
@@ -359,5 +352,4 @@ class BaseGameAgent(ReportingEntry):
             yield frame
         flush_transcript()
 
-        self._turn_timer.finish()
         self._affect_analyzer.record_tts_end()

@@ -143,6 +143,10 @@ async def with_db_error_handling(
         raise DatabaseIntegrityError(operation, e) from e
 
 
+class DatabaseToolError(ToolError):
+    """A failed database operation with a DM-facing message."""
+
+
 def db_tool(func: Callable[..., Any]) -> Callable[..., Any]:
     """
     Decorator for tool functions that handles database errors by raising ToolError.
@@ -169,18 +173,18 @@ def db_tool(func: Callable[..., Any]) -> Callable[..., Any]:
                 e,
                 e.user_message,
             )
-            raise ToolError(e.user_message) from e
+            raise DatabaseToolError(e.user_message) from e
         except TimeoutError as e:
             logger.error("Database timeout in %s: %s", func.__name__, e, exc_info=True)
-            raise ToolError(DatabaseTimeoutError(func.__name__, e).user_message) from e
+            raise DatabaseToolError(DatabaseTimeoutError(func.__name__, e).user_message) from e
         except ConnectionError as e:
             logger.error("Database connection error in %s: %s", func.__name__, e, exc_info=True)
-            raise ToolError(DatabaseConnectionError(func.__name__, e).user_message) from e
+            raise DatabaseToolError(DatabaseConnectionError(func.__name__, e).user_message) from e
         except json.JSONDecodeError as e:
             # A corrupted stored game-data row (json.loads in db_content_queries) is a DATA
             # error, not a programming bug — surface a clean ToolError instead of a raw stack.
             # Narrow on JSONDecodeError (not broad ValueError) so logic bugs still fail loud.
             logger.error("Corrupted game data (JSON) in %s: %s", func.__name__, e, exc_info=True)
-            raise ToolError(DatabaseIntegrityError(func.__name__, e).user_message) from e
+            raise DatabaseToolError(DatabaseIntegrityError(func.__name__, e).user_message) from e
 
     return wrapper

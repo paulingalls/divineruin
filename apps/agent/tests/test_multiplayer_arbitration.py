@@ -87,8 +87,8 @@ class Session:
         # The real Agent, because deliver_player_turn runs its per-turn hook before replying.
         self.current_agent = Agent(instructions="arbitration double")
 
-    def generate_reply(self, *, user_input: llm.ChatMessage, chat_ctx: llm.ChatContext) -> Reply:
-        assert chat_ctx is not None
+    def generate_reply(self, *, user_input: llm.ChatMessage, chat_ctx: llm.ChatContext, input_modality: str) -> Reply:
+        assert chat_ctx is not None and input_modality == "audio"
         self.calls.append(user_input.text_content or "")
         handle = Reply(self.actor_data, self.actors, gated=self.gate_first and not self.handles)
         self.handles.append(handle)
