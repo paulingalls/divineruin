@@ -73,9 +73,11 @@ export async function validateNativeApp(app: string): Promise<void> {
 
 async function validateAndroidApp(app: string, env: AndroidEnv, mobileRoot: string): Promise<void> {
   if (!(await metadata(app))?.isFile()) throw new Error(`Missing APK: ${app}`);
-  const { tools } = await androidBuildTools(env, mobileRoot);
-  await androidCommand([join(tools, "apksigner"), "verify", app], env);
-  const badging = await androidCommand([join(tools, "aapt"), "dump", "badging", app], env);
+  const {
+    apkTools: { aapt, apksigner },
+  } = await androidBuildTools(env, mobileRoot);
+  await androidCommand([apksigner, "verify", app], env);
+  const badging = await androidCommand([aapt, "dump", "badging", app], env);
   const name = badging.match(/^package: name='([^']+)'/m)?.[1];
   if (name !== appConfig.expo.android.package)
     throw new Error(`Expected APK package ${appConfig.expo.android.package}, got ${name}: ${app}`);

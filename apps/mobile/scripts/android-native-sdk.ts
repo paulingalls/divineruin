@@ -28,5 +28,9 @@ export async function androidBuildTools(env: AndroidEnv, mobileRoot: string) {
     throw new Error(
       `Installed SDK revisions differ from the Gradle catalog: ${revisions.join(", ")}`,
     );
-  return { tools, java: join(java, "bin/java"), revisions };
+  return {
+    apkTools: { aapt: join(tools, "aapt"), apksigner: join(tools, "apksigner") },
+    java: join(java, "bin/java"),
+    revisions,
+  };
 }

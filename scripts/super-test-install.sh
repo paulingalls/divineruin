@@ -23,9 +23,8 @@ import { dirname, join } from "node:path";
 import { androidEnvironment, sdkTools } from "./scripts/android-emulator";
 import { androidBuildTools } from "./apps/mobile/scripts/android-native-sdk";
 const env = await androidEnvironment(process.env);
-const { tools, java } = await androidBuildTools(env, join(process.cwd(), "apps/mobile"));
-const paths = { ...sdkTools(env.ANDROID_HOME), java,
-  aapt: join(tools, "aapt"), apksigner: join(tools, "apksigner") };
+const { apkTools, java } = await androidBuildTools(env, join(process.cwd(), "apps/mobile"));
+const paths = { ...sdkTools(env.ANDROID_HOME), java, ...apkTools };
 for (const [name, path] of Object.entries(paths)) {
   try {
     await access(path, constants.X_OK);
