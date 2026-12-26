@@ -178,7 +178,7 @@ async def test_refused_start_leaves_no_combat_image(fight: Fight) -> None:
 
 
 @pytest.mark.parametrize("close_first", [True, False], ids=["close-first", "end-first"])
-async def test_session_close_serializes_against_combat_end(fight: Fight, close_first, monkeypatch) -> None:
+async def test_session_close_serializes_against_combat_end(fight: Fight, close_first, monkeypatch, caplog) -> None:
     host, guest = fight.ids
     await favor(fight, guest, "thyra")
     async with registered_ledger_session(fight.pool, fight.session, guest):
@@ -233,6 +233,8 @@ async def test_session_close_serializes_against_combat_end(fight: Fight, close_f
         assert data["outcome"] == ("unfinished" if close_first else "defeat")
         deaths = await ledger_rows(fight.pool, host, "death")
         assert len(deaths) == (0 if close_first else 1)
+        if close_first:
+            assert f"Dropped late tool event for session {lifetime.session_id}" in caplog.messages
 
 
 @pytest.mark.parametrize("lost", [False, True], ids=["live", "worker"])
