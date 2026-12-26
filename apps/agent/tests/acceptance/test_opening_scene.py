@@ -1,9 +1,12 @@
 # proof-family: sessions
 """Guided progress across rooms and concurrent primary sessions."""
 
+import asyncio
+
 import pytest
 from acceptance._livekit_client import aclose_room, connect_room, mint_access_token, wait_for_peer
 from acceptance.first_episode_harness import episode, prepare_persisted_player, until
+from acceptance.play_event_rows import ledger_rows
 from livekit.agents.llm import FunctionTool
 
 import db
@@ -195,6 +198,11 @@ async def test_failed_scene_start_rolls_back_creation(livekit_server, reset_db_p
         assert not run.packets(E.SESSION_INIT)
         await run.command("finalize_character", {})
         assert await _progress(run.player_id) == ("arrival", False)
+        pool = await db.get_pool()
+        async with asyncio.timeout(1):
+            while len(events := await ledger_rows(pool, run.player_id, "tool")) < 4:
+                await asyncio.sleep(0.01)
+        assert [event["outcome"] for _, event in events if event["name"] == "finalize_character"] == ["raised", "ok"]
 
 
 async def test_stale_room_cannot_advance_a_different_open_beat(livekit_server, reset_db_pool, tmp_path):
