@@ -10,6 +10,7 @@ from uuid import uuid4
 
 import pytest
 from acceptance.catalog_row_corruption import corrupt_row
+from acceptance.play_event_rows import ledger_rows
 from acceptance.seeds import seed_off_catalog_wilds
 from pack_files import selected_combat_world
 from sample_fixtures import make_context, make_mock_room
@@ -178,6 +179,18 @@ async def test_guest_returns_at_own_anchor(reset_db_pool: str, handoff_factory: 
 
         result = await combat_end.end_combat(ctx, "fled")
         assert isinstance(result, tuple)
+        assert await ledger_rows(pool, guest_id, "death") == [
+            (
+                None,
+                {
+                    "encounter_id": "hollow_wisp",
+                    "combat_id": cs.combat_id,
+                    "location_id": "off_catalog_wilds",
+                    "level": guest.level,
+                    "cost_waived": False,
+                },
+            )
+        ]
         summary = handoff_factory.call_args.kwargs["chat_ctx"].messages()[0].text_content
         response = json.loads(result[1])
         revived = await db_queries.get_player(guest_id, conn=pool)

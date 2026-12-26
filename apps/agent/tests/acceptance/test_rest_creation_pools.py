@@ -13,6 +13,7 @@ from uuid import uuid4
 
 import pytest
 from acceptance.first_episode_harness import Episode, episode, until
+from acceptance.play_event_rows import ledger_rows
 from acceptance.rest_walk import RestWalk
 from acceptance.test_creature_catalog import seed_content
 from catalog_fixtures import install_session_catalogs, install_test_catalogs
@@ -177,6 +178,12 @@ async def test_creation_starts_at_the_culture_row(
             receipt = json.loads(finalized.output)
             saved = await db_queries.get_player(run.player_id)
             assert saved is not None
+            assert await ledger_rows(pool, run.player_id, "gold") == [
+                (
+                    run.session.userdata.session_id,
+                    {"source": "creation", "amount": saved["gold"], "balance": saved["gold"]},
+                )
+            ]
             assert saved["race"] == race
             assert (saved["culture"], saved["location_id"]) == (culture, start)
             assert receipt["character"]["culture"] == culture.replace("_", " ").title()

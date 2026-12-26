@@ -10,6 +10,7 @@ import pytest
 from acceptance._gate_party import connect_gate_party
 from acceptance.greyvale_arc_walk_harness import ArcWalk
 from acceptance.migration_fixtures import run_migration
+from acceptance.play_event_rows import ledger_rows
 from acceptance.quest_decision_walk import command
 from acceptance.quest_edit_walk import QUAY, QUEST, quest_pack_fixture, quest_walk_fixture, reseed, step  # noqa: F401
 from acceptance.quest_marker_walk import marker_case, replay_quest_marker
@@ -156,6 +157,20 @@ def test_party_completion_keeps_a_behind_guest_and_never_pays_twice(harness, que
         assert events[-1]["members"] == {arc.player: {"completed": True}}
         paid = [event for event in arc.events if event["type"] == E.XP_AWARDED and event["player_id"] == guest.player]
         assert len(paid) == 1
+        assert await ledger_rows(arc.pool, arc.player, "quest") == [
+            (None, {"quest_id": QUEST, "old_stage": old, "new_stage": new})
+            for old, new in [
+                (None, first["id"]),
+                (first["id"], middle["id"]),
+                (middle["id"], last["id"]),
+                (last["id"], None),
+            ]
+        ]
+        assert await ledger_rows(arc.pool, guest.player, "quest") == [
+            (None, {"quest_id": QUEST, "old_stage": None, "new_stage": first["id"]})
+        ]
+        (xp,) = await ledger_rows(arc.pool, guest.player, "xp")
+        assert xp == (None, {"source": QUEST, "amount": paid[0]["amount"], "level_before": 1, "level_after": 1})
         guest_row = await db_quest_queries.get_player_quest(guest.player, QUEST)
         assert guest_row is not None and guest_row["completed_stages"] == [middle["id"], last["id"]]
 

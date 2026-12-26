@@ -242,7 +242,7 @@ async def test_core_writes_the_new_xp_total():
     _, mutations, conn, result = await _core_for_levels(from_level=1, from_xp=0, amount=50)
     assert result.result.new_xp == 50
     assert result.result.leveled_up is False
-    mutations.update_player_xp.assert_awaited_once_with("player_1", 50, 1, conn=conn)
+    mutations.update_player_xp.assert_awaited_once_with("player_1", 50, 1, conn=conn, award=("combat", 50, 1))
 
 
 @pytest.mark.asyncio

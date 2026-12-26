@@ -72,7 +72,7 @@ async def seeded_session_inits() -> AsyncIterator[dict[str, dict]]:
         await update_divine_favor(caster, 25)
         async with db.transaction() as conn:
             await db_mutations.update_player_temp_hp(caster, 4, conn=conn)
-            await credit_player_gold(caster, 0.1, source="wire_fixture", conn=conn)
+            await credit_player_gold(caster, 0.1, source="sale", conn=conn)
         await db_mutations.add_inventory_item(caster, "shortsword_basic", 1, tainted=False)
         await db_mutations.upsert_map_progress(caster, location, [])
         await db_mutations.set_player_quest(caster, "fixture_bell", await stored_quest_progress("fixture_bell", 0))

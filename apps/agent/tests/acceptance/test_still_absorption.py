@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from _test_steps import HANG_LIMIT, TestSteps
+from acceptance.play_event_rows import ledger_rows
 from acceptance.seeds import neutral_attributes
 from acceptance.test_still_actions import reveal_and_wake
 from acceptance.test_still_anchors import declare, destroy, enter, search_round, strike
@@ -360,6 +361,18 @@ async def test_absorption_death_uses_resurrection_once(
             row = await player_row(pid)
             assert row["attributes"]["strength"] == score - 4
             assert row["death_history"]["count"] == 1
+            assert await ledger_rows(walk.pool, pid, "death") == [
+                (
+                    None,
+                    {
+                        "encounter_id": None,
+                        "combat_id": None,
+                        "location_id": zone,
+                        "level": row["level"],
+                        "cost_waived": False,
+                    },
+                )
+            ]
             assert row["location_id"] != zone and row["hp"]["current"] == row["hp"]["max"]
             assert any(
                 f"Mortaen returned them at {row['location_id']} with {row['hp']['current']} HP" in call.args[1]

@@ -33,6 +33,11 @@ async def settle_lives(
     dead_lives = [
         p for p in cs.participants if _is_truly_dead(p) or (outcome in ("defeat", "fled") and _fallen_savable(p))
     ]
+    fight = {
+        "combat_id": cs.combat_id,
+        "encounter_id": cs.encounter_id or None,
+        "fight_levels": {p.id: p.level for p in cs.participants},
+    }
     if dead_lives:
         # A missing row is corruption, not a skip: skipping would strand the character (concern 2a646ecf0b4b).
         rows = [(p.id, await queries.get_player(p.id, conn=conn)) for p in dead_lives]
@@ -40,7 +45,7 @@ async def settle_lives(
         if missing:
             raise RuntimeError(f"Dead player participant(s) {missing} have no players.data row")
         contexts = await resurrection.resurrect_party_on_defeat(
-            [{**row, "player_id": pid} for pid, row in rows], combat_cleared=combat_cleared, conn=conn
+            [{**row, "player_id": pid} for pid, row in rows], combat_cleared=combat_cleared, conn=conn, **fight
         )
         for participant, context in zip(dead_lives, contexts, strict=True):
             # Only players and destroyed echoes (player ids) reach here; a settled echo is a revived player again.
@@ -57,7 +62,7 @@ async def settle_lives(
         if primary_row is None:
             raise RuntimeError(f"Primary player {primary_id!r} has no players.data row on defeat")
         death_context = await resurrection.resurrect_on_defeat(
-            {**primary_row, "player_id": primary_id}, combat_cleared=combat_cleared, conn=conn
+            {**primary_row, "player_id": primary_id}, combat_cleared=combat_cleared, conn=conn, **fight
         )
         death_contexts.append({"player_id": primary_id, **death_context})
         maximum = death_context["revive_hp"]

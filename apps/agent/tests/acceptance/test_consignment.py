@@ -20,6 +20,7 @@ from acceptance.merchant_harness import (
     stock,
     wait_for_merchant_readers,
 )
+from acceptance.play_event_rows import ledger_rows
 from acceptance.seeds import seed_gold
 from livekit.agents import llm
 
@@ -125,6 +126,9 @@ async def test_wait_for_sale_dawn_and_collect_exactly_once(
         assert (await sale.collect(PIP, entry_id)).is_error
         after_gold = await merchant_player_gold(sale.player_id)
         assert str(after_gold) == "12.55"
+        assert await ledger_rows(await db.get_pool(), sale.player_id, "gold") == [
+            (None, {"source": "consignment", "amount": after_gold - before_gold, "balance": after_gold})
+        ]
         assert (await rows(sale.primary_id))[0]["gold"] == 7
         state, *_ = await merchant_row(PIP) or ({},)
         assert state["consigned_items"] == []

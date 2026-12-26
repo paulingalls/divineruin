@@ -225,7 +225,7 @@ async def test_sink_failure_rolls_back_purchase_without_publication(
                 END IF;
                 RAISE check_violation USING MESSAGE = 'injected purchase sink failure';
             END $$;
-            CREATE TRIGGER reject_purchase_sink BEFORE INSERT ON sink_event_log
+            CREATE TRIGGER reject_purchase_sink BEFORE INSERT ON play_events
             FOR EACH ROW EXECUTE FUNCTION reject_purchase_sink();
         """)
         try:
@@ -238,9 +238,7 @@ async def test_sink_failure_rolls_back_purchase_without_publication(
                 if record.exc_info
             )
         finally:
-            await pool.execute(
-                "DROP TRIGGER reject_purchase_sink ON sink_event_log; DROP FUNCTION reject_purchase_sink()"
-            )
+            await pool.execute("DROP TRIGGER reject_purchase_sink ON play_events; DROP FUNCTION reject_purchase_sink()")
 
         settled = result(await buyer.purchase(SPEAR, EBB, 1, offer["offer_id"]))
         assert settled["status"] == "purchased" and settled["new_item_count"] == 2
