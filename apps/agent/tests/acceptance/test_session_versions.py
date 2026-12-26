@@ -101,7 +101,7 @@ async def test_reconnected_session_keeps_start_release_and_code(
         monkeypatch.setenv("RELEASE_VERSION", NEXT_CODE)
         await run.reconnect()
         await until(lambda: run.instructed("The player reconnected after a brief drop."))
-        with patch("session_end.generate_session_summary", side_effect=RuntimeError("recap unavailable")) as summarize:
+        with patch("session_summary._call_llm_summary", side_effect=RuntimeError("recap unavailable")) as summarize:
             await send(run.player)
             sd = run.session.userdata
             await wait_until(lambda: sd.session_end_task is not None)
