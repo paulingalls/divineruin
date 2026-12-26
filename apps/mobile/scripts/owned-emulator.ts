@@ -12,7 +12,14 @@ import { maestroLaunch } from "./maestro-launch";
 import { createAndroidMediaCache } from "./native-device-media-cache";
 import type { NativeDevice } from "./native-device";
 
-type RunCommand = (argv: string[], env: AndroidEnv, input?: string) => Promise<string>;
+type RunCommand = (
+  argv: string[],
+  env: AndroidEnv,
+  input?: string,
+  timeout?: number,
+) => Promise<string>;
+const ADB_TIMEOUT = 10_000;
+const INSTALL_TIMEOUT = 120_000;
 interface EmulatorOptions {
   root: string;
   checkoutRoot: string;
@@ -115,7 +122,7 @@ export async function resolveOwnedEmulator(opts: EmulatorOptions): Promise<Nativ
       throw new Error(`ANDROID_SERIAL must equal the owned emulator ${serial}`);
     return serial!;
   };
-  const adb = async (args: string[], cleanup = false) => {
+  const adb = async (args: string[], { cleanup = false, timeout = ADB_TIMEOUT } = {}) => {
     const target = assertSerial();
     if (!cleanup) signal.throwIfAborted();
     if (!(await request("verify")).ok)
@@ -126,8 +133,8 @@ export async function resolveOwnedEmulator(opts: EmulatorOptions): Promise<Nativ
     try {
       const command = [tools.adb, "-s", target, ...args];
       const output = cleanup
-        ? await androidCommand(command, env, undefined, 10000)
-        : await opts.run(command, env);
+        ? await androidCommand(command, env, undefined, timeout)
+        : await opts.run(command, env, undefined, timeout);
       await log(`${operation} OK${args[1] === "--list" && output ? `\n${output}` : ""}`);
       return output;
     } catch (error) {
@@ -139,14 +146,14 @@ export async function resolveOwnedEmulator(opts: EmulatorOptions): Promise<Nativ
     const failures: unknown[] = [];
     for (const binding of reversed) {
       try {
-        await adb(["reverse", "--remove", `tcp:${binding}`], true);
+        await adb(["reverse", "--remove", `tcp:${binding}`], { cleanup: true });
       } catch (error) {
         failures.push(error);
       }
     }
     if (reversed.length) {
       try {
-        const after = await adb(["reverse", "--list"], true);
+        const after = await adb(["reverse", "--list"], { cleanup: true });
         if (reversed.some((binding) => new RegExp(`(?:^|\\s)tcp:${binding}(?=\\s|$)`).test(after)))
           throw new Error(`Reverse mappings remain on ${serial}`);
       } catch (error) {
@@ -187,7 +194,11 @@ export async function resolveOwnedEmulator(opts: EmulatorOptions): Promise<Nativ
       while (Date.now() < deadline) {
         signal.throwIfAborted();
         if (
-          readyEmulator(target, port!, await opts.run([tools.adb, "devices"], env)) &&
+          readyEmulator(
+            target,
+            port!,
+            await opts.run([tools.adb, "devices"], env, undefined, ADB_TIMEOUT),
+          ) &&
           (await adb(["shell", "getprop", "sys.boot_completed"]).catch(() => "")).trim() === "1"
         ) {
           console.log(
@@ -208,7 +219,7 @@ export async function resolveOwnedEmulator(opts: EmulatorOptions): Promise<Nativ
       throw new Error(`${avd} did not finish booting on ${target}`);
     },
     async install(app) {
-      await adb(["install", "-r", app]);
+      await adb(["install", "-r", app], { timeout: INSTALL_TIMEOUT });
     },
     async isInstalled() {
       return (await adb(["shell", "pm", "path", opts.packageName])).startsWith("package:");
@@ -238,7 +249,9 @@ export async function resolveOwnedEmulator(opts: EmulatorOptions): Promise<Nativ
         if (reversed.includes(binding)) continue;
         // Finish the mutation during cancellation so cleanup sees each completed binding.
         signal.throwIfAborted();
-        await adb(["reverse", "--no-rebind", `tcp:${binding}`, `tcp:${binding}`], true);
+        await adb(["reverse", "--no-rebind", `tcp:${binding}`, `tcp:${binding}`], {
+          cleanup: true,
+        });
         reversed.push(binding);
       }
     },

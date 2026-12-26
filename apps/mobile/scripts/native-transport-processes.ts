@@ -52,6 +52,24 @@ export class OwnedProcesses {
     return child;
   }
 
+  async capture(command: string[], options: Omit<SpawnOptions, "capture">): Promise<string> {
+    const child = this.spawn(command, { ...options, capture: true });
+    try {
+      const [stdout, stderr, exit] = await this.wait(
+        Promise.all([
+          new Response(child.stdout).text(),
+          new Response(child.stderr).text(),
+          child.exited,
+        ]),
+      );
+      if (exit !== 0)
+        throw new Error(`${command[0]} exited ${exit}: ${stderr.trim() || stdout.trim()}`);
+      return stdout;
+    } finally {
+      await this.stop(child);
+    }
+  }
+
   async wait<T>(pending: Promise<T>): Promise<T> {
     this.signal.throwIfAborted();
     let rejectAbort: () => void = () => {};

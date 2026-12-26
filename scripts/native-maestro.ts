@@ -292,34 +292,6 @@ async function runJourneys(
   });
 }
 
-async function captureAndroid(
-  scope: OwnedProcesses,
-  cwd: string,
-  argv: string[],
-  env: Record<string, string | undefined>,
-  input?: string,
-): Promise<string> {
-  const adbTimeout = argv[0]?.endsWith("/adb")
-    ? argv[3] === "install"
-      ? 120000
-      : 10000
-    : undefined;
-  const child = scope.spawn(argv, { cwd, env, capture: true, input, timeout: adbTimeout });
-  try {
-    const [out, err, code] = await scope.wait(
-      Promise.all([
-        new Response(child.stdout).text(),
-        new Response(child.stderr).text(),
-        child.exited,
-      ]),
-    );
-    if (code !== 0) throw new Error(`${argv[0]} exited ${code}: ${err.trim() || out.trim()}`);
-    return out;
-  } finally {
-    await scope.stop(child);
-  }
-}
-
 function presentEnvironment(env: Record<string, string | undefined>): Record<string, string> {
   return Object.fromEntries(
     Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined),
@@ -382,8 +354,8 @@ async function runNativeMaestro() {
                   packageName,
                   env,
                   controller: scope.controller,
-                  run: (argv, childEnv, input) =>
-                    captureAndroid(scope, root, argv, childEnv, input),
+                  run: (argv, childEnv, input, timeout) =>
+                    scope.capture(argv, { cwd: root, env: childEnv, input, timeout }),
                 });
             }
             await withNativeOwnedBackend(scope, root, environment, results, async (backend) => {

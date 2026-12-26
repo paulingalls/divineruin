@@ -301,22 +301,7 @@ export function createProofNativeBuildDeps(
   scope: OwnedProcesses,
   cloneId: string,
 ): NativeBuildDeps {
-  const captureOwned = async (argv: string[], cwd = root) => {
-    const child = scope.spawn(argv, { cwd, capture: true });
-    try {
-      const [stdout, stderr, exit] = await scope.wait(
-        Promise.all([
-          new Response(child.stdout).text(),
-          new Response(child.stderr).text(),
-          child.exited,
-        ]),
-      );
-      if (exit !== 0) throw new Error(`${argv.join(" ")} failed: ${stderr.trim()}`);
-      return stdout;
-    } finally {
-      await scope.stop(child);
-    }
-  };
+  const captureOwned = (argv: string[], cwd = root) => scope.capture(argv, { cwd });
   const owned = createRealOwnedSimulatorDeps(root, cloneId, captureOwned);
   return {
     // Simulator cleanup uses the uncancelled capture even when this scope is aborted.
