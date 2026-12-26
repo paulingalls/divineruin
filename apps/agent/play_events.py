@@ -51,6 +51,12 @@ def session_operation(
 
 
 async def append(conn: asyncpg.Connection, player_id: str, kind: str, data: dict) -> None:
+    await append_for_session(conn, _session_id.get(), player_id, kind, data)
+
+
+async def append_for_session(
+    conn: asyncpg.Connection, session_id: str | None, player_id: str, kind: str, data: dict
+) -> None:
     validate_world_row("play_event", "play_events", player_id, {"kind": kind, "data": data})
     # Gold amounts come straight from PostgreSQL numeric. JSON has no Decimal encoder.
     payload = (
@@ -63,7 +69,7 @@ async def append(conn: asyncpg.Connection, player_id: str, kind: str, data: dict
     )
     await conn.execute(
         "INSERT INTO play_events (session_id, player_id, kind, data) VALUES ($1, $2, $3, $4::jsonb)",
-        _session_id.get(),
+        session_id,
         player_id,
         kind,
         payload,

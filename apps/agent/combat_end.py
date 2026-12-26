@@ -28,6 +28,7 @@ import event_types as E
 import oath_timed
 import patron_deeds
 import play_events
+import play_fights
 import pricing_queries
 import quest_progress
 from combat_conditions_persist import reconcile_member_conditions
@@ -124,6 +125,7 @@ async def _end_combat_locked(
     cs = deepcopy(cs)
     sink = EventSink()
     async with db_mod.transaction() as conn:
+        await play_fights.lock_session(conn, session.lifetime)
         oath_before = await oath_timed.snapshot(conn, cs, session)
         end_data = await _end_combat_db(
             session,
@@ -184,6 +186,7 @@ async def _end_combat_db(
     ``rng`` seeds the currency rolls (a fresh system Random by default)."""
     import concealment
 
+    fight_members = play_fights.member_facts(cs.participants) if session.lifetime is not None else []
     await enemy_pockets.initialize(cs, conn=conn, queries=queries, content=content)
     cs.order_riders.clear()
     await encounter_registry.end(
@@ -343,6 +346,16 @@ async def _end_combat_db(
         cs, outcome, primary_id, combat_cleared, queries, mutations, conn, primary_regenerated=primary_id in regenerated
     )
 
+    if session.lifetime is not None:
+        await play_fights.end(
+            conn,
+            session.lifetime.session_id,
+            cs.combat_id,
+            cs.round_number,
+            outcome,
+            fight_members,
+            {context["player_id"] for context in death_contexts},
+        )
     await combat_regeneration.publish_settled_hp(session, cs, sink, settled_hp)
 
     # Faction reputation from the combat OUTCOME (story-002 inc 5/6): killing an encounter

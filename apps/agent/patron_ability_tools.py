@@ -225,6 +225,7 @@ async def _activate_combat_damage(
     from combat_phase import combat_outcome
     from patron_ability_events import publish_patron_abilities
     from patron_zero_hp import lock_damage_players
+    from play_fights import lock_session
     from resonance_events import publish_resonance_changed
     from thyra_wrath import wildmothers_wrath
     from valdris_verdict import scales_verdict
@@ -232,6 +233,7 @@ async def _activate_combat_damage(
     sink = EventSink()
     end_data = None
     async with scratch_guard(session), db.transaction() as conn:
+        await lock_session(conn, session.lifetime)
         state = session.combat_state
         oath_before = await oath_timed.snapshot(conn, state, session) if state is not None else {}
         await lock_damage_players(session, None, queries=db_queries, conn=conn)

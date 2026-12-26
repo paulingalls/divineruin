@@ -7,6 +7,7 @@ from typing import Literal
 import asyncpg
 
 import db
+import play_fights
 from db_transactions import write_transaction
 from release_pin import latest_content_release
 from session_versions import SessionVersions
@@ -103,6 +104,7 @@ async def close(
             ended_at = row["last_alive_at"]
             if ended_at >= stale_before:
                 return None
+        await play_fights.interrupt(conn, session_id)
         release = await latest_content_release(conn, at=ended_at)
         closed = await conn.fetchrow(
             """
@@ -127,7 +129,16 @@ async def close_lost() -> None:
     pool = await db.get_pool()
     cutoff = await pool.fetchval("SELECT clock_timestamp() - $1::interval", STALE_AFTER)
     candidates = await pool.fetch(
-        "SELECT session_id FROM sessions WHERE ended_at IS NULL AND last_alive_at < $1", cutoff
+        "SELECT session_id FROM sessions WHERE ended_at IS NULL AND last_alive_at < $1 ORDER BY last_alive_at, session_id",
+        cutoff,
     )
+    failures = []
     for row in candidates:
-        await close(pool, row["session_id"], "lost", stale_before=cutoff)
+        session_id = row["session_id"]
+        try:
+            await close(pool, session_id, "lost", stale_before=cutoff)
+        except Exception as error:
+            logger.exception("Failed to close lost session %s", session_id)
+            failures.append(error)
+    if failures:
+        raise ExceptionGroup("Lost session closure failed", failures)
