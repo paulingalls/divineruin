@@ -55,10 +55,11 @@ def _record_reply(
     for item in handle.chat_items if has_audio_output else ():
         if isinstance(item, llm.ChatMessage) and item.role == "assistant" and "started_speaking_at" in item.metrics:
             metrics.update(item.metrics)
-            if (duration := item.metrics.get("e2e_latency")) is None:
+            # Not the SDK's e2e_latency: another speech during a tool wait replaces its session-wide stop time.
+            if (stopped := user_metrics.get("stopped_speaking_at")) is None:
                 data["outcome"] = "unmeasured"
             else:
-                data.update(outcome="spoken", duration_ms=duration * 1000)
+                data.update(outcome="spoken", duration_ms=(item.metrics["started_speaking_at"] - stopped) * 1000)
             break
     else:
         if not handle.interrupted:

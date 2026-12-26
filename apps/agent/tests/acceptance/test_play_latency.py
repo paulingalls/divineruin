@@ -108,8 +108,12 @@ async def local_session(
         yield session
 
 
-@pytest.mark.parametrize("preamble", [None, "Let us see."])
-async def test_reply_records_playback_start(latency_player, monkeypatch, preamble):
+@pytest.mark.parametrize(
+    ("preamble", "proactive"),
+    [(None, False), ("Let us see.", False), (None, True)],
+    ids=["silent_tool", "preamble", "proactive_line_during_tool"],
+)
+async def test_reply_records_playback_start(latency_player, monkeypatch, preamble, proactive):
     pool, player, userdata = latency_player
     playback = LocalPlayback()
     model = EpisodeModel([("enter_mode", {"mode": "dispatch", "encounter_id": ""})])
@@ -142,6 +146,9 @@ async def test_reply_records_playback_start(latency_player, monkeypatch, preambl
                     await until(lambda: len(playback.starts) == 1)
                 else:
                     assert not playback.starts
+                if proactive:
+                    await asyncio.wait_for(deliver_speech(session, "Describe the tide.", logger, "proactive line"), 5)
+                    assert len(playback.starts) == 1
                 await asyncio.sleep(0.2)
                 released_at = time.time()
             finally:
@@ -151,13 +158,14 @@ async def test_reply_records_playback_start(latency_player, monkeypatch, preambl
 
     outputs = [item for item in reply.chat_items if isinstance(item, llm.FunctionCallOutput)]
     assert len(outputs) == 1 and json.loads(outputs[0].output) == {"status": "entered_dispatch"}
-    assert len(playback.starts) == (2 if preamble else 1)
-    assert (playback.starts[0] < released_at) == bool(preamble)
+    assert len(playback.starts) == (2 if preamble or proactive else 1)
+    reply_started = playback.starts[1 if proactive else 0]
+    assert (reply_started < released_at) == bool(preamble)
     [(link, event)] = await ledger_rows(pool, player, "latency")
     assert link == session_id
     assert event["agent_type"] == "Agent"
     assert event["outcome"] == "spoken"
-    assert float(event["duration_ms"]) == pytest.approx((playback.starts[0] - stopped) * 1000, abs=10)
+    assert float(event["duration_ms"]) == pytest.approx((reply_started - stopped) * 1000, abs=10)
 
 
 async def test_only_real_replies_get_latency_rows(latency_player):
