@@ -145,7 +145,6 @@ async def capture_at_clock() -> dict[str, Any]:
                 await logger.log_player("Can you hear the bell?", player_id=pid)
                 await logger.log_dm("FIXTURE_GUIDE", "quiet", "The clapper caught.")
                 await logger.log_dm(DEFAULT_CHARACTER, "", "The stone hums.")
-                await logger.log_tool("move_player", "fixture_cave", "Arrived at Bell Cave")
             finally:
                 logger.close()
 

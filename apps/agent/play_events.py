@@ -55,7 +55,11 @@ async def append(conn: asyncpg.Connection, player_id: str, kind: str, data: dict
 
 
 async def append_for_session(
-    conn: asyncpg.Connection, session_id: str | None, player_id: str, kind: str, data: dict
+    conn: asyncpg.Connection | asyncpg.pool.PoolConnectionProxy,
+    session_id: str | None,
+    player_id: str,
+    kind: str,
+    data: dict,
 ) -> None:
     validate_world_row("play_event", "play_events", player_id, {"kind": kind, "data": data})
     # Gold amounts come straight from PostgreSQL numeric. JSON has no Decimal encoder.
