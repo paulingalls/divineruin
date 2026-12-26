@@ -83,11 +83,12 @@ class BurstStream(stt.RecognizeStream):
                             alternatives=[stt.SpeechData(language=cast(Any, "en"), text=f"capstone turn {turn}")],
                         )
                     )
-            elif not active:
-                voiced = 0.0
             else:
                 quiet += frame.duration
-                if quiet >= 0.5:
+                # A starved sender leaves gaps inside one burst, so only a long silence discards it.
+                if not active and quiet >= 1.0:
+                    voiced = 0.0
+                elif active and quiet >= 0.5:
                     self._event_ch.send_nowait(stt.SpeechEvent(type=stt.SpeechEventType.END_OF_SPEECH))
                     active = False
                     voiced = quiet = 0.0
