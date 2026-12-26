@@ -15,6 +15,7 @@ from acceptance.play_event_rows import assert_death_event, ledger_rows, poll_ses
 from acceptance.test_still_anchors import enter as enter_still
 from acceptance.test_still_anchors import still as still
 from combat._round_checkpoint_helpers import Fight
+from combat.test_handle_hp_zero import _hollowed
 from livekit import rtc
 from session_lifecycle._helpers import leave
 
@@ -297,3 +298,29 @@ async def test_surviving_winner_retains_exit_hp_and_fall_count(fight: Fight, rol
         assert guest_row is not None and guest_row["hp"]["current"] == 1
         assert (await members(fight, entered["combat_id"]))[guest] == (level, int(warded), int(not warded), False)
         assert await ledger_rows(fight.pool, guest, "death") == []
+
+
+@pytest.mark.parametrize("departs", [True, False], ids=["departure", "lost"])
+async def test_a_risen_hollowed_player_is_recorded_dead_without_settlement(fight: Fight, rolls, departs) -> None:
+    _, guest = fight.ids
+    await patch_player(fight, guest, hp={"current": 2, "max": 30}, temp_hp=0, conditions=_hollowed(2))
+    async with registered_ledger_session(fight.pool, fight.session, guest) as sid:
+        entered = await fight.start()
+        state = fight.session.combat_state
+        level = state.get_participant(guest).level
+        positions = require_spatial(state)["positions"]
+        positions.update({p.id: {"x": 5, "y": 0, "z": 0} for p in state.participants})
+        await claws(fight, guest, rolls, both=False)
+        echo = fight.session.combat_state.get_participant(guest)
+        assert echo.type == "temporary_hollowed" and echo.hp_current > 0
+        if departs:
+            assert fight.lifecycle is not None and await fight.lifecycle.authorize(guest)
+            await leave(fight.session, guest)
+        else:
+            await fight.pool.execute(
+                "UPDATE sessions SET last_alive_at=last_alive_at-$2::interval WHERE session_id=$1",
+                sid,
+                timedelta(minutes=5),
+            )
+            await poll_session_closures()
+        assert (await members(fight, entered["combat_id"]))[guest] == (level, 0, 0, True)

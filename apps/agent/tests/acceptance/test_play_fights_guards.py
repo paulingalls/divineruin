@@ -20,6 +20,7 @@ from acceptance.play_event_rows import (
 )
 from asyncpg import CheckViolationError
 from combat._round_checkpoint_helpers import Fight
+from session_lifecycle._helpers import leave
 
 import db_mutations
 import play_fights
@@ -352,3 +353,17 @@ async def test_another_open_session_cannot_claim_the_fight_start(fight: Fight) -
             assert end_sid == sid
     finally:
         await other.close()
+
+
+async def test_departure_after_close_does_not_restore_the_settled_image(fight: Fight) -> None:
+    _, guest = fight.ids
+    async with registered_ledger_session(fight.pool, fight.session, guest):
+        entered = await fight.start()
+        lifetime = fight.session.lifetime
+        assert lifetime is not None and fight.lifecycle is not None
+        await lifetime.close("disconnect")
+        assert await fight.lifecycle.authorize(guest)
+        await leave(fight.session, guest)
+        assert fight.session.combat_state.get_participant(guest) is None
+        assert not await fight.pool.fetchval("SELECT 1 FROM combat_instances WHERE combat_id=$1", entered["combat_id"])
+        assert await fight.pool.fetchval("SELECT count(*) FROM fight_members WHERE player_id=$1", guest) == 1
