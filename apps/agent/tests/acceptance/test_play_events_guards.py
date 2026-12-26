@@ -1,5 +1,5 @@
 # proof-family: inventory-crafting
-"""Ledger rejection rolls craft collection back on both surfaces."""
+"""Ledger admission and rollback through persisted gameplay mutations."""
 
 from types import SimpleNamespace
 from uuid import uuid4
@@ -8,13 +8,11 @@ import asyncpg
 import pytest
 from _kismet_fate_fixtures import game_tools
 from acceptance._crafted_decision_fixtures import bench as bench
+from acceptance._crafted_decision_fixtures import craft, http, packets, state, voice
 from acceptance._crafted_decision_fixtures import dev_db_pool as dev_db_pool
-from acceptance._crafted_decision_fixtures import http, packets, resolve_club, state, voice
 from acceptance._crafted_decision_fixtures import world as world
-from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.play_event_rows import ledger_rows, refuse_ledger_insert, registered_ledger_session
 from acceptance.seeds import seed_player
-from acceptance.test_common_bond_crafting import setup
 from acceptance.test_crafted_sale_guards import crafting_server as crafting_server
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
@@ -29,9 +27,8 @@ from world_schema import ContentSchemaError
 
 @pytest.mark.parametrize("surface", ["voice", "http"])
 async def test_refused_ledger_write_does_not_collect_craft(bench: SimpleNamespace, crafting_server, surface: str):
-    await setup(bench, "none", "artificer", trained=True)
     player = bench.ids[0]
-    activity = await resolve_club(bench)
+    activity = await craft(bench)
     before = await state(bench, activity)
     prior_events = await ledger_rows(bench.pool, player, "gold")
     sent = packets(bench)
