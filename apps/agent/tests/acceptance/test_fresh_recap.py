@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pytest
 from acceptance._livekit_client import aclose_room
 from acceptance.fresh_recap_harness import RecapHarness
-from acceptance.test_leave_summary import join, wait_until
+from acceptance.test_leave_summary import join, send, wait_until
 
 import agent
 import db
@@ -399,3 +399,47 @@ async def test_failed_guest_reentry_skips_old_recap(livekit_server, reset_db_poo
         await returning.wait()
         assert STALE not in returning.greetings[0] and FRESH not in returning.greetings[0]
         assert any(r.levelno == logging.WARNING and "failed" in r.getMessage() for r in caplog.records)
+
+
+async def session_end_reason(pid):
+    return await (await db.get_pool()).fetchval("SELECT end_reason FROM sessions WHERE host_player_id=$1", pid)
+
+
+async def test_startup_failure_after_a_close_event_keeps_its_reason(livekit_server, reset_db_pool):
+    async with RecapHarness(livekit_server, location="fixture_quay") as harness:
+        pid = await harness.player()
+
+        async def broken(session, *_a, **_k):
+            await session.aclose()
+            await asyncio.sleep(0.3)
+            raise RuntimeError("greeting failed")
+
+        with patch("agent.deliver_speech", side_effect=broken):
+            job = await harness.start(pid)
+            with pytest.raises(RuntimeError, match="greeting failed"):
+                await job.wait()
+        assert await session_end_reason(pid) == "startup_failed"
+
+
+async def test_cancelled_recap_marks_the_outcome_failed(livekit_server, reset_db_pool):
+    async with RecapHarness(livekit_server, location="fixture_quay") as harness:
+        pid = await harness.player()
+        job = await harness.start(pid)
+        sd = await job.wait()
+        entered = asyncio.Event()
+
+        async def hang(*_a, **_k):
+            entered.set()
+            await asyncio.Event().wait()
+
+        with patch("session_end.generate_session_summary", side_effect=hang):
+            await send(job.player)
+            async with asyncio.timeout(15):
+                await entered.wait()
+            task = sd.session_end_task
+            assert task is not None
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        assert await outcome(pid) == {"session_id": sd.session_id, "state": "failed"}
+        assert await session_end_reason(pid) == "player_leave"
