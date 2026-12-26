@@ -35,6 +35,7 @@ async def test_session_registered_before_player_hydration(livekit_server, reset_
         pid = await harness.player(create=mode != "creation", beat=1 if mode == "guided" else "complete")
         pool = await db.get_pool()
         before = await pool.fetchrow("SELECT data FROM players WHERE player_id = $1", pid)
+        expected_release = await db.latest_content_release()
         observed = []
         get_player = db_queries.get_player
 
@@ -65,7 +66,7 @@ async def test_session_registered_before_player_hydration(livekit_server, reset_
         assert row["started_at"] == row["joined_at"] == row["last_alive_at"]
         assert row["left_at"] is row["ended_at"] is row["end_reason"] is None
         assert row["pack"] == row["title"]
-        assert row["content_release_start_id"] == sd.versions.content_release_id
+        assert row["content_release_start_id"] == expected_release
         assert row["code_version"] == "session-row-build"
         assert (
             job.started_agent

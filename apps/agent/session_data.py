@@ -18,7 +18,6 @@ from combat_state import CombatState as CombatState
 from combat_state import DeEscalationState as DeEscalationState
 from event_bus import EventBus
 from party_state import PartyMember, PartyState
-from session_versions import SessionVersions
 from token_tracker import TokenTracker
 
 if TYPE_CHECKING:
@@ -80,7 +79,6 @@ class SessionData:
     party: PartyState = field(init=False)
     session_id: str = field(default_factory=lambda: uuid.uuid4().hex)
     outcome_player_id: str = ""
-    versions: SessionVersions = field(default=SessionVersions(), kw_only=True, repr=False)
     lifetime: SessionLifetime | None = field(default=None, kw_only=True, repr=False)
     close_reason: LiveEndReason | None = field(default=None, init=False, repr=False)
     room: rtc.Room | None = field(default=None, repr=False)

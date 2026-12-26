@@ -185,13 +185,20 @@ async def serve(
         ) as run:
             await until(lambda: bool(run.packets(events.SESSION_INIT)))
             sd = run.session.userdata
+
+            async def stored_release() -> int | None:
+                pool = await db.get_pool()
+                return await pool.fetchval(
+                    "SELECT content_release_start_id FROM sessions WHERE session_id=$1", sd.session_id
+                )
+
             registered = game_tools(sd, *run.session.current_agent.tools)
             trade = game_tools(sd, agent=MerchantAgent())
             reply(
                 {
                     "player_id": run.player_id,
                     "session_id": sd.session_id,
-                    "release_id": sd.versions.content_release_id,
+                    "release_id": await stored_release(),
                     "init": run.packets(events.SESSION_INIT)[-1],
                 }
             )
@@ -218,7 +225,7 @@ async def serve(
                 elif action == "observe":
                     reply(
                         {
-                            "release_id": sd.versions.content_release_id,
+                            "release_id": await stored_release(),
                             "location": sd.location_id,
                             "arrivals": len(run.packets(events.LOCATION_CHANGED)),
                             "agent": type(run.session.current_agent).__name__,
@@ -261,7 +268,7 @@ async def serve(
                         await until(lambda previous=previous: len(run.packets(events.SESSION_INIT)) > previous)
                         reply(run.packets(events.SESSION_INIT)[-1])
                     else:
-                        reply(sd.versions.content_release_id)
+                        reply(await stored_release())
                 elif action == "authored-cues":
                     reply([text for _, text in run.speeches if text.startswith("Speak this cue once.")])
                 elif action == "guest":

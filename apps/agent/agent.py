@@ -176,9 +176,7 @@ async def dm_session(ctx: agents.JobContext) -> None:
         if session_id is None:
             ctx.shutdown(reason="player taken over")
             return
-        await _start_dm_session(
-            ctx, player_id, session_id, predecessor, lifetime, versions, reload_catalogs=reload_catalogs
-        )
+        await _start_dm_session(ctx, player_id, session_id, predecessor, lifetime, reload_catalogs=reload_catalogs)
 
 
 async def _start_dm_session(
@@ -187,7 +185,6 @@ async def _start_dm_session(
     session_id,
     predecessor,
     lifetime,
-    versions: session_versions.SessionVersions,
     *,
     reload_catalogs: bool,
 ) -> None:
@@ -219,7 +216,6 @@ async def _start_dm_session(
         userdata = SessionData(
             player_id=player_id,
             session_id=session_id,
-            versions=versions,
             lifetime=lifetime,
             location_id="",
             room=ctx.room,
@@ -247,7 +243,6 @@ async def _start_dm_session(
         userdata = SessionData(
             player_id=player_id,
             session_id=session_id,
-            versions=versions,
             lifetime=lifetime,
             location_id=location_id,
             room=ctx.room,

@@ -167,7 +167,13 @@ async def test_location_dependency_keeps_place_and_return_exit(
     async with episode(
         livekit_server, tmp_path, player_id=player["player_id"], preserve=True, initial_agent="ExplorationAgent"
     ) as run:
-        assert run.session.userdata.versions.content_release_id == rollback_id
+        pool = await db.get_pool()
+        assert (
+            await pool.fetchval(
+                "SELECT content_release_start_id FROM sessions WHERE session_id=$1", run.session.userdata.session_id
+            )
+            == rollback_id
+        )
         assert run.packets("session_init")[-1]["location"]["name"] == "Bell Annex"
         await until(lambda: run.instructed("Call enter_location"))
         assert not run.instructed("no longer reachable")
