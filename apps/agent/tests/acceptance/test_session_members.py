@@ -169,6 +169,11 @@ async def test_player_deletion_cascades_only_owned_intervals(livekit_server, res
                 await pool.fetchval("SELECT last_alive_at FROM sessions WHERE session_id = $1", other_sd.session_id)
                 == other_alive
             )
+            call = game_tools(sd, move_player)
+            assert (await call("move_player", destination_id="fixture_path"))["moved"]
+            assert await ledger_rows(pool, bystander, "location") == [
+                (sd.session_id, {"old_location": "fixture_quay", "new_location": "fixture_path"})
+            ]
             await job.delete_room()
             await job.task
             await other.delete_room()
@@ -184,6 +189,9 @@ async def test_player_deletion_cascades_only_owned_intervals(livekit_server, res
             assert await pool.fetchval("SELECT 1 FROM sessions WHERE session_id = $1", sd.session_id) is None
             assert await intervals(sd.session_id) == []
             assert await intervals(other_sd.session_id) == unrelated
+            assert await ledger_rows(pool, bystander, "location") == [
+                (None, {"old_location": "fixture_quay", "new_location": "fixture_path"})
+            ]
             assert await pool.fetchval("SELECT 1 FROM players WHERE player_id = $1", bystander) == 1
         finally:
             await aclose_room(room)
