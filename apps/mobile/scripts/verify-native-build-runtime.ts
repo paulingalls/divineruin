@@ -330,6 +330,7 @@ export function createProofNativeBuildDeps(
       if (requested !== undefined && requested.trim() !== udid)
         throw new Error(`IOS_SIMULATOR_UDID must name the owned simulator ${name}`);
       console.log(`Owned iOS simulator: ${name} ${udid}`);
+      // A simulator booted before BlackHole was available can report the route but capture silence.
       return createSimulatorDevice(udid, bundle, captureOwned, capture, true);
     },
     probeBackend: async (url) => {
