@@ -100,8 +100,20 @@ export async function androidCommand(
   return [stdout.trimEnd(), stderr.trimEnd()].filter(Boolean).join("\n");
 }
 
-export async function androidEnvironment(source: AndroidEnv): Promise<AndroidEnv> {
+export function androidPaths(source: AndroidEnv) {
   const home = source.ANDROID_HOME || join(homedir(), "Library/Android/sdk");
+  const userHome = join(homedir(), ".android");
+  return {
+    ANDROID_HOME: home,
+    ANDROID_SDK_ROOT: home,
+    ANDROID_USER_HOME: userHome,
+    ANDROID_AVD_HOME: join(userHome, "avd"),
+  };
+}
+
+export async function androidEnvironment(source: AndroidEnv): Promise<AndroidEnv> {
+  const paths = androidPaths(source);
+  const home = paths.ANDROID_HOME;
   const java =
     source.JAVA_HOME ||
     (await androidCommand(["/usr/libexec/java_home", "-F", "-v", "17"], source)).trim();
@@ -111,10 +123,7 @@ export async function androidEnvironment(source: AndroidEnv): Promise<AndroidEnv
     throw new Error(`JAVA_HOME has no bin/java: ${java}`);
   return {
     ...source,
-    ANDROID_HOME: home,
-    ANDROID_SDK_ROOT: home,
-    ANDROID_USER_HOME: join(homedir(), ".android"),
-    ANDROID_AVD_HOME: join(homedir(), ".android/avd"),
+    ...paths,
     JAVA_HOME: java,
     PATH: `${home}/platform-tools:${source.PATH ?? ""}`,
   };
