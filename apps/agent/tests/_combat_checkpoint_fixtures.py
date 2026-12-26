@@ -33,13 +33,17 @@ def checkpoint_fake_connections(monkeypatch) -> None:
             return {pid: {"data": {}, "inventory": []} for pid in ids}
         return await read_party(conn, ids)
 
-    async def start_on_connection(session, state, entry, *, mutations, queries, db_mod, content=db_content_queries):
+    async def start_on_connection(
+        session, state, entry, *, mutations, queries, db_mod, content=db_content_queries, **kwargs
+    ):
         save = mutations.save_combat_state
         if db_mod is db and isinstance(save, Mock) and save._mock_wraps is None:
             db_mod, _ = make_db_mod()
         if isinstance(content, Mock) and not isinstance(content.get_loot_table, AsyncMock):
             content.get_loot_table = AsyncMock(return_value={"drops": []})
-        return await start(session, state, entry, mutations=mutations, queries=queries, db_mod=db_mod, content=content)
+        return await start(
+            session, state, entry, mutations=mutations, queries=queries, db_mod=db_mod, content=content, **kwargs
+        )
 
     monkeypatch.setattr(combat_init, "assemble_participants", assemble_with_library)
     monkeypatch.setattr(combat_round_checkpoint, "read_party", read_on_connection)

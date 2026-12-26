@@ -6,6 +6,28 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$(?![\\s\\S])"
     },
+    "fight_identity": {
+      "properties": {
+        "combat_id": {
+          "$ref": "#/$defs/id"
+        },
+        "encounter_id": {
+          "$ref": "#/$defs/id"
+        },
+        "generated_family": {
+          "enum": ["generated_standard", "generated_tough", "generated_boss"]
+        }
+      },
+      "required": ["combat_id"],
+      "oneOf": [
+        {
+          "required": ["encounter_id"]
+        },
+        {
+          "required": ["generated_family"]
+        }
+      ]
+    },
     "gold": {
       "type": "object",
       "properties": {
@@ -87,6 +109,53 @@
     }
   },
   "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "fight_end"
+        },
+        "data": {
+          "type": "object",
+          "$ref": "#/$defs/fight_identity",
+          "properties": {
+            "outcome": {
+              "enum": ["victory", "defeat", "fled", "deescalated", "unfinished"]
+            },
+            "rounds": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": ["outcome", "rounds"],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": ["kind", "data"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "fight_start"
+        },
+        "data": {
+          "type": "object",
+          "$ref": "#/$defs/fight_identity",
+          "properties": {
+            "round": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": ["round"],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": ["kind", "data"],
+      "additionalProperties": false
+    },
     {
       "type": "object",
       "properties": {

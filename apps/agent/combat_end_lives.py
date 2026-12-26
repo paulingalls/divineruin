@@ -1,7 +1,7 @@
 """Death, resurrection, and stabilization during combat settlement."""
 
 import resurrection
-from combat_down import is_terminally_down
+from combat_down import is_terminally_down, is_truly_dead
 from session_data import CombatState
 
 
@@ -18,11 +18,6 @@ async def settle_lives(
 ) -> tuple[dict | None, list[dict], dict[str, tuple[int, int]]]:
     """Settle lives and return the primary context, all player revivals, and HUD HP changes."""
 
-    # A destroyed Hollowed echo is already dead and must return through Mortaen on ANY outcome;
-    # scoping this to victory/defeat would strand an echo on a fled or deescalated end.
-    def _is_truly_dead(p) -> bool:
-        return (p.type == "player" and is_terminally_down(p)) or p.type == "temporary_hollowed"
-
     def _fallen_savable(p) -> bool:
         return p.type == "player" and p.is_fallen and not is_terminally_down(p)
 
@@ -31,7 +26,7 @@ async def settle_lives(
     settled_hp: dict[str, tuple[int, int]] = {}
     # On defeat and fled nobody is left to drag the merely-fallen clear (M15 decision 498f0df12b14).
     dead_lives = [
-        p for p in cs.participants if _is_truly_dead(p) or (outcome in ("defeat", "fled") and _fallen_savable(p))
+        p for p in cs.participants if is_truly_dead(p) or (outcome in ("defeat", "fled") and _fallen_savable(p))
     ]
     fight = {
         "combat_id": cs.combat_id,

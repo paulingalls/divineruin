@@ -21,6 +21,7 @@ async def test_migration_preserves_historical_purchases(fresh_migrated_db):
     conn = await asyncpg.connect(fresh_migrated_db)
     try:
         async with conn.transaction():
+            await conn.execute("DROP TABLE IF EXISTS fight_members")
             await conn.execute("DROP TABLE IF EXISTS play_events")
             if not await conn.fetchval("SELECT to_regclass('sink_event_log')"):
                 await run_migration(conn, "072_sink_event_log.sql")

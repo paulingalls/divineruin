@@ -160,7 +160,7 @@ The first-share offers, default race and calling patrons come from the seeded cr
 - [ ] A `sessions` table records start, end, end reason, duration, party, world, content version, code version and cost.
   Session and member rows now cover registration, handoff and terminal paths, including lost-process recovery. Duration is derived from the stored timestamps. World and cost reporting remain open.
 - [ ] A gameplay event log records tool calls, quest stage changes, location moves, combat outcomes by encounter id with rounds and HP remaining, deaths with encounter and location, XP, and every currency faucet and sink.
-  `play_events` records gold, XP, quest stage changes, location moves and deaths. Historical merchant purchases retain their original silver amounts.
+  `play_events` records gold, XP, quest stage changes, location moves and deaths. Fight starts and ends pair by combat ID, and `fight_members` stores each fighter’s exit facts. Historical merchant purchases retain their original silver amounts.
 - [ ] Cost is recorded per session across gameplay LLM, background LLM, STT, TTS, LiveKit minutes and image generation, in dollars from one rate table.
 - [ ] Per-turn latency is stored. The share of turns over the 1500 ms budget is one query.
 - [ ] Transcripts are durable, keyed by session and player, with a stated retention period and a delete-on-request path.

@@ -19,6 +19,7 @@ from livekit.agents.voice.events import CloseEvent, CloseReason
 import db
 import db_mutations
 import event_types as E
+import play_fights
 import room_admin
 import session_outcome
 import spells
@@ -179,14 +180,18 @@ async def _end_departing_concentration(sd: SessionData, player_id: str) -> None:
     updates = {}
     cancelled_roll = False
     async with db.transaction() as conn:
+        ledger = await play_fights.lock_session(conn, sd.lifetime, allow_closed=True) if state is not None else None
         await end_concentration(sd, player_id, combat_state=state, conn=conn, updates=updates, release_combat_rows=True)
         if state is not None:
             _forget_caster_in_history(state, player_id, member.concentration.spell_id)
             if (participant := state.get_participant(player_id)) is not None:
                 await reconcile_member_conditions(participant, conn=conn)
+                if ledger is not None:
+                    await play_fights.depart(conn, ledger.session_id, state.combat_id, participant)
                 state.departed_player_ids.append(player_id)
                 cancelled_roll = forget_participant(state, player_id)
-            await db_mutations.save_combat_state(state.combat_id, state.to_dict(), conn=conn)
+            if ledger is not None or sd.lifetime is None:
+                await db_mutations.save_combat_state(state.combat_id, state.to_dict(), conn=conn)
     member.concentration = updates.get(player_id, member.concentration)
     sd.combat_state = state
     if state is not None and sd.fate_offer is not None and (cancelled_roll or sd.fate_offer.roller_id == player_id):

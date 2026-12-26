@@ -63,6 +63,8 @@ def _handle_hp_zero(
     if target.is_structure:
         collapse_wall(combat_state, target)
         return hp_status, False, []
+    if target.type == "player" and not was_fallen:
+        target.times_downed += 1
     target.is_fallen = True
     combat_hollow_death.mark_destroyed(target)
     released = combat_grapple.release_from_grappler(combat_state, target.id) if combat_state is not None else []
