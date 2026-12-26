@@ -34,13 +34,7 @@ def wrap_tool(tool):
         return tool
     signature = inspect.signature(tool)
 
-    @wraps(tool)
-    async def invoke(*args, **kwargs):
-        bound = signature.bind(*args, **kwargs)
-        context = next((value for value in bound.arguments.values() if isinstance(value, RunContext)), None)
-        if context is None or not isinstance(context.userdata, SessionData):
-            return await tool(*args, **kwargs)
-        session = context.userdata
+    async def dispatch(session: SessionData, bound: inspect.BoundArguments, args, kwargs):
         async with session.fate_lock:
             if session.fate_offer is None or (
                 tool.id == "activate"
@@ -68,6 +62,15 @@ def wrap_tool(tool):
             except ToolError as error:
                 raise ToolError(json.dumps({"error": str(error), "settled_fate": settled.facts})) from error
             return _attach(result, settled.facts)
+
+    @wraps(tool)
+    async def invoke(*args, **kwargs):
+        bound = signature.bind(*args, **kwargs)
+        context = next((value for value in bound.arguments.values() if isinstance(value, RunContext)), None)
+        if context is None or not isinstance(context.userdata, SessionData):
+            return await tool(*args, **kwargs)
+        session = context.userdata
+        return await dispatch(session, bound, args, kwargs)
 
     invoke.__signature__ = signature  # type: ignore[attr-defined]
     invoke.__dict__["_fate_wrapped"] = True
