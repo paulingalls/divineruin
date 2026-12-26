@@ -6,10 +6,7 @@ tags:
 - runFlow:
     when:
       platform: Android
-    commands:
-      - extendedWaitUntil:
-          visible: "Continue|Listen to the dark"
-          timeout: 60000
+    file: shared/wait-for-app.yaml
 - tapOn:
     text: "Continue"
     optional: true
