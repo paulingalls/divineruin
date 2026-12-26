@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.138.2
+
+Prevent native Maestro checks from starting an adb server on the host while preserving access to the checkout's Android emulator.
+
+Release steps: none.
+
 ## 0.138.1
 
 The nightly test job runs at normal scheduling priority so concurrent builds are less likely to starve it into timeouts.
