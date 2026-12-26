@@ -194,7 +194,7 @@ async def test_failed_scene_start_rolls_back_creation(livekit_server, reset_db_p
             patch.setattr(scene_state, "transition", fail_start)
             reason = await run.command("finalize_character", {}, error=True)
         assert "Failed to save character" in reason
-        assert await db_queries.get_player(run.player_id) is None
+        assert await db_queries.get_player(run.player_id) == {}
         assert not run.packets(E.SESSION_INIT)
         await run.command("finalize_character", {})
         assert await _progress(run.player_id) == ("arrival", False)
