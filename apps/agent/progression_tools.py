@@ -62,7 +62,7 @@ async def _award_xp_core(
     player: dict,
     amount: int,
     reason: str,
-    source: str = "combat",
+    source: str,
     conn: asyncpg.Connection,
     pending_events: list[tuple[str, dict]],
     mutations=db_mutations,

@@ -29,7 +29,7 @@ async def update_player_xp(
     new_level: int,
     *,
     conn: asyncpg.Connection,
-    award: tuple[str, int, int] | None = None,
+    award: tuple[str, int, int],
 ) -> None:
     await conn.execute(
         """
@@ -42,16 +42,15 @@ async def update_player_xp(
         json.dumps(new_level),
     )
     await stamp_player_projections(player_id, conn=conn)
-    if award is not None:
-        source, amount, level_before = award
-        await play_events.append(
-            conn,
-            player_id,
-            "xp",
-            {
-                "source": source,
-                "amount": amount,
-                "level_before": level_before,
-                "level_after": new_level,
-            },
-        )
+    source, amount, level_before = award
+    await play_events.append(
+        conn,
+        player_id,
+        "xp",
+        {
+            "source": source,
+            "amount": amount,
+            "level_before": level_before,
+            "level_after": new_level,
+        },
+    )

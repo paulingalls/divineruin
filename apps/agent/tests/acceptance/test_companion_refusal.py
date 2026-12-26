@@ -155,7 +155,13 @@ async def test_refusal_survives_reentry(
 
             if choice == "soft":
                 async with db.transaction() as conn:
-                    await db_mutations.update_player_xp(player_id, XP_FOR_LEVEL[20] - 50, 19, conn=conn)
+                    await db_mutations.update_player_xp(
+                        player_id,
+                        XP_FOR_LEVEL[20] - 50,
+                        19,
+                        conn=conn,
+                        award=("fixture", XP_FOR_LEVEL[20] - 50 - restored.get("xp", 0), restored.get("level", 1)),
+                    )
                 result = await fresh.command("update_quest", {"quest_id": QUEST, "new_stage_id": 1})
                 player = await db_queries.get_player(player_id)
                 assert player is not None and player["level"] == 20 and player["xp"] == XP_FOR_LEVEL[20]

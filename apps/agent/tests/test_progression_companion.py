@@ -62,6 +62,7 @@ async def _award_from_level(level: int, xp: int, amount: int, companion_id: str 
         player_id="player_1",
         player={**GUILD_PLAYER, "companion": {"assigned_id": companion_id}, "level": level, "xp": xp},
         amount=amount,
+        source="fixture",
         reason="legend reached",
         conn=conn,
         pending_events=[],
