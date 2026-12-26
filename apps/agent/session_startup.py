@@ -11,11 +11,11 @@ from livekit.plugins import deepgram
 from base_agent import BaseGameAgent, _make_tts
 from error_line import report
 from gameplay_llm import create_gameplay_llm
+from latency import observe_reply_latency
 from multiplayer_input import MultiplayerInput
 from multiplayer_transcription import MultiParticipantTranscriber
 from participant_lifecycle import PartyLifecycle, _setup_party_join
 from prompt_world import prompts
-from reply_latency import observe_reply_latency
 from session_data import SessionData
 from session_limits import LimitClock, SessionLimits
 
