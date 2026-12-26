@@ -165,11 +165,13 @@ async def test_registration_rollback_compensates_only_its_own_outcome(livekit_se
                 if replaced:
                     await pool.execute("DROP TRIGGER test_reject_session_interval ON session_members")
                     with patch("session_outcome.WAIT_S", 0.01):
-                        async with session_outcome.startup(pid, "winning-room", versions) as (new_sid, predecessor):
-                            assert new_sid is not None and predecessor is not None and predecessor.lifetime is not None
-                            winning.append(
-                                (new_sid, await redis.get(key), await redis.pexpiretime(key), predecessor.lifetime)
-                            )
+                        async with session_outcome.startup(pid, "winning-room", versions) as (
+                            new_sid,
+                            predecessor,
+                            lifetime,
+                        ):
+                            assert new_sid is not None and predecessor is not None and lifetime is not None
+                            winning.append((new_sid, await redis.get(key), await redis.pexpiretime(key), lifetime))
                 raise
 
         try:

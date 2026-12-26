@@ -66,7 +66,6 @@ class Predecessor:
     prior_summary: dict | None
     skip_reason: str = ""
     session_id: str = ""
-    lifetime: SessionLifetime | None = None
 
 
 def _validated(player_id: str, record: object) -> dict[str, str]:
@@ -168,14 +167,14 @@ async def _taken_over(player_id: str, room_name: str) -> bool:
 @asynccontextmanager
 async def startup(
     player_id: str, room_name: str, versions: SessionVersions
-) -> AsyncIterator[tuple[str, Predecessor] | tuple[None, None]]:
-    """Yield (session_id, predecessor), or (None, None) when a newer dispatch took the player over."""
+) -> AsyncIterator[tuple[str, Predecessor, SessionLifetime] | tuple[None, None, None]]:
+    """Yield the current registration and prior outcome, or an empty triple after takeover."""
     try:
         predecessor = await resolve_predecessor(player_id)
     except RuntimeError:
         if await _taken_over(player_id, room_name):
             logger.info("Dispatch for %s in %s was taken over while waiting; abandoning", player_id, room_name)
-            yield None, None
+            yield None, None, None
             return
         raise
     session_id = uuid4().hex
@@ -192,34 +191,34 @@ async def startup(
     )
     if registered == -1:
         logger.info("Dispatch for %s in %s was taken over while waiting; abandoning", player_id, room_name)
-        yield None, None
+        yield None, None, None
         return
     if not registered:
         raise RuntimeError(f"Session outcome owner changed during startup for {player_id}")
+    lifetime = None
     try:
         pool = await db.get_pool()
         lifetime = SessionLifetime(pool, session_id)
-        predecessor.lifetime = lifetime
         # A commit acknowledgement can be interrupted after PostgreSQL has committed the row.
         await session_ledger.register(pool, session_id, player_id, versions)
         lifetime.start()
-        yield session_id, predecessor
+        yield session_id, predecessor, lifetime
     except BaseException as exc:
-        if isinstance(exc, asyncio.CancelledError) and predecessor.lifetime and predecessor.lifetime.session_running:
+        if isinstance(exc, asyncio.CancelledError) and lifetime and lifetime.session_running:
             # LiveKit cancels an entrypoint still speaking its greeting at shutdown, then closes the
             # session. That close owns the recap and the reason.
-            predecessor.lifetime.started = True
+            lifetime.started = True
             raise
         try:
-            await finalize(player_id, session_id, "failed", predecessor.lifetime, reason="startup_failed")
+            await finalize(player_id, session_id, "failed", lifetime, reason="startup_failed")
         except Exception:
             logger.exception("Failed to record interrupted startup for player %s session %s", player_id, session_id)
         raise
     else:
-        predecessor.lifetime.started = True
+        lifetime.started = True
     finally:
-        if predecessor.lifetime is not None:
-            predecessor.lifetime.startup_finished.set()
+        if lifetime is not None:
+            lifetime.startup_finished.set()
 
 
 async def finalize(

@@ -172,15 +172,24 @@ async def dm_session(ctx: agents.JobContext) -> None:
     already_pinned = db.pinned_content_release() is not None
     versions = await session_versions.capture(on_failure=lambda reason: ctx.shutdown(reason=reason))
     reload_catalogs = not already_pinned and versions.content_release_id is not None
-    async with session_outcome.startup(player_id, room_name, versions) as (session_id, predecessor):
+    async with session_outcome.startup(player_id, room_name, versions) as (session_id, predecessor, lifetime):
         if session_id is None:
             ctx.shutdown(reason="player taken over")
             return
-        await _start_dm_session(ctx, player_id, session_id, predecessor, versions, reload_catalogs=reload_catalogs)
+        await _start_dm_session(
+            ctx, player_id, session_id, predecessor, lifetime, versions, reload_catalogs=reload_catalogs
+        )
 
 
 async def _start_dm_session(
-    ctx, player_id, session_id, predecessor, versions: session_versions.SessionVersions, *, reload_catalogs: bool
+    ctx,
+    player_id,
+    session_id,
+    predecessor,
+    lifetime,
+    versions: session_versions.SessionVersions,
+    *,
+    reload_catalogs: bool,
 ) -> None:
     for name, loader in CATALOGS:
         catalog = importlib.import_module(name)
@@ -211,7 +220,7 @@ async def _start_dm_session(
             player_id=player_id,
             session_id=session_id,
             versions=versions,
-            lifetime=predecessor.lifetime,
+            lifetime=lifetime,
             location_id="",
             room=ctx.room,
             creation_state=CreationState(),
@@ -227,7 +236,7 @@ async def _start_dm_session(
 
         from session_hydration import admit_player_places, hydrate_session_state
 
-        async with play_events.bind(predecessor.lifetime):
+        async with play_events.bind(lifetime):
             player, relocation = await admit_player_places(player_id, player)
         location_id = player.get("location_id") or get_starter_zone_id(await db_content_queries.get_all_locations())
 
@@ -239,7 +248,7 @@ async def _start_dm_session(
             player_id=player_id,
             session_id=session_id,
             versions=versions,
-            lifetime=predecessor.lifetime,
+            lifetime=lifetime,
             location_id=location_id,
             room=ctx.room,
             patron_id=patron_id,

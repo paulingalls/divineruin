@@ -54,7 +54,7 @@ async def capture(client: httpx.AsyncClient, narrative: dict | None) -> dict:
     room = make_mock_room()
     try:
         await seed_player(pool, player_id=owner, class_="warrior", location_id=location)
-        async with startup(owner, "wire-session-summary", SessionVersions()) as (session_id, predecessor):
+        async with startup(owner, "wire-session-summary", SessionVersions()) as (session_id, predecessor, lifetime):
             assert session_id and predecessor is not None
             sd = SessionData(player_id=owner, location_id=location, session_id=session_id, room=room)
             sd.session_start_time = time.time() - 3600
@@ -69,8 +69,8 @@ async def capture(client: httpx.AsyncClient, narrative: dict | None) -> dict:
             await save_story_moment(session_id, owner, "door", "Cold air slipped under the door.", "door", None)
             with patch("session_summary._call_llm_summary", AsyncMock(return_value=narrative)):
                 await run_session_end(sd)
-            assert predecessor.lifetime is not None
-            await predecessor.lifetime.close("player_leave")
+            assert lifetime is not None
+            await lifetime.close("player_leave")
 
         room.local_participant.publish_data.assert_awaited_once()
         packet = room.local_participant.publish_data.await_args.args[0].decode()
