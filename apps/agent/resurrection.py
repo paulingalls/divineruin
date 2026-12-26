@@ -8,10 +8,6 @@ free of IO; persistence lives in db_mutations_resurrection. Hollowed-death + Tem
 story-007.
 """
 
-from contextlib import nullcontext
-
-import asyncpg
-
 import creation_deities
 import db
 import db_content_queries
@@ -160,12 +156,7 @@ async def trigger_character_death(
     the Hollowed condition, restoring Wisdom lost to it. Story-008's
     combat-engine path reaches this same branch when the Temporary Hollowed echo is destroyed.
     """
-    transaction = (
-        write_transaction(conn or await db.get_pool())
-        if conn is None or isinstance(conn, asyncpg.Pool)
-        else nullcontext(conn)
-    )
-    async with transaction as conn:
+    async with write_transaction(conn or await db.get_pool(), join_existing=True) as conn:
         player_id = player["player_id"]
         level = player.get("level", 1)
 
@@ -253,12 +244,7 @@ async def resurrect_party_on_defeat(
     if not party:
         return []
 
-    transaction = (
-        write_transaction(conn or await db.get_pool())
-        if conn is None or isinstance(conn, asyncpg.Pool)
-        else nullcontext(conn)
-    )
-    async with transaction as conn:
+    async with write_transaction(conn or await db.get_pool(), join_existing=True) as conn:
         locations = await content_queries.get_all_locations(conn=conn)
 
         contexts: list[dict] = []

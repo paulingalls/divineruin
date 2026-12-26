@@ -176,7 +176,7 @@ async def run_creation(ctx, failure=None):
     log = []
     watch_cue(ctx, log)
 
-    async def player(_player_id, _account_id, data, *, conn):
+    async def player(_player_id, _account_id, data, *, conn, record_opening):
         log.append("player")
         if failure == "player":
             raise RuntimeError("player failed")

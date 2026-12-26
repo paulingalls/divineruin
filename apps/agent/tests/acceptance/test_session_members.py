@@ -5,14 +5,17 @@ import asyncio
 from unittest.mock import patch
 
 import pytest
+from _kismet_fate_fixtures import game_tools
 from acceptance._livekit_client import aclose_room, register_data_packet_collector
 from acceptance.fresh_recap_harness import RecapHarness
 from acceptance.manual_sleep import ManualSleep
+from acceptance.play_event_rows import ledger_rows
 from acceptance.test_leave_summary import end_packet, join, join_end, send, wait_until
 
 import db
 import room_admin
 import session_hydration
+from movement_tools import move_player
 from participant_lifecycle import RECONNECT_GRACE_S
 
 
@@ -120,6 +123,12 @@ async def test_member_interval_follows_committed_departure(livekit_server, reset
                     assert await intervals(other_sd.session_id) == other_interval
                 await job.delete_room()
             else:
+                call = game_tools(sd, move_player)
+                assert (await call("move_player", destination_id="fixture_path"))["moved"]
+                assert await ledger_rows(pool, survivor, "location") == [
+                    (sid, {"old_location": "fixture_quay", "new_location": "fixture_path"})
+                ]
+                assert not await ledger_rows(pool, host, "location")
                 await send(room)
             await wait_until(lambda: sd.session_end_task is not None)
             await join_end(sd)

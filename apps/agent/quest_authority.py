@@ -276,14 +276,14 @@ async def _advance_one(
         )
         if selection is not None and pid in eligible_ids:
             data["decisions"] = {**data.get("decisions", {}), condition["decision"]: option_id}
-        if data != previous:
-            await mutations.set_player_quest(pid, quest_id, data, conn=conn)
         place = data.get("stage_id")
-        if previous is not None and place == previous.get("stage_id"):
+        old_stage = previous.get("stage_id") if previous is not None else None
+        changed_stage = previous is None or place != old_stage
+        if data != previous:
+            transition = (old_stage, place) if changed_stage else None
+            await mutations.set_player_quest(pid, quest_id, data, conn=conn, transition=transition)
+        if not changed_stage:
             continue
-        await mutations.record_quest_transition(
-            conn, pid, quest_id, previous.get("stage_id") if previous else None, place
-        )
         if place is None:
             members[pid] = {"completed": True}
         else:

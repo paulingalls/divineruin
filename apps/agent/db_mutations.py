@@ -9,10 +9,11 @@ from typing import TYPE_CHECKING
 import asyncpg
 
 import db
+import play_events
 from db_activity_queries import activity_data as validate_activity_data
 from db_mutations_progress import update_player_location as update_player_location
 from db_mutations_progress import update_player_xp as update_player_xp
-from play_events import quest as record_quest_transition  # noqa: F401
+from db_transactions import write_transaction
 from player_projections import stamp_player_projections
 
 if TYPE_CHECKING:
@@ -159,10 +160,26 @@ async def remove_inventory_item(
 
 
 async def set_player_quest(
-    player_id: str, quest_id: str, data: dict, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
+    player_id: str,
+    quest_id: str,
+    data: dict,
+    *,
+    conn: asyncpg.Connection | asyncpg.Pool | None = None,
+    transition: tuple[str | None, str | None] | None = None,
 ) -> None:
-    _conn = conn or await db.get_pool()
-    await _conn.execute(
+    source = conn or await db.get_pool()
+    if transition is None:
+        await _upsert_player_quest(source, player_id, quest_id, data)
+        return
+    async with write_transaction(source, join_existing=True) as connection:
+        await _upsert_player_quest(connection, player_id, quest_id, data)
+        await play_events.quest(connection, player_id, quest_id, *transition)
+
+
+async def _upsert_player_quest(
+    conn: asyncpg.Connection | asyncpg.Pool, player_id: str, quest_id: str, data: dict
+) -> None:
+    await conn.execute(
         """
         INSERT INTO player_quests (player_id, quest_id, data)
         VALUES ($1, $2, $3::jsonb)
@@ -432,12 +449,17 @@ async def update_activity(
 
 
 async def create_player(
-    player_id: str, account_id: str | None, data: dict, *, conn: asyncpg.Connection | None = None
+    player_id: str,
+    account_id: str | None,
+    data: dict,
+    *,
+    conn: asyncpg.Connection | None = None,
+    record_opening: bool = False,
 ) -> dict:
     """INSERT or update player. If a row already exists (e.g. from auth), update its data."""
     if conn is None:
         async with db.transaction() as transaction:
-            return await create_player(player_id, account_id, data, conn=transaction)
+            return await create_player(player_id, account_id, data, conn=transaction, record_opening=record_opening)
     await conn.execute(
         "INSERT INTO players (player_id, account_id, data) VALUES ($1, $2, $3::jsonb) "
         "ON CONFLICT (player_id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()",
@@ -445,7 +467,11 @@ async def create_player(
         account_id,
         json.dumps(data),
     )
-    return await stamp_player_projections(player_id, conn=conn)
+    player = await stamp_player_projections(player_id, conn=conn)
+    if record_opening:
+        amount = player["gold"]
+        await play_events.gold(conn, player_id, amount, "creation", amount)
+    return player
 
 
 async def update_player_portrait(

@@ -187,7 +187,7 @@ export async function handleActivityDecision(
             INSERT INTO play_events (player_id, kind, data)
             VALUES (
               ${playerId}, ${event.kind},
-              ${JSON.stringify(event.data)}::jsonb || jsonb_build_object('balance', ${balance}::numeric)
+              ${JSON.stringify(event.data)}::text::jsonb || jsonb_build_object('balance', ${balance}::numeric)
             )
           `;
           proceeds = { price_sp, gold };

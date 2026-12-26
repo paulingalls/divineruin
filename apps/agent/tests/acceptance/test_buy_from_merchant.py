@@ -128,6 +128,10 @@ async def test_spoken_purchase_quotes_then_confirms(
         after = await merchant_row(EBB)
         assert after is not None
         assert after[0] == {**before[0][0], "current_inventory": {SPEAR: 1}, "current_gold_sp": 601}
+        assert (
+            await pool.fetchval("SELECT count(*) FROM play_events WHERE player_id=$1 AND kind='gold'", run.player_id)
+            == 1
+        )
         (sink,) = await sink_rows(run.player_id)
         assert sink["session_id"] == await pool.fetchval(
             "SELECT session_id FROM session_members WHERE player_id=$1 AND left_at IS NULL", run.player_id
@@ -165,7 +169,10 @@ async def test_spoken_purchase_quotes_then_confirms(
 
 async def sink_rows(pid: str) -> list[dict]:
     pool = await db.get_pool()
-    rows = await pool.fetch("SELECT * FROM play_events WHERE player_id=$1 AND kind='gold' ORDER BY id", pid)
+    rows = await pool.fetch(
+        "SELECT * FROM play_events WHERE player_id=$1 AND kind='gold' AND data->>'source'='merchant_purchase' ORDER BY id",
+        pid,
+    )
     result = []
     for row in rows:
         data = json.loads(row["data"], parse_float=Decimal)

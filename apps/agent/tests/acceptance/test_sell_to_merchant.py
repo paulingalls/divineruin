@@ -52,7 +52,7 @@ async def test_sale_commits_receipt_and_snapshots(
 ) -> None:
     npc = setup.get("npc", EBB)
     guest = setup.get("guest", False)
-    async with merchant_session(**{"location": EXCHANGE, "npc": EBB, **setup}) as sale:
+    async with merchant_session(**{"location": EXCHANGE, "npc": EBB, **setup, "register_session": True}) as sale:
         await stock(sale.player_id, "healing_potion", 1)
         if guest:
             await stock(sale.primary_id, SWORD, 2)
@@ -72,7 +72,7 @@ async def test_sale_commits_receipt_and_snapshots(
         receipt = await sale.sell(SWORD, npc, 2)
         after_gold = await merchant_player_gold(sale.player_id)
         assert await ledger_rows(await db.get_pool(), sale.player_id, "gold") == [
-            (None, {"source": "sale", "amount": after_gold - before_gold, "balance": after_gold})
+            (sale.data.session_id, {"source": "sale", "amount": after_gold - before_gold, "balance": after_gold})
         ]
 
         after_player, after_inventory = await rows(sale.player_id)

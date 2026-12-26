@@ -40,7 +40,6 @@ def quest_case(stages, progress=None):
         get_player=AsyncMock(side_effect=lambda pid, **_kw: {**GUILD_PLAYER, "player_id": pid}),
     )
     mutations = MagicMock(
-        record_quest_transition=AsyncMock(),
         set_player_quest=AsyncMock(side_effect=lambda pid, _qid, data, **_kw: rows.__setitem__(pid, data)),
         add_inventory_item=AsyncMock(),
         update_player_xp=AsyncMock(),

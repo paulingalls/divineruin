@@ -4,7 +4,7 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from datetime import datetime
 from decimal import Decimal
 from unittest.mock import AsyncMock
@@ -14,7 +14,7 @@ import asyncpg
 import pytest
 from acceptance.first_episode_harness import EpisodeModel
 from acceptance.merchant_harness import SWORD
-from acceptance.play_event_rows import ledger_rows
+from acceptance.play_event_rows import ledger_rows, refuse_ledger_insert
 from acceptance.seeds import seed_gold, seed_player
 from livekit.agents import Agent, AgentSession, llm
 from sample_fixtures import make_mock_room
@@ -237,9 +237,11 @@ async def assert_service(
         return
     source = "repair" if service == "repair" else "workspace_rental"
     assert run.packets == [(currency_packet(SPENT, run.actor, before - balance, source, balance), snapshot)]
-    assert await ledger_rows(run.pool, run.actor, "gold") == [
-        (run.data.session_id, {"amount": balance - before, "source": source, "balance": balance})
-    ]
+    assert [
+        entry
+        for entry in await ledger_rows(run.pool, run.actor, "gold")
+        if entry[1]["source"] in {"repair", "workspace_rental"}
+    ] == [(run.data.session_id, {"amount": balance - before, "source": source, "balance": balance})]
 
 
 @pytest.mark.parametrize(
@@ -318,9 +320,15 @@ async def test_concurrent_credit_is_preserved(
         await assert_service(run, debit.result(), service, 2, "0.1", credited)
 
 
+@pytest.mark.parametrize("failure", ["late", "ledger"])
 @pytest.mark.parametrize("service,starts", [("repair", ("7", "0.3")), ("rental", ("0.3",))])
 async def test_failed_debit_transaction_publishes_nothing(
-    reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, service: str, starts: tuple[str, ...]
+    reset_db_pool: str,
+    monkeypatch: pytest.MonkeyPatch,
+    service: str,
+    starts: tuple[str, ...],
+    failure: str,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     async with gold_session(monkeypatch, *starts) as run:
         await run.damaged_item()
@@ -333,12 +341,22 @@ async def test_failed_debit_transaction_publishes_nothing(
                 yield conn
                 raise RuntimeError("Forced rollback before commit")
 
-        monkeypatch.setattr(db, "transaction", roll_back)
-        receipt = await run.debit(service)
-        assert receipt.is_error
+        async with (
+            refuse_ledger_insert(run.pool, run.actor, "gold")
+            if failure == "ledger"
+            else nullcontext("Forced rollback before commit") as diagnostic
+        ):
+            with monkeypatch.context() as fault:
+                if failure == "late":
+                    fault.setattr(db, "transaction", roll_back)
+                receipt = await run.debit(service)
+                assert receipt.is_error
+        assert any(diagnostic in str(record.exc_info[1]) for record in caplog.records if record.exc_info)
         assert await run.snapshot(run.actor) == before
         assert not await ledger_rows(run.pool, run.actor, "gold")
         assert not run.packets
+        retry = await run.debit(service)
+        await assert_service(run, retry, service, 2, "0.1", before[0])
 
 
 async def test_free_rental_publishes_no_spend(reset_db_pool: str, monkeypatch: pytest.MonkeyPatch) -> None:

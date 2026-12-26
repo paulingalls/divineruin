@@ -3,10 +3,12 @@ import json
 from unittest.mock import patch
 from uuid import uuid4
 
+import asyncpg
 import pytest
 from _patron_gateway_fixtures import GIFT, MARKET, MILL, charm, cross, offer, party_rows, prepare, snapshot, visit
 from _unbound_path_fixtures import world as world
 from acceptance._encounter_registry_helpers import replace_family
+from acceptance.play_event_rows import ledger_rows, refuse_ledger_insert
 from authored_event_fixture import authored_event, install_events
 from livekit.agents.llm import ToolError
 from quest_fixtures import stored_quest_progress
@@ -34,6 +36,12 @@ async def test_gateway_rolls_back_spend_party_arrival_and_resonance(world, monke
     replace_family(monkeypatch, "architect", places=FamilyPlaces(entry=AtPlace(record_entry, ids=(MILL,))))
     before = await snapshot(world, agent)
     revisions = [await db_queries.get_player_at_patron_revision(pid) for pid in world.ids]
+    before_events = {pid: await ledger_rows(world.pool, pid, "location") for pid in world.ids}
+    async with refuse_ledger_insert(world.pool, follower, "location") as diagnostic:
+        with pytest.raises(asyncpg.CheckViolationError, match=diagnostic):
+            await cross(world, agent)
+    assert await snapshot(world, agent) == before
+    assert {pid: await ledger_rows(world.pool, pid, "location") for pid in world.ids} == before_events
     update = db_mutations_resonance.update_player_resonance
 
     async def fail_after_update(player_id, current, *, conn):

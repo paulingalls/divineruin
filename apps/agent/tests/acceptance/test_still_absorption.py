@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from _test_steps import HANG_LIMIT, TestSteps
-from acceptance.play_event_rows import ledger_rows
+from acceptance.play_event_rows import assert_death_event, registered_ledger_session
 from acceptance.seeds import neutral_attributes
 from acceptance.test_still_actions import reveal_and_wake
 from acceptance.test_still_anchors import declare, destroy, enter, search_round, strike
@@ -355,24 +355,13 @@ async def test_absorption_death_uses_resurrection_once(
         assert (await command(walk, "move_player", zone))["moved"]
     assert await charm(pid, zone)
     with patch.object(resurrection, "trigger_character_death", wraps=resurrection.trigger_character_death) as death:
-        async with background(walk) as tick:
+        async with registered_ledger_session(walk.pool, walk.sd, guest), background(walk) as tick:
             await advance(clock, tick, DAY)
             assert death.await_count == 1 and losses == [4]
             row = await player_row(pid)
             assert row["attributes"]["strength"] == score - 4
             assert row["death_history"]["count"] == 1
-            assert await ledger_rows(walk.pool, pid, "death") == [
-                (
-                    None,
-                    {
-                        "encounter_id": None,
-                        "combat_id": None,
-                        "location_id": zone,
-                        "level": row["level"],
-                        "cost_waived": False,
-                    },
-                )
-            ]
+            await assert_death_event(walk.pool, pid, row["level"], zone, session_id=walk.sd.session_id)
             assert row["location_id"] != zone and row["hp"]["current"] == row["hp"]["max"]
             assert any(
                 f"Mortaen returned them at {row['location_id']} with {row['hp']['current']} HP" in call.args[1]

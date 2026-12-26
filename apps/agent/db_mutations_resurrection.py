@@ -73,7 +73,7 @@ async def revive_player(
 ) -> None:
     """Place the returning character and clear encounter flags on resurrection. ``hp_current`` is the
     caller's already-clamped value (trigger_character_death clamps to the post-override effective max)."""
-    async with write_transaction(conn or await db.get_pool()) as connection:
+    async with write_transaction(conn or await db.get_pool(), join_existing=True) as connection:
         old_location = await play_events.lock_location(connection, player_id)
         await connection.execute(
             """UPDATE players SET data = jsonb_set(

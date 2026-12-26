@@ -13,7 +13,7 @@ from uuid import uuid4
 
 import pytest
 from acceptance.first_episode_harness import Episode, episode, until
-from acceptance.play_event_rows import ledger_rows
+from acceptance.play_event_rows import ledger_rows, refuse_ledger_insert
 from acceptance.rest_walk import RestWalk
 from acceptance.test_creature_catalog import seed_content
 from catalog_fixtures import install_session_catalogs, install_test_catalogs
@@ -148,7 +148,7 @@ async def extend_seeded_offer(
     ],
 )
 async def test_creation_starts_at_the_culture_row(
-    livekit_server, reset_db_pool, tmp_path, culture, race, class_id, deity, affinities
+    livekit_server, reset_db_pool, tmp_path, culture, race, class_id, deity, affinities, caplog
 ):
     start = "accord_guild_hall"
     pool = await db.get_pool()
@@ -171,6 +171,15 @@ async def test_creation_starts_at_the_culture_row(
             receipts = list(run.model.receipts.values())
             assert len(receipts) == 4
             assert all(not row.is_error for row in receipts), [row.output for row in receipts]
+            if culture == "sunward_accord":
+                placeholder = await db_queries.get_player(run.player_id)
+                async with refuse_ledger_insert(pool, run.player_id, "gold") as diagnostic:
+                    run.model.commands.append(("finalize_character", {}))
+                    await run.session.run(user_input="Finalize the character.")
+                    assert list(run.model.receipts.values())[-1].is_error
+                assert any(diagnostic in str(record.exc_info[1]) for record in caplog.records if record.exc_info)
+                assert await db_queries.get_player(run.player_id) == placeholder
+                assert not await ledger_rows(pool, run.player_id, "gold")
             run.model.commands.append(("finalize_character", {}))
             await run.session.run(user_input="Finalize the character.")
             finalized = list(run.model.receipts.values())[-1]

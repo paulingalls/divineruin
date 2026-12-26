@@ -154,7 +154,7 @@ class TestTriggerCharacterDeath:
             combat_cleared=False,
             death_mutations=death_mut,
             mutations=res_mut,
-            conn=object(),
+            conn=MagicMock(),
         )
         assert ctx["death_count"] == 1 and ctx["tier"] == "gentle"
         death_mut.record_death.assert_awaited_once()
@@ -171,7 +171,7 @@ class TestTriggerCharacterDeath:
             combat_cleared=False,
             death_mutations=death_mut,
             mutations=res_mut,
-            conn=object(),
+            conn=MagicMock(),
         )
         assert ctx["death_count"] == 2 and ctx["tier"] == "moderate"
         args = res_mut.apply_attribute_penalty.call_args
@@ -186,7 +186,7 @@ class TestTriggerCharacterDeath:
             combat_cleared=False,
             death_mutations=death_mut,
             mutations=res_mut,
-            conn=object(),
+            conn=MagicMock(),
         )
         assert ctx["death_count"] == 7 and ctx["tier"] == "devastating"
         assert res_mut.apply_maxhp_override_delta.call_args.args[:2] == ("p1", -10)

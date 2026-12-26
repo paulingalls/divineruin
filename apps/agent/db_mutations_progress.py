@@ -13,7 +13,7 @@ from player_projections import stamp_player_projections
 async def update_player_location(
     player_id: str, location_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
 ) -> None:
-    async with write_transaction(conn or await db.get_pool()) as connection:
+    async with write_transaction(conn or await db.get_pool(), join_existing=True) as connection:
         old_location = await play_events.lock_location(connection, player_id)
         await connection.execute(
             "UPDATE players SET data = jsonb_set(data, '{location_id}', $2::jsonb) WHERE player_id = $1",

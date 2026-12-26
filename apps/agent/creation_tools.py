@@ -281,9 +281,9 @@ async def finalize_character(context: RunContext) -> str | tuple:
     companion = None
     try:
         async with db.transaction() as conn, play_events.bind(sd.lifetime):
-            character_data = await db_mutations.create_player(sd.player_id, None, character_data, conn=conn)
-            opening_gold = character_data["gold"]
-            await play_events.gold(conn, sd.player_id, opening_gold, "creation", opening_gold)
+            character_data = await db_mutations.create_player(
+                sd.player_id, None, character_data, conn=conn, record_opening=True
+            )
             if scene is not None:
                 await scene_state.transition(
                     sd.player_id, scene["id"], scene_state.SceneState(), outcome=beat_id, close=False, conn=conn
