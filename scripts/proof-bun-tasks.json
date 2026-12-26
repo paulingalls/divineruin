@@ -1013,7 +1013,7 @@
     "sets": ["super"],
     "lane": "solo",
     "needs": ["native-stack"],
-    "env": ["NATIVE_BUILD_RUN_ID"],
+    "env": ["NATIVE_BUILD_RUN_ID", "NATIVE_NIGHT"],
     "links": ["node_modules"],
     "artifacts": ["test-results/native-maestro/**"],
     "inputs": [
@@ -1023,7 +1023,7 @@
       "$seeded-data",
       { "imports-of": "scripts/seed_catalogs.ts" },
       "apps/mobile/**",
-      "apps/mobile/.maestro/*.yaml",
+      "apps/mobile/.maestro/**/*.yaml",
       "apps/agent/**",
       "apps/server/**",
       "packages/**",
@@ -1031,6 +1031,33 @@
       { "imports-of": "scripts/native-maestro.ts" },
       "games/divineruin/media/**",
       "scripts/maestro-acceptance.ts"
+    ]
+  },
+  "native-android": {
+    "run": "REQUIRE_EMULATOR=1 REQUIRE_BACKEND=1 exec bun --no-env-file scripts/native-maestro.ts --platform android",
+    "sets": ["super"],
+    "lane": "solo",
+    "needs": ["native-stack"],
+    "env": ["NATIVE_BUILD_RUN_ID", "NATIVE_NIGHT", "ANDROID_HOME", "JAVA_HOME"],
+    "links": ["node_modules"],
+    "artifacts": ["test-results/native-maestro/**"],
+    "inputs": [
+      "scripts/game-pack.cjs",
+      "$bun-config",
+      "$stack",
+      "$seeded-data",
+      { "imports-of": "scripts/seed_catalogs.ts" },
+      "apps/mobile/**",
+      "apps/mobile/.maestro/**/*.yaml",
+      "apps/agent/**",
+      "apps/server/**",
+      "packages/**",
+      "assets/**",
+      { "imports-of": "scripts/native-maestro.ts" },
+      "games/divineruin/media/**",
+      "scripts/maestro-acceptance.ts",
+      "scripts/android-emulator-owner.py",
+      "scripts/android_emulator_process.py"
     ]
   },
   "native-microphone": {
@@ -1048,12 +1075,12 @@
       "$seeded-data",
       { "imports-of": "scripts/seed_catalogs.ts" },
       "apps/mobile/**",
-      "apps/mobile/.maestro/*.yaml",
+      "apps/mobile/.maestro/**/*.yaml",
       "apps/agent/**",
       "apps/server/**",
       "packages/**",
       "assets/**",
-      "scripts/native-maestro.ts",
+      { "imports-of": "scripts/native-maestro.ts" },
       "scripts/maestro-acceptance.ts",
       "scripts/native-microphone-stimulus.py"
     ]

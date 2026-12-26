@@ -9,6 +9,8 @@ import { InventoryPanel } from "@/components/hud/panels/inventory-panel";
 import { useInventoryRefresh } from "@/hooks/use-inventory-refresh";
 import { applyMutationInventory, inventoryRequestContext } from "@/audio/inventory-refresh";
 
+const runtime = Math.random().toString(36).slice(2);
+
 function fixtureOrigin(fixture: string): string {
   let url: URL;
   try {
@@ -49,6 +51,7 @@ function PollingFixture() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          runtime,
           quantity: inventory.find(
             (i) => i.id === "oak_wood" && !i.tainted && i.stolen_from === null,
           )?.quantity,

@@ -3,15 +3,20 @@ import { access, cp, lstat, mkdir, mkdtemp, readdir, rename, rm, utimes } from "
 import { homedir } from "node:os";
 import { join } from "node:path";
 
+import { androidCommand, type AndroidEnv } from "../../../scripts/android-emulator";
+import { androidBuildTools } from "./android-native-sdk";
+import { requireNativePlatform, type NativePlatform } from "./native-device";
+import appConfig from "../app.json";
+
 export const NATIVE_BUILD_API_URL = "https://native.invalid";
-export const NATIVE_APP_NAME = "divineruin.app";
+export function nativeArtifactName(platform: NativePlatform) {
+  return platform === "ios" ? "divineruin.app" : "app-debug.apk";
+}
 const CACHE_FORMAT = 1;
 const MAX_ENTRIES = 5;
 const STALE_STAGE_MS = 24 * 60 * 60 * 1000;
 const KEY_PATTERN = /^[a-f0-9]{64}$/;
 const STAGE_PREFIX = ".staging-";
-
-type Platform = "ios";
 
 function errorCode(error: unknown): string | undefined {
   return (error as NodeJS.ErrnoException).code;
@@ -28,10 +33,6 @@ async function metadata(path: string) {
 
 async function requireDirectory(path: string): Promise<void> {
   if (!(await metadata(path))?.isDirectory()) throw new Error(`Expected a directory at ${path}`);
-}
-
-function requirePlatform(platform: string | undefined): asserts platform is Platform {
-  if (platform !== "ios") throw new Error(`Unsupported native cache platform: ${platform}`);
 }
 
 export function requireCacheKey(key: string): string {
@@ -70,15 +71,35 @@ export async function validateNativeApp(app: string): Promise<void> {
   await capture(["codesign", "--verify", "--deep", "--strict", app]);
 }
 
+async function validateAndroidApp(app: string, env: AndroidEnv, mobileRoot: string): Promise<void> {
+  if (!(await metadata(app))?.isFile()) throw new Error(`Missing APK: ${app}`);
+  const {
+    apkTools: { aapt, apksigner },
+  } = await androidBuildTools(env, mobileRoot);
+  await androidCommand([apksigner, "verify", app], env);
+  const badging = await androidCommand([aapt, "dump", "badging", app], env);
+  const name = badging.match(/^package: name='([^']+)'/m)?.[1];
+  if (name !== appConfig.expo.android.package)
+    throw new Error(`Expected APK package ${appConfig.expo.android.package}, got ${name}: ${app}`);
+}
+
 export class NativeAppCache {
   private readonly platformRoot: string;
 
   constructor(
-    platform: Platform,
+    private readonly platform: NativePlatform,
     private readonly root = join(homedir(), "Library/Caches/divineruin-native"),
+    private readonly env = process.env as AndroidEnv,
+    private readonly mobileRoot = process.cwd(),
   ) {
-    requirePlatform(platform);
+    requireNativePlatform(platform);
     this.platformRoot = join(root, platform);
+  }
+
+  validate(app: string): Promise<void> {
+    return this.platform === "ios"
+      ? validateNativeApp(app)
+      : validateAndroidApp(app, this.env, this.mobileRoot);
   }
 
   private async prepare(): Promise<void> {
@@ -93,10 +114,10 @@ export class NativeAppCache {
     const entry = join(this.platformRoot, requireCacheKey(key));
     const stat = await metadata(entry);
     if (!stat) return undefined;
-    const app = join(entry, NATIVE_APP_NAME);
+    const app = join(entry, nativeArtifactName(this.platform));
     try {
       if (!stat.isDirectory()) throw new Error("Entry is not a directory");
-      await validateNativeApp(app);
+      await this.validate(app);
       const now = new Date();
       await utimes(entry, now, now);
       return app;
@@ -112,19 +133,22 @@ export class NativeAppCache {
     const entry = join(this.platformRoot, requireCacheKey(key));
     const stage = await mkdtemp(join(this.root, STAGE_PREFIX));
     try {
-      await cp(app, join(stage, NATIVE_APP_NAME), {
+      const staged = join(stage, nativeArtifactName(this.platform));
+      await cp(app, staged, {
         recursive: true,
         verbatimSymlinks: true,
       });
+      await this.validate(staged);
       const now = new Date();
       await utimes(stage, now, now);
       try {
         await rename(stage, entry);
       } catch (error) {
         if (errorCode(error) !== "ENOTEMPTY" && errorCode(error) !== "EEXIST") throw error;
-        await requireDirectory(entry);
-        await requireDirectory(join(entry, NATIVE_APP_NAME));
-        await utimes(entry, now, now);
+        if (!(await this.lookup(key)))
+          throw new Error(`Competing native app cache entry disappeared: ${entry}`, {
+            cause: error,
+          });
       }
     } finally {
       await rm(stage, { recursive: true, force: true });
@@ -162,7 +186,7 @@ export class NativeAppCache {
 
 if (import.meta.main) {
   const [, , platform, output] = process.argv;
-  requirePlatform(platform);
+  requireNativePlatform(platform);
   if (!output) throw new Error("A native cache key output path is required");
   const { createFingerprintAsync, SourceSkips } = await import("@expo/fingerprint");
   // Expo's default preset ignores app versions and hashes a package by name and version only.
@@ -172,14 +196,22 @@ if (import.meta.main) {
     nativeModuleSourceType: "files",
     configPluginSourceType: "files",
   });
-  const xcode = await capture(["xcodebuild", "-version"]);
-  if (!fingerprint.hash || !xcode)
-    throw new Error("Missing native build fingerprint or Xcode version");
+  const versions =
+    platform === "ios"
+      ? await capture(["xcodebuild", "-version"])
+      : await (async () => {
+          const { java, revisions } = await androidBuildTools(process.env, process.cwd());
+          const jdk = await androidCommand([java, "-version"], process.env);
+          if (!jdk) throw new Error("Missing JDK version");
+          return [jdk, ...revisions];
+        })();
+  if (!fingerprint.hash || !versions)
+    throw new Error(`Missing ${platform} native toolchain fingerprint`);
   const input = [
     CACHE_FORMAT,
     platform,
     fingerprint.hash,
-    xcode,
+    versions,
     process.env.NATIVE_BUILD_RUN_ID || null,
   ];
   await Bun.write(

@@ -1,4 +1,5 @@
 import { expoStartEnv } from "./expo-start-env";
+import { maestroLaunch } from "./maestro-launch";
 import { SQL } from "bun";
 import { mkdir } from "node:fs/promises";
 import { withOwnedProcesses, type OwnedProcesses } from "./native-transport-processes";
@@ -159,7 +160,7 @@ export async function runPatronAbilitiesFlow(
           if (simple !== 0) return simple;
           const maestro = scope.spawn(
             [
-              "maestro",
+              ...maestroLaunch(),
               `--device=${udid}`,
               "test",
               "--test-output-dir",

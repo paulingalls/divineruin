@@ -1,12 +1,18 @@
 appId: com.divineruin.app
+tags:
+  - android
 ---
 - openLink: ${PATRON_ROUTE}
-- tapOn:
-    text: "Open"
-    optional: true
-- tapOn:
-    text: "Open"
-    optional: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Open"
+          optional: true
+      - tapOn:
+          text: "Open"
+          optional: true
 - extendedWaitUntil:
     visible: "Transport received"
     timeout: 30000
@@ -14,7 +20,7 @@ appId: com.divineruin.app
     element:
       text: ".*veythar.*40/61"
     direction: DOWN
-    timeout: 15000
+    timeout: 30000
 - assertVisible: ".*Scholar's Ward.*locked"
 - assertVisible: ".*veythar.*40/61"
 - assertVisible: ".*Sage.*Library.*Devoted.*ready"
@@ -57,7 +63,7 @@ appId: com.divineruin.app
     element:
       text: ".*Prophecy Fragment.*ready"
     direction: DOWN
-    timeout: 15000
+    timeout: 30000
 - takeScreenshot: entry
 - tapOn:
     id: "patron-unbound"

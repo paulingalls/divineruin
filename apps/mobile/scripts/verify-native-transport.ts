@@ -1,4 +1,6 @@
 import { expoStartEnv } from "./expo-start-env";
+import { connectFixture, type NativeDevice } from "./native-device";
+import { maestroLaunch } from "./maestro-launch";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
@@ -224,12 +226,13 @@ export async function runScenario(
   deps: Omit<NativeTransportDeps, "resolveOwned" | "prepareNativeApp" | "requireTarget">,
   prepared?: {
     launchUrl: string;
+    device: NativeDevice;
     results: string;
     spawnMaestro: (
       flow: string,
       output: string,
       variables: Record<string, string>,
-    ) => ReturnType<OwnedProcesses["spawn"]>;
+    ) => Promise<ReturnType<OwnedProcesses["spawn"]>>;
   },
 ): Promise<void> {
   const runId = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
@@ -327,11 +330,12 @@ export async function runScenario(
       PUBLISHER_IDENTITY_TEXT: `Publisher: python-${runId}`,
       SCREENSHOT_PATH: "simulator",
     };
+    if (prepared) await connectFixture(prepared.device, variables.ROUTE_URL, "fixture");
     maestro = prepared
-      ? prepared.spawnMaestro(flow, maestroOutput, variables)
+      ? await prepared.spawnMaestro(flow, maestroOutput, variables)
       : scope.spawn(
           [
-            "maestro",
+            ...maestroLaunch(),
             `--device=${udid}`,
             "test",
             `--test-output-dir=${maestroOutput}`,

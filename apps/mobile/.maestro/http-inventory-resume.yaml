@@ -1,10 +1,13 @@
 appId: com.divineruin.app
+tags:
+  - android
 ---
 - openLink: ${ROUTE_URL}
 - extendedWaitUntil:
     visible: "HTTP quantity 3"
     timeout: 10000
 - assertVisible: "Oak Wood, clean, 3"
+- takeScreenshot: inventory-after-home
 - assertVisible: "Oak Wood, untainted, Stolen from thornwatch, 7"
 - assertVisible: "Oak Wood, untainted, Stolen, no faction, 5"
 - tapOn: "Hold next GET"

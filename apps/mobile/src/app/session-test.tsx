@@ -36,7 +36,7 @@ import { BrandColors, Spacing } from "@/constants/theme";
 export default function SessionTestScreen() {
   const router = useRouter();
   const { fixture } = useLocalSearchParams<{ fixture?: string }>();
-  const gestureFixture = __DEV__ && Platform.OS === "ios" && fixture === "gestures";
+  const gestureFixture = __DEV__ && fixture === "gestures";
   useInventoryRefresh();
   const { startActivity, submitDecision } = useActivityActions();
   const transport = useRef({
@@ -161,7 +161,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: BrandColors.void,
   },
-  mapNodeLayout: { position: "absolute", top: 40, right: 12, color: "white" },
+  mapNodeLayout: {
+    position: "absolute",
+    top: 40,
+    right: Platform.OS === "android" ? 68 : 12,
+    color: "white",
+  },
   safeArea: {
     flex: 1,
     justifyContent: "center",

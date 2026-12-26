@@ -24,7 +24,7 @@ Story land runs Proof selection for the `land` set (including `commit`) on the m
 checks in two lint jobs. Sprint close owns deterministic acceptance and
 Playwright. Free-patch Acceptance runs staged land then sprint selections via
 `scripts/free-acceptance.sh`. The scheduled fresh super tier revalidates all
-generated tasks on a dedicated clone of develop, including the nine native Maestro journeys. Push scans outgoing secrets only.
+generated tasks on a dedicated clone of develop, including the scheduled native Maestro journeys. Push scans outgoing secrets only.
 
 **Check ownership and cost (story-157, 2026-10-13).** Recorded PR #607 merge:
 `67fe361ebe813e55d14a8892faa34728b95491b9`, tree
@@ -119,8 +119,12 @@ its boundary.
 | Message-event | Valkey/Redis `async_worker.py` polling loop | pytest — `test_ops_async_reset_runbook.py` |
 | CLI | Product: `agent.py dev`, `async_worker.py`; developer: pre-commit (Proof commit), pre-merge-commit (Proof land), pre-push, sprint (Proof sprint + Playwright), test-fast.sh, test-all.ts, free-acceptance.sh | Product pytest; developer entry points use disposable dispatch/failure scaffolding, recorded then removed (constraint 3) |
 
-The scheduled super tier runs every Maestro journey
-against the task-owned API, Metro, Postgres, Valkey and LiveKit. Native
+The scheduled super tier runs launch and auth-form on both platforms, splits
+the other eight Android-tagged flows and swaps them each local night. Inventory
+refresh and resume stay together. All journeys use the task-owned API, Metro,
+Postgres, Valkey and LiveKit. The super log reports the last pass per platform
+and fails the run for a pass older than 48 hours, or none within 48 hours of
+the journey's first listing. Native
 transport alone captures a real microphone marker through BlackHole, so it is
 its own task, `native-microphone`. The other journeys run on any Mac with the
 simulator. The microphone task routes only its simulator input and restores it on exit, preserving Mac
@@ -128,13 +132,13 @@ defaults. Scheduled Choir uses authenticated probe turns and verifies real
 native gameplay delivery and checkpoints.
 
 A story's ACs must be executed by the surface-driving test named in its Verify.
-The `native-maestro` and `native-microphone` tasks belong to `super`. Each
-requires a logged-in macOS GUI session and the owned iOS simulator. The first native
+The `native-maestro`, `native-microphone` and `native-android` tasks belong to `super`. The iOS tasks require a logged-in macOS GUI session and the clone's simulator. The first native
 task in each scheduled super run builds the dev client. The other task installs the
 same cached build. Each drives its flows against its own API, Metro and provider
 services. The super log
 reports each flow, and the provider checkout retains JUnit and simulator
-artifacts under `flake-artifacts/native-maestro-*`.
+artifacts under `flake-artifacts/native-maestro-*/<task>/`. Android uses the checkout's
+headless AVD and runs the flows tagged `android`.
 
 The real-LLM acceptance lane is deliberately excluded from `test:all` (ADR 0003,
 API cost). Paid `real_llm`, `openai_real_llm` and `live_voice` lanes require

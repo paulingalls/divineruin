@@ -27,6 +27,11 @@ function ItemTile({ item, onPress }: { item: InventoryItem; onPress: () => void 
       onPress={onPress}
       accessibilityLabel={`${item.name}, ${condition}${mark ? `, ${mark}` : ""}, ${item.quantity}`}
     >
+      {item.quantity > 1 && (
+        <View style={styles.quantityBadge}>
+          <ThemedText style={styles.quantityText}>{item.quantity}</ThemedText>
+        </View>
+      )}
       {item.imageUrl ? (
         <CachedImage uri={item.imageUrl} style={styles.tileImage} borderRadius={6} />
       ) : (
@@ -36,11 +41,6 @@ function ItemTile({ item, onPress }: { item: InventoryItem; onPress: () => void 
       )}
       {item.tainted && <ThemedText style={styles.tileName}>Tainted</ThemedText>}
       {mark && <ThemedText style={styles.tileName}>{mark}</ThemedText>}
-      {item.quantity > 1 && (
-        <View style={styles.quantityBadge}>
-          <ThemedText style={styles.quantityText}>{item.quantity}</ThemedText>
-        </View>
-      )}
     </Pressable>
   );
 }
@@ -167,7 +167,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     minHeight: 60,
-    position: "relative",
   },
   tileImage: {
     width: "100%",
@@ -180,9 +179,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   quantityBadge: {
-    position: "absolute",
-    top: 2,
-    right: 4,
+    alignSelf: "flex-end",
     backgroundColor: BrandColors.slate,
     borderRadius: 6,
     paddingHorizontal: 4,
@@ -191,6 +188,7 @@ const styles = StyleSheet.create({
   quantityText: {
     ...FontStyles.system,
     fontSize: 8,
+    lineHeight: 12,
     color: BrandColors.parchment,
   },
   weightBar: {

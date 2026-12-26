@@ -1,5 +1,5 @@
 import { SQL } from "bun";
-import { access, cp, mkdir, mkdtemp, readdir } from "node:fs/promises";
+import { access, appendFile, cp, mkdir, mkdtemp } from "node:fs/promises";
 import { constants } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
@@ -7,6 +7,22 @@ import {
   withOwnedProcesses,
   type OwnedProcesses,
 } from "../apps/mobile/scripts/native-transport-processes";
+import {
+  connectFixture,
+  connectLiveKit,
+  type NativeDevice,
+} from "../apps/mobile/scripts/native-device";
+import {
+  microphoneFlow,
+  nativeOptions,
+  nativeTask,
+  nativeRoster,
+  nativeSelection,
+  type Flow,
+} from "./native-maestro-flows";
+import { withDatabaseClone } from "./proof-db-clone";
+import { androidEnvironment } from "./android-emulator";
+import { resolveOwnedEmulator } from "../apps/mobile/scripts/owned-emulator";
 import { runNativeBuild } from "../apps/mobile/scripts/verify-native-build";
 import { createProofNativeBuildDeps } from "../apps/mobile/scripts/verify-native-build-runtime";
 import { runScenario } from "../apps/mobile/scripts/verify-native-transport";
@@ -22,26 +38,6 @@ import { createInventoryProxy } from "../apps/mobile/scripts/verify-http-invento
 import { runPreparedLiveMaterial } from "../apps/mobile/scripts/verify-live-material-inventory";
 import { runMediaDownloadJourney } from "../apps/mobile/scripts/verify-media-download";
 import { exportAndVerifyMedia } from "../apps/mobile/scripts/verify-exported-media";
-
-// Only this journey needs a BlackHole 2ch device, so it is its own Proof task.
-const microphoneFlow = "native-transport.yaml";
-const simulatorFlows = [
-  "launch.yaml",
-  "auth-form.yaml",
-  "session-gestures.yaml",
-  "choir-encounter.yaml",
-  "patron-abilities.yaml",
-  "iron-resolve-hud.yaml",
-  "http-inventory-refresh.yaml",
-  "http-inventory-resume.yaml",
-  "live-material-inventory.yaml",
-  "media-download.yaml",
-] as const;
-
-type Flow = typeof microphoneFlow | (typeof simulatorFlows)[number];
-
-const microphone = Bun.argv.includes("--microphone");
-const flows: readonly Flow[] = microphone ? [microphoneFlow] : simulatorFlows;
 
 async function resolveMaestro() {
   const fallback = join(homedir(), ".maestro/bin/maestro");
@@ -65,6 +61,7 @@ function providerEnvironment() {
     "PROOF_ACCEPTANCE_REDIS",
     "PROOF_ACCEPTANCE_REDIS_DATABASES",
     "PROOF_LIVEKIT_WS",
+    "PROOF_LIVEKIT_MEDIA_PORT",
     "PROOF_LIVEKIT_HTTP",
     "PROOF_LIVEKIT_KEY",
     "PROOF_LIVEKIT_SECRET",
@@ -124,15 +121,20 @@ async function runJourneys(
   executable: string,
   environment: Record<string, string>,
   proxy: ReturnType<typeof createInventoryProxy>,
-  status: Map<Flow, "PASS" | "FAIL">,
+  device: NativeDevice,
+  status: Map<Flow, string>,
+  flows: readonly Flow[],
+  microphone: boolean,
 ) {
   const launchUrl = environment.MAESTRO_APP_LAUNCH_URL;
-  const udid = environment.IOS_SIMULATOR_UDID;
+  const udid = device.id;
   const databaseUrl = environment.DATABASE_URL;
   if (!launchUrl || !udid || !databaseUrl)
     throw new Error("Prepared native session did not supply launch, simulator and database");
+  const commandLog =
+    device.platform === "android" ? join(results, "android-commands.log") : undefined;
   const report = (flow: string) => join(results, `${flow}.xml`);
-  const spawnMaestro = (
+  const spawnMaestro = async (
     flow: string,
     output: string,
     variables: Record<string, string>,
@@ -140,8 +142,7 @@ async function runJourneys(
   ) =>
     scope.spawn(
       [
-        executable,
-        `--device=${udid}`,
+        ...(await device.maestroCommand(executable)),
         "test",
         "--format",
         "junit",
@@ -161,30 +162,29 @@ async function runJourneys(
     variables: Record<string, string> = {},
     artifact: string = flow,
   ) => {
-    const child = spawnMaestro(flow, join(results, artifact), variables, artifact);
-    if ((await scope.wait(child.exited)) !== 0) throw new Error(`Maestro failed: ${artifact}`);
+    const child = await spawnMaestro(flow, join(results, artifact), variables, artifact);
+    let result: number | null = null;
+    try {
+      result = await scope.wait(child.exited);
+      if (result !== 0) throw new Error(`Maestro failed: ${artifact}`);
+    } finally {
+      if (commandLog) {
+        await scope.stop(child);
+        await appendFile(commandLog, `maestro ${flow} ${result === 0 ? "OK" : "FAILED"}\n`);
+      }
+    }
   };
   const journey = async (flow: Flow, run = () => maestro(flow)) => {
+    if (!flows.includes(flow)) return;
     status.set(flow, "FAIL");
     await run();
     await requirePassingReport(scope, root, report(flow), flow);
-    status.set(flow, "PASS");
+    status.set(flow, `PASS ${new Date().toISOString()}`);
   };
-  // Reopening the Expo dev-client URL can crash React Native while the previous screen is mounted.
-  const stopAppBeforeDevClientLaunch = async () => {
-    const child = scope.spawn(["xcrun", "simctl", "terminate", udid, "com.divineruin.app"], {
-      cwd: root,
-      env: environment,
-    });
-    if ((await scope.wait(child.exited)) !== 0)
-      throw new Error("Could not stop the app before reopening the Expo dev client");
-  };
-  const flowDir = join(root, "apps/mobile/.maestro");
-  const files = (await readdir(flowDir)).filter((name) => name.endsWith(".yaml")).sort();
-  if (JSON.stringify(files) !== JSON.stringify([microphoneFlow, ...simulatorFlows].sort()))
-    throw new Error(`Native Maestro journey list differs from ${flowDir}: ${files.join(", ")}`);
-
-  const prepared = { launchUrl, spawnMaestro, results };
+  // Expo relaunch can crash a mounted screen, and XCTest can retain a cleared app's old process.
+  const stopAppBeforeDevClientLaunch = () => device.stopApp();
+  const prepared = { launchUrl, spawnMaestro, results, device };
+  await connectLiveKit(device, environment);
   if (microphone) {
     await journey(microphoneFlow, () =>
       withLoopbackInput(scope, root, udid, (deviceUID) =>
@@ -202,7 +202,10 @@ async function runJourneys(
     return;
   }
   await journey("launch.yaml");
-  await journey("auth-form.yaml");
+  await journey("auth-form.yaml", async () => {
+    if (device.platform === "ios") await stopAppBeforeDevClientLaunch();
+    await maestro("auth-form.yaml");
+  });
   await journey("session-gestures.yaml", async () => {
     const sql = new SQL(databaseUrl);
     try {
@@ -217,73 +220,104 @@ async function runJourneys(
       await sql.close();
     }
   });
-  // Maestro's stopApp can miss the app's exit and take its XCTest driver down.
-  await stopAppBeforeDevClientLaunch();
-  await journey("choir-encounter.yaml", () =>
-    runScenario(scope, root, environment, udid, "none", choirProbeScenario, prepared),
-  );
-  await journey("patron-abilities.yaml", () =>
-    withPatronProbe(scope, root, environment, join(results, "patron-probe"), (route) =>
-      maestro("patron-abilities.yaml", { PATRON_ROUTE: route }),
-    ),
-  );
-  await journey("iron-resolve-hud.yaml", () =>
-    withCharacterFixture(proxy.origin, databaseUrl, (route) =>
-      maestro("iron-resolve-hud.yaml", { ROUTE_URL: route }),
-    ),
-  );
-  await stopAppBeforeDevClientLaunch();
-  await proxy.run(scope, databaseUrl, (file, route, after) => {
-    if (file !== "http-inventory-refresh.yaml" && file !== "http-inventory-resume.yaml")
-      throw new Error(`Unexpected native HTTP inventory flow: ${file}`);
-    return journey(file, async () => {
-      await maestro(file, { ROUTE_URL: route });
-      await after();
+  await journey("choir-encounter.yaml", async () => {
+    // Maestro's stopApp can miss the app's exit and take its XCTest driver down.
+    await stopAppBeforeDevClientLaunch();
+    if (device.platform === "android") await device.grantMicrophone();
+    await runScenario(scope, root, environment, udid, "none", choirProbeScenario, prepared);
+  });
+  await journey("patron-abilities.yaml", async () => {
+    await withPatronProbe(
+      scope,
+      root,
+      environment,
+      join(results, "patron-probe"),
+      async (route) => {
+        await connectFixture(device, route, "endpoint");
+        await maestro("patron-abilities.yaml", { PATRON_ROUTE: route });
+      },
+    );
+  });
+  await journey("iron-resolve-hud.yaml", async () => {
+    await stopAppBeforeDevClientLaunch();
+    await withCharacterFixture(proxy.origin, databaseUrl, async (route) => {
+      await connectFixture(device, route, "fixture");
+      await maestro("iron-resolve-hud.yaml", { ROUTE_URL: route });
     });
   });
-  await stopAppBeforeDevClientLaunch();
-  await journey("live-material-inventory.yaml", () =>
-    runPreparedLiveMaterial(scope, results, environment, (variables) =>
-      maestro("live-material-inventory.yaml", variables),
-    ),
-  );
-  await stopAppBeforeDevClientLaunch();
-  await journey("media-download.yaml", () =>
-    runMediaDownloadJourney(scope, root, results, environment, proxy, async (route) => {
-      const initial = "media-download-before-restart";
-      await maestro(
-        "media-download.yaml",
-        { MEDIA_ROUTE: route, MEDIA_DONE: "Restart media app" },
-        initial,
-      );
-      await requirePassingReport(scope, root, report(initial), "media-download.yaml");
-      // Let XCTest reconnect between launches of the Expo dev client.
-      await stopAppBeforeDevClientLaunch();
-      await maestro("media-download.yaml", {
-        MEDIA_ROUTE: route,
-        MEDIA_DONE: "Media journey complete",
+  if (flows.includes("http-inventory-refresh.yaml")) {
+    await stopAppBeforeDevClientLaunch();
+    await proxy.run(scope, databaseUrl, (file, route, after) => {
+      if (file !== "http-inventory-refresh.yaml" && file !== "http-inventory-resume.yaml")
+        throw new Error(`Unexpected native HTTP inventory flow: ${file}`);
+      return journey(file, async () => {
+        await maestro(file, { ROUTE_URL: route });
+        await after();
       });
-    }),
+    });
+  }
+  await journey("live-material-inventory.yaml", async () => {
+    await stopAppBeforeDevClientLaunch();
+    await runPreparedLiveMaterial(scope, results, environment, async (variables) => {
+      await connectFixture(device, variables.ROUTE_URL, "fixture");
+      await maestro("live-material-inventory.yaml", variables);
+    });
+  });
+  await journey("media-download.yaml", async () => {
+    await stopAppBeforeDevClientLaunch();
+    await runMediaDownloadJourney(
+      scope,
+      root,
+      results,
+      environment,
+      proxy,
+      device.mediaCache,
+      async (route) => {
+        await connectFixture(device, route, "endpoint");
+        const initial = "media-download-before-restart";
+        await maestro(
+          "media-download.yaml",
+          { MEDIA_ROUTE: route, MEDIA_DONE: "Restart media app" },
+          initial,
+        );
+        await requirePassingReport(scope, root, report(initial), "media-download.yaml");
+        // Let XCTest reconnect between launches of the Expo dev client.
+        await stopAppBeforeDevClientLaunch();
+        await maestro("media-download.yaml", {
+          MEDIA_ROUTE: route,
+          MEDIA_DONE: "Media journey complete",
+        });
+      },
+    );
+  });
+}
+
+function presentEnvironment(env: Record<string, string | undefined>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined),
   );
-  if (status.size !== flows.length || [...status.values()].some((result) => result !== "PASS"))
-    throw new Error("Native Maestro finished without a passing report for every flow");
 }
 
 async function runNativeMaestro() {
-  const status = new Map<Flow, "PASS" | "FAIL">();
+  const { platform, microphone } = nativeOptions(Bun.argv.slice(2));
+  const task = nativeTask(platform, microphone);
+  const status = new Map<Flow, string>();
+  const night = microphone ? undefined : process.env.NATIVE_NIGHT;
+  const {
+    candidates,
+    supported,
+    selected: flows,
+  } = nativeSelection(await nativeRoster(), platform, microphone, night);
+  console.log(`Native selection ${task} ${night ?? "all"}: ${flows.join(", ")}`);
   try {
     const provider = providerEnvironment();
     const executable = await resolveMaestro();
     const root = resolve(import.meta.dir, "..");
-    const resultsRoot = join(root, "test-results/native-maestro");
+    const resultsRoot = join(root, "test-results/native-maestro", task);
     await mkdir(resultsRoot, { recursive: true });
     const results = await mkdtemp(join(resultsRoot, "run-"));
-    const environment = {
-      ...Object.fromEntries(
-        Object.entries(process.env).filter(
-          (entry): entry is [string, string] => entry[1] !== undefined,
-        ),
-      ),
+    const baseEnvironment = {
+      ...presentEnvironment(process.env),
       ...provider,
       LIVEKIT_URL: provider.PROOF_LIVEKIT_WS,
       LIVEKIT_API_KEY: provider.PROOF_LIVEKIT_KEY,
@@ -293,52 +327,94 @@ async function runNativeMaestro() {
       ALLOW_PAID_TESTS: "",
       REQUIRE_REAL_LLM: "",
     };
+    const artifacts = join(provider.PROOF_NATIVE_ARTIFACTS, task);
     try {
-      await withOwnedProcesses(async (scope) => {
-        const deps = createProofNativeBuildDeps(root, scope, provider.PROOF_NATIVE_CLONE);
-        await withNativeOwnedBackend(scope, root, environment, results, async (backend) => {
-          const proxy = createInventoryProxy(backend.EXPO_PUBLIC_API_URL);
-          try {
-            if (!microphone) await exportAndVerifyMedia(scope, root, results, backend);
-            console.log(
-              `Native provider: API ${proxy.origin}, Postgres port ${new URL(provider.DATABASE_URL).port}, ` +
-                `Valkey port ${new URL(provider.REDIS_URL).port}, LiveKit ${provider.PROOF_LIVEKIT_WS}`,
-            );
-            await runNativeBuild({
-              repoRoot: root,
-              processEnv: {
-                ...backend,
-                EXPO_PUBLIC_API_URL: proxy.origin,
-              },
-              deps,
-              prepared: (env) =>
-                runJourneys(
-                  scope,
+      await withDatabaseClone(
+        "PROOF_ACCEPTANCE_TEMPLATE",
+        baseEnvironment,
+        async (cloneEnvironment) => {
+          const environment =
+            platform === "android"
+              ? presentEnvironment(await androidEnvironment(cloneEnvironment))
+              : presentEnvironment(cloneEnvironment);
+          await withOwnedProcesses(async (scope) => {
+            const deps = createProofNativeBuildDeps(root, scope, provider.PROOF_NATIVE_CLONE);
+            if (platform === "android") {
+              const checkoutRoot = process.env.PROOF_NATIVE_ROOT;
+              const checkout = process.env.WT_CHECKOUT_ID;
+              if (!checkoutRoot || !checkout)
+                throw new Error("Native provider did not supply the physical checkout");
+              deps.resolveDevice = (env, packageName) =>
+                resolveOwnedEmulator({
                   root,
+                  checkoutRoot,
+                  clone: provider.PROOF_NATIVE_CLONE,
+                  checkout,
                   results,
-                  executable,
-                  Object.fromEntries(
-                    Object.entries(env).filter(
-                      (entry): entry is [string, string] => entry[1] !== undefined,
+                  packageName,
+                  env,
+                  controller: scope.controller,
+                  run: (argv, childEnv, input, timeout) =>
+                    scope.capture(argv, { cwd: root, env: childEnv, input, timeout }),
+                });
+            }
+            await withNativeOwnedBackend(scope, root, environment, results, async (backend) => {
+              const proxy = createInventoryProxy(backend.EXPO_PUBLIC_API_URL);
+              try {
+                if (platform === "ios" && !microphone)
+                  await exportAndVerifyMedia(scope, root, results, backend);
+                console.log(
+                  `Native provider: API ${proxy.origin}, Postgres port ${new URL(backend.DATABASE_URL!).port}, ` +
+                    `Valkey port ${new URL(provider.REDIS_URL).port}, LiveKit ${provider.PROOF_LIVEKIT_WS}`,
+                );
+                await runNativeBuild({
+                  repoRoot: root,
+                  platform,
+                  processEnv: {
+                    ...backend,
+                    EXPO_PUBLIC_API_URL: proxy.origin,
+                  },
+                  deps,
+                  prepared: (env, device) =>
+                    runJourneys(
+                      scope,
+                      root,
+                      results,
+                      executable,
+                      presentEnvironment(env),
+                      proxy,
+                      device,
+                      status,
+                      flows,
+                      microphone,
                     ),
-                  ),
-                  proxy,
-                  status,
-                ),
+                });
+              } finally {
+                await proxy.stop();
+              }
             });
-          } finally {
-            await proxy.stop();
-          }
-        });
-      });
+          });
+        },
+      );
+      if (
+        status.size !== flows.length ||
+        flows.some((flow) => !status.get(flow)?.startsWith("PASS "))
+      )
+        throw new Error("Native Maestro finished without a passing report for every selected flow");
     } finally {
-      await mkdir(provider.PROOF_NATIVE_ARTIFACTS, { recursive: true });
-      await cp(results, provider.PROOF_NATIVE_ARTIFACTS, { recursive: true });
-      console.log(`Native Maestro artifacts: ${provider.PROOF_NATIVE_ARTIFACTS}`);
+      await mkdir(artifacts, { recursive: true });
+      await cp(results, artifacts, { recursive: true });
+      console.log(`Native Maestro artifacts: ${artifacts}`);
     }
   } finally {
-    for (const flow of flows)
-      console.log(`native-maestro: ${flow} ${status.get(flow) ?? "NOT RUN"}`);
+    for (const flow of candidates) {
+      const result = !supported.includes(flow)
+        ? "NOT ON ANDROID"
+        : flows.includes(flow)
+          ? (status.get(flow) ?? "NOT RUN")
+          : "SCHEDULED SKIP";
+      console.log(`${task}: ${flow} ${result}`);
+    }
   }
 }
 
