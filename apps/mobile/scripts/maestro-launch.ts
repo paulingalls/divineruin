@@ -1,8 +1,10 @@
 // Even iOS Maestro discovery queries the shared adb server and then scans local emulator ports.
+// When the server connection is denied, Maestro tries to start adb itself.
 const FIRST_EMULATOR_ADB_PORT = 5555;
 const LAST_EMULATOR_ADB_PORT = 5683;
 const NO_SHARED_ADB = [
   "(version 1)(allow default)",
+  '(deny process-exec (regex #"/adb$"))',
   '(deny network-outbound (remote tcp "localhost:5037"))',
   ...Array.from(
     { length: LAST_EMULATOR_ADB_PORT - FIRST_EMULATOR_ADB_PORT + 1 },
