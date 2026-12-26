@@ -1,6 +1,8 @@
 # proof-family: sessions
 import asyncio
+import json
 import time
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
@@ -15,7 +17,7 @@ import db_activity_queries
 import db_mutations_divine
 import play_event_writer
 import play_events
-from db_errors import DatabaseTimeoutError
+from db_errors import DatabaseConnectionError, DatabaseIntegrityError, DatabaseTimeoutError
 from movement_tools import move_player
 from session_tools import record_story_moment
 
@@ -60,16 +62,18 @@ async def test_registered_tool_records_only_observation(tool_session, monkeypatc
             await call("record_story_moment", moment_key="god_contact", description="private failed description")
         assert failure.value is unexpected
 
-        async def broken_query(*args):
-            raise DatabaseTimeoutError("private query failure", TimeoutError())
-
-        monkeypatch.setattr(db_activity_queries, "count_session_story_moments", broken_query)
-        with pytest.raises(ToolError, match=DatabaseTimeoutError("query", TimeoutError()).user_message):
-            await call("record_story_moment", moment_key="god_contact", description="private query description")
+        for error, classification in (
+            (DatabaseTimeoutError("private query failure", TimeoutError()), DatabaseTimeoutError),
+            (ConnectionError("private network failure"), DatabaseConnectionError),
+            (json.JSONDecodeError("private invalid row", "", 0), DatabaseIntegrityError),
+        ):
+            monkeypatch.setattr(db_activity_queries, "count_session_story_moments", AsyncMock(side_effect=error))
+            with pytest.raises(ToolError, match=classification("query", error).user_message):
+                await call("record_story_moment", moment_key="god_contact", description="private query description")
 
     assert saves == ["private victory description", "private failed description"]
     rows = await ledger_rows(pool, player, "tool")
-    assert [event["outcome"] for _, event in rows] == ["ok", "refused", "raised", "raised"]
+    assert [event["outcome"] for _, event in rows] == ["ok", "refused", "raised", "raised", "raised", "raised"]
     assert inner_ms <= rows[0][1]["duration_ms"] <= outer_ms
     for link, event in rows:
         assert link == session_id
