@@ -15,10 +15,10 @@ from acceptance.play_event_rows import assert_death_event, ledger_rows, poll_ses
 from acceptance.test_still_anchors import enter as enter_still
 from acceptance.test_still_anchors import still as still
 from combat._round_checkpoint_helpers import Fight
-from combat.test_handle_hp_zero import _hollowed
 from livekit import rtc
 from session_lifecycle._helpers import leave
 
+import conditions
 import db_queries
 from combat_down import is_terminally_down
 from combat_spatial import require_spatial
@@ -303,7 +303,8 @@ async def test_surviving_winner_retains_exit_hp_and_fall_count(fight: Fight, rol
 @pytest.mark.parametrize("departs", [True, False], ids=["departure", "lost"])
 async def test_a_risen_hollowed_player_is_recorded_dead_without_settlement(fight: Fight, rolls, departs) -> None:
     _, guest = fight.ids
-    await patch_player(fight, guest, hp={"current": 2, "max": 30}, temp_hp=0, conditions=_hollowed(2))
+    hollowed = conditions.apply_condition(conditions.apply_condition([], "hollowed"), "hollowed")
+    await patch_player(fight, guest, hp={"current": 2, "max": 30}, temp_hp=0, conditions=hollowed)
     async with registered_ledger_session(fight.pool, fight.session, guest) as sid:
         entered = await fight.start()
         state = fight.session.combat_state
