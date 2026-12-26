@@ -65,6 +65,7 @@ from proof_source_cache import source_ast, source_text
 ROOTS = ["apps/agent", "apps/agent/tests", "scripts"]
 CONFTESTS = ["apps/agent/tests/conftest.py", str(ACCEPTANCE / "conftest.py")]
 RUNTIME_DOCUMENTS = {
+    "agent-acceptance:test_play_queries": ["scripts/play_queries/*.sql", "docs/milestones/17_live_world.md"],
     "agent-acceptance:test_ops_async_reset_runbook": ["docs/ops/async-activity-reset.md"],
     "agent-acceptance:test_ops_world_tick_runbook": ["docs/ops/world-tick.md"],
 }

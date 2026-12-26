@@ -2,12 +2,10 @@
 
 import asyncio
 import json
-import os
 import re
 import sys
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import urlsplit
 
 import asyncpg
 
@@ -26,6 +24,8 @@ from content_check import (
 from content_release import ContentRelease, selected_release
 from content_world_rows import WORLD_CATALOGS
 from game_pack import game_pack_dir
+from operator_database import admitted_database, database_mode
+from operator_database import database_target as database_target
 
 from _gods_content import install_gods, parse_engine_implementations
 from content_retirement import is_retired
@@ -71,28 +71,6 @@ def upsert_query(table: str, production: bool = False) -> str:
         )
         expected = "(EXCLUDED.data - 'companion'::text, COALESCE(EXCLUDED.data->'companion', '{}'::jsonb))"
     return UPSERT_SQL.format(table=table, pk_col=pk_col, data=data, stored=stored, expected=expected)
-
-
-_MISPARSED_URL = "DATABASE_URL does not parse; percent-encode reserved characters in the password"
-
-
-def database_target(database_url: str) -> str:
-    # A reserved character left unencoded in the password misparses the URL, and the refusal must
-    # not print it: the parse's ValueError quotes what it misread (`from None` drops that from the
-    # traceback), and an unencoded '/' can parse cleanly with the user read as the host, the digits
-    # before the '/' as the port, and the rest of the password stranded, '@' and all, after the netloc
-    # (in the path, or the query or fragment when it also holds a '?' or '#').
-    try:
-        parsed = urlsplit(database_url)
-        port = parsed.port
-    except ValueError:
-        raise RuntimeError(_MISPARSED_URL) from None
-    if "@" in parsed.path + parsed.query + parsed.fragment:
-        raise RuntimeError(_MISPARSED_URL)
-    database = parsed.path.lstrip("/")
-    if not parsed.hostname or port is None or not database:
-        raise RuntimeError("DATABASE_URL must include an explicit host, port, and database")
-    return f"host={parsed.hostname} port={port} database={database}"
 
 
 def checked_snapshot(snapshot: Snapshot | None = None) -> Snapshot:
@@ -174,7 +152,12 @@ async def seed(
         snapshot = checked_snapshot()
     if not conn.is_in_transaction():
         async with conn.transaction():
-            return await seed(conn, production=production, catalog_only=catalog_only, snapshot=snapshot)
+            return await seed(
+                conn,
+                production=production,
+                catalog_only=catalog_only,
+                snapshot=snapshot,
+            )
     absent = await content_removal.omitted_rows(conn, snapshot)
     cascade_relations = None
     if absent:
@@ -294,20 +277,10 @@ async def seed_map_progress(conn: asyncpg.Connection, snapshot: Snapshot) -> Non
 
 
 async def main(*, selection: tuple[ContentRelease, str] | None = None) -> None:
-    mode = os.environ.get("SEED_PRODUCTION", "")
-    if mode not in ("", "1", "0"):
-        raise ValueError("Use SEED_PRODUCTION=1 for production or SEED_PRODUCTION=0 for fixtures. Empty is local only.")
+    mode = database_mode()
     production = mode == "1"
     print("Seed mode: " + ("production" if production else "default (fixtures enabled)"))
-    database_url = os.environ.get("DATABASE_URL")
-    if not database_url:
-        raise RuntimeError("DATABASE_URL must be set to seed content")
-    target = database_target(database_url)
-    host = urlsplit(database_url).hostname
-    if not mode and host not in ("localhost", "127.0.0.1", "::1"):
-        raise RuntimeError(
-            f"Refusing to seed remote host {host} without SEED_PRODUCTION=1 (production) or SEED_PRODUCTION=0 (fixtures)"
-        )
+    database_url, target = admitted_database(mode, action="seed content")
     print(f"Target database: {target}")
     try:
         release, operator = selection or selected_release(production)
