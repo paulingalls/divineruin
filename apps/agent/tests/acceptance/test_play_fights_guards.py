@@ -191,7 +191,10 @@ async def test_session_close_serializes_against_combat_end(fight: Fight, close_f
 
         async def pause(*args, **kwargs):
             waiting.set()
-            await resume.wait()
+            try:
+                await resume.wait()
+            finally:
+                resume.set()
             await original(*args, **kwargs)
 
         monkeypatch.setattr(play_fights, name, pause)
