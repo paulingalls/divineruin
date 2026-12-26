@@ -107,7 +107,7 @@ async def record_movements(pool: asyncpg.Pool) -> None:
         ("quiet", (), "idle"),
     )
     for player, second, reason in visits:
-        for visit, moves in enumerate((("b", "a") if player != "quiet" else (), second)):
+        for visit, moves in enumerate((("b", "a") if player not in ("quiet", "startup") else (), second)):
             sid = f"{player}-{visit}"
             await session_ledger.register(pool, sid, player, SessionVersions())
             async with pool.acquire() as conn, play_events.bind(SessionLifetime(pool, sid)):
@@ -115,6 +115,11 @@ async def record_movements(pool: asyncpg.Pool) -> None:
                 for location in moves:
                     await play_events.location(cast(asyncpg.Connection, conn), player, old, location)
                     old = location
+                await play_events.quest(cast(asyncpg.Connection, conn), player, "errand", None, "started")
+            if sid == "mover-1":
+                # A rejoin opens a second interval after the move, in the same session.
+                for joining in (False, True):
+                    await session_ledger.record_membership(pool, sid, player, joining=joining)
             await session_ledger.close(pool, sid, reason if visit else "idle")
 
 
@@ -162,6 +167,11 @@ async def record_progress(conn: asyncpg.Connection, pool: asyncpg.Pool) -> None:
 
 async def record_gold(conn: asyncpg.Connection) -> None:
     await play_events.gold(conn, "host", Decimal("2.25"), "sale", Decimal("32.25"))
+    # A sale between two level-ups must not restart the leveling clock.
+    await conn.execute(
+        "UPDATE play_events SET created_at=$1 WHERE id=(SELECT max(id) FROM play_events)",
+        EPOCH + timedelta(seconds=600),
+    )
     await play_events.gold(conn, "host", -1, "repair", 31)
     await play_events.gold(
         conn,
@@ -319,7 +329,7 @@ def test_session_timeline_orders_both_members_and_keeps_empty_lost_session(histo
         ),
         ("endings", [("end_reason", "sessions"), ("idle", "9"), ("lost", "1"), ("startup_failed", "1")]),
         ("tools", [("tool", "refusals", "errors"), ("move", "2", "1"), ("attack", "0", "2")]),
-        ("locations", [("location", "entries"), ("a", "6"), ("b", "6")]),
+        ("locations", [("location", "entries"), ("a", "5"), ("b", "5")]),
     ],
 )
 def test_report_values_and_order(history: History, name: str, expected: list[tuple[str, ...]]) -> None:
