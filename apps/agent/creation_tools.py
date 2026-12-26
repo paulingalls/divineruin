@@ -21,7 +21,6 @@ import db_mutations
 import db_mutations_companion
 import db_session_queries
 import event_types as E
-import play_events
 import scene_state
 import spell_knowledge
 import spells
@@ -281,7 +280,7 @@ async def finalize_character(context: RunContext) -> str | tuple:
     beat_id = scene["guided"]["beats"][0]["id"] if scene else None
     companion = None
     try:
-        async with db.transaction() as conn, play_events.bind(sd.lifetime):
+        async with db.transaction() as conn:
             character_data = await db_mutations.create_player(
                 sd.player_id, None, character_data, conn=conn, record_opening=True
             )

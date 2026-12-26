@@ -11,7 +11,6 @@ import db_activity_queries
 import db_content_queries
 import db_mutations
 import event_types as E
-import play_events
 from db_mutations_inventory import credit_player_gold
 from game_events import publish_game_event
 from inventory_refresh import publish_inventory
@@ -26,7 +25,7 @@ async def resolve_crafted_decision(context: RunContext[SessionData], activity_id
     receipt: dict = {"id": activity_id, "status": "collected", "decision": decision}
     currency = None
 
-    async with db.transaction() as conn, play_events.bind(session.lifetime):
+    async with db.transaction() as conn:
         activity = await db_activity_queries.get_activity(activity_id, conn=conn, for_update=True)
         if activity is None or activity["player_id"] != player_id:
             raise ToolError("Activity not found.")

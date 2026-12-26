@@ -19,7 +19,6 @@ import db_queries
 import db_quest_queries
 import event_types as E
 import inventory_pools
-import play_events
 import pricing_queries
 import traveling_merchant
 from aethos_clock import spoken_time
@@ -108,7 +107,7 @@ async def merchant_visit(
             if not traveling_merchant.is_present(itinerary, slot, location_id, instant):
                 raise _merchant_absent(npc_id, slot)
 
-        async with db.transaction() as conn, play_events.bind(session.lifetime):
+        async with db.transaction() as conn:
             if npc is None:
                 raise ToolError(f"Unknown merchant: {npc_id}")
             pool_id = npc["inventory_pool"]

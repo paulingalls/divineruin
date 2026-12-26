@@ -31,6 +31,7 @@ import session_ledger
 from activity_payloads import WorkspaceRental
 from activity_tools import begin_activity
 from db_mutations_inventory import credit_player_gold
+from fate_tool_boundary import wrap_tool
 from party_state import PartyState
 from repair_item import repair_item
 from session_data import CombatParticipant, CombatState, SessionData
@@ -62,7 +63,8 @@ class GoldSession:
     @staticmethod
     def agent() -> Agent:
         return Agent(
-            instructions="Settle the encounter or service.", tools=[combat_end.end_combat, repair_item, begin_activity]
+            instructions="Settle the encounter or service.",
+            tools=[wrap_tool(tool) for tool in (combat_end.end_combat, repair_item, begin_activity)],
         )
 
     async def gold(self, pid: str, *, conn: asyncpg.Connection | None = None) -> Decimal:

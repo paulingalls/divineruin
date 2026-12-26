@@ -12,6 +12,7 @@ from livekit.agents.voice import RunContext
 
 import ability_activation_registry
 import patron_combat_edges
+import play_events
 import roll_interventions
 from db_errors import DatabaseToolError
 from session_data import SessionData
@@ -100,7 +101,8 @@ def wrap_tool(tool):
         result = None
         outcome = "raised"
         try:
-            result = await dispatch(session, bound, args, kwargs)
+            async with play_events.bind(lifetime):
+                result = await dispatch(session, bound, args, kwargs)
             outcome = "ok"
             return result
         except DatabaseToolError:
