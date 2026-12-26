@@ -28,6 +28,7 @@ These milestones define the deep game mechanics implementation, building on the 
 | 15 · Content Coverage | [15_content_coverage.md](15_content_coverage.md) | ⬜ Open | 1/11 ACs | Authored world and story data, from quest hints and encounters to Sessions 4–5. |
 | 16 · One Owner per Rule | [16_one_owner_per_rule.md](16_one_owner_per_rule.md) | 🟡 Partial | 62/62 ACs | Rules, content loaders, enum lists and wire contracts written in both Python and TypeScript. The content checker applies a schema to every pack file. |
 | 17 · Live World | [17_live_world.md](17_live_world.md) | ⬜ Open | 29/58 ACs | Content releases, sound and voice as content, the play ledger, operator commands, staging and the content workbench. Adopted 2026-11-29. |
+| 18 · Player Data | [18_player_data.md](18_player_data.md) | ⬜ Not started | 0/22 ACs | Data requests, account deletion and retention. Adopted 2026-12-26. |
 
 > **† Veil Ward.** M24 shipped the location/encounter-scoped, party-wide, duration-bound, multi-source ward model in sprint-040 (`057_veil_ward_scope.sql`), including the Phase 3 source durations and Phase 5 Artificer Veil Anchor recipe. Phase 10 M10.2 ships the Druid terrain gate and ancient-forest discount; Phase 11 owns ambient and Sacred-site world wards.
 
@@ -155,8 +156,9 @@ with its upstream dependencies.
 | 15 | [15_content_coverage.md](15_content_coverage.md) | World data, MVP, lore and content references in the phase doc | 1 |
 | 16 | [16_one_owner_per_rule.md](16_one_owner_per_rule.md) | Constraint 8 and the 2026-11-28 duplication sweep in the phase doc | 4 |
 | 17 | [17_live_world.md](17_live_world.md) | The 2026-11-29 audit in the phase doc; `../world_data_simulation.md`, `../audio_design.md`, `../ops/production-deployment-architecture.md`, `../ideas/object-storage-migration.md` | 8 |
+| 18 | [18_player_data.md](18_player_data.md) | GDPR articles, store rules and the 2026-12-26 audit in the phase doc | 4 |
 
-**Total: 87 milestones in the phase files listed above**
+**Total: 91 milestones in the phase files listed above**
 
 ## Audit Completion
 

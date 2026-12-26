@@ -1000,15 +1000,19 @@ Operate the world scheduler using Compose logs, Postgres watermarks and targeted
 
 ---
 
-## milestones/17_live_world.md (252 lines)
+## milestones/17_live_world.md (253 lines)
 
 ---
 
-## milestones/README.md (203 lines)
+## milestones/18_player_data.md (103 lines)
 
 ---
 
-## milestones/REMAINING.md (203 lines)
+## milestones/README.md (205 lines)
+
+---
+
+## milestones/REMAINING.md (204 lines)
 
 ---
 
