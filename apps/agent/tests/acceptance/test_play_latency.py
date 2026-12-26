@@ -339,6 +339,12 @@ async def test_solo_microphone_uses_sdk_end_of_speech(latency_player):
     assert float(event["duration_ms"]) == pytest.approx((playback.starts[0] - source_end) * 1000, abs=225)
 
 
+class DelayedTurnAgent(Agent):
+    async def on_user_turn_completed(self, turn_ctx: llm.ChatContext, new_message: llm.ChatMessage) -> None:
+        await asyncio.sleep(0.05)
+        await super().on_user_turn_completed(turn_ctx, new_message)
+
+
 @pytest.mark.parametrize(
     ("guest_turn", "report_stop_time"),
     [(True, True), (False, True), (True, False)],
@@ -350,7 +356,7 @@ async def test_gameplay_reply_uses_timing_before_the_authenticated_handoff(
     harness = MultiplayerVoiceHarness(livekit_server)
     host, guest = harness.player_one_identity, harness.player_two_identity
     speaker, other = (guest, host) if guest_turn else (host, guest)
-    agent = Agent(instructions="Answer briefly.") if guest_turn else CombatAgent()
+    agent = DelayedTurnAgent(instructions="Answer briefly.") if guest_turn else CombatAgent()
     pool = await db.get_pool()
     for player in (host, guest):
         await seed_player(pool, player_id=player, location_id="fixture_path")
@@ -421,7 +427,7 @@ async def test_gameplay_reply_uses_timing_before_the_authenticated_handoff(
         )
         for stage in ("end_of_turn_delay", "transcription_delay"):
             assert float(event["stages_ms"][stage]) == pytest.approx(metrics[stage] * 1000)
-        assert event["stages_ms"]["on_user_turn_completed_delay"] >= 0
+        assert event["stages_ms"]["on_user_turn_completed_delay"] >= (50 if guest_turn else 0)
         assert event["stages_ms"]["llm_node_ttft"] >= 0
         assert event["stages_ms"]["playback_latency"] >= 0
     finally:
