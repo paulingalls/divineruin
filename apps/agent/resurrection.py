@@ -259,7 +259,8 @@ async def resurrect_party_on_defeat(
                     combat_cleared=combat_cleared,
                     encounter_id=encounter_id,
                     combat_id=combat_id,
-                    fight_level=fight_levels[member["player_id"]] if fight_levels is not None else None,
+                    # A mid-fight joiner can be primary without being a participant. Their row holds the level.
+                    fight_level=(fight_levels or {}).get(member["player_id"]),
                     anchor=None,
                     waive_cost=waive,
                     death_mutations=death_mutations,

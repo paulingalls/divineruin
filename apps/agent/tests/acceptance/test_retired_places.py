@@ -141,6 +141,9 @@ async def test_guest_admission_moves_only_guest_and_rolls_back_all_fields(
         assert await saved_player(run.player_id) == host
         repaired = await saved_player(guest)
         assert repaired["location_id"] == repaired["last_rested_settlement_id"] == NEW
+        assert await ledger_rows(await db.get_pool(), guest, "location") == [
+            (run.session.userdata.session_id, {"old_location": OLD, "new_location": NEW})
+        ]
         assert repaired["travel_state"] == {**journey, "destination": NEW}
         assert repaired["attributes"] == original["attributes"]
         await until(lambda: bool(speeches))

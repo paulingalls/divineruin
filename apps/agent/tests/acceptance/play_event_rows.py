@@ -4,6 +4,7 @@ import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from decimal import Decimal
+from uuid import uuid4
 
 import asyncpg
 
@@ -69,7 +70,8 @@ async def assert_death_event(
 
 @asynccontextmanager
 async def refuse_ledger_insert(pool: asyncpg.Pool, player_id: str, kind: str) -> AsyncIterator[str]:
-    constraint = "injected_ledger_refusal"
+    # Parallel workers share one database, so each refusal needs its own constraint.
+    constraint = f"injected_ledger_refusal_{uuid4().hex}"
     predicate = await pool.fetchval(
         "SELECT format('player_id <> %L OR kind <> %L', $1::text, $2::text)", player_id, kind
     )

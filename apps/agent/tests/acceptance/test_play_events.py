@@ -12,6 +12,7 @@ from acceptance.seeds import seed_player
 from sample_fixtures import make_context, make_mock_room
 
 import db
+from db_mutations import update_player_location
 from movement_tools import move_player
 from travel_tools import travel
 
@@ -85,5 +86,14 @@ async def test_live_sessions_keep_their_own_party_arrivals(reset_db_pool, monkey
                 assert await ledger_rows(pool, player, "location") == [
                     (session.session_id, {"old_location": origin, "new_location": target})
                 ]
+            await update_player_location(guest, cave)
+            prior = await ledger_rows(pool, guest, "location")
+            with rolls({20: 20}):
+                assert (await journey("travel", destination_id=cave, mode="compressed", hours=4))["arrived"]
+            assert (await ledger_rows(pool, host, "location"))[-1] == (
+                party.session_id,
+                {"old_location": road, "new_location": cave},
+            )
+            assert await ledger_rows(pool, guest, "location") == prior
     finally:
         await pool.execute("DELETE FROM players WHERE player_id = ANY($1)", players)

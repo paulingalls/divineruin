@@ -189,7 +189,8 @@ async def test_gateway_obeys_the_destination_gate_before_spending(world, monkeyp
 @pytest.mark.parametrize("stage", [0, 1], ids=["reaches-stage", "already-at-stage"])
 async def test_gateway_arrival_surfaces_authored_cue_for_both_travelers(world, stage):
     agent = await prepare(world)
-    cue = "The mill wheel strikes a hollow note."
+    # Parallel cases share the event table, so a neighbour's row must not carry this cue.
+    cue = f"The mill wheel strikes a hollow note {uuid4().hex}."
     await db_mutations.set_player_quest(
         world.ids[0], "greyvale_anomaly", await stored_quest_progress("greyvale_anomaly", stage)
     )
