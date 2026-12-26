@@ -1,6 +1,6 @@
 -- Stall proxy: at least two closed play sessions and the latest known location
 -- matches the location known before joining the newest one. Startup failures
--- are excluded. Players with no recorded moves have an unknown location.
+-- are excluded. Players with no recorded moves are grouped by their stored location.
 WITH visits AS (
     SELECT m.player_id, s.session_id, s.ended_at, min(m.joined_at) AS joined_at
     FROM session_members AS m
@@ -12,8 +12,9 @@ WITH visits AS (
            count(*) OVER (PARTITION BY player_id) AS sessions
     FROM visits
 )
-SELECT latest.location, count(*) AS players
+SELECT COALESCE(latest.location, p.data->>'location_id') AS location, count(*) AS players
 FROM ranked AS r
+JOIN players AS p USING (player_id)
 LEFT JOIN LATERAL (
     SELECT data->>'new_location' AS location
     FROM play_events
@@ -29,5 +30,5 @@ LEFT JOIN LATERAL (
     LIMIT 1
 ) AS previous ON true
 WHERE r.recent = 1 AND r.sessions >= 2 AND latest.location IS NOT DISTINCT FROM previous.location
-GROUP BY latest.location
-ORDER BY players DESC, latest.location NULLS LAST;
+GROUP BY COALESCE(latest.location, p.data->>'location_id')
+ORDER BY players DESC, location NULLS LAST;

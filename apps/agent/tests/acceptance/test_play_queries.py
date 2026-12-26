@@ -297,7 +297,7 @@ def test_session_timeline_orders_both_members_and_keeps_empty_lost_session(histo
                 ("generated", "generated_standard", "3", "1", "0"),
             ],
         ),
-        ("stalls", [("location", "players"), ("a", "2"), ("", "1")]),
+        ("stalls", [("location", "players"), ("a", "2"), ("accord_guild_hall", "1")]),
         (
             "leveling",
             [
