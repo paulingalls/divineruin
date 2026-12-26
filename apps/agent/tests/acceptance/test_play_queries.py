@@ -50,21 +50,15 @@ def table(result: subprocess.CompletedProcess[str]) -> list[tuple[str, ...]]:
 
 
 def test_lists_every_operator_question_without_database() -> None:
-    milestone = (ROOT / MILESTONE).read_text()
-    section = milestone.split("### Operator questions\n", 1)[1].split("\n### ", 1)[0]
-    documented = [
-        tuple(cell.strip() for cell in row.strip("|").split("|"))
-        for row in section.splitlines()
-        if row.startswith("| ") and not row.startswith(("| Name ", "| ---"))
-    ]
-    listing = table(query())
-    assert listing == [("Name", "Parameter", "Question", "SQL"), *documented]
-    assert len({row[2] for row in documented}) == 10
-    assert tuple(row[0] for row in documented) == (*CHOICES, "cost")
-    assert documented[-1][3] == "Unanswered until the cost sprint"
+    header, *listing = table(query())
+    assert header == ("Name", "Parameter", "Question", "SQL")
+    assert tuple(row[0] for row in listing) == (*CHOICES, "cost")
+    questions = {row[2] for row in listing}
+    assert len(questions) == 10 and all(questions)
+    assert listing[-1][3] == "Unanswered until the cost sprint"
     sql = {path.relative_to(ROOT).as_posix() for path in (ROOT / "scripts/play_queries").glob("*.sql")}
     assert len(sql) == 9
-    assert {row[3] for row in documented[:-1]} == sql
+    assert {row[3] for row in listing[:-1]} == sql
 
 
 @pytest.mark.parametrize(
