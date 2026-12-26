@@ -113,6 +113,33 @@
       "type": "object",
       "properties": {
         "kind": {
+          "const": "tool"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/id"
+            },
+            "duration_ms": {
+              "type": "number",
+              "minimum": 0
+            },
+            "outcome": {
+              "enum": ["ok", "refused", "raised"]
+            }
+          },
+          "required": ["name", "duration_ms", "outcome"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["kind", "data"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
           "const": "fight_end"
         },
         "data": {

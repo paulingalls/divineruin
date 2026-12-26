@@ -199,7 +199,6 @@ test("seeded world and creation packets reach the mobile HUD and audio players",
       "player",
       "npc",
       "dm",
-      "tool",
     ]);
 
     const [race, calling, clear] = packetsOf("creation_cards");

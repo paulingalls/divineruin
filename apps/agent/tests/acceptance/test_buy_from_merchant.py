@@ -1,4 +1,5 @@
 # proof-family: merchant-sales
+import asyncio
 import json
 import logging
 from contextlib import nullcontext
@@ -24,6 +25,7 @@ from acceptance.merchant_harness import (
     pool_override,
     rows,
 )
+from acceptance.play_event_rows import ledger_rows
 from livekit.agents import llm
 
 import db
@@ -201,7 +203,9 @@ async def snapshot(session: SaleSession, npc: str = EBB) -> tuple:
 async def test_business_refusals_preserve_state(
     reset_db_pool: str, item: str, shelf: dict[str, int], quantity: int, balance: str, reason: str
 ) -> None:
-    async with merchant_session(npc=EBB, location=EXCHANGE, held=0, gold=Decimal(balance)) as session:
+    async with merchant_session(
+        npc=EBB, location=EXCHANGE, held=0, gold=Decimal(balance), register_session=True
+    ) as session:
         await fund_merchant(EBB, 600, current_inventory=shelf)
         before = await snapshot(session)
         refusal = result(await session.purchase(item, EBB, quantity))
@@ -213,6 +217,17 @@ async def test_business_refusals_preserve_state(
             "reason": reason,
         }
         assert await snapshot(session) == before
+        quote = result(await session.browse(EBB, "Spear"))
+        assert quote["item_id"] == SPEAR and quote["in_stock"] == bool(shelf)
+
+        pool = await db.get_pool()
+        async with asyncio.timeout(1):
+            while len(events := await ledger_rows(pool, session.player_id, "tool")) < 2:
+                await asyncio.sleep(0.01)
+        assert [(link, event["name"], event["outcome"]) for link, event in events] == [
+            (session.data.session_id, "purchase_item", "refused"),
+            (session.data.session_id, "query_merchant_inventory", "ok"),
+        ]
 
 
 @pytest.mark.parametrize(

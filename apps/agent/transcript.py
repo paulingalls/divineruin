@@ -107,8 +107,3 @@ class TranscriptLogger:
         else:
             self._write(f"[{_ts()}] [{character}, {emotion}]: {text}")
             await self._publish("npc", text, character=character, emotion=emotion)
-
-    async def log_tool(self, tool_name: str, args_summary: str, result_summary: str) -> None:
-        """Log tool invocations."""
-        self._write(f"[{_ts()}] TOOL({tool_name}): {args_summary} -> {result_summary}")
-        await self._publish("tool", f"{tool_name}: {result_summary}")

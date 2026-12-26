@@ -14,6 +14,7 @@ from acceptance._livekit_client import aclose_room
 from acceptance.first_episode_harness import episode, prepare_persisted_player
 from acceptance.fresh_recap_harness import RecapHarness
 from acceptance.manual_sleep import ManualSleep
+from acceptance.play_event_rows import ledger_rows
 from acceptance.test_fresh_recap import outcome
 from acceptance.test_leave_summary import join, join_end, server_request, wait_until
 
@@ -383,3 +384,7 @@ async def test_solo_close_keeps_the_declared_cause(livekit_server, reset_db_pool
         )
         assert row["end_reason"] == ("player_leave" if trigger == "spoken-leave" else "error")
         assert row["ended_at"] is not None
+        if trigger == "spoken-leave":
+            [(link, event)] = await ledger_rows(await db.get_pool(), sd.primary_player_id, "tool")
+            assert link == sd.session_id
+            assert event == {"name": "end_session", "outcome": "ok", "duration_ms": event["duration_ms"]}
