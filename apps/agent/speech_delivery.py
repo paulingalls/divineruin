@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
@@ -55,6 +56,8 @@ async def deliver_player_turn(
     description: str,
     failure_level: int = logging.ERROR,
     revoked: Callable[[], Awaitable[object]] | None = None,
+    *,
+    speech_metrics: llm.MetricsReport | None = None,
 ) -> bool:
     """Answer one authenticated player turn; False when that player heard nothing.
 
@@ -76,7 +79,8 @@ async def deliver_player_turn(
         logger.warning("%s skipped: %s", description, exc)
         return False
 
-    message = llm.ChatMessage(role="user", content=[user_input])
+    message = llm.ChatMessage(role="user", content=[user_input], metrics=speech_metrics or {})
+    hot_layer_started = time.perf_counter()
     try:
         await agent.on_user_turn_completed(turn_ctx, message)
     except StopResponse:
@@ -89,12 +93,14 @@ async def deliver_player_turn(
         logger.log(failure_level, "%s hot layer failed: %s", description, exc)
         return False
 
+    message.metrics["on_user_turn_completed_delay"] = time.perf_counter() - hot_layer_started
     return await _deliver(
         session,
         logger,
         description,
         failure_level,
         revoked=revoked,
+        input_modality="audio" if speech_metrics is not None else "text",
         user_input=message,
         chat_ctx=turn_ctx,
     )

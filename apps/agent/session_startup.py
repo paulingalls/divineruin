@@ -15,6 +15,7 @@ from multiplayer_input import MultiplayerInput
 from multiplayer_transcription import MultiParticipantTranscriber
 from participant_lifecycle import PartyLifecycle, _setup_party_join
 from prompt_world import prompts
+from reply_latency import observe_reply_latency
 from session_data import SessionData
 from session_limits import LimitClock, SessionLimits
 
@@ -130,6 +131,8 @@ async def start_session(room, session, agent, userdata, options=None) -> None:
         session.on("close", owner.close)
 
         owner.start()
+    if userdata.lifetime is not None:
+        observe_reply_latency(session, userdata, userdata.lifetime.play_event_writer)
     try:
         await session.start(room=room, agent=agent, room_options=options or solo_room_options(userdata))
     except BaseException:

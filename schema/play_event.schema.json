@@ -113,6 +113,75 @@
       "type": "object",
       "properties": {
         "kind": {
+          "const": "latency"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "agent_type": {
+              "$ref": "#/$defs/id"
+            },
+            "outcome": {
+              "enum": ["spoken", "interrupted", "unmeasured"]
+            },
+            "duration_ms": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stages_ms": {
+              "type": "object",
+              "properties": {
+                "transcription_delay": {
+                  "type": "number"
+                },
+                "end_of_turn_delay": {
+                  "type": "number"
+                },
+                "on_user_turn_completed_delay": {
+                  "type": "number"
+                },
+                "llm_node_ttft": {
+                  "type": "number"
+                },
+                "llm_node_ttfs": {
+                  "type": "number"
+                },
+                "tts_node_ttfb": {
+                  "type": "number"
+                },
+                "playback_latency": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": ["agent_type", "outcome", "stages_ms"],
+          "additionalProperties": false,
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "spoken"
+              }
+            }
+          },
+          "then": {
+            "required": ["duration_ms"]
+          },
+          "else": {
+            "not": {
+              "required": ["duration_ms"]
+            }
+          }
+        }
+      },
+      "required": ["kind", "data"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
           "const": "tool"
         },
         "data": {
