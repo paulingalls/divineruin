@@ -4,6 +4,7 @@ import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from decimal import Decimal
+from unittest.mock import patch
 from uuid import uuid4
 
 import asyncpg
@@ -80,3 +81,11 @@ async def refuse_ledger_insert(pool: asyncpg.Pool, player_id: str, kind: str) ->
         yield constraint
     finally:
         await pool.execute(f"ALTER TABLE play_events DROP CONSTRAINT {constraint}")
+
+
+async def poll_session_closures() -> None:
+    import async_worker
+
+    # The worker also runs unrelated background narration that uses a paid provider.
+    with patch("async_worker.check_god_whisper_triggers", return_value=0):
+        await async_worker.poll_once()
