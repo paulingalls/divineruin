@@ -71,8 +71,11 @@ export function nativeSelection(
   if (night === undefined) return { candidates, supported, selected: supported };
   const day = calendarOrdinal(night);
   const selected = simulatorGroups.flatMap<Flow>((group) => {
-    if ("rank" in group && (day + group.rank) % 2 !== (platform === "ios" ? 0 : 1)) return [];
-    return group.files.filter((file) => supported.includes(file));
+    const files = group.files.filter((file) => supported.includes(file));
+    const rotates = roster.some(({ file, android }) => android && file === group.files[0]);
+    if ("rank" in group && rotates && (day + group.rank) % 2 !== (platform === "ios" ? 0 : 1))
+      return [];
+    return files;
   });
   return { candidates, supported, selected };
 }
